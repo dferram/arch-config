@@ -42,7 +42,8 @@ DEFAULT_CATEGORIES = {
     "School": {"color": "#a855f7", "icon": "book"},
     "F1": {"color": "#E10600", "icon": "f1"},
     "Workshops": {"color": "#8b5cf6", "icon": "presentation"},
-    "Community": {"color": "#f59e0b", "icon": "users"}
+    "Community": {"color": "#f59e0b", "icon": "users"},
+    "Bean": {"color": "#d98a3c", "icon": "dog"}
 }
 
 def ensure_data():
@@ -346,6 +347,8 @@ ICON_TROYANOS = str(ICON_TROYANOS_CUSTOM) if ICON_TROYANOS_CUSTOM.exists() else 
 _QS_DOTFILES_ICONS = Path(__file__).resolve().parent.parent.parent / ".config" / "quickshell" / "icons"
 _QS_HOME_ICONS = Path.home() / ".config" / "quickshell" / "icons"
 QS_ICONS_DIR = _QS_HOME_ICONS if _QS_HOME_ICONS.exists() else _QS_DOTFILES_ICONS
+ICON_BEAN_CUSTOM = Path.home() / ".local" / "share" / "icons" / "bean.svg"
+ICON_BEAN = str(ICON_BEAN_CUSTOM) if ICON_BEAN_CUSTOM.exists() else (str(QS_ICONS_DIR / "bean.svg") if (QS_ICONS_DIR / "bean.svg").exists() else ICON_REMINDER)
 ICON_COMM_FOF = str(QS_ICONS_DIR / "community-fof-qro.svg") if (QS_ICONS_DIR / "community-fof-qro.svg").exists() else ICON_REMINDER
 ICON_COMM_CLAUDE = str(QS_ICONS_DIR / "claude.svg") if (QS_ICONS_DIR / "claude.svg").exists() else ICON_REMINDER
 ICON_COMM_DEVIN = "/usr/share/pixmaps/devin-desktop.png" if Path("/usr/share/pixmaps/devin-desktop.png").exists() else ICON_REMINDER
@@ -436,6 +439,7 @@ def check_and_notify(reminders=None):
         is_marvel = (cat_low == "marvel") or ("doomsday" in title_low) or ("marvel" in title_low)
         is_cp = cat_low in ("colgate-palmolive", "colgate") or ("colgate" in title_low)
         is_school = cat_low in ("school", "troyanos") or ("troyanos" in title_low)
+        is_bean = (cat_low == "bean") or bool(re.search(r"\bbean\b", title_low))
         is_community = (cat_low == "community") or ("figma" in title_low) or ("meetup" in title_low)
         if is_f1:
             icon_to_use = ICON_F1
@@ -447,6 +451,8 @@ def check_and_notify(reminders=None):
             icon_to_use = ICON_CP
         elif is_school:
             icon_to_use = ICON_TROYANOS
+        elif is_bean:
+            icon_to_use = ICON_BEAN
         elif is_community:
             if logo_low == "fof-qro" or "figma" in title_low or "fof" in title_low:
                 icon_to_use = ICON_COMM_FOF

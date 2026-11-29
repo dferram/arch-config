@@ -287,6 +287,7 @@ Rectangle {
                                 readonly property bool isCommunity: catLow === "community"
                                 readonly property bool isPersonal: catLow === "personal"
                                 readonly property bool isWorkshops: catLow === "workshops" || catLow === "workshop"
+                                readonly property bool isBean: catLow === "bean"
 
                                 readonly property string iconSource: {
                                     if (isSara) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg";
@@ -294,6 +295,7 @@ Rectangle {
                                     if (isF1) return "file:///home/ferram/.local/share/icons/f1.svg";
                                     if (isCP) return "file:///home/ferram/.local/share/icons/cp.svg";
                                     if (isSchool) return "file:///home/ferram/.local/share/icons/troyanos.svg";
+                                    if (isBean) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/bean.svg";
                                     if (isPersonal) return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23f97316' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
                                     if (isWorkshops) return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%238b5cf6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3h20'/><path d='M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3'/><path d='m7 21 5-5 5 5'/></svg>";
                                     if (isCode) {
@@ -316,8 +318,8 @@ Rectangle {
                                     return "";
                                 }
 
-                                width: isSara ? 11 : (isMarvel ? 16 : (isF1 ? 12 : (isCP ? 11 : (isSchool ? 10 : ((isCode || isCommunity || isPersonal || isWorkshops) ? 12 : 8)))))
-                                height: isSara ? 11 : (isMarvel ? 8 : (isF1 ? 8 : (isCP ? 8 : (isSchool ? 10 : ((isCode || isCommunity || isPersonal || isWorkshops) ? 12 : 8)))))
+                                width: isSara ? 11 : (isMarvel ? 16 : (isF1 ? 12 : (isCP ? 11 : (isSchool ? 10 : ((isCode || isCommunity || isPersonal || isWorkshops || isBean) ? 12 : 8)))))
+                                height: isSara ? 11 : (isMarvel ? 8 : (isF1 ? 8 : (isCP ? 8 : (isSchool ? 10 : ((isCode || isCommunity || isPersonal || isWorkshops || isBean) ? 12 : 8)))))
                                 anchors.verticalCenter: parent.verticalCenter
 
                                 Rectangle {

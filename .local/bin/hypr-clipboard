@@ -3,15 +3,42 @@
 # Clipboard manager integration using cliphist, wl-clipboard, and rofi.
 
 ACTION="${1:-menu}"
+CLEAR_LABEL="󰃢  Clear History"
+EMPTY_LABEL="󰅗  Clipboard history is empty"
+
+THEME_QML="$HOME/.config/quickshell/theme/Theme.qml"
+[ -f "$THEME_QML" ] || THEME_QML="/home/ferram/Personal/dotfiles/.config/quickshell/theme/Theme.qml"
+ACC_COLOR=$(sed -n 's/.*readonly property color blue:[[:space:]]*"\(#[0-9a-fA-F]\{6\}\)".*/\1/p' "$THEME_QML" 2>/dev/null | head -n1)
+LIGHT_COLOR=$(sed -n 's/.*readonly property color blueLight:[[:space:]]*"\(#[0-9a-fA-F]\{6\}\)".*/\1/p' "$THEME_QML" 2>/dev/null | head -n1)
+DEEP_COLOR=$(sed -n 's/.*readonly property color blueDeep:[[:space:]]*"\(#[0-9a-fA-F]\{6\}\)".*/\1/p' "$THEME_QML" 2>/dev/null | head -n1)
+ACC_COLOR="${ACC_COLOR:-#38bdf8}"
+LIGHT_COLOR="${LIGHT_COLOR:-#7dd3fc}"
+DEEP_COLOR="${DEEP_COLOR:-#0c4a6e}"
 
 case "$ACTION" in
     "menu"|"list"|"show")
-        ITEM=$(cliphist list | rofi -dmenu -p "Clipboard" \
-            -theme-str 'window {width: 50%; border: 1px; border-color: #e22b31; border-radius: 12px; background-color: #0b0f17fa; padding: 12px;} listview {lines: 10; spacing: 4px;} element {border-radius: 6px; padding: 6px 10px; text-color: #f1f5f9;} element selected {background-color: #331518; text-color: #ff787d; border: 1px; border-color: #e22b31;} inputbar {children: [prompt, entry]; text-color: #e22b31; margin: 0 0 10px 0;} entry {text-color: #f1f5f9;} prompt {text-color: #e22b31; font-weight: bold; margin: 0 8px 0 0;}')
-        if [ -n "$ITEM" ]; then
-            echo "$ITEM" | cliphist decode | wl-copy
-            notify-send -a "Clipboard" -t 1500 "Copied to Clipboard" "Item copied and ready to paste."
-        fi
+        while true; do
+            LIST=$(cliphist list)
+            if [ -z "$LIST" ]; then
+                printf "%s\n" "$EMPTY_LABEL" | rofi -dmenu -p "Clipboard" \
+                    -theme-str "window {width: 50%; border: 1px; border-color: ${ACC_COLOR}; border-radius: 12px; background-color: #0b0f17fa; padding: 12px;} listview {lines: 3; spacing: 4px;} element {border-radius: 6px; padding: 10px 12px; text-color: #64748b;} element selected {background-color: transparent; text-color: #64748b; border: 0;} inputbar {children: [prompt, entry]; text-color: ${ACC_COLOR}; margin: 0 0 10px 0;} entry {text-color: #f1f5f9; placeholder: 'Clipboard is empty...'; placeholder-color: #64748b;} prompt {text-color: ${ACC_COLOR}; font-weight: bold; margin: 0 8px 0 0;}" >/dev/null
+                break
+            fi
+            ITEM=$(printf "%s\n%s\n" "$CLEAR_LABEL" "$LIST" | rofi -dmenu -p "Clipboard" \
+                -selected-row 1 \
+                -kb-custom-1 "Ctrl+Delete" \
+                -theme-str "window {width: 50%; border: 1px; border-color: ${ACC_COLOR}; border-radius: 12px; background-color: #0b0f17fa; padding: 12px;} listview {lines: 10; spacing: 4px;} element {border-radius: 6px; padding: 6px 10px; text-color: #f1f5f9;} element selected {background-color: ${DEEP_COLOR}55; text-color: ${LIGHT_COLOR}; border: 1px; border-color: ${ACC_COLOR};} inputbar {children: [prompt, entry]; text-color: ${ACC_COLOR}; margin: 0 0 10px 0;} entry {text-color: #f1f5f9;} prompt {text-color: ${ACC_COLOR}; font-weight: bold; margin: 0 8px 0 0;}")
+            RC=$?
+            if [ "$RC" -eq 10 ] || [ "$ITEM" = "$CLEAR_LABEL" ]; then
+                cliphist wipe
+                notify-send -a "Clipboard" -t 2000 "Clipboard Cleared" "All clipboard history has been wiped."
+                continue
+            elif [ "$RC" -eq 0 ] && [ -n "$ITEM" ]; then
+                echo "$ITEM" | cliphist decode | wl-copy
+                notify-send -a "Clipboard" -t 1500 "Copied to Clipboard" "Item copied and ready to paste."
+            fi
+            break
+        done
         ;;
     "clear"|"wipe")
         cliphist wipe

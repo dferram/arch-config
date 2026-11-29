@@ -58,6 +58,7 @@ function categoryColor(cat, title) {
     if (c === "free lance" || c === "free-lance" || c === "freelance") return "#06b6d4";
     if (c === "school" || c === "troyanos") return "#a855f7";
     if (c === "personal") return "#f97316";
+    if (c === "bean") return "#d98a3c";
     return "#38bdf8";
 }
 

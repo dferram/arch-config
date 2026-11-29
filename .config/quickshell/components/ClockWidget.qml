@@ -122,7 +122,8 @@ Item {
         "School": "#a855f7",
         "Personal": "#f97316",
         "Sara": "#ff2d55",
-        "Marvel": "#10b981"
+        "Marvel": "#10b981",
+        "Bean": "#d98a3c"
     })
 
     function getCategoryColor(cat, title) {
@@ -139,6 +140,7 @@ Item {
         if (c === "free lance" || c === "free-lance" || c === "freelance") return "#06b6d4";
         if (c === "school") return "#a855f7";
         if (c === "personal") return "#f97316";
+        if (c === "bean") return "#d98a3c";
         return categoryColors[cat] || "#38bdf8";
     }
 
@@ -232,10 +234,11 @@ Item {
         if (cLow === "personal") return { source: personalIconUri(), width: 13, height: 13 };
         if (cLow === "workshops" || cLow === "workshop") return { source: workshopsIconUri(), width: 13, height: 13 };
         if (cLow === "community") return { source: resolveCommunityLogo(logoKey, title, notes), width: 13, height: 13 };
+        if (cLow === "bean") return { source: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/bean.svg", width: 13, height: 13 };
         return { source: "", width: 8, height: 8 };
     }
 
-    property var baseCategories: ["F1", "Colgate-Palmolive", "Projects", "Free Lance", "Workshops", "Community", "School", "Personal", "Sara", "Marvel"]
+    property var baseCategories: ["F1", "Colgate-Palmolive", "Projects", "Free Lance", "Workshops", "Community", "School", "Personal", "Sara", "Marvel", "Bean"]
     property var customCategories: []
     property var availableCategories: {
         let list = baseCategories.concat(customCategories);

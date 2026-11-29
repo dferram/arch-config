@@ -38,13 +38,7 @@ Item {
     property var hourlyData: []
     property var dailyForecast: []
 
-    readonly property color weatherAccent: {
-        if (weatherKind === "sunny" && !isNightTime) return "#fbbf24";
-        if (weatherKind === "thunder") return "#f59e0b";
-        if (weatherKind === "rain" || weatherKind === "snow") return "#38bdf8";
-        if (isNightTime) return "#93c5fd";
-        return theme.blueLight;
-    }
+    readonly property color weatherAccent: theme.blueLight
 
     function classifyWeatherCode(codeStr, descStr) {
         let code = parseInt(codeStr, 10);

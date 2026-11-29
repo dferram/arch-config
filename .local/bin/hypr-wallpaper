@@ -292,48 +292,68 @@ def get_preview_path(image_path: Path) -> str:
     except Exception:
         return str(image_path.resolve())
 
-ROFI_MENU_THEME = """
-* {
+def load_theme_colors():
+    """Read current dynamic accent colors from Theme.qml."""
+    acc, light, deep = "#38bdf8", "#7dd3fc", "#0c4a6e"
+    for p in (THEME_QML, Path(__file__).resolve().parent.parent.parent / ".config/quickshell/theme/Theme.qml"):
+        if p.exists():
+            txt = p.read_text(encoding="utf-8", errors="ignore")
+            m_acc = re.search(r'readonly property color blue:\s*"(#[0-9a-fA-F]{6})"', txt)
+            m_light = re.search(r'readonly property color blueLight:\s*"(#[0-9a-fA-F]{6})"', txt)
+            m_deep = re.search(r'readonly property color blueDeep:\s*"(#[0-9a-fA-F]{6})"', txt)
+            if m_acc:
+                acc = m_acc.group(1)
+            if m_light:
+                light = m_light.group(1)
+            if m_deep:
+                deep = m_deep.group(1)
+            break
+    return acc, light, deep
+
+_ACC, _LIGHT, _DEEP = load_theme_colors()
+
+ROFI_MENU_THEME = f"""
+* {{
     background-color: transparent;
     text-color: #f1f5f9;
-}
-window {
+}}
+window {{
     width: 64%;
     border: 1px;
-    border-color: #262b3a;
+    border-color: {_ACC}88;
     border-radius: 12px;
     background-color: #0c0e14f2;
     padding: 14px;
     children: [ mainbox ];
-}
-mainbox {
+}}
+mainbox {{
     orientation: vertical;
     spacing: 12px;
     children: [ inputbar, content-box ];
-}
-inputbar {
+}}
+inputbar {{
     children: [ prompt, entry ];
-    text-color: #e22b31;
+    text-color: {_ACC};
     margin: 0;
     padding: 4px 6px;
     border: 0;
-}
-prompt {
-    text-color: #e22b31;
+}}
+prompt {{
+    text-color: {_ACC};
     font: "sans-serif bold 11";
     margin: 0 8px 0 0;
-}
-entry {
+}}
+entry {{
     text-color: #f1f5f9;
     placeholder: "Search wallpaper...";
     placeholder-color: #64748b;
-}
-content-box {
+}}
+content-box {{
     orientation: horizontal;
     spacing: 14px;
     children: [ listview, preview-box ];
-}
-listview {
+}}
+listview {{
     expand: true;
     lines: 10;
     fixed-height: true;
@@ -342,15 +362,15 @@ listview {
     scrollbar: true;
     border: 0;
     padding: 0;
-}
-scrollbar {
+}}
+scrollbar {{
     width: 4px;
     handle-width: 4px;
     handle-color: #334155;
     border: 0;
     padding: 0 0 0 4px;
-}
-element {
+}}
+element {{
     orientation: horizontal;
     spacing: 10px;
     border: 1px;
@@ -360,37 +380,37 @@ element {
     text-color: #f1f5f9;
     cursor: pointer;
     children: [ element-icon, element-text ];
-}
+}}
 element normal.normal,
-element alternate.normal {
+element alternate.normal {{
     background-color: transparent;
     text-color: #f1f5f9;
-}
+}}
 element normal.active,
-element alternate.active {
+element alternate.active {{
     background-color: #161a26;
     text-color: #f1f5f9;
-}
+}}
 element selected.normal,
-element selected.active {
-    background-color: #1e2230;
+element selected.active {{
+    background-color: {_DEEP}55;
     text-color: #ffffff;
     border: 1px;
-    border-color: #e22b31;
-}
-element-icon {
+    border-color: {_ACC};
+}}
+element-icon {{
     size: 2.0em;
     vertical-align: 0.5;
     cursor: inherit;
-}
-element-text {
+}}
+element-text {{
     expand: true;
     vertical-align: 0.5;
     text-color: inherit;
-    highlight: bold #e22b31;
+    highlight: bold {_LIGHT};
     cursor: inherit;
-}
-preview-box {
+}}
+preview-box {{
     expand: true;
     orientation: vertical;
     spacing: 8px;
@@ -400,20 +420,20 @@ preview-box {
     border-radius: 10px;
     background-color: #121520cc;
     children: [ icon-current-entry, textbox-current-entry ];
-}
-icon-current-entry {
+}}
+icon-current-entry {{
     expand: true;
     squared: false;
     size: 20em;
     horizontal-align: 0.5;
     vertical-align: 0.5;
-}
-textbox-current-entry {
+}}
+textbox-current-entry {{
     expand: false;
     horizontal-align: 0.5;
     text-color: #94a3b8;
     font: "sans-serif 10";
-}
+}}
 """
 
 def choose_wallpaper_menu():

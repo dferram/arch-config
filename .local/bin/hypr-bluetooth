@@ -10,15 +10,36 @@ import subprocess
 import json
 import time
 import os
+import re
+from pathlib import Path
+
+def load_theme_colors():
+    acc, light, deep = "#38bdf8", "#7dd3fc", "#0c4a6e"
+    for p in (Path.home() / ".config/quickshell/theme/Theme.qml", Path(__file__).resolve().parent.parent.parent / ".config/quickshell/theme/Theme.qml"):
+        if p.exists():
+            txt = p.read_text(encoding="utf-8", errors="ignore")
+            m_acc = re.search(r'readonly property color blue:\s*"(#[0-9a-fA-F]{6})"', txt)
+            m_light = re.search(r'readonly property color blueLight:\s*"(#[0-9a-fA-F]{6})"', txt)
+            m_deep = re.search(r'readonly property color blueDeep:\s*"(#[0-9a-fA-F]{6})"', txt)
+            if m_acc:
+                acc = m_acc.group(1)
+            if m_light:
+                light = m_light.group(1)
+            if m_deep:
+                deep = m_deep.group(1)
+            break
+    return acc, light, deep
+
+_ACC, _LIGHT, _DEEP = load_theme_colors()
 
 ROFI_THEME = (
-    "window {width: 38%; border: 1px; border-color: #262b3a; border-radius: 12px; background-color: #0c0e14f4; padding: 14px;} "
+    f"window {{width: 38%; border: 1px; border-color: {_ACC}88; border-radius: 12px; background-color: #0c0e14f4; padding: 14px;}} "
     "listview {lines: 9; spacing: 5px;} "
     "element {border-radius: 7px; padding: 8px 12px; text-color: #f1f5f9;} "
-    "element selected {background-color: #1e2538; text-color: #60a5fa; border: 1px; border-color: #3b82f6;} "
-    "inputbar {children: [prompt, entry]; text-color: #3b82f6; margin: 0 0 10px 0;} "
+    f"element selected {{background-color: {_DEEP}55; text-color: {_LIGHT}; border: 1px; border-color: {_ACC};}} "
+    f"inputbar {{children: [prompt, entry]; text-color: {_ACC}; margin: 0 0 10px 0;}} "
     "entry {text-color: #f1f5f9; placeholder: 'Type to filter...'; placeholder-color: #64748b;} "
-    "prompt {text-color: #3b82f6; font-weight: bold; margin: 0 10px 0 0;}"
+    f"prompt {{text-color: {_ACC}; font-weight: bold; margin: 0 10px 0 0;}}"
 )
 
 def run_cmd(cmd, timeout=5):

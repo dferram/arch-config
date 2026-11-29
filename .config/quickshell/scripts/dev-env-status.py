@@ -12,8 +12,13 @@ import json
 import re
 import time
 import subprocess
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+FETCH_CACHE_PATH = Path("/tmp/quickshell-git-fetch-cache.json")
+FETCH_INTERVAL_SECS = 300  # 5 minutes
+_fetch_cache_lock = threading.Lock()
 
 WELL_KNOWN_DEV_PORTS = {
     80, 443, 3000, 3001, 3306, 4000, 4173, 4200, 4321,
@@ -338,8 +343,46 @@ def scan_git_repos(roots=None):
                 except Exception:
                     pass
 
+    def _load_fetch_cache():
+        try:
+            if FETCH_CACHE_PATH.exists():
+                return json.loads(FETCH_CACHE_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+        return {}
+
+    def _save_fetch_cache(cache):
+        try:
+            FETCH_CACHE_PATH.write_text(json.dumps(cache), encoding="utf-8")
+        except Exception:
+            pass
+
+    fetch_cache = _load_fetch_cache()
+    now_ts = time.time()
+
+    def maybe_fetch(rdir):
+        key = str(rdir)
+        with _fetch_cache_lock:
+            last = fetch_cache.get(key, 0)
+            if now_ts - last < FETCH_INTERVAL_SECS:
+                return
+            fetch_cache[key] = now_ts
+        try:
+            env = os.environ.copy()
+            env["GIT_TERMINAL_PROMPT"] = "0"
+            subprocess.run(
+                ["git", "-C", key, "fetch", "--no-tags", "--quiet"],
+                capture_output=True,
+                text=True,
+                timeout=4.0,
+                env=env,
+            )
+        except Exception:
+            pass
+
     def inspect_repo(rdir):
         try:
+            maybe_fetch(rdir)
             st = subprocess.run(
                 ["git", "-C", str(rdir), "status", "--porcelain=v1", "-b"],
                 capture_output=True,
@@ -403,12 +446,21 @@ def scan_git_repos(roots=None):
         for res in pool.map(inspect_repo, repo_dirs):
             if res is not None:
                 repos.append(res)
+    _save_fetch_cache(fetch_cache)
     dirty_repos = sum(1 for r in repos if r["dirty"] > 0)
+    behind_repos = sum(1 for r in repos if r["behind"] > 0)
+    ahead_repos = sum(1 for r in repos if r["ahead"] > 0)
+    total_behind = sum(r["behind"] for r in repos)
+    total_ahead = sum(r["ahead"] for r in repos)
 
-    repos.sort(key=lambda r: (0 if r["dirty"] > 0 else 1, -r["ts"], r["name"].lower()))
+    repos.sort(key=lambda r: (0 if (r["dirty"] > 0 or r["behind"] > 0) else 1, -r["ts"], r["name"].lower()))
     return {
         "repos": repos,
         "dirtyCount": dirty_repos,
+        "behindCount": behind_repos,
+        "aheadCount": ahead_repos,
+        "totalBehind": total_behind,
+        "totalAhead": total_ahead,
         "totalCount": len(repos)
     }
 

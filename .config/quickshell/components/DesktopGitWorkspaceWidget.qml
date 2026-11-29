@@ -31,6 +31,11 @@ Rectangle {
 
     property var reposList: []
     property int dirtyCount: 0
+    property int behindCount: 0
+    property int aheadCount: 0
+    property int totalBehind: 0
+    property int totalAhead: 0
+    property int totalCount: 0
 
     Process {
         id: gitProc
@@ -44,6 +49,11 @@ Rectangle {
                     let d = JSON.parse(txt);
                     root.reposList = Array.isArray(d.repos) ? d.repos : [];
                     root.dirtyCount = d.dirtyCount || 0;
+                    root.behindCount = d.behindCount || 0;
+                    root.aheadCount = d.aheadCount || 0;
+                    root.totalBehind = d.totalBehind || 0;
+                    root.totalAhead = d.totalAhead || 0;
+                    root.totalCount = d.totalCount || 0;
                 } catch(e) {}
             }
         }
@@ -143,7 +153,7 @@ Rectangle {
                 text: "󰊢"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 13
-                color: root.dirtyCount > 0 ? "#ff9f0a" : "#30d158"
+                color: root.totalBehind > 0 ? "#a371f7" : (root.totalAhead > 0 ? "#58a6ff" : "#3fb950")
             }
 
             Text {
@@ -156,20 +166,20 @@ Rectangle {
             }
 
             Text {
-                text: root.dirtyCount > 0 ? (root.dirtyCount + " dirty") : "clean"
-                color: root.dirtyCount > 0 ? "#ff9f0a" : "#30d158"
+                text: root.totalCount > 0 ? (root.totalCount + " repos") : ""
+                color: theme.textDim
                 font.family: theme.fontFamily
                 font.pixelSize: 9
-                font.weight: Font.Bold
+                font.weight: Font.Medium
             }
         }
 
-        // Repos List
+        // Repos List (1 card per repo, 2 boxes inside: Pull & Push)
         ListView {
             Layout.fillWidth: true
             Layout.fillHeight: true
             model: root.reposList
-            spacing: 5
+            spacing: 4
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
@@ -177,23 +187,33 @@ Rectangle {
                 id: repoRow
                 required property var modelData
                 width: ListView.view.width
-                height: 36
-                radius: 9
-                color: repoRowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.045)
-                border.width: 1
-                border.color: repoRowMa.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.45) : Qt.rgba(1, 1, 1, 0.07)
+                height: 32
+                radius: 8
 
-                readonly property bool isDirty: (repoRow.modelData.dirty || 0) > 0
+                readonly property int behindVal: repoRow.modelData.behind || 0
+                readonly property int aheadVal: repoRow.modelData.ahead || 0
+                readonly property int dirtyVal: repoRow.modelData.dirty || 0
+                readonly property bool isDirty: dirtyVal > 0
+                readonly property bool isBehind: behindVal > 0
+                readonly property bool isAhead: aheadVal > 0
+
+                color: repoRowMa.containsMouse
+                    ? Qt.rgba(1, 1, 1, 0.09)
+                    : (isBehind ? Qt.rgba(163/255, 113/255, 247/255, 0.08) : Qt.rgba(1, 1, 1, 0.045))
+                border.width: 1
+                border.color: repoRowMa.containsMouse
+                    ? Qt.rgba(88/255, 166/255, 255/255, 0.45)
+                    : (isBehind ? Qt.rgba(163/255, 113/255, 247/255, 0.35) : Qt.rgba(1, 1, 1, 0.07))
 
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 9
-                    anchors.rightMargin: 9
+                    anchors.rightMargin: 8
                     spacing: 6
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 1
+                        spacing: 0
 
                         Text {
                             Layout.fillWidth: true
@@ -207,7 +227,7 @@ Rectangle {
 
                         Text {
                             Layout.fillWidth: true
-                            text: (repoRow.modelData.branch || "main") + (repoRow.modelData.ahead > 0 ? (" ↑" + repoRow.modelData.ahead) : "")
+                            text: repoRow.modelData.branch || "main"
                             elide: Text.ElideRight
                             color: theme.textDim
                             font.family: "JetBrainsMono Nerd Font"
@@ -215,22 +235,78 @@ Rectangle {
                         }
                     }
 
-                    Rectangle {
-                        Layout.preferredHeight: 17
-                        Layout.preferredWidth: stTxt.implicitWidth + 10
-                        radius: 6
-                        color: repoRow.isDirty ? Qt.rgba(1.0, 0.62, 0.04, 0.16) : Qt.rgba(48/255, 209/255, 88/255, 0.14)
-                        border.width: 1
-                        border.color: repoRow.isDirty ? Qt.rgba(1.0, 0.62, 0.04, 0.40) : Qt.rgba(48/255, 209/255, 88/255, 0.35)
+                    // Three uniform boxes: Pull (Purple), Push (Blue), Dirty (Amber); Green ✓ when 0
+                    Row {
+                        spacing: 4
+                        Layout.alignment: Qt.AlignVCenter
 
-                        Text {
-                            id: stTxt
-                            anchors.centerIn: parent
-                            text: repoRow.isDirty ? ("~" + repoRow.modelData.dirty) : "✓"
-                            color: repoRow.isDirty ? "#ff9f0a" : "#30d158"
-                            font.family: theme.fontFamily
-                            font.pixelSize: 8
-                            font.weight: Font.Bold
+                        // Pull box
+                        Rectangle {
+                            width: 20
+                            height: 20
+                            radius: 6
+                            color: repoRow.isBehind
+                                ? Qt.rgba(163/255, 113/255, 247/255, 0.20)
+                                : Qt.rgba(63/255, 185/255, 80/255, 0.14)
+                            border.width: 1
+                            border.color: repoRow.isBehind
+                                ? Qt.rgba(163/255, 113/255, 247/255, 0.55)
+                                : Qt.rgba(63/255, 185/255, 80/255, 0.35)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: repoRow.isBehind ? repoRow.behindVal : "✓"
+                                color: repoRow.isBehind ? "#a371f7" : "#3fb950"
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.weight: Font.Bold
+                            }
+                        }
+
+                        // Push box
+                        Rectangle {
+                            width: 20
+                            height: 20
+                            radius: 6
+                            color: repoRow.isAhead
+                                ? Qt.rgba(88/255, 166/255, 255/255, 0.18)
+                                : Qt.rgba(63/255, 185/255, 80/255, 0.14)
+                            border.width: 1
+                            border.color: repoRow.isAhead
+                                ? Qt.rgba(88/255, 166/255, 255/255, 0.50)
+                                : Qt.rgba(63/255, 185/255, 80/255, 0.35)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: repoRow.isAhead ? repoRow.aheadVal : "✓"
+                                color: repoRow.isAhead ? "#58a6ff" : "#3fb950"
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.weight: Font.Bold
+                            }
+                        }
+
+                        // Dirty box
+                        Rectangle {
+                            width: 20
+                            height: 20
+                            radius: 6
+                            color: repoRow.isDirty
+                                ? Qt.rgba(210/255, 153/255, 34/255, 0.20)
+                                : Qt.rgba(63/255, 185/255, 80/255, 0.14)
+                            border.width: 1
+                            border.color: repoRow.isDirty
+                                ? Qt.rgba(210/255, 153/255, 34/255, 0.55)
+                                : Qt.rgba(63/255, 185/255, 80/255, 0.35)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: repoRow.isDirty ? repoRow.dirtyVal : "✓"
+                                color: repoRow.isDirty ? "#d29922" : "#3fb950"
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.weight: Font.Bold
+                            }
                         }
                     }
                 }

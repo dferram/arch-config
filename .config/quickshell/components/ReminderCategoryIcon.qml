@@ -30,6 +30,7 @@ Item {
     readonly property bool isPersonal: catLow === "personal"
     readonly property bool isWorkshops: catLow === "workshops" || catLow === "workshop" || titleLow.indexOf("workshop") !== -1
     readonly property bool isCommunity: catLow === "community" || titleLow.indexOf("figma") !== -1 || titleLow.indexOf("meetup") !== -1
+    readonly property bool isBean: catLow === "bean"
 
     readonly property string iconSource: {
         if (isSara) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg";
@@ -37,6 +38,7 @@ Item {
         if (isF1) return "file:///home/ferram/.local/share/icons/f1.svg";
         if (isCP) return "file:///home/ferram/.local/share/icons/cp.svg";
         if (isSchool) return "file:///home/ferram/.local/share/icons/troyanos.svg";
+        if (isBean) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/bean.svg";
         if (isPersonal) {
             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23f97316' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
         }

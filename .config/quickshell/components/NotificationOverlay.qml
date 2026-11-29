@@ -640,6 +640,17 @@ PanelWindow {
                             };
                         }
 
+                        if (fullTxt.includes("bean")) {
+                            return {
+                                primary: "#d98a3c",
+                                secondary: "#b45309",
+                                accent: "#f5b971",
+                                label: "REMINDERS • BEAN",
+                                isAntigravity: false,
+                                isNightLight: false
+                            };
+                        }
+
                         return {
                             primary: "#06b6d4",
                             secondary: "#3b82f6",
@@ -937,6 +948,7 @@ PanelWindow {
                         if (remCtx.includes("f1") || remCtx.includes("formula 1") || remCtx.includes("formula1") || remCtx.includes("grand prix")) return "file:///home/ferram/.local/share/icons/f1.svg";
                         if (remCtx.includes("colgate")) return "file:///home/ferram/.local/share/icons/cp.svg";
                         if (remCtx.includes("school") || remCtx.includes("escuela") || remCtx.includes("troyanos") || remCtx.includes("uaq")) return "file:///home/ferram/.local/share/icons/troyanos.svg";
+                        if (remCtx.includes("bean")) return "file:///home/ferram/.local/share/icons/bean.svg";
                         if (remCtx.includes("personal")) {
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23f97316' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
                         }
