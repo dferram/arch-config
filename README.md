@@ -1,6 +1,6 @@
 <div align="center">
     <img src="https://upload.wikimedia.org/wikipedia/commons/3/35/Tux.svg" alt="Linux Logo" width="100"/>
-    <img src="https://upload.wikimedia.org/wikipedia/commons/1/13/Arch_Linux_%22Crystal%22_icon.svg" alt="Arch Linux Logo" width="100"/>
+    <img src="assets/arch-linux.svg" alt="Arch Linux Logo" width="100"/>
 </div>
 
 # Arch Linux System Configuration
@@ -81,6 +81,7 @@ source ~/.bashrc
 ├── .gitignore           # Git tracking exclusions
 ├── install.sh           # Deployment and symlink generation script
 ├── README.md            # Technical documentation
+├── assets/              # README images and logos
 ├── .config/
 │   ├── fastfetch/       # System info configuration
 │   ├── hypr/            # Hyprland window manager & display configuration

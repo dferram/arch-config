@@ -448,8 +448,8 @@ end
 hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("spotify"))
 
 -- Special workspace (scratchpad)
-hl.bind(mainMod .. " + grave",         hl.dsp.workspace.toggle_special("magic"))
-hl.bind(mainMod .. " + SHIFT + grave", hl.dsp.window.move({ workspace = "special:magic" }))
+hl.bind(mainMod .. " + code:49",         hl.dsp.workspace.toggle_special("magic"))
+hl.bind(mainMod .. " + SHIFT + code:49", hl.dsp.window.move({ workspace = "special:magic" }))
 
 -- Scroll through existing workspaces with mainMod + scroll
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
