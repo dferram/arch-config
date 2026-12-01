@@ -45,7 +45,11 @@ ROFI_THEME = (
 def run_cmd(cmd, timeout=5):
     try:
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-        return res.stdout.strip()
+        out = (res.stdout or "").strip()
+        err = (res.stderr or "").strip()
+        if out and err:
+            return f"{out}\n{err}"
+        return out or err
     except Exception:
         return ""
 
@@ -103,8 +107,11 @@ def has_bluez_audio_sink(mac):
     return f"bluez_output.{mac_under}" in sinks.lower()
 
 def connect_device(mac, name):
-    notify("Bluetooth", f"Connecting to {name}...", 2000)
     info = run_cmd(["bluetoothctl", "info", mac])
+    if "Paired: no" in info and "Paired: yes" not in info:
+        return pair_device(mac, name)
+
+    notify("Bluetooth", f"Connecting to {name}...", 2000)
     if "Connected: yes" in info and not has_bluez_audio_sink(mac):
         # Clear stale ACL-only connections before reconnecting A2DP audio
         run_cmd(["bluetoothctl", "disconnect", mac], timeout=5)
@@ -115,8 +122,9 @@ def connect_device(mac, name):
         return True
     else:
         # Check if Echo Dot hint is needed
-        if "Echo" in name or "Dot" in name or "connection-refused" in out:
-            notify("Bluetooth", f"Connection refused by {name}.\nHint: Say 'Alexa, conecta bluetooth' to wake it up.", 4500)
+        low = out.lower()
+        if "echo" in name.lower() or "dot" in name.lower() or "alexa" in name.lower() or "refused" in low or "not available" in low:
+            notify("Bluetooth", f"Connection refused by {name}.\nHint: Say 'Alexa, conecta bluetooth' or put it in pairing mode.", 4500)
         else:
             notify("Bluetooth Error", f"Could not connect to {name}", 3000)
         return False
@@ -140,8 +148,16 @@ def toggle_power():
         notify("Bluetooth", "Bluetooth adapter turned on", 1500)
     return ("Powered: yes" in run_cmd(["bluetoothctl", "show"])) != status["powered"]
 
+def _device_type(mac, name):
+    info = run_cmd(["bluetoothctl", "info", mac])
+    if "Icon: audio" in info or any(k in name for k in ("Speakers", "Dot", "Echo", "Head", "Ear", "Buds", "AirPods")):
+        return "audio"
+    return "generic"
+
+
 def scan_devices():
-    run_cmd(["bluetoothctl", "--timeout", "5", "scan", "on"], timeout=7)
+    run_cmd(["bluetoothctl", "power", "on"])
+    run_cmd(["bluetoothctl", "--timeout", "5", "scan", "on"], timeout=8)
     paired = {line.split()[1] for line in run_cmd(["bluetoothctl", "devices", "Paired"]).splitlines()
               if line.startswith("Device ") and len(line.split()) >= 2}
     devices = []
@@ -152,13 +168,23 @@ def scan_devices():
         _, mac, name = parts
         if mac in paired or name.replace(":", "-").lower() == mac.replace(":", "-").lower():
             continue
-        devices.append(dict(mac=mac, name=name, connected=False, battery=-1, type="generic", discovered=True))
+        devices.append(dict(mac=mac, name=name, connected=False, battery=-1, type=_device_type(mac, name), discovered=True))
     return devices
 
 
 def pair_device(mac, name):
-    out = run_cmd(["bluetoothctl", "pair", mac], timeout=30)
+    notify("Bluetooth", f"Pairing with {name}...", 3000)
+    run_cmd(["bluetoothctl", "power", "on"])
+    run_cmd(["bluetoothctl", "pairable", "on"])
+    info = run_cmd(["bluetoothctl", "info", mac])
+    # Clear stale half-paired/unbonded entries before pairing fresh
+    if "Paired: no" in info and "Paired: yes" not in info:
+        run_cmd(["bluetoothctl", "remove", mac], timeout=5)
+        run_cmd(["bluetoothctl", "--timeout", "4", "scan", "on"], timeout=6)
+
+    out = run_cmd(["bluetoothctl", "--agent", "NoInputNoOutput", "pair", mac], timeout=30)
     if "Pairing successful" not in out and "Paired: yes" not in run_cmd(["bluetoothctl", "info", mac]):
+        notify("Bluetooth Error", f"Could not pair with {name}.\nMake sure it is in pairing mode.", 4000)
         return False
     run_cmd(["bluetoothctl", "trust", mac])
     return connect_device(mac, name)
@@ -166,7 +192,9 @@ def pair_device(mac, name):
 
 def scan_and_pair_rofi():
     notify("Bluetooth Scanning", "Searching for nearby devices (5 seconds)...", 3000)
-    run_cmd(["bluetoothctl", "--timeout", "5", "scan", "on"], timeout=7)
+    run_cmd(["bluetoothctl", "power", "on"])
+    run_cmd(["bluetoothctl", "pairable", "on"])
+    run_cmd(["bluetoothctl", "--timeout", "5", "scan", "on"], timeout=8)
     
     # Get all discovered devices
     raw = run_cmd(["bluetoothctl", "devices"])
@@ -195,10 +223,7 @@ def scan_and_pair_rofi():
         return
     for mac, name in items:
         if mac in res:
-            notify("Bluetooth", f"Pairing with {name}...", 3000)
-            run_cmd(["bluetoothctl", "pair", mac], timeout=10)
-            run_cmd(["bluetoothctl", "trust", mac], timeout=5)
-            connect_device(mac, name)
+            pair_device(mac, name)
             break
 
 def run_rofi(prompt, options):

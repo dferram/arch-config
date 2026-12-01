@@ -23,9 +23,10 @@ Item {
     }
     readonly property var wrapper: findWrapper()
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
+    readonly property bool isChristmasSeason: new Date().getMonth() === 11
 
     property color accent: "#10b981" // Refined Doctor Doom Emerald
-    readonly property string defaultPosterPath: "file://" + Quickshell.shellPath("assets/doomsday-desktop.jpg")
+    readonly property string defaultPosterPath: "file://" + Quickshell.shellPath("assets/doom-christmas.jpeg")
     property string posterPath: defaultPosterPath
 
     property int months: 0
@@ -371,6 +372,67 @@ Item {
                         GradientStop { position: 0.50; color: Qt.rgba(0.01, 0.02, 0.03, 0.60) }
                         GradientStop { position: 1.0; color: Qt.rgba(0.01, 0.02, 0.02, 0.82) }
                     }
+                }
+            }
+        }
+
+        // Soft December snowfall over the Doomsday poster
+        Canvas {
+            id: doomsdaySnowCanvas
+            anchors.fill: parent
+            visible: root.isChristmasSeason
+            z: 2
+            property var flakes: []
+
+            function initFlakes() {
+                let arr = [];
+                for (let i = 0; i < 32; i++) {
+                    arr.push({
+                        x: Math.random() * Math.max(1, width),
+                        y: Math.random() * Math.max(1, height),
+                        r: 0.8 + Math.random() * 1.6,
+                        vy: 0.24 + Math.random() * 0.36,
+                        vx: (Math.random() - 0.5) * 0.18,
+                        alpha: 0.18 + Math.random() * 0.28
+                    });
+                }
+                flakes = arr;
+            }
+
+            onWidthChanged: if (flakes.length === 0 && width > 0) initFlakes()
+            onHeightChanged: if (flakes.length === 0 && height > 0) initFlakes()
+
+            onPaint: {
+                let ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                for (let i = 0; i < flakes.length; i++) {
+                    let f = flakes[i];
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(235, 245, 255, " + f.alpha + ")";
+                    ctx.fill();
+                }
+            }
+
+            Timer {
+                interval: 50
+                repeat: true
+                running: root.isLive && root.isChristmasSeason && doomsdaySnowCanvas.visible
+                onTriggered: {
+                    if (doomsdaySnowCanvas.flakes.length === 0) doomsdaySnowCanvas.initFlakes();
+                    let list = doomsdaySnowCanvas.flakes;
+                    for (let i = 0; i < list.length; i++) {
+                        let f = list[i];
+                        f.y += f.vy;
+                        f.x += f.vx;
+                        if (f.y > doomsdaySnowCanvas.height + 4) {
+                            f.y = -4;
+                            f.x = Math.random() * doomsdaySnowCanvas.width;
+                        }
+                        if (f.x < -4) f.x = doomsdaySnowCanvas.width + 4;
+                        if (f.x > doomsdaySnowCanvas.width + 4) f.x = -4;
+                    }
+                    doomsdaySnowCanvas.requestPaint();
                 }
             }
         }

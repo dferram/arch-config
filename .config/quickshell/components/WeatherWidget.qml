@@ -203,7 +203,7 @@ Item {
 
     Process {
         id: weatherProc
-        command: ["curl", "-s", "--max-time", "6", "wttr.in/?format=j1"]
+        command: ["python3", Quickshell.shellPath("scripts/weather-fetch.py")]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {

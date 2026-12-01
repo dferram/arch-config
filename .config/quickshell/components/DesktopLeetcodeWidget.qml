@@ -35,7 +35,8 @@ Rectangle {
     readonly property var wrapper: findWrapper()
 
     readonly property string leetcodeSvg: Quickshell.shellPath("icons/leetcode.svg")
-    readonly property color lcAmber: "#ffa116"
+    readonly property bool isChristmasSeason: new Date().getMonth() === 11
+    readonly property color lcAmber: isChristmasSeason ? "#ef4444" : "#ffa116"
     readonly property color easyCol: "#00b8a3"
     readonly property color medCol: "#ffc01e"
     readonly property color hardCol: "#ff375f"
@@ -182,6 +183,67 @@ Rectangle {
         }
     }
 
+    // Subtle December snowfall behind LeetCode content
+    Canvas {
+        id: lcSnowCanvas
+        anchors.fill: parent
+        visible: root.isChristmasSeason
+        z: 0
+        property var flakes: []
+
+        function initFlakes() {
+            let arr = [];
+            for (let i = 0; i < 18; i++) {
+                arr.push({
+                    x: Math.random() * Math.max(1, width),
+                    y: Math.random() * Math.max(1, height),
+                    r: 0.8 + Math.random() * 1.4,
+                    vy: 0.22 + Math.random() * 0.34,
+                    vx: (Math.random() - 0.5) * 0.18,
+                    alpha: 0.14 + Math.random() * 0.24
+                });
+            }
+            flakes = arr;
+        }
+
+        onWidthChanged: if (flakes.length === 0 && width > 0) initFlakes()
+        onHeightChanged: if (flakes.length === 0 && height > 0) initFlakes()
+
+        onPaint: {
+            let ctx = getContext("2d");
+            ctx.clearRect(0, 0, width, height);
+            for (let i = 0; i < flakes.length; i++) {
+                let f = flakes[i];
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(235, 245, 255, " + f.alpha + ")";
+                ctx.fill();
+            }
+        }
+
+        Timer {
+            interval: 50
+            repeat: true
+            running: root.isLive && root.isChristmasSeason && lcSnowCanvas.visible
+            onTriggered: {
+                if (lcSnowCanvas.flakes.length === 0) lcSnowCanvas.initFlakes();
+                let list = lcSnowCanvas.flakes;
+                for (let i = 0; i < list.length; i++) {
+                    let f = list[i];
+                    f.y += f.vy;
+                    f.x += f.vx;
+                    if (f.y > lcSnowCanvas.height + 4) {
+                        f.y = -4;
+                        f.x = Math.random() * lcSnowCanvas.width;
+                    }
+                    if (f.x < -4) f.x = lcSnowCanvas.width + 4;
+                    if (f.x > lcSnowCanvas.width + 4) f.x = -4;
+                }
+                lcSnowCanvas.requestPaint();
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.topMargin: 13
@@ -203,8 +265,12 @@ Rectangle {
                 Layout.preferredWidth: 38
                 Layout.preferredHeight: 38
                 radius: 10
-                color: iconMa.containsMouse ? Qt.rgba(255, 161, 22, 0.18) : Qt.rgba(255, 255, 255, 0.08)
-                border.color: iconMa.containsMouse ? root.lcAmber : Qt.rgba(255, 255, 255, 0.16)
+                color: iconMa.containsMouse
+                    ? (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.20) : Qt.rgba(255, 161, 22, 0.18))
+                    : (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.10) : Qt.rgba(255, 255, 255, 0.08))
+                border.color: iconMa.containsMouse
+                    ? root.lcAmber
+                    : (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.34) : Qt.rgba(255, 255, 255, 0.16))
                 border.width: 1
 
                 Behavior on color { ColorAnimation { duration: 140 } }
@@ -217,6 +283,76 @@ Rectangle {
                     source: root.leetcodeSvg
                     fillMode: Image.PreserveAspectFit
                     smooth: true
+                }
+
+                // Vector Santa hat worn on top of the LeetCode logo in December
+                Canvas {
+                    visible: root.isChristmasSeason
+                    width: 26
+                    height: 22
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.horizontalCenterOffset: 3
+                    anchors.top: parent.top
+                    anchors.topMargin: -5
+                    rotation: 8
+                    onPaint: {
+                        let ctx = getContext("2d");
+                        ctx.clearRect(0, 0, width, height);
+
+                        ctx.beginPath();
+                        ctx.moveTo(4.0, 14.5);
+                        ctx.bezierCurveTo(4.5, 5.5, 11.5, 1.8, 17.5, 4.2);
+                        ctx.bezierCurveTo(21.5, 5.8, 23.2, 8.8, 22.4, 11.8);
+                        ctx.lineTo(19.2, 11.2);
+                        ctx.bezierCurveTo(18.8, 9.2, 17.6, 8.6, 17.2, 14.5);
+                        ctx.closePath();
+                        ctx.fillStyle = "#dc2626";
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.moveTo(4.0, 14.5);
+                        ctx.quadraticCurveTo(10.6, 11.8, 17.2, 14.5);
+                        ctx.lineTo(17.2, 12.4);
+                        ctx.quadraticCurveTo(10.6, 10.2, 4.2, 12.4);
+                        ctx.closePath();
+                        ctx.fillStyle = "#991b1b";
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.moveTo(7.2, 8.8);
+                        ctx.quadraticCurveTo(10.2, 4.2, 14.8, 5.2);
+                        ctx.quadraticCurveTo(11.4, 6.8, 8.8, 9.8);
+                        ctx.closePath();
+                        ctx.fillStyle = "#ef4444";
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.moveTo(3.2, 14.0);
+                        ctx.quadraticCurveTo(10.6, 11.6, 18.0, 14.0);
+                        ctx.bezierCurveTo(19.2, 14.4, 19.2, 18.0, 17.8, 18.4);
+                        ctx.quadraticCurveTo(10.6, 16.4, 3.4, 18.4);
+                        ctx.bezierCurveTo(2.0, 18.0, 2.0, 14.4, 3.2, 14.0);
+                        ctx.closePath();
+                        ctx.fillStyle = "#f8fafc";
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.moveTo(3.4, 18.4);
+                        ctx.quadraticCurveTo(10.6, 16.4, 17.8, 18.4);
+                        ctx.quadraticCurveTo(10.6, 17.3, 3.4, 18.4);
+                        ctx.closePath();
+                        ctx.fillStyle = "#cbd5e1";
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.arc(21.6, 12.2, 3.0, 0, Math.PI * 2);
+                        ctx.fillStyle = "#cbd5e1";
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.arc(21.3, 11.8, 2.6, 0, Math.PI * 2);
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fill();
+                    }
                 }
 
                 MouseArea {

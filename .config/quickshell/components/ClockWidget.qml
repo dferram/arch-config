@@ -1244,6 +1244,9 @@ Item {
                                         }
 
                                         property bool isToday: isCurrentMonth && (dayNum === daysGrid.curDay) && (root.navMonth === daysGrid.curMonth) && (root.navYear === daysGrid.curYear)
+                                        property bool isDecember: root.navMonth === 11
+                                        property bool isChristmasEve: isDecember && isCurrentMonth && (dayNum === 24)
+                                        property bool isChristmasDay: isDecember && isCurrentMonth && (dayNum === 25)
                                         property bool isSelected: dateStr === root.selectedDateStr
                                         property var dayCats: root.getDayCategories(dateStr)
                                         property var mexicanHoliday: root.getMexicanHoliday(dateStr)
@@ -1258,16 +1261,57 @@ Item {
                                                 anchors.fill: parent
                                                 radius: 7
                                                 visible: !dayCell.isSelected
+                                                gradient: dayCell.isChristmasDay ? clockDec25Grad : null
                                                 color: {
                                                     if (dayCellMa.containsMouse) return theme.surfaceHover;
+                                                    if (dayCell.isChristmasDay) return "transparent";
+                                                    if (dayCell.isChristmasEve) return Qt.rgba(245/255, 158/255, 11/255, 0.15);
                                                     if (dayCell.mexicanHoliday && dayCell.isCurrentMonth) return Qt.rgba(245/255, 158/255, 11/255, 0.15);
                                                     if (dayCell.isToday) return Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.14);
                                                     return "transparent";
                                                 }
-                                                border.color: dayCell.isToday ? theme.blue : "transparent"
+                                                border.color: dayCell.isChristmasDay
+                                                    ? "#fbbf24"
+                                                    : (dayCell.isChristmasEve
+                                                        ? Qt.rgba(245/255, 158/255, 11/255, 0.65)
+                                                        : (dayCell.isToday ? theme.blue : "transparent"))
                                                 border.width: 1
 
+                                                Gradient {
+                                                    id: clockDec25Grad
+                                                    GradientStop { position: 0.0; color: Qt.rgba(239/255, 68/255, 68/255, 0.72) }
+                                                    GradientStop { position: 1.0; color: Qt.rgba(153/255, 27/255, 27/255, 0.85) }
+                                                }
+
                                                 Behavior on color { ColorAnimation { duration: 150 } }
+                                            }
+
+                                            // Mini gold 4-point star on Dec 25
+                                            Canvas {
+                                                visible: dayCell.isChristmasDay && !dayCell.isSelected
+                                                width: 8
+                                                height: 8
+                                                anchors.top: parent.top
+                                                anchors.right: parent.right
+                                                anchors.topMargin: -1
+                                                anchors.rightMargin: -1
+                                                z: 3
+                                                onPaint: {
+                                                    let ctx = getContext("2d");
+                                                    ctx.clearRect(0, 0, width, height);
+                                                    ctx.beginPath();
+                                                    ctx.moveTo(4, 0);
+                                                    ctx.lineTo(5.1, 2.9);
+                                                    ctx.lineTo(8, 4);
+                                                    ctx.lineTo(5.1, 5.1);
+                                                    ctx.lineTo(4, 8);
+                                                    ctx.lineTo(2.9, 5.1);
+                                                    ctx.lineTo(0, 4);
+                                                    ctx.lineTo(2.9, 2.9);
+                                                    ctx.closePath();
+                                                    ctx.fillStyle = "#fde047";
+                                                    ctx.fill();
+                                                }
                                             }
 
                                             CalendarDayTile {
@@ -1284,6 +1328,8 @@ Item {
                                                 color: {
                                                     if (!dayCell.isCurrentMonth) return theme.textMuted;
                                                     if (dayCell.isSelected) return selectedTile.autoTextColor;
+                                                    if (dayCell.isChristmasDay) return "#ffffff";
+                                                    if (dayCell.isChristmasEve) return "#fcd34d";
                                                     if (dayCell.isToday) return theme.blueLight;
                                                     if (dayCell.mexicanHoliday) return "#fbbf24";
                                                     return theme.text;

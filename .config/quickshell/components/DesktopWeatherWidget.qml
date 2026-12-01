@@ -43,7 +43,7 @@ Rectangle {
 
     Process {
         id: weatherProc
-        command: ["curl", "-s", "--max-time", "4", "wttr.in/?format=j1"]
+        command: ["python3", Quickshell.shellPath("scripts/weather-fetch.py")]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {

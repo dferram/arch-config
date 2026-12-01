@@ -278,6 +278,25 @@ Item {
     property string trackArtist: (activePlayer && activePlayer.trackArtist) ? activePlayer.trackArtist : ""
     property string trackAlbum: (activePlayer && activePlayer.trackAlbum) ? activePlayer.trackAlbum : ""
 
+    readonly property bool isChristmasSong: {
+        if (!activePlayer || trackTitle === "") return false;
+        let hay = (trackTitle + " " + trackArtist + " " + trackAlbum).toLowerCase();
+        const keywords = [
+            "christmas", "navidad", "navideñ", "xmas", "santa", "jingle",
+            "mistletoe", "silent night", "noche de paz", "let it snow",
+            "winter wonderland", "rudolph", "frosty", "grinch", "sleigh",
+            "rockin' around", "holly jolly", "villancico", "campana sobre campana",
+            "burrito sabanero", "peces en el", "marimorena", "carol of the bells",
+            "silver bells", "o holy night", "deck the halls", "joy to the world",
+            "little drummer boy", "away in a manger", "noel", "happy xmas",
+            "underneath the tree", "it's beginning to look"
+        ];
+        for (let i = 0; i < keywords.length; i++) {
+            if (hay.indexOf(keywords[i]) !== -1) return true;
+        }
+        return false;
+    }
+
     // Extract raw album artwork URL (handles trackArtUrl and mpris:artUrl)
     property bool artIsFallbackIcon: false
     property string resolvedFallbackArtUrl: ""
@@ -835,6 +854,67 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: 400 } }
             }
 
+            // Gentle snowfall in the popup when a Christmas song is playing
+            Canvas {
+                id: mediaPopupSnowCanvas
+                anchors.fill: parent
+                visible: root.isChristmasSong
+                z: 1
+                property var flakes: []
+
+                function initFlakes() {
+                    let arr = [];
+                    for (let i = 0; i < 30; i++) {
+                        arr.push({
+                            x: Math.random() * Math.max(1, width),
+                            y: Math.random() * Math.max(1, height),
+                            r: 0.8 + Math.random() * 1.6,
+                            vy: 0.24 + Math.random() * 0.36,
+                            vx: (Math.random() - 0.5) * 0.18,
+                            alpha: 0.16 + Math.random() * 0.28
+                        });
+                    }
+                    flakes = arr;
+                }
+
+                onWidthChanged: if (flakes.length === 0 && width > 0) initFlakes()
+                onHeightChanged: if (flakes.length === 0 && height > 0) initFlakes()
+
+                onPaint: {
+                    let ctx = getContext("2d");
+                    ctx.clearRect(0, 0, width, height);
+                    for (let i = 0; i < flakes.length; i++) {
+                        let f = flakes[i];
+                        ctx.beginPath();
+                        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                        ctx.fillStyle = "rgba(235, 245, 255, " + f.alpha + ")";
+                        ctx.fill();
+                    }
+                }
+
+                Timer {
+                    interval: 50
+                    repeat: true
+                    running: root.cardOpen && root.isChristmasSong && mediaPopupSnowCanvas.visible
+                    onTriggered: {
+                        if (mediaPopupSnowCanvas.flakes.length === 0) mediaPopupSnowCanvas.initFlakes();
+                        let list = mediaPopupSnowCanvas.flakes;
+                        for (let i = 0; i < list.length; i++) {
+                            let f = list[i];
+                            f.y += f.vy;
+                            f.x += f.vx;
+                            if (f.y > mediaPopupSnowCanvas.height + 4) {
+                                f.y = -4;
+                                f.x = Math.random() * mediaPopupSnowCanvas.width;
+                            }
+                            if (f.x < -4) f.x = mediaPopupSnowCanvas.width + 4;
+                            if (f.x > mediaPopupSnowCanvas.width + 4) f.x = -4;
+                        }
+                        mediaPopupSnowCanvas.requestPaint();
+                    }
+                }
+            }
+
             // 2. Liquid Glass Top Specular Bevel Line (Apple Hallmark)
             Rectangle {
                 anchors.top: parent.top
@@ -1242,12 +1322,12 @@ Item {
                     width: parent.width
                     height: 48
                     radius: 10
-                    color: Qt.rgba(0, 0, 0, 0.40)
-                    border.color: Qt.rgba(255, 255, 255, 0.08)
+                    color: root.isChristmasSong ? Qt.rgba(0.03, 0.02, 0.01, 0.65) : Qt.rgba(0, 0, 0, 0.40)
+                    border.color: root.isChristmasSong ? Qt.rgba(251/255, 191/255, 36/255, 0.22) : Qt.rgba(255, 255, 255, 0.08)
                     border.width: 1
                     clip: true
 
-                    // 24 Dynamic Audio Spectrum Bars with Gravity Peak Caps (Uses album colorimetry!)
+                    // 24 Dynamic Audio Spectrum Bars with Gravity Peak Caps (Uses album colorimetry or warm twinkling fairy lights!)
                     RowLayout {
                         id: barsRow
                         anchors.fill: parent
@@ -1259,6 +1339,14 @@ Item {
 
                         property var barHeights: [8, 12, 18, 24, 28, 33, 30, 25, 20, 26, 31, 35, 31, 26, 21, 25, 28, 23, 18, 15, 12, 10, 8, 6]
                         property var peakHeights: [8, 12, 18, 24, 28, 33, 30, 25, 20, 26, 31, 35, 31, 26, 21, 25, 28, 23, 18, 15, 12, 10, 8, 6]
+                        property real twinklePhase: 0.0
+
+                        Timer {
+                            interval: 45
+                            repeat: true
+                            running: root.cardOpen && root.isChristmasSong
+                            onTriggered: barsRow.twinklePhase += 0.16
+                        }
 
                         // Real-time PipeWire audio spectrum visualizer via CAVA
                         Process {
@@ -1312,23 +1400,59 @@ Item {
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: 2
-                                    color: Qt.rgba(255, 255, 255, 0.04)
+                                    color: root.isChristmasSong ? Qt.rgba(245/255, 158/255, 11/255, 0.05) : Qt.rgba(255, 255, 255, 0.04)
                                 }
 
-                                // Gradient Bar (ONLY element that reflects album colorimetry!)
+                                // Gradient Bar (album colorimetry, or warm twinkling incandescent lights in Christmas)
                                 Rectangle {
+                                    id: barRect
                                     anchors.bottom: parent.bottom
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     radius: 2
+                                    readonly property real twinkleWave: root.isChristmasSong
+                                        ? Math.max(0.0, Math.sin(barsRow.twinklePhase + ((index * 13 + 7) % 19) * 0.37))
+                                        : 0.0
+                                    readonly property real lightIntensity: root.isChristmasSong
+                                        ? Math.pow(twinkleWave, 3) * 0.78
+                                        : 0.0
+                                    readonly property bool isWarmGoldBar: (index % 3 === 0)
                                     height: {
                                         if (!root.isPlaying) return 4;
                                         return (barsRow.barHeights && barsRow.barHeights[index]) ? barsRow.barHeights[index] : 4;
                                     }
+                                    border.width: (root.isChristmasSong && lightIntensity > 0.22) ? 0.8 : 0
+                                    border.color: (root.isChristmasSong && lightIntensity > 0.22)
+                                        ? Qt.rgba(1.0, 0.95, 0.78, lightIntensity * 0.85)
+                                        : "transparent"
                                     gradient: Gradient {
                                         orientation: Gradient.Vertical
-                                        GradientStop { position: 0.0; color: root.albumColorPrimary }
-                                        GradientStop { position: 1.0; color: Qt.rgba(root.albumColorPrimary.r, root.albumColorPrimary.g, root.albumColorPrimary.b, 0.35) }
+                                        GradientStop {
+                                            position: 0.0
+                                            color: root.isChristmasSong
+                                                ? (barRect.isWarmGoldBar ? "#fbbf24" : "#f59e0b")
+                                                : root.albumColorPrimary
+                                        }
+                                        GradientStop {
+                                            position: 1.0
+                                            color: root.isChristmasSong
+                                                ? Qt.rgba(146/255, 64/255, 14/255, 0.34)
+                                                : Qt.rgba(root.albumColorPrimary.r, root.albumColorPrimary.g, root.albumColorPrimary.b, 0.35)
+                                        }
+                                    }
+
+                                    // Warm incandescent Christmas filament sparkle (matching DesktopGithubWidget style)
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: parent.radius
+                                        visible: root.isChristmasSong && barRect.lightIntensity > 0.04
+                                        opacity: barRect.lightIntensity * 0.78
+                                        gradient: Gradient {
+                                            orientation: Gradient.Vertical
+                                            GradientStop { position: 0.0; color: "#fffbeb" }
+                                            GradientStop { position: 0.5; color: "#fef08a" }
+                                            GradientStop { position: 1.0; color: "#f59e0b" }
+                                        }
                                     }
 
                                     // Short duration + OutQuad: cava pushes ~30 fps, so a long InOut easing
@@ -1338,7 +1462,7 @@ Item {
                                     }
                                 }
 
-                                // Floating Gravity Peak Cap (album highlight color)
+                                // Floating Gravity Peak Cap (warm incandescent spark in Christmas, album highlight otherwise)
                                 Rectangle {
                                     anchors.bottom: parent.bottom
                                     anchors.left: parent.left
@@ -1350,7 +1474,7 @@ Item {
                                     }
                                     height: 2
                                     radius: 1
-                                    color: Qt.lighter(root.albumColorPrimary, 1.25)
+                                    color: root.isChristmasSong ? "#fffbeb" : Qt.lighter(root.albumColorPrimary, 1.25)
 
                                     Behavior on anchors.bottomMargin {
                                         NumberAnimation { duration: 70; easing.type: Easing.OutQuad }
@@ -1386,7 +1510,9 @@ Item {
                             id: progressTrough
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width
-                            height: (seekArea.containsMouse || root.isDraggingSeek) ? 6 : 4
+                            height: root.isChristmasSong
+                                ? ((seekArea.containsMouse || root.isDraggingSeek) ? 8 : 6)
+                                : ((seekArea.containsMouse || root.isDraggingSeek) ? 6 : 4)
                             radius: height / 2
                             color: Qt.rgba(255, 255, 255, 0.18)
                             border.color: Qt.rgba(255, 255, 255, 0.10)
@@ -1394,11 +1520,12 @@ Item {
 
                             Behavior on height { NumberAnimation { duration: 120 } }
 
-                            // Standard Brand Progress Fill (e.g. Spotify Green / accent)
+                            // Standard Brand Progress Fill (or Red & White Candy Cane when Christmas song)
                             Rectangle {
                                 id: progressFill
                                 height: parent.height
                                 radius: parent.radius
+                                clip: true
                                 width: {
                                     if (root.trackLength <= 0) return 0;
                                     let cur = root.isDraggingSeek ? root.dragPosition : root.currentPosition;
@@ -1407,8 +1534,51 @@ Item {
                                 }
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: root.mediaAccentColor }
-                                    GradientStop { position: 1.0; color: Qt.lighter(root.mediaAccentColor, 1.25) }
+                                    GradientStop { position: 0.0; color: root.isChristmasSong ? "#ef4444" : root.mediaAccentColor }
+                                    GradientStop { position: 1.0; color: root.isChristmasSong ? "#f8fafc" : Qt.lighter(root.mediaAccentColor, 1.25) }
+                                }
+
+                                Canvas {
+                                    id: candyCaneCanvas
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    width: progressTrough.width
+                                    visible: root.isChristmasSong
+                                    onWidthChanged: if (visible) requestPaint()
+                                    onHeightChanged: if (visible) requestPaint()
+                                    onVisibleChanged: if (visible) requestPaint()
+                                    Connections {
+                                        target: root
+                                        function onCardOpenChanged() {
+                                            if (root.cardOpen && candyCaneCanvas.visible) candyCaneCanvas.requestPaint();
+                                        }
+                                    }
+                                    onPaint: {
+                                        let ctx = getContext("2d");
+                                        ctx.clearRect(0, 0, width, height);
+                                        let stripeW = 6;
+                                        let h = height;
+                                        for (let x = -h; x < width + stripeW * 2; x += stripeW * 2) {
+                                            ctx.beginPath();
+                                            ctx.moveTo(x, h);
+                                            ctx.lineTo(x + h, 0);
+                                            ctx.lineTo(x + h + stripeW, 0);
+                                            ctx.lineTo(x + stripeW, h);
+                                            ctx.closePath();
+                                            ctx.fillStyle = "#ef4444"; // Candy cane red
+                                            ctx.fill();
+
+                                            ctx.beginPath();
+                                            ctx.moveTo(x + stripeW, h);
+                                            ctx.lineTo(x + h + stripeW, 0);
+                                            ctx.lineTo(x + h + stripeW * 2, 0);
+                                            ctx.lineTo(x + stripeW * 2, h);
+                                            ctx.closePath();
+                                            ctx.fillStyle = "#f8fafc"; // Crisp snow white
+                                            ctx.fill();
+                                        }
+                                    }
                                 }
 
                                 Behavior on width {
@@ -1417,7 +1587,7 @@ Item {
                                 }
                             }
 
-                            // Glowing Scrubber Knob (standard accent border)
+                            // Glowing Scrubber Knob (standard accent border or candy cane red)
                             Rectangle {
                                 id: scrubberKnob
                                 visible: root.trackLength > 0
@@ -1425,7 +1595,7 @@ Item {
                                 height: width
                                 radius: width / 2
                                 color: "#ffffff"
-                                border.color: root.mediaAccentColor
+                                border.color: root.isChristmasSong ? "#ef4444" : root.mediaAccentColor
                                 border.width: 2.5
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: {

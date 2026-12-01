@@ -105,7 +105,13 @@ Item {
     Process {
         id: actionProc
         onExited: (exitCode) => {
-            if (exitCode !== 0) root.actionError = "Could not " + root.pendingAction + ". Check the device and try again.";
+            if (exitCode !== 0) {
+                root.actionError = root.pendingAction === "pair"
+                    ? "Could not pair. Put the device in pairing mode and try again."
+                    : "Could not " + root.pendingAction + ". Check the device and try again.";
+            } else if (root.pendingAction === "pair") {
+                root.nearbyDevices = root.nearbyDevices.filter(d => d.mac !== root.connectingMac);
+            }
             root.isConnecting = false;
             root.connectingMac = "";
             btProc.running = true;

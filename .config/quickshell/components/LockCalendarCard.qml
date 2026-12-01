@@ -151,27 +151,32 @@ Rectangle {
             }
         }
 
-        // date badge colored by the next reminder's category
+        // icon badge colored by the next reminder's category
         Rectangle {
             id: badge
             x: 9; anchors.verticalCenter: parent.verticalCenter
             width: 36; height: 36; radius: 10
-            color: footer.evColor
-            Column {
+            color: footer.next ? Qt.rgba(footer.evColor.r, footer.evColor.g, footer.evColor.b, 0.18) : Qt.rgba(1, 1, 1, 0.08)
+            border.width: 1
+            border.color: footer.next ? Qt.rgba(footer.evColor.r, footer.evColor.g, footer.evColor.b, 0.55) : Qt.rgba(1, 1, 1, 0.14)
+
+            ReminderCategoryIcon {
+                visible: footer.next !== null
                 anchors.centerIn: parent
-                spacing: -1
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: footer.next ? Qt.locale("en_US").toString(footer.next.dt, "MMM").toUpperCase() : "—"
-                    color: footer.evBadgeTextColor; opacity: 0.78
-                    font.family: theme.fontFamily; font.pixelSize: 8; font.weight: Font.Bold
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: footer.next ? footer.next.dt.getDate() : ""
-                    color: footer.evBadgeTextColor
-                    font.family: theme.fontFamily; font.pixelSize: 15; font.weight: Font.Bold
-                }
+                boxSize: 22
+                category: footer.next ? footer.next.category : ""
+                title: footer.next ? footer.next.title : ""
+                notes: footer.next ? footer.next.notes : ""
+                logo: footer.next ? footer.next.logo : ""
+            }
+
+            Text {
+                visible: footer.next === null
+                anchors.centerIn: parent
+                text: "󰸗"
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 16
+                color: theme.textMuted
             }
         }
         Column {
@@ -179,27 +184,12 @@ Rectangle {
             anchors.right: parent.right; anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            Row {
+            Text {
                 width: parent.width
-                spacing: 6
-                ReminderCategoryIcon {
-                    id: footerCatIcon
-                    visible: footer.next !== null
-                    anchors.verticalCenter: parent.verticalCenter
-                    boxSize: 13
-                    category: footer.next ? footer.next.category : ""
-                    title: footer.next ? footer.next.title : ""
-                    notes: footer.next ? footer.next.notes : ""
-                    logo: footer.next ? footer.next.logo : ""
-                }
-                Text {
-                    width: footerCatIcon.visible ? parent.width - footerCatIcon.width - 6 : parent.width
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: footer.next ? footer.next.title : "All clear"
-                    elide: Text.ElideRight
-                    color: theme.text
-                    font.family: theme.fontFamily; font.pixelSize: 13; font.weight: Font.DemiBold
-                }
+                text: footer.next ? footer.next.title : "All clear"
+                elide: Text.ElideRight
+                color: theme.text
+                font.family: theme.fontFamily; font.pixelSize: 13; font.weight: Font.DemiBold
             }
             Text {
                 width: parent.width
@@ -253,6 +243,9 @@ Rectangle {
                 readonly property int day: index - root.firstDow + 1
                 readonly property bool valid: day >= 1 && day <= root.daysInMonth
                 readonly property bool isToday: valid && day === root.now.getDate()
+                readonly property bool isDecember: root.now.getMonth() === 11
+                readonly property bool isChristmasEve: isDecember && valid && day === 24
+                readonly property bool isChristmasDay: isDecember && valid && day === 25
                 readonly property bool past: valid && day < root.now.getDate()
                 readonly property int count: valid ? root.countFor(day) : 0
                 readonly property real d: Math.min(gridArea.cellW, gridArea.cellH) - 6
@@ -263,12 +256,58 @@ Rectangle {
                 Behavior on scale { SequentialAnimation { PauseAnimation { duration: 120 + index * 9 } NumberAnimation { duration: 320; easing.type: Easing.OutBack } } }
                 Behavior on opacity { SequentialAnimation { PauseAnimation { duration: 120 + index * 9 } NumberAnimation { duration: 260 } } }
 
+                // Highlight 24 (subtle gold) & 25 (festive red/gold badge + star) in December
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: cellItem.d; height: cellItem.d
+                    radius: Math.max(5, Math.round(cellItem.d * 0.25))
+                    visible: !cellItem.isToday && (cellItem.isChristmasEve || cellItem.isChristmasDay)
+                    gradient: cellItem.isChristmasDay ? lockDec25Grad : null
+                    color: cellItem.isChristmasDay ? "transparent" : Qt.rgba(245/255, 158/255, 11/255, 0.14)
+                    border.width: 1
+                    border.color: cellItem.isChristmasDay ? "#fbbf24" : Qt.rgba(245/255, 158/255, 11/255, 0.65)
+
+                    Gradient {
+                        id: lockDec25Grad
+                        GradientStop { position: 0.0; color: Qt.rgba(239/255, 68/255, 68/255, 0.72) }
+                        GradientStop { position: 1.0; color: Qt.rgba(153/255, 27/255, 27/255, 0.85) }
+                    }
+                }
+
+                // Mini gold 4-point star on Dec 25
+                Canvas {
+                    visible: cellItem.isChristmasDay
+                    width: 8
+                    height: 8
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.topMargin: 1
+                    anchors.rightMargin: 2
+                    z: 3
+                    onPaint: {
+                        let ctx = getContext("2d");
+                        ctx.clearRect(0, 0, width, height);
+                        ctx.beginPath();
+                        ctx.moveTo(4, 0);
+                        ctx.lineTo(5.1, 2.9);
+                        ctx.lineTo(8, 4);
+                        ctx.lineTo(5.1, 5.1);
+                        ctx.lineTo(4, 8);
+                        ctx.lineTo(2.9, 5.1);
+                        ctx.lineTo(0, 4);
+                        ctx.lineTo(2.9, 2.9);
+                        ctx.closePath();
+                        ctx.fillStyle = "#fde047";
+                        ctx.fill();
+                    }
+                }
+
                 CalendarDayTile {
                     id: todayTile
                     anchors.centerIn: parent
                     width: cellItem.d; height: cellItem.d
                     visible: cellItem.isToday
-                    accentColor: root.accent
+                    accentColor: "#94a3b8"
                     SequentialAnimation on opacity {
                         running: cellItem.isToday && root.active
                         loops: Animation.Infinite
@@ -276,25 +315,25 @@ Rectangle {
                         NumberAnimation { from: 0.72; to: 1.0; duration: 1400; easing.type: Easing.InOutSine }
                     }
                 }
-                // soft rounded-square ring on days with reminders
+                // soft rounded-square ring on days with reminders (neutral)
                 Rectangle {
                     anchors.centerIn: parent
                     width: cellItem.d; height: cellItem.d
                     radius: Math.max(5, Math.round(cellItem.d * 0.25))
-                    visible: cellItem.count > 0 && !cellItem.isToday
-                    color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.14)
+                    visible: cellItem.count > 0 && !cellItem.isToday && !cellItem.isChristmasEve && !cellItem.isChristmasDay
+                    color: Qt.rgba(1, 1, 1, 0.08)
                     border.width: 1
-                    border.color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.55)
+                    border.color: Qt.rgba(1, 1, 1, 0.28)
                 }
                 Text {
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: cellItem.count > 0 ? -1 : (cellItem.isToday ? 1 : 0)
                     visible: cellItem.valid
                     text: cellItem.day
-                    color: cellItem.isToday ? todayTile.autoTextColor : cellItem.past ? theme.textDim : theme.textSub
+                    color: cellItem.isToday ? todayTile.autoTextColor : (cellItem.isChristmasDay ? "#ffffff" : (cellItem.isChristmasEve ? "#fcd34d" : (cellItem.past ? theme.textDim : theme.textSub)))
                     font.family: theme.fontFamily
                     font.pixelSize: cellItem.isToday ? 11 : 12
-                    font.weight: cellItem.isToday ? Font.Bold : Font.Medium
+                    font.weight: (cellItem.isToday || cellItem.isChristmasDay || cellItem.isChristmasEve) ? Font.Bold : Font.Medium
                 }
                 Rectangle {
                     visible: cellItem.count > 0
@@ -302,7 +341,7 @@ Rectangle {
                     anchors.horizontalCenterOffset: 0
                     y: parent.height / 2 + cellItem.d / 2 - 5
                     width: 4; height: 4; radius: 2
-                    color: cellItem.isToday ? todayTile.autoTextColor : root.accent
+                    color: cellItem.isToday ? todayTile.autoTextColor : "#cbd5e1"
                 }
             }
         }

@@ -30,6 +30,7 @@ Rectangle {
     }
     readonly property var wrapper: findWrapper()
     readonly property string githubSvg: Quickshell.shellPath("icons/github.svg")
+    readonly property bool isChristmasSeason: new Date().getMonth() === 11
 
     // State
     property string username: "dferram"
@@ -102,13 +103,30 @@ Rectangle {
         easing.type: Easing.OutCubic
     }
 
-    // Authentic GitHub Dark Mode Contribution Shades
+    // Gentle Christmas tree lights twinkle phase (single shared driver)
+    property real twinklePhase: 0.0
+
+    NumberAnimation {
+        id: twinkleAnim
+        target: root
+        property: "twinklePhase"
+        from: 0.0
+        to: Math.PI * 2
+        duration: 4200
+        loops: Animation.Infinite
+        running: root.isLive && root.isChristmasSeason
+    }
+
+    // Authentic GitHub Dark Mode Contribution Shades (pine greens + red ornament; rare gold applied per-cell)
     readonly property color colLevel0: Qt.rgba(1, 1, 1, 0.05)
-    readonly property color colLevel1: "#0e4429"
-    readonly property color colLevel2: "#006d32"
-    readonly property color colLevel3: "#26a641"
-    readonly property color colLevel4: "#39d353"
+    readonly property color colLevel1: root.isChristmasSeason ? "#0f5132" : "#0e4429"
+    readonly property color colLevel2: root.isChristmasSeason ? "#198754" : "#006d32"
+    readonly property color colLevel3: root.isChristmasSeason ? "#2ea043" : "#26a641"
+    readonly property color colLevel4: root.isChristmasSeason ? "#ef4444" : "#39d353"
     readonly property color colFuture: Qt.rgba(1, 1, 1, 0.02)
+    readonly property color accentMain: root.isChristmasSeason ? "#34d399" : "#30d158"
+    readonly property color accentFestiveRed: "#ef4444"
+    readonly property color accentFestiveRedSoft: "#f87171"
 
     function getColorForLevel(level, isFuture) {
         if (isFuture) return root.colFuture;
@@ -174,6 +192,73 @@ Rectangle {
         running: root.isLive
         onTriggered: {
             if (root.isLive) root.refreshData(true);
+        }
+    }
+
+    // Gentle December snowfall over solid glass background (non-interactive, behind content)
+    Item {
+        id: christmasBackdrop
+        anchors.fill: parent
+        visible: root.isChristmasSeason
+        z: 0
+
+        // Falling snowflakes
+        Canvas {
+            id: snowCanvas
+            anchors.fill: parent
+            property var flakes: []
+
+            function initFlakes() {
+                let arr = [];
+                for (let i = 0; i < 36; i++) {
+                    arr.push({
+                        x: Math.random() * Math.max(1, width),
+                        y: Math.random() * Math.max(1, height),
+                        r: 0.8 + Math.random() * 1.6,
+                        vy: 0.24 + Math.random() * 0.38,
+                        vx: (Math.random() - 0.5) * 0.20,
+                        alpha: 0.16 + Math.random() * 0.28
+                    });
+                }
+                flakes = arr;
+            }
+
+            onWidthChanged: if (flakes.length === 0 && width > 0) initFlakes()
+            onHeightChanged: if (flakes.length === 0 && height > 0) initFlakes()
+
+            onPaint: {
+                let ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                for (let i = 0; i < flakes.length; i++) {
+                    let f = flakes[i];
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(235, 245, 255, " + f.alpha + ")";
+                    ctx.fill();
+                }
+            }
+
+            Timer {
+                interval: 50
+                repeat: true
+                running: root.isLive && root.isChristmasSeason && snowCanvas.visible
+                onTriggered: {
+                    if (snowCanvas.flakes.length === 0) snowCanvas.initFlakes();
+                    let list = snowCanvas.flakes;
+                    for (let i = 0; i < list.length; i++) {
+                        let f = list[i];
+                        f.y += f.vy;
+                        f.x += f.vx;
+                        if (f.y > snowCanvas.height + 4) {
+                            f.y = -4;
+                            f.x = Math.random() * snowCanvas.width;
+                        }
+                        if (f.x < -4) f.x = snowCanvas.width + 4;
+                        if (f.x > snowCanvas.width + 4) f.x = -4;
+                    }
+                    snowCanvas.requestPaint();
+                }
+            }
         }
     }
 
@@ -262,8 +347,8 @@ Rectangle {
                 Layout.preferredWidth: 36
                 Layout.preferredHeight: 36
                 radius: 9
-                color: Qt.rgba(255, 255, 255, 0.08)
-                border.color: Qt.rgba(255, 255, 255, 0.16)
+                color: root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.10) : Qt.rgba(255, 255, 255, 0.08)
+                border.color: root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.32) : Qt.rgba(255, 255, 255, 0.16)
                 border.width: 1
 
                 Image {
@@ -273,6 +358,82 @@ Rectangle {
                     source: root.githubSvg
                     fillMode: Image.PreserveAspectFit
                     smooth: true
+                }
+
+                // Detailed vector Santa hat worn on top of the GitHub logo in December
+                Canvas {
+                    visible: root.isChristmasSeason
+                    width: 26
+                    height: 22
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.horizontalCenterOffset: 3
+                    anchors.top: parent.top
+                    anchors.topMargin: -5
+                    rotation: 8
+                    onPaint: {
+                        let ctx = getContext("2d");
+                        ctx.clearRect(0, 0, width, height);
+
+                        // 1. Red hat body with drooping tip to the right
+                        ctx.beginPath();
+                        ctx.moveTo(4.0, 14.5);
+                        ctx.bezierCurveTo(4.5, 5.5, 11.5, 1.8, 17.5, 4.2);
+                        ctx.bezierCurveTo(21.5, 5.8, 23.2, 8.8, 22.4, 11.8);
+                        ctx.lineTo(19.2, 11.2);
+                        ctx.bezierCurveTo(18.8, 9.2, 17.6, 8.6, 17.2, 14.5);
+                        ctx.closePath();
+                        ctx.fillStyle = "#dc2626";
+                        ctx.fill();
+
+                        // Darker red fold/shadow above the brim
+                        ctx.beginPath();
+                        ctx.moveTo(4.0, 14.5);
+                        ctx.quadraticCurveTo(10.6, 11.8, 17.2, 14.5);
+                        ctx.lineTo(17.2, 12.4);
+                        ctx.quadraticCurveTo(10.6, 10.2, 4.2, 12.4);
+                        ctx.closePath();
+                        ctx.fillStyle = "#991b1b";
+                        ctx.fill();
+
+                        // Brighter red highlight on the dome
+                        ctx.beginPath();
+                        ctx.moveTo(7.2, 8.8);
+                        ctx.quadraticCurveTo(10.2, 4.2, 14.8, 5.2);
+                        ctx.quadraticCurveTo(11.4, 6.8, 8.8, 9.8);
+                        ctx.closePath();
+                        ctx.fillStyle = "#ef4444";
+                        ctx.fill();
+
+                        // 2. Thick curved white fur brim (base + shadow + highlight)
+                        ctx.beginPath();
+                        ctx.moveTo(3.2, 14.0);
+                        ctx.quadraticCurveTo(10.6, 11.6, 18.0, 14.0);
+                        ctx.bezierCurveTo(19.2, 14.4, 19.2, 18.0, 17.8, 18.4);
+                        ctx.quadraticCurveTo(10.6, 16.4, 3.4, 18.4);
+                        ctx.bezierCurveTo(2.0, 18.0, 2.0, 14.4, 3.2, 14.0);
+                        ctx.closePath();
+                        ctx.fillStyle = "#f8fafc";
+                        ctx.fill();
+
+                        // Soft shadow along bottom of white brim
+                        ctx.beginPath();
+                        ctx.moveTo(3.4, 18.4);
+                        ctx.quadraticCurveTo(10.6, 16.4, 17.8, 18.4);
+                        ctx.quadraticCurveTo(10.6, 17.3, 3.4, 18.4);
+                        ctx.closePath();
+                        ctx.fillStyle = "#cbd5e1";
+                        ctx.fill();
+
+                        // 3. White pom-pom at the drooping tip
+                        ctx.beginPath();
+                        ctx.arc(21.6, 12.2, 3.0, 0, Math.PI * 2);
+                        ctx.fillStyle = "#cbd5e1";
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.arc(21.3, 11.8, 2.6, 0, Math.PI * 2);
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fill();
+                    }
                 }
 
                 MouseArea {
@@ -301,13 +462,13 @@ Rectangle {
                         Layout.preferredHeight: 14
                         Layout.preferredWidth: yearBadgeText.implicitWidth + 8
                         radius: 4
-                        color: Qt.rgba(48, 209, 88, 0.18)
+                        color: root.isChristmasSeason ? Qt.rgba(239, 68, 68, 0.20) : Qt.rgba(48, 209, 88, 0.18)
 
                         Text {
                             id: yearBadgeText
                             anchors.centerIn: parent
                             text: String(root.currentYear)
-                            color: "#30d158"
+                            color: root.isChristmasSeason ? root.accentFestiveRedSoft : "#30d158"
                             font.family: "sans-serif"
                             font.pixelSize: 9
                             font.bold: true
@@ -320,7 +481,7 @@ Rectangle {
                         Layout.preferredWidth: 6
                         Layout.preferredHeight: 6
                         radius: 3
-                        color: "#30d158"
+                        color: root.accentMain
 
                         SequentialAnimation on opacity {
                             running: root.isLive && root.isLoading
@@ -333,7 +494,7 @@ Rectangle {
 
                 Text {
                     text: root.totalContributions.toLocaleString() + " contributions"
-                    color: "#30d158"
+                    color: root.accentMain
                     font.family: "sans-serif"
                     font.pixelSize: 11
                     font.bold: true
@@ -346,7 +507,7 @@ Rectangle {
                 Layout.preferredHeight: 36
                 radius: 8
                 color: Qt.rgba(255, 255, 255, 0.05)
-                border.color: Qt.rgba(48, 209, 88, 0.35)
+                border.color: root.isChristmasSeason ? Qt.rgba(239, 68, 68, 0.42) : Qt.rgba(48, 209, 88, 0.35)
                 border.width: 1
 
                 Column {
@@ -356,7 +517,7 @@ Rectangle {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: String(root.currentMonthCount)
-                        color: "#30d158"
+                        color: root.isChristmasSeason ? root.accentFestiveRedSoft : "#30d158"
                         font.family: "sans-serif"
                         font.pixelSize: 13
                         font.bold: true
@@ -494,32 +655,39 @@ Rectangle {
                             height: cellMouseArea.containsMouse ? parent.height + 3 : parent.height
                             radius: 1.4
 
-                            color: root.getColorForLevel(cellItem.level, cellItem.isFuture)
-                            border.width: (cellMouseArea.containsMouse || cellItem.isToday) ? 1.2 : (cellItem.isFuture ? 0.6 : 0)
-                            border.color: cellMouseArea.containsMouse ? "#ffffff" : (cellItem.isToday ? "#30d158" : (cellItem.isFuture ? Qt.rgba(255, 255, 255, 0.05) : "transparent"))
+                            readonly property bool isActiveDot: root.isChristmasSeason && !cellItem.isFuture && cellItem.level >= 1
+                            readonly property bool isGoldOrnament: isActiveDot && cellItem.level === 4 && ((cellItem.col * 5 + cellItem.row * 3) % 4 === 0)
+                            readonly property bool isOrnament: isActiveDot && cellItem.level === 4
+                            readonly property real twinkleWave: isActiveDot
+                                ? Math.max(0.0, Math.sin(root.twinklePhase + ((cellItem.col * 13 + cellItem.row * 29) % 19) * 0.33))
+                                : 0.0
+                            readonly property real lightIntensity: isOrnament
+                                ? Math.pow(twinkleWave, 2) * 0.65
+                                : (isActiveDot ? Math.pow(twinkleWave, 6) * 0.55 : 0.0)
+
+                            color: isGoldOrnament ? "#f59e0b" : root.getColorForLevel(cellItem.level, cellItem.isFuture)
+                            opacity: isOrnament ? (0.76 + 0.24 * twinkleWave) : 1.0
+                            border.width: (cellMouseArea.containsMouse || cellItem.isToday) ? 1.2 : (square.lightIntensity > 0.25 ? 0.7 : (cellItem.isFuture ? 0.6 : 0))
+                            border.color: cellMouseArea.containsMouse
+                                ? "#ffffff"
+                                : (cellItem.isToday
+                                    ? root.accentMain
+                                    : (square.lightIntensity > 0.25
+                                        ? Qt.rgba(1.0, 0.95, 0.78, square.lightIntensity * 0.85)
+                                        : (cellItem.isFuture ? Qt.rgba(255, 255, 255, 0.05) : "transparent")))
+
+                            // Warm Christmas light filament sparkle on the contribution dot
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: parent.radius
+                                color: square.isGoldOrnament ? "#fef08a" : (square.isOrnament ? "#fecaca" : "#fef3c7")
+                                visible: square.isActiveDot && square.lightIntensity > 0.05
+                                opacity: square.lightIntensity * 0.65
+                            }
 
                             Behavior on width { NumberAnimation { duration: 90 } }
                             Behavior on height { NumberAnimation { duration: 90 } }
                             Behavior on color { ColorAnimation { duration: 150 } }
-
-                            // Pulsing halo on Today
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: parent.width + 3
-                                height: parent.height + 3
-                                radius: 2.5
-                                color: "transparent"
-                                border.color: "#30d158"
-                                border.width: 1
-                                visible: cellItem.isToday
-
-                                SequentialAnimation on opacity {
-                                    running: root.isLive && cellItem.isToday
-                                    loops: Animation.Infinite
-                                    NumberAnimation { from: 0.2; to: 1.0; duration: 900; easing.type: Easing.InOutQuad }
-                                    NumberAnimation { from: 1.0; to: 0.2; duration: 900; easing.type: Easing.InOutQuad }
-                                }
-                            }
                         }
 
                         MouseArea {
@@ -608,7 +776,11 @@ Rectangle {
                                     radius: 3
                                     color: mBarItem.modelData.isFuture
                                         ? Qt.rgba(255, 255, 255, 0.08)
-                                        : (mBarItem.isHov ? "#39d353" : (mBarItem.modelData.isCurrent ? "#30d158" : "#26a641"))
+                                        : (mBarItem.isHov
+                                            ? (root.isChristmasSeason ? root.accentFestiveRedSoft : "#39d353")
+                                            : (mBarItem.modelData.isCurrent
+                                                ? (root.isChristmasSeason ? root.accentFestiveRed : "#30d158")
+                                                : (root.isChristmasSeason ? "#198754" : "#26a641")))
                                     border.width: mBarItem.isHov ? 1 : 0
                                     border.color: "#ffffff"
                                     Behavior on height { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
@@ -618,7 +790,7 @@ Rectangle {
                             Text {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: mBarItem.modelData.name
-                                color: mBarItem.isHov ? "#ffffff" : (mBarItem.modelData.isCurrent ? "#30d158" : theme.textDim)
+                                color: mBarItem.isHov ? "#ffffff" : (mBarItem.modelData.isCurrent ? (root.isChristmasSeason ? root.accentFestiveRedSoft : "#30d158") : theme.textDim)
                                 font.family: "sans-serif"
                                 font.pixelSize: 7
                                 font.bold: mBarItem.modelData.isCurrent || mBarItem.isHov
@@ -667,7 +839,7 @@ Rectangle {
                         Layout.preferredWidth: 4
                         Layout.preferredHeight: 4
                         radius: 2
-                        color: (root.hoveredDay && root.hoveredDay.count === 0) ? theme.textDim : "#30d158"
+                        color: (root.hoveredDay && root.hoveredDay.count === 0) ? theme.textDim : root.accentMain
                     }
 
                     Text {
