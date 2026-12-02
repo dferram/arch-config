@@ -1746,28 +1746,35 @@ Item {
         id: focusEnsureTimer
         interval: 80
         repeat: false
-        onTriggered: if (root.ctx.locked) input.forceActiveFocus()
+        onTriggered: if (root.ctx.locked && root.isLaptopScreen) input.forceActiveFocus()
     }
 
     Connections {
         target: root.ctx
         function onLockedChanged() {
             if (root.ctx.locked) {
-                input.forceActiveFocus();
-                focusEnsureTimer.restart();
+                if (root.isLaptopScreen) {
+                    input.forceActiveFocus();
+                    focusEnsureTimer.restart();
+                }
+            } else {
+                focusEnsureTimer.stop();
+                input.focus = false;
             }
         }
     }
 
     onVisibleChanged: {
-        if (visible && root.ctx.locked) {
+        if (visible && root.ctx.locked && root.isLaptopScreen) {
             input.forceActiveFocus();
             focusEnsureTimer.restart();
         }
     }
 
     Component.onCompleted: {
-        input.forceActiveFocus();
-        focusEnsureTimer.restart();
+        if (root.isLaptopScreen) {
+            input.forceActiveFocus();
+            focusEnsureTimer.restart();
+        }
     }
 }

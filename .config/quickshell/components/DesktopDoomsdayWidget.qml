@@ -306,7 +306,7 @@ Item {
         }
 
         Timer {
-            interval: 40
+            interval: 100
             running: (root.isLive || root.eventPassed) && root.visible
             repeat: true
             onTriggered: {
@@ -422,7 +422,7 @@ Item {
             }
 
             Timer {
-                interval: 50
+                interval: 120
                 repeat: true
                 running: root.isLive && root.isChristmasSeason && doomsdaySnowCanvas.visible
                 onTriggered: {
@@ -430,8 +430,8 @@ Item {
                     let list = doomsdaySnowCanvas.flakes;
                     for (let i = 0; i < list.length; i++) {
                         let f = list[i];
-                        f.y += f.vy;
-                        f.x += f.vx;
+                        f.y += f.vy * 2.4;
+                        f.x += f.vx * 2.4;
                         if (f.y > doomsdaySnowCanvas.height + 4) {
                             f.y = -4;
                             f.x = Math.random() * doomsdaySnowCanvas.width;

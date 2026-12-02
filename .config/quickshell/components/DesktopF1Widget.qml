@@ -400,17 +400,15 @@ Rectangle {
                 visible: root.trackPoints && root.trackPoints.length > 2
 
                 property real lapProgress: 0.0
-                onLapProgressChanged: requestPaint()
 
-                NumberAnimation {
-                    target: trackCanvas
-                    property: "lapProgress"
-                    from: 0.0
-                    to: 1.0
-                    duration: 6500
-                    easing.type: Easing.Linear
-                    loops: Animation.Infinite
+                Timer {
+                    interval: 120
+                    repeat: true
                     running: root.isLive && trackCanvas.visible
+                    onTriggered: {
+                        trackCanvas.lapProgress = (trackCanvas.lapProgress + (120 / 6500)) % 1.0;
+                        trackCanvas.requestPaint();
+                    }
                 }
 
                 Connections {

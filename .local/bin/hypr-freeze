@@ -30,12 +30,12 @@ freeze_on() {
 
     cleanup_files
     qs ipc call freeze lock >/dev/null 2>&1
-    hyprctl dispatch 'hl.dsp.submap("frozen")' >/dev/null 2>&1 || true
+    hyprctl dispatch submap frozen >/dev/null 2>&1 || true
     notify-send -a "Input Lock" -t 2000 "Input Locked" "Screen stays live. Press Super + Shift + L to unlock." >/dev/null 2>&1 || true
 }
 
 freeze_off() {
-    hyprctl dispatch 'hl.dsp.submap("reset")' >/dev/null 2>&1 || true
+    hyprctl dispatch submap reset >/dev/null 2>&1 || true
     qs ipc call freeze close >/dev/null 2>&1 || true
     cleanup_files
 }

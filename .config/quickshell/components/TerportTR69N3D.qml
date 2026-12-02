@@ -279,11 +279,11 @@ Item {
     }
 
     Timer {
-        interval: 90
+        interval: 180
         repeat: true
         running: root.isAnimated
         onTriggered: {
-            root.phase = (root.phase + 0.025 * root.ledSpeed) % 1.0;
+            root.phase = (root.phase + 0.05 * root.ledSpeed) % 1.0;
         }
     }
 

@@ -1,7 +1,7 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Networking
 import Quickshell.Io
 import "../theme"
 
@@ -19,6 +19,7 @@ Item {
 
     // Internal state from wifi-details.py
     property bool isConnected: false
+    property bool isSystemConnecting: false
     property bool wifiRadioOn: true
     property string currentSsid: "Disconnected"
     property string bssid: ""
@@ -36,10 +37,56 @@ Item {
     property bool isCopied: false
     property bool isScanning: false
 
+    // Action & prompt state
+    property bool isConnecting: false
+    property string connectingSsid: ""
+    property string actionError: ""
+    property string passwordPromptSsid: ""
+    property bool showPassword: false
+    property bool connectResultHandled: false
+    readonly property bool busy: isConnecting || toggleProc.running
+
+    function refreshTelemetry() {
+        if (!wifiProc.running) wifiProc.running = true;
+    }
+
+    function startConnect(ssid, password) {
+        root.actionError = "";
+        root.connectResultHandled = false;
+        root.isConnecting = true;
+        root.connectingSsid = ssid;
+        if (password !== null && password !== undefined) {
+            connectProc.command = ["python3", Quickshell.shellPath("scripts/wifi-connect.py"), "connect", ssid, password];
+        } else {
+            connectProc.command = ["python3", Quickshell.shellPath("scripts/wifi-connect.py"), "connect", ssid];
+        }
+        connectProc.running = true;
+    }
+
+    function startDisconnect() {
+        root.actionError = "";
+        root.passwordPromptSsid = "";
+        root.connectResultHandled = false;
+        root.isConnecting = true;
+        root.connectingSsid = root.currentSsid;
+        connectProc.command = ["python3", Quickshell.shellPath("scripts/wifi-connect.py"), "disconnect", root.deviceInterface];
+        connectProc.running = true;
+    }
+
+    onActivePopupIdChanged: {
+        if (activePopupId === "wifi") {
+            refreshTelemetry();
+        } else {
+            root.passwordPromptSsid = "";
+            root.showPassword = false;
+            passwordInput.text = "";
+        }
+    }
+
     // Lucide Wi-Fi vector icon
     property string iconDataUri: {
         let col = theme.urlColor(root.isConnected ? theme.blueLight : theme.textSub);
-        if (!wifiRadioOn || !isConnected) {
+        if (!wifiRadioOn || (!isConnected && !isConnecting && !isSystemConnecting)) {
             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2.0' stroke-linecap='round' stroke-linejoin='round'>" +
                    "<line x1='2' y1='2' x2='22' y2='22'/>" +
                    "<path d='M12 20h.01'/>" +
@@ -63,17 +110,19 @@ Item {
                "</svg>";
     }
 
-    // Process to scan wifi telemetry via python script
+    // Telemetry process
     Process {
         id: wifiProc
         command: ["python3", Quickshell.shellPath("scripts/wifi-details.py")]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
-                root.isScanning = false;
+                let raw = text.trim();
+                if (!raw) return;
                 try {
-                    let d = JSON.parse(text);
-                    root.isConnected = d.connected || false;
+                    let d = JSON.parse(raw);
+                    root.isConnected = !!d.connected;
+                    root.isSystemConnecting = !!d.connecting;
                     root.wifiRadioOn = d.radioOn !== undefined ? d.radioOn : true;
                     root.currentSsid = d.ssid || "Disconnected";
                     root.bssid = d.bssid || "";
@@ -100,23 +149,107 @@ Item {
         interval: 5000
         running: true
         repeat: true
-        onTriggered: {
-            if (!wifiProc.running) wifiProc.running = true;
-        }
+        onTriggered: root.refreshTelemetry()
     }
 
-    // Action commands
+    // Rescan process (nmcli dev wifi rescan kicks off async scan)
     Process {
-        id: actionProc
+        id: scanProc
+        command: ["nmcli", "dev", "wifi", "rescan"]
         onExited: {
-            rescanTimer.restart();
+            scanRefreshTimer.restart();
+            scanFollowupTimer.restart();
         }
     }
 
     Timer {
-        id: rescanTimer
+        id: scanRefreshTimer
+        interval: 1500
+        onTriggered: root.refreshTelemetry()
+    }
+
+    Timer {
+        id: scanFollowupTimer
+        interval: 3800
+        onTriggered: {
+            root.isScanning = false;
+            root.refreshTelemetry();
+        }
+    }
+
+    // Connect / Disconnect process
+    Process {
+        id: connectProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let raw = text.trim();
+                if (!raw) return;
+                try {
+                    let res = JSON.parse(raw);
+                    root.connectResultHandled = true;
+                    if (res.ok) {
+                        root.actionError = "";
+                        root.passwordPromptSsid = "";
+                        root.showPassword = false;
+                        passwordInput.text = "";
+                    } else if (res.needPassword) {
+                        root.passwordPromptSsid = root.connectingSsid;
+                        root.actionError = res.error || "";
+                        passwordInput.text = "";
+                        focusPromptTimer.restart();
+                    } else {
+                        root.actionError = res.error || "Could not connect to network.";
+                    }
+                } catch (e) {
+                    console.warn("Error parsing wifi-connect output:", e);
+                }
+            }
+        }
+        onExited: (exitCode) => {
+            if (!root.connectResultHandled && exitCode !== 0) {
+                root.actionError = "Could not complete Wi-Fi action.";
+            }
+            root.isConnecting = false;
+            root.connectingSsid = "";
+            root.refreshTelemetry();
+            postActionTimer.restart();
+        }
+    }
+
+    // Radio toggle process
+    Process {
+        id: toggleProc
+        onExited: (exitCode) => {
+            if (exitCode !== 0) {
+                root.actionError = "Could not change Wi-Fi radio state.";
+            }
+            root.refreshTelemetry();
+            postActionTimer.restart();
+        }
+    }
+
+    // Independent process for Manage Wi-Fi (nmtui) so it never blocks widget actions
+    Process {
+        id: manageProc
+        onExited: {
+            root.refreshTelemetry();
+        }
+    }
+
+    Timer {
+        id: postActionTimer
         interval: 1200
-        onTriggered: if (!wifiProc.running) wifiProc.running = true
+        onTriggered: root.refreshTelemetry()
+    }
+
+    Timer {
+        id: focusPromptTimer
+        interval: 50
+        onTriggered: {
+            if (root.passwordPromptSsid !== "" && popup.visible) {
+                passwordInput.forceActiveFocus();
+            }
+        }
     }
 
     Timer {
@@ -128,14 +261,19 @@ Item {
     BarPill {
         id: pill
         iconSource: root.iconDataUri
-        text: root.currentSsid
-        subText: root.isConnected && root.signalPercent > 0 ? (root.signalPercent + "%" + (root.band === "5 GHz" ? " 5G" : "")) : ""
+        text: root.isConnecting && root.connectingSsid !== "" ? root.connectingSsid : root.currentSsid
+        subText: root.isConnecting || root.isSystemConnecting
+                 ? "…"
+                 : (root.isConnected && root.signalPercent > 0
+                    ? (root.signalPercent + "%" + (root.band === "5 GHz" ? " 5G" : (root.band === "6 GHz" ? " 6G" : "")))
+                    : "")
+        pulsingIcon: root.isConnecting || root.isSystemConnecting
         accentColor: theme.blue
         active: root.activePopupId === "wifi"
 
         onClicked: {
             root.togglePopup("wifi");
-            if (!wifiProc.running) wifiProc.running = true;
+            root.refreshTelemetry();
         }
     }
 
@@ -180,26 +318,28 @@ Item {
                 anchors.margins: 14
                 spacing: 11
 
-                // 1. Header with SSID, Status, and Rescan button
-                Row {
+                // 1. Header with SSID, Status, Disconnect and Rescan button
+                RowLayout {
                     width: parent.width
                     spacing: 10
 
                     Image {
                         source: root.iconDataUri
-                        width: 26
-                        height: 26
-                        anchors.verticalCenter: parent.verticalCenter
+                        Layout.preferredWidth: 26
+                        Layout.preferredHeight: 26
+                        Layout.alignment: Qt.AlignVCenter
                     }
 
-                    Column {
-                        width: parent.width - 70
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 1
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
 
-                        Row {
+                        RowLayout {
+                            Layout.fillWidth: true
                             spacing: 6
+
                             Text {
+                                Layout.fillWidth: true
                                 text: root.isConnected ? root.currentSsid : "Wi-Fi Network"
                                 color: theme.text
                                 font.family: theme.fontFamily
@@ -208,15 +348,15 @@ Item {
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
                             }
+
                             Rectangle {
                                 visible: root.isConnected && root.band !== ""
-                                width: bandTxt.implicitWidth + 8
-                                height: 16
+                                Layout.preferredWidth: bandTxt.implicitWidth + 8
+                                Layout.preferredHeight: 16
                                 radius: 4
                                 color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.20)
                                 border.color: theme.blue
                                 border.width: 1
-                                anchors.verticalCenter: parent.verticalCenter
                                 Text {
                                     id: bandTxt
                                     anchors.centerIn: parent
@@ -230,20 +370,54 @@ Item {
                         }
 
                         Text {
-                            text: root.isConnected
+                            Layout.fillWidth: true
+                            text: root.isConnecting
+                                  ? ("Connecting to " + root.connectingSsid + "…")
+                                  : root.isSystemConnecting
+                                  ? ("Connecting to " + root.currentSsid + "…")
+                                  : root.isConnected
                                   ? ("Connected  ·  " + root.signalPercent + "%" + (root.linkRate !== "" ? "  ·  " + root.linkRate : ""))
                                   : (root.wifiRadioOn ? "Not connected" : "Radio Disabled")
-                            color: root.isConnected ? theme.blueLight : theme.textMuted
+                            color: (root.isConnected || root.isConnecting || root.isSystemConnecting) ? theme.blueLight : theme.textMuted
                             font.family: theme.fontFamily
                             font.pixelSize: 11
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    // Disconnect button (only when connected)
+                    Rectangle {
+                        visible: root.isConnected
+                        Layout.preferredWidth: 26
+                        Layout.preferredHeight: 26
+                        radius: 13
+                        color: discMa.containsMouse ? theme.surfaceHover : theme.surface
+                        border.color: discMa.containsMouse ? theme.red : theme.borderSubtle
+                        border.width: 1
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰖪"
+                            font.family: "GeistMono Nerd Font Propo"
+                            font.pixelSize: 12
+                            color: discMa.containsMouse ? theme.red : theme.textMuted
+                        }
+
+                        MouseArea {
+                            id: discMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: !root.busy
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.startDisconnect()
                         }
                     }
 
                     // Rescan icon button
                     Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 26
-                        height: 26
+                        visible: root.wifiRadioOn
+                        Layout.preferredWidth: 26
+                        Layout.preferredHeight: 26
                         radius: 13
                         color: rescanMa.containsMouse ? theme.surfaceHover : theme.surface
                         border.color: theme.borderSubtle
@@ -265,9 +439,9 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
+                                root.actionError = "";
                                 root.isScanning = true;
-                                actionProc.command = ["nmcli", "dev", "wifi", "rescan"];
-                                actionProc.running = true;
+                                if (!scanProc.running) scanProc.running = true;
                             }
                         }
                     }
@@ -298,7 +472,7 @@ Item {
                 Rectangle {
                     visible: root.isConnected
                     width: parent.width
-                    height: detailsCol.implicitHeight + 16
+                    height: detailsCol.implicitHeight + 18
                     color: theme.surface
                     radius: theme.radiusSmall
                     border.color: theme.borderSubtle
@@ -306,18 +480,26 @@ Item {
 
                     Column {
                         id: detailsCol
-                        anchors.fill: parent
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
                         anchors.margins: 10
                         spacing: 6
 
                         // IP Address with Quick Copy button
-                        Row {
+                        RowLayout {
                             width: parent.width
-                            Text { text: "IPv4:"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily }
-                            Item { Layout.fillWidth: true; width: parent.width - 200 }
+                            spacing: 8
+                            Text {
+                                text: "IPv4:"
+                                color: theme.textSub
+                                font.pixelSize: 11
+                                font.family: theme.fontFamily
+                            }
+                            Item { Layout.fillWidth: true }
                             Rectangle {
-                                width: ipRow.implicitWidth + 8
-                                height: 18
+                                Layout.preferredWidth: ipRow.implicitWidth + 10
+                                Layout.preferredHeight: 18
                                 radius: 4
                                 color: copyMa.containsMouse ? theme.surfaceHover : "transparent"
                                 Row {
@@ -347,8 +529,7 @@ Item {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
                                         if (root.currentIp && root.currentIp !== "No IP") {
-                                            actionProc.command = ["sh", "-c", "echo -n '" + root.currentIp + "' | wl-copy"];
-                                            actionProc.running = true;
+                                            Quickshell.execDetached(["wl-copy", "--", root.currentIp]);
                                             root.isCopied = true;
                                             copyFeedbackTimer.restart();
                                         }
@@ -358,12 +539,20 @@ Item {
                         }
 
                         // Gateway
-                        Row {
+                        RowLayout {
                             visible: root.gatewayIp !== ""
                             width: parent.width
-                            Text { text: "Gateway:"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily }
-                            Item { Layout.fillWidth: true; width: parent.width - 200 }
+                            spacing: 8
                             Text {
+                                text: "Gateway:"
+                                color: theme.textSub
+                                font.pixelSize: 11
+                                font.family: theme.fontFamily
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignRight
+                                elide: Text.ElideRight
                                 text: root.gatewayIp
                                 color: theme.text
                                 font.pixelSize: 11
@@ -373,12 +562,20 @@ Item {
                         }
 
                         // Frequency & Channel
-                        Row {
+                        RowLayout {
                             visible: root.channel !== ""
                             width: parent.width
-                            Text { text: "Channel / Freq:"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily }
-                            Item { Layout.fillWidth: true; width: parent.width - 200 }
+                            spacing: 8
                             Text {
+                                text: "Channel / Freq:"
+                                color: theme.textSub
+                                font.pixelSize: 11
+                                font.family: theme.fontFamily
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignRight
+                                elide: Text.ElideRight
                                 text: "Ch " + root.channel + (root.frequency !== "" ? " (" + root.frequency + ")" : "")
                                 color: theme.text
                                 font.pixelSize: 11
@@ -388,11 +585,19 @@ Item {
                         }
 
                         // Security & Interface
-                        Row {
+                        RowLayout {
                             width: parent.width
-                            Text { text: "Security:"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily }
-                            Item { Layout.fillWidth: true; width: parent.width - 200 }
+                            spacing: 8
                             Text {
+                                text: "Security:"
+                                color: theme.textSub
+                                font.pixelSize: 11
+                                font.family: theme.fontFamily
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignRight
+                                elide: Text.ElideRight
                                 text: root.securityType + " (" + root.deviceInterface + ")"
                                 color: theme.text
                                 font.pixelSize: 11
@@ -403,84 +608,281 @@ Item {
                     }
                 }
 
-                // 4. Nearby Available Networks List
+                // 4. Inline Password Prompt (when connecting to an unsaved secured network)
+                Rectangle {
+                    visible: root.passwordPromptSsid !== ""
+                    width: parent.width
+                    height: pwdCol.implicitHeight + 18
+                    color: theme.surface
+                    radius: theme.radiusSmall
+                    border.color: theme.blueDeep
+                    border.width: 1
+
+                    Column {
+                        id: pwdCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 10
+                        spacing: 8
+
+                        Text {
+                            width: parent.width
+                            text: "Password for " + root.passwordPromptSsid
+                            color: theme.text
+                            font.family: theme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 28
+                            radius: 6
+                            color: theme.popupBg
+                            border.color: passwordInput.activeFocus ? theme.blue : theme.borderSubtle
+                            border.width: 1
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 8
+                                anchors.rightMargin: 6
+                                spacing: 4
+
+                                TextInput {
+                                    id: passwordInput
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    color: theme.text
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 11
+                                    echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
+                                    clip: true
+                                    selectByMouse: true
+                                    onAccepted: {
+                                        if (text.length > 0 && !root.busy) {
+                                            root.startConnect(root.passwordPromptSsid, text);
+                                        }
+                                    }
+
+                                    Text {
+                                        anchors.fill: parent
+                                        visible: !parent.text
+                                        text: "Enter Wi-Fi password…"
+                                        color: theme.textDim
+                                        font.family: theme.fontFamily
+                                        font.pixelSize: 11
+                                    }
+                                }
+
+                                Text {
+                                    text: root.showPassword ? "󰈈" : "󰈉"
+                                    font.family: "GeistMono Nerd Font Propo"
+                                    font.pixelSize: 13
+                                    color: eyeMa.containsMouse ? theme.text : theme.textMuted
+                                    MouseArea {
+                                        id: eyeMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.showPassword = !root.showPassword
+                                    }
+                                }
+                            }
+                        }
+
+                        Row {
+                            width: parent.width
+                            spacing: 6
+
+                            Rectangle {
+                                width: (parent.width - 6) / 2
+                                height: 24
+                                radius: 6
+                                color: pwdCancelMa.containsMouse ? theme.surfaceHover : "transparent"
+                                border.color: theme.borderSubtle
+                                border.width: 1
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "Cancel"
+                                    color: theme.textMuted
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 10
+                                    font.weight: Font.Medium
+                                }
+                                MouseArea {
+                                    id: pwdCancelMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.passwordPromptSsid = "";
+                                        root.showPassword = false;
+                                        passwordInput.text = "";
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                width: (parent.width - 6) / 2
+                                height: 24
+                                radius: 6
+                                opacity: (passwordInput.text.length > 0 && !root.busy) ? 1.0 : 0.45
+                                color: pwdOkMa.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.30) : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.18)
+                                border.color: theme.blue
+                                border.width: 1
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: root.isConnecting ? "Connecting…" : "Connect"
+                                    color: theme.blueLight
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                }
+                                MouseArea {
+                                    id: pwdOkMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    enabled: passwordInput.text.length > 0 && !root.busy
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.startConnect(root.passwordPromptSsid, passwordInput.text)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 5. Error Feedback Banner
+                Text {
+                    visible: root.actionError !== ""
+                    width: parent.width
+                    text: root.actionError
+                    wrapMode: Text.WordWrap
+                    color: theme.red
+                    font.family: theme.fontFamily
+                    font.pixelSize: 11
+                }
+
+                // 6. Nearby Available Networks List
                 Column {
                     visible: root.wifiRadioOn && root.nearbyNetworks.length > 0
                     width: parent.width
                     spacing: 6
 
-                    Text {
-                        text: "Nearby Networks"
-                        color: theme.textDim
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
+                    RowLayout {
+                        width: parent.width
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Nearby Networks"
+                            color: theme.textDim
+                            font.family: theme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            text: root.nearbyNetworks.length
+                            color: theme.textMuted
+                            font.family: theme.fontFamily
+                            font.pixelSize: 10
+                        }
                     }
 
-                    Repeater {
-                        model: root.nearbyNetworks
-                        delegate: Rectangle {
-                            id: netRow
+                    ScrollView {
+                        width: parent.width
+                        height: Math.min(nearbyList.implicitHeight, 180)
+                        contentWidth: availableWidth
+                        clip: true
+                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+                        Column {
+                            id: nearbyList
                             width: parent.width
-                            height: 28
-                            radius: 6
-                            color: netMa.containsMouse ? theme.surfaceHover : (modelData.active ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.12) : "transparent")
-                            border.color: modelData.active ? theme.blueDeep : "transparent"
-                            border.width: 1
+                            spacing: 4
 
-                            Row {
-                                anchors.fill: parent
-                                anchors.margins: 6
-                                spacing: 8
+                            Repeater {
+                                model: root.nearbyNetworks
+                                delegate: Rectangle {
+                                    id: netRow
+                                    required property var modelData
+                                    readonly property bool rowConnecting: root.isConnecting && root.connectingSsid === modelData.ssid
+                                    width: nearbyList.width
+                                    height: 30
+                                    radius: 6
+                                    color: netMa.containsMouse ? theme.surfaceHover : (modelData.active ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.12) : "transparent")
+                                    border.color: (modelData.active || rowConnecting) ? theme.blueDeep : "transparent"
+                                    border.width: 1
 
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: modelData.signal >= 65 ? "󰤨" : modelData.signal >= 40 ? "󰤥" : "󰤢"
-                                    font.family: "GeistMono Nerd Font Propo"
-                                    font.pixelSize: 12
-                                    color: modelData.active ? theme.blue : theme.textMuted
-                                }
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
+                                        spacing: 7
 
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 150
-                                    text: modelData.ssid
-                                    elide: Text.ElideRight
-                                    color: modelData.active ? theme.blueLight : theme.text
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 11
-                                    font.weight: modelData.active ? Font.DemiBold : Font.Normal
-                                }
+                                        Text {
+                                            text: netRow.modelData.signal >= 65 ? "󰤨" : netRow.modelData.signal >= 40 ? "󰤥" : "󰤢"
+                                            font.family: "GeistMono Nerd Font Propo"
+                                            font.pixelSize: 12
+                                            color: netRow.modelData.active ? theme.blue : theme.textMuted
+                                        }
 
-                                Item { Layout.fillWidth: true; width: netRow.width - 240 }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: netRow.modelData.ssid
+                                            elide: Text.ElideRight
+                                            color: netRow.modelData.active ? theme.blueLight : theme.text
+                                            font.family: theme.fontFamily
+                                            font.pixelSize: 11
+                                            font.weight: netRow.modelData.active ? Font.DemiBold : Font.Normal
+                                        }
 
-                                // 5G / 2.4G badge
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: modelData.band
-                                    color: theme.textDim
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 10
-                                }
+                                        Text {
+                                            visible: netRow.modelData.security !== "Open" && !netRow.rowConnecting
+                                            text: "󰌾"
+                                            font.family: "GeistMono Nerd Font Propo"
+                                            font.pixelSize: 10
+                                            color: netRow.modelData.saved ? theme.blue : theme.textDim
+                                        }
 
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: modelData.signal + "%"
-                                    color: theme.textMuted
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 10
-                                }
-                            }
+                                        Text {
+                                            visible: netRow.rowConnecting
+                                            text: "Connecting…"
+                                            color: theme.blueLight
+                                            font.family: theme.fontFamily
+                                            font.pixelSize: 10
+                                        }
 
-                            MouseArea {
-                                id: netMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (!modelData.active) {
-                                        actionProc.command = ["nmcli", "dev", "wifi", "connect", modelData.ssid];
-                                        actionProc.running = true;
+                                        Text {
+                                            visible: !netRow.rowConnecting
+                                            text: netRow.modelData.band
+                                            color: theme.textDim
+                                            font.family: theme.fontFamily
+                                            font.pixelSize: 10
+                                        }
+
+                                        Text {
+                                            visible: !netRow.rowConnecting
+                                            text: netRow.modelData.signal + "%"
+                                            color: theme.textMuted
+                                            font.family: theme.fontFamily
+                                            font.pixelSize: 10
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: netMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        enabled: !root.busy
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (!netRow.modelData.active) {
+                                                root.passwordPromptSsid = "";
+                                                root.showPassword = false;
+                                                passwordInput.text = "";
+                                                root.startConnect(netRow.modelData.ssid, null);
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -488,7 +890,7 @@ Item {
                     }
                 }
 
-                // 5. Action Buttons (Toggle Radio, Disconnect, Manage)
+                // 7. Action Buttons (Toggle Radio, Manage)
                 Row {
                     width: parent.width
                     spacing: 8
@@ -498,13 +900,14 @@ Item {
                         width: (parent.width - 8) / 2
                         height: 28
                         radius: theme.radiusSmall
+                        opacity: root.busy ? 0.5 : 1.0
                         color: toggleMouse.containsMouse ? theme.surfaceHover : theme.surface
                         border.color: root.wifiRadioOn ? theme.blue : theme.borderSubtle
                         border.width: 1
 
                         Text {
                             anchors.centerIn: parent
-                            text: root.wifiRadioOn ? "Turn Wi-Fi Off" : "Turn Wi-Fi On"
+                            text: toggleProc.running ? "Please wait…" : (root.wifiRadioOn ? "Turn Wi-Fi Off" : "Turn Wi-Fi On")
                             color: root.wifiRadioOn ? theme.text : theme.blue
                             font.pixelSize: 11
                             font.family: theme.fontFamily
@@ -515,10 +918,13 @@ Item {
                             id: toggleMouse
                             anchors.fill: parent
                             hoverEnabled: true
+                            enabled: !root.busy
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                actionProc.command = ["nmcli", "radio", "wifi", root.wifiRadioOn ? "off" : "on"];
-                                actionProc.running = true;
+                                root.actionError = "";
+                                root.passwordPromptSsid = "";
+                                toggleProc.command = ["nmcli", "radio", "wifi", root.wifiRadioOn ? "off" : "on"];
+                                toggleProc.running = true;
                             }
                         }
                     }
@@ -548,8 +954,12 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 root.togglePopup("");
-                                actionProc.command = ["kitty", "--class", "wifi-manager", "--title", "Network Connections", "-e", "nmtui"];
-                                actionProc.running = true;
+                                if (!manageProc.running) {
+                                    manageProc.command = ["kitty", "--class", "wifi-manager", "--title", "Network Connections", "-e", "nmtui"];
+                                    manageProc.running = true;
+                                } else {
+                                    Quickshell.execDetached(["kitty", "--class", "wifi-manager", "--title", "Network Connections", "-e", "nmtui"]);
+                                }
                             }
                         }
                     }

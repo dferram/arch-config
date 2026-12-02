@@ -109,15 +109,14 @@ Rectangle {
     // Gentle Christmas tree lights twinkle phase (single shared driver)
     property real twinklePhase: 0.0
 
-    NumberAnimation {
+    Timer {
         id: twinkleAnim
-        target: root
-        property: "twinklePhase"
-        from: 0.0
-        to: Math.PI * 2
-        duration: 4200
-        loops: Animation.Infinite
+        interval: 220
+        repeat: true
         running: root.isLive && root.isChristmasSeason
+        onTriggered: {
+            root.twinklePhase = (root.twinklePhase + (Math.PI * 2) * (220 / 4200)) % (Math.PI * 2);
+        }
     }
 
     // Authentic GitHub Dark Mode Contribution Shades (pine greens + red ornament; rare gold applied per-cell)
@@ -249,7 +248,7 @@ Rectangle {
             }
 
             Timer {
-                interval: 50
+                interval: 120
                 repeat: true
                 running: root.isLive && root.isChristmasSeason && snowCanvas.visible
                 onTriggered: {
@@ -257,8 +256,8 @@ Rectangle {
                     let list = snowCanvas.flakes;
                     for (let i = 0; i < list.length; i++) {
                         let f = list[i];
-                        f.y += f.vy;
-                        f.x += f.vx;
+                        f.y += f.vy * 2.4;
+                        f.x += f.vx * 2.4;
                         if (f.y > snowCanvas.height + 4) {
                             f.y = -4;
                             f.x = Math.random() * snowCanvas.width;

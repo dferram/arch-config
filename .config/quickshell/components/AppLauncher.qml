@@ -29,16 +29,19 @@ PanelWindow {
     }
 
     color: "transparent"
-    visible: isOpen || card.opacity > 0.01
+    visible: isOpen || closingAnim
 
     // State
     property bool isOpen: false
+    property bool closingAnim: false
     property var allApps: []
     property var filteredApps: []
     property int selectedIndex: 0
     property string calcResult: ""
 
     function open() {
+        closeCleanupTimer.stop();
+        closingAnim = false;
         isOpen = true;
         searchInput.text = "";
         selectedIndex = 0;
@@ -50,9 +53,19 @@ PanelWindow {
     }
 
     function close() {
+        if (!isOpen) return;
+        closingAnim = true;
         isOpen = false;
         searchInput.text = "";
         calcResult = "";
+        closeCleanupTimer.restart();
+    }
+
+    Timer {
+        id: closeCleanupTimer
+        interval: 260
+        repeat: false
+        onTriggered: launcherWindow.closingAnim = false
     }
 
     function toggle() {
@@ -255,6 +268,7 @@ PanelWindow {
 
         MouseArea {
             anchors.fill: parent
+            enabled: launcherWindow.isOpen
             onClicked: launcherWindow.close()
         }
     }

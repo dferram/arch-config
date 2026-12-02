@@ -226,7 +226,7 @@ Rectangle {
         }
 
         Timer {
-            interval: 50
+            interval: 120
             repeat: true
             running: root.isLive && root.isChristmasSeason && lcSnowCanvas.visible
             onTriggered: {
@@ -234,8 +234,8 @@ Rectangle {
                 let list = lcSnowCanvas.flakes;
                 for (let i = 0; i < list.length; i++) {
                     let f = list[i];
-                    f.y += f.vy;
-                    f.x += f.vx;
+                    f.y += f.vy * 2.4;
+                    f.x += f.vx * 2.4;
                     if (f.y > lcSnowCanvas.height + 4) {
                         f.y = -4;
                         f.x = Math.random() * lcSnowCanvas.width;

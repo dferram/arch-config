@@ -9,6 +9,10 @@ bad() {
   [ -z "$avg" ] || [ "$avg" -gt 150 ]
 }
 while sleep 30; do
+  if ! nmcli -t -f NAME connection show --active 2>/dev/null | grep -Fxq "$CON"; then
+    fails=0
+    continue
+  fi
   if bad; then fails=$((fails+1)); else fails=0; fi
   [ $fails -lt 4 ] && continue
   fails=0

@@ -526,8 +526,8 @@ ShellRoot {
                 // Window background is transparent for rounded floating effect
                 color: "transparent"
 
-                // Accept keyboard focus when clock popup with text input is open
-                focusable: currentPopup === "clock"
+                // Accept keyboard focus when popups with text input are open
+                focusable: currentPopup === "clock" || currentPopup === "wifi"
 
                 // Shared active popup state for this bar
                 property string currentPopup: ""

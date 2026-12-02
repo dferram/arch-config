@@ -2934,7 +2934,7 @@ Item {
 
                                         SequentialAnimation on opacity {
                                             loops: Animation.Infinite
-                                            running: f1EventCard.visible
+                                            running: popup.visible && f1EventCard.visible
                                             NumberAnimation { from: 0.25; to: 0.95; duration: 1100; easing.type: Easing.InOutSine }
                                             NumberAnimation { from: 0.95; to: 0.25; duration: 1100; easing.type: Easing.InOutSine }
                                         }
@@ -3005,7 +3005,7 @@ Item {
                                                 scale: 1.0
                                                 SequentialAnimation on scale {
                                                     loops: Animation.Infinite
-                                                    running: f1EventCard.visible
+                                                    running: popup.visible && f1EventCard.visible
                                                     NumberAnimation { from: 0.94; to: 1.08; duration: 1100; easing.type: Easing.InOutSine }
                                                     NumberAnimation { from: 1.08; to: 0.94; duration: 1100; easing.type: Easing.InOutSine }
                                                 }
@@ -3235,7 +3235,7 @@ Item {
 
                                             SequentialAnimation on opacity {
                                                 loops: Animation.Infinite
-                                                running: modelData.category === "F1"
+                                                running: popup.visible && modelData.category === "F1"
                                                 NumberAnimation { from: 0.25; to: 0.85; duration: 1000; easing.type: Easing.InOutSine }
                                                 NumberAnimation { from: 0.85; to: 0.25; duration: 1000; easing.type: Easing.InOutSine }
                                             }
@@ -3253,7 +3253,7 @@ Item {
 
                                             SequentialAnimation on opacity {
                                                 loops: Animation.Infinite
-                                                running: remCard.isSara
+                                                running: popup.visible && remCard.isSara
                                                 NumberAnimation { from: 0.25; to: 0.85; duration: 1100; easing.type: Easing.InOutSine }
                                                 NumberAnimation { from: 0.85; to: 0.25; duration: 1100; easing.type: Easing.InOutSine }
                                             }
@@ -3271,7 +3271,7 @@ Item {
 
                                             SequentialAnimation on opacity {
                                                 loops: Animation.Infinite
-                                                running: remCard.isMarvel
+                                                running: popup.visible && remCard.isMarvel
                                                 NumberAnimation { from: 0.25; to: 0.85; duration: 1100; easing.type: Easing.InOutSine }
                                                 NumberAnimation { from: 0.85; to: 0.25; duration: 1100; easing.type: Easing.InOutSine }
                                             }

@@ -47,4 +47,28 @@ PanelWindow {
         onPressed: (mouse) => { mouse.accepted = true }
         onWheel: (wheel) => { wheel.accepted = true }
     }
+
+    // Subtle indicator when input lock mode is active so the screen never appears mysteriously frozen
+    Rectangle {
+        visible: win.active && win.grabInput
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.topMargin: 54
+        height: 30
+        width: lockHintText.implicitWidth + 24
+        radius: 15
+        color: Qt.rgba(0.06, 0.07, 0.11, 0.88)
+        border.color: Qt.rgba(1.0, 0.45, 0.45, 0.65)
+        border.width: 1
+
+        Text {
+            id: lockHintText
+            anchors.centerIn: parent
+            text: "󰌾 Input Locked — Super + Shift + L to unlock"
+            color: "#f8fafc"
+            font.family: "GeistMono Nerd Font Propo"
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+        }
+    }
 }
