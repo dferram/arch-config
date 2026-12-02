@@ -17,6 +17,7 @@ Scope {
     // --- Reveal state: false = monumental OLED flip clock, true = control panel ---
     property bool revealed: false
     property string focusedCountdown: "" // "" | "doomsday" | "nsqk"
+    property string focusedScreen: ""
     property string password: ""
     property bool authBusy: pam.active
     property bool authFailed: false
@@ -56,18 +57,21 @@ Scope {
         revealed = true;
         if (focusedCountdown === "") idleTimer.restart();
     }
-    function focusCountdown(id) {
+    function focusCountdown(id, screen) {
         focusedCountdown = id;
+        focusedScreen = screen || "";
         idleTimer.stop();
     }
     function clearFocusedCountdown() {
         if (focusedCountdown === "") return;
         focusedCountdown = "";
+        focusedScreen = "";
         if (revealed) idleTimer.restart();
     }
     function hide() {
         if (pam.active) return;
         focusedCountdown = "";
+        focusedScreen = "";
         revealed = false;
         password = "";
         authFailed = false;

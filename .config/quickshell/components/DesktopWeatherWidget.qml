@@ -12,11 +12,20 @@ Rectangle {
     implicitHeight: 207
 
     radius: 20
-    // Obsidian Translucent Glass
-    color: theme.widgetGlass
-    border.color: theme.borderSubtle
-    border.width: 1
+    // Glass | Dynamic (Wallpaper Color) | Retro (Mac OS X Dashboard Blue Sky)
+    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
+    border.color: widgetTheme === "glass" ? theme.borderSubtle : "transparent"
+    border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
+
+    property string widgetTheme: "dynamic"
+
+    WidgetThemeBackdrop {
+        widgetTheme: root.widgetTheme
+        retroHeaderHeight: 42
+        retroHeaderTop: "#3b82f6"
+        retroHeaderBot: "#1d4ed8"
+    }
 
     readonly property var wrapper: (root.parent && root.parent.parent && root.parent.parent.startDrag) ? root.parent.parent : null
 

@@ -11,11 +11,30 @@ Rectangle {
     implicitWidth: 448
     implicitHeight: 207
 
-    radius: theme.radius
-    color: theme.popupBg
-    border.color: Qt.rgba(1, 1, 1, 0.16)
-    border.width: 1
+    radius: root.widgetTheme === "retro" ? 20 : theme.radius
+    color: root.widgetTheme === "glass" ? theme.popupBg : "transparent"
+    border.color: root.widgetTheme === "glass" ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
+    border.width: root.widgetTheme === "glass" ? 1 : 0
     clip: true
+
+    property string widgetTheme: "glass"
+    readonly property bool isRetro: widgetTheme === "retro"
+    readonly property string nbaRetroSvg: Quickshell.shellPath("icons/nba-retro.svg")
+
+    function teamLogoSource(teamCode, fallbackCode) {
+        let code = (teamCode && teamCode.length > 0) ? teamCode.toLowerCase() : (fallbackCode || "nba");
+        if (root.isRetro) {
+            return Quickshell.shellPath("icons/nba-teams-retro/" + code + ".svg");
+        }
+        return Quickshell.shellPath("icons/nba-teams/" + code + ".png");
+    }
+
+    WidgetThemeBackdrop {
+        widgetTheme: root.widgetTheme
+        retroHeaderHeight: 56
+        retroHeaderTop: "#284b7a"
+        retroHeaderBot: "#152b48"
+    }
 
     function findWrapper() {
         let p = root.parent;
@@ -174,7 +193,7 @@ Rectangle {
                 Layout.preferredWidth: 21
                 Layout.preferredHeight: 42
                 Layout.alignment: Qt.AlignVCenter
-                source: root.nbaSvg
+                source: root.isRetro ? root.nbaRetroSvg : root.nbaSvg
                 sourceSize: Qt.size(42, 84)
                 fillMode: Image.PreserveAspectFit
                 mipmap: true
@@ -345,7 +364,7 @@ Rectangle {
                                 width: 32
                                 height: 32
                                 sourceSize: Qt.size(64, 64)
-                                source: Quickshell.shellPath("icons/nba-teams/" + (root.activeGame && root.activeGame.away ? root.activeGame.away.team.toLowerCase() : "nba") + ".png")
+                                source: root.teamLogoSource(root.activeGame && root.activeGame.away ? root.activeGame.away.team : "", "nba")
                                 fillMode: Image.PreserveAspectFit
                                 mipmap: true
                                 asynchronous: true
@@ -500,7 +519,7 @@ Rectangle {
                                 width: 32
                                 height: 32
                                 sourceSize: Qt.size(64, 64)
-                                source: Quickshell.shellPath("icons/nba-teams/" + (root.activeGame && root.activeGame.home ? root.activeGame.home.team.toLowerCase() : "nba") + ".png")
+                                source: root.teamLogoSource(root.activeGame && root.activeGame.home ? root.activeGame.home.team : "", "nba")
                                 fillMode: Image.PreserveAspectFit
                                 mipmap: true
                                 asynchronous: true
@@ -623,7 +642,7 @@ Rectangle {
                         Layout.preferredWidth: 22
                         Layout.preferredHeight: 22
                         sourceSize: Qt.size(48, 48)
-                        source: Quickshell.shellPath("icons/nba-teams/" + ((root.eastStandings && root.eastStandings.length > 0) ? root.eastStandings[0].team.toLowerCase() : "det") + ".png")
+                        source: root.teamLogoSource((root.eastStandings && root.eastStandings.length > 0) ? root.eastStandings[0].team : "", "det")
                         fillMode: Image.PreserveAspectFit
                         mipmap: true
                         asynchronous: true
@@ -694,7 +713,7 @@ Rectangle {
                         Layout.preferredWidth: 22
                         Layout.preferredHeight: 22
                         sourceSize: Qt.size(48, 48)
-                        source: Quickshell.shellPath("icons/nba-teams/" + ((root.westStandings && root.westStandings.length > 0) ? root.westStandings[0].team.toLowerCase() : "min") + ".png")
+                        source: root.teamLogoSource((root.westStandings && root.westStandings.length > 0) ? root.westStandings[0].team : "", "min")
                         fillMode: Image.PreserveAspectFit
                         mipmap: true
                         asynchronous: true

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 import "../theme"
@@ -12,17 +13,27 @@ Rectangle {
     implicitHeight: 207
 
     radius: 20
-    // Apple Sonoma Translucent Obsidian Glass
-    color: theme.widgetGlass
-    border.color: theme.borderSubtle
-    border.width: 1
+    // Glass | Dynamic (Wallpaper Color) | Retro
+    color: widgetTheme === "dynamic"
+        ? Qt.rgba(Math.min(1, theme.blue.r * 0.50 + 0.10), Math.min(1, theme.blue.g * 0.50 + 0.10), Math.min(1, theme.blue.b * 0.50 + 0.10), 0.58)
+        : (widgetTheme === "retro" ? "#eef2f6" : theme.widgetGlass)
+    border.color: widgetTheme === "dynamic"
+        ? Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, 0.50)
+        : (widgetTheme === "retro" ? "#64748b" : theme.borderSubtle)
+    border.width: widgetTheme === "retro" ? 1.5 : 1
     clip: true
 
     readonly property var wrapper: (root.parent && root.parent.parent && root.parent.parent.startDrag) ? root.parent.parent : null
     property var monthReminders: []
     property int currentMonthCount: 0
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
+    property string widgetTheme: "dynamic"
     property double lastFetchMs: 0
+
+    readonly property string shortMonthName: {
+        let names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return names[new Date().getMonth()];
+    }
 
     readonly property string currentMonthPrefix: {
         let now = new Date();
@@ -138,16 +149,67 @@ Rectangle {
         }
     }
 
-    Column {
+    readonly property color accentCol: theme.blueLight != "" ? theme.blueLight : theme.blue
+    readonly property bool isRetro: root.widgetTheme === "retro"
+
+    // Retro Paper Background when Retro Mode is active (Masked cleanly to card corners)
+    Item {
+        id: retroRemBg
+        visible: root.isRetro
+        anchors.fill: parent
+        layer.enabled: true
+        layer.effect: OpacityMask {
+            maskSource: Rectangle {
+                width: retroRemBg.width
+                height: retroRemBg.height
+                radius: 20
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#ffffff" }
+                GradientStop { position: 1.0; color: "#e2e8f0" }
+            }
+        }
+
+        // Glossy Retro Amber/Orange Top Accent Bar (clipped smoothly to rounded corners)
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 6
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#fb923c" }
+                GradientStop { position: 1.0; color: "#ea580c" }
+            }
+        }
+    }
+
+    // Subtle Dynamic Wallpaper Wash
+    Rectangle {
+        visible: root.widgetTheme === "dynamic"
+        anchors.fill: parent
+        radius: 20
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28) }
+            GradientStop { position: 1.0; color: Qt.rgba(theme.blueDeep.r, theme.blueDeep.g, theme.blueDeep.b, 0.12) }
+        }
+    }
+
+    RowLayout {
         anchors.fill: parent
         anchors.margins: 12
-        spacing: 8
+        spacing: 10
 
-        // Header: Apple Reminders Badge & Month Counter (Smooth Drag Handle)
+        // =====================================================================
+        // LEFT SUMMARY COLUMN (macOS Reminders List Style)
+        // =====================================================================
         Item {
-            id: reminderHeader
-            width: parent.width
-            height: 24
+            id: leftSummary
+            Layout.preferredWidth: Math.max(52, Math.min(82, Math.round(root.width * 0.24)))
+            Layout.fillHeight: true
 
             MouseArea {
                 anchors.fill: parent
@@ -199,54 +261,75 @@ Rectangle {
                 }
             }
 
-            Row {
+            // Top: Reminders Icon Badge
+            Rectangle {
+                anchors.top: parent.top
                 anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 7
+                width: 24
+                height: 24
+                radius: 12
+                color: root.isRetro ? "#ea580c" : Qt.rgba(root.accentCol.r, root.accentCol.g, root.accentCol.b, 0.20)
+                border.width: 1
+                border.color: root.isRetro ? "#9a3412" : Qt.rgba(root.accentCol.r, root.accentCol.g, root.accentCol.b, 0.40)
 
-                // Orange circular icon badge (Apple Reminders signature look)
-                Rectangle {
-                    width: 24
-                    height: 24
-                    radius: 12
-                    color: "#ff9500"
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰄟"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 12
+                    color: root.isRetro ? "#ffffff" : root.accentCol
+                }
+            }
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰄟"
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 13
-                        color: "#ffffff"
-                    }
+            // Bottom: Count + "Reminders" + Month Name (never mistaken for a date)
+            Column {
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                spacing: 0
+
+                Text {
+                    text: String(root.currentMonthCount)
+                    color: root.isRetro ? "#0f172a" : "#ffffff"
+                    font.family: theme.fontFamily
+                    font.pixelSize: Math.max(22, Math.min(30, Math.round(root.height * 0.14)))
+                    font.weight: Font.Bold
+                    lineHeight: 0.95
                 }
 
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 0
+                Text {
+                    text: root.width >= 280 ? root.currentMonthName : root.shortMonthName
+                    color: root.isRetro ? "#ea580c" : root.accentCol
+                    font.family: theme.fontFamily
+                    font.pixelSize: 11
+                    font.weight: Font.Bold
+                }
 
-                    Text {
-                        text: "Reminders"
-                        color: theme.text
-                        font.family: theme.fontFamily
-                        font.pixelSize: 12
-                        font.weight: Font.Bold
-                    }
-
-                    Text {
-                        text: root.currentMonthName
-                        color: theme.textDim
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.weight: Font.Medium
-                    }
+                Text {
+                    text: "Reminders"
+                    color: root.isRetro ? "#64748b" : theme.textDim
+                    font.family: theme.fontFamily
+                    font.pixelSize: 8
+                    font.weight: Font.Medium
                 }
             }
         }
 
-        // Reminders List for Current Month (Clean display - No clicks)
+        // Subtle vertical divider
+        Rectangle {
+            Layout.preferredWidth: 1
+            Layout.fillHeight: true
+            Layout.topMargin: 2
+            Layout.bottomMargin: 2
+            color: root.isRetro ? "#cbd5e1" : Qt.rgba(255, 255, 255, 0.08)
+        }
+
+        // =====================================================================
+        // RIGHT CHECKLIST COLUMN (Category Icons + Hairline Dividers)
+        // =====================================================================
         Flickable {
-            width: parent.width
-            height: parent.height - 38
+            Layout.fillWidth: true
+            Layout.fillHeight: true
             contentWidth: width
             contentHeight: remColumn.implicitHeight
             clip: true
@@ -255,24 +338,23 @@ Rectangle {
             Column {
                 id: remColumn
                 width: parent.width
-                spacing: 5
+                spacing: 0
 
                 Repeater {
                     model: root.monthReminders.slice(0, 7)
-                    delegate: Rectangle {
-                        width: parent.width
+                    delegate: Item {
+                        required property var modelData
+                        required property int index
+                        width: remColumn.width
                         height: 30
-                        radius: 7
-                        color: Qt.rgba(1, 1, 1, 0.03)
-                        border.color: Qt.rgba(255, 255, 255, 0.05)
-                        border.width: 1
 
-                        Row {
+                        RowLayout {
                             anchors.fill: parent
-                            anchors.margins: 6
+                            anchors.leftMargin: 2
+                            anchors.rightMargin: 2
                             spacing: 7
 
-                            // Category / Reminder Indicator
+                            // Category Logo / Icon (Preserved!)
                             Item {
                                 readonly property string catLow: (modelData.category || "").toLowerCase()
                                 readonly property string titleLow: (modelData.title || "").toLowerCase()
@@ -318,89 +400,70 @@ Rectangle {
                                     return "";
                                 }
 
-                                width: isSara ? 11 : (isMarvel ? 16 : (isF1 ? 12 : (isCP ? 11 : (isSchool ? 10 : ((isCode || isCommunity || isPersonal || isWorkshops || isBean) ? 12 : 8)))))
-                                height: isSara ? 11 : (isMarvel ? 8 : (isF1 ? 8 : (isCP ? 8 : (isSchool ? 10 : ((isCode || isCommunity || isPersonal || isWorkshops || isBean) ? 12 : 8)))))
-                                anchors.verticalCenter: parent.verticalCenter
+                                Layout.preferredWidth: root.isRetro ? 18 : 14
+                                Layout.preferredHeight: root.isRetro ? 18 : 14
+                                Layout.alignment: Qt.AlignVCenter
+
+                                Rectangle {
+                                    visible: root.isRetro && parent.iconSource !== ""
+                                    anchors.fill: parent
+                                    radius: 9
+                                    color: parent.isCP ? "#dc2626" : "#1e293b"
+                                }
 
                                 Rectangle {
                                     visible: parent.iconSource === ""
-                                    anchors.fill: parent
-                                    radius: width / 2
-                                    color: "#38bdf8"
+                                    anchors.centerIn: parent
+                                    width: 8
+                                    height: 8
+                                    radius: 4
+                                    color: root.isRetro ? "#ea580c" : root.accentCol
                                 }
 
                                 Image {
                                     visible: parent.iconSource !== ""
-                                    anchors.fill: parent
+                                    anchors.centerIn: parent
+                                    width: root.isRetro ? 11 : 14
+                                    height: root.isRetro ? 11 : 14
                                     source: parent.iconSource
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
                                 }
                             }
 
-                            // Optional photo thumbnail
-                            Rectangle {
-                                visible: !!(modelData.photo && modelData.photo.trim().length > 0)
-                                width: 22
-                                height: 22
-                                radius: 4
-                                clip: true
-                                color: "black"
-                                border.color: Qt.rgba(255, 255, 255, 0.15)
-                                border.width: 1
-                                anchors.verticalCenter: parent.verticalCenter
-
-                                Image {
-                                    anchors.fill: parent
-                                    source: (modelData.photo && modelData.photo.trim().length > 0) ? ((modelData.photo.startsWith("http") || modelData.photo.startsWith("file://")) ? modelData.photo : ("file://" + modelData.photo)) : ""
-                                    fillMode: Image.PreserveAspectCrop
-                                }
+                            // Reminder Title
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.title || "Reminder"
+                                color: root.isRetro ? "#0f172a" : theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: 10
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
                             }
 
-                            // Reminder Title & Schedule
-                            Column {
-                                width: parent.width - 20
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 1
-
-                                Text {
-                                    text: modelData.title || "Reminder"
-                                    color: theme.text
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 10
-                                    font.weight: Font.Medium
-                                    elide: Text.ElideRight
-                                    width: parent.width
+                            // Compact Date
+                            Text {
+                                text: {
+                                    let d = modelData.date ? modelData.date.split("-") : [];
+                                    return d.length === 3 ? String(parseInt(d[2], 10)) : "";
                                 }
-
-                                Row {
-                                    spacing: 4
-
-                                    Text {
-                                        // Format date: e.g. "Oct 23"
-                                        text: {
-                                            let d = modelData.date ? modelData.date.split("-") : [];
-                                            let mNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-                                            let mIdx = (d.length === 3) ? (parseInt(d[1], 10) - 1) : -1;
-                                            let dayStr = (mIdx >= 0 && mIdx < 12) ? (mNames[mIdx] + " " + parseInt(d[2], 10)) : "";
-                                            return (dayStr ? dayStr + (modelData.time ? " • " + modelData.time : "") : (modelData.time || ""));
-                                        }
-                                        color: theme.textDim
-                                        font.family: theme.fontFamily
-                                        font.pixelSize: 9
-                                        font.weight: Font.Normal
-                                    }
-
-                                    Text {
-                                        text: "• " + (modelData.category || "")
-                                        color: theme.textDim
-                                        font.family: theme.fontFamily
-                                        font.pixelSize: 9
-                                        font.weight: Font.Normal
-                                        visible: !!modelData.category
-                                    }
-                                }
+                                color: root.isRetro ? "#64748b" : theme.textDim
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.weight: Font.Medium
                             }
+                        }
+
+                        // Hairline divider between rows
+                        Rectangle {
+                            visible: index < Math.min(6, root.monthReminders.length - 1)
+                            anchors.bottom: parent.bottom
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: 21
+                            height: 1
+                            color: root.isRetro ? "#cbd5e1" : Qt.rgba(255, 255, 255, 0.08)
                         }
                     }
                 }
@@ -408,7 +471,7 @@ Rectangle {
                 // Empty state for current month
                 Item {
                     width: parent.width
-                    height: 90
+                    height: 110
                     visible: root.currentMonthCount === 0
 
                     Column {
@@ -420,13 +483,13 @@ Rectangle {
                             text: "󰄟"
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 22
-                            color: theme.textDim
+                            color: root.isRetro ? "#94a3b8" : theme.textDim
                         }
 
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: "No Reminders This Month"
-                            color: theme.textSub
+                            color: root.isRetro ? "#475569" : theme.textSub
                             font.family: theme.fontFamily
                             font.pixelSize: 10
                             font.weight: Font.Medium

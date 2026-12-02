@@ -12,10 +12,20 @@ Rectangle {
     implicitHeight: 208
 
     radius: 20
-    color: theme.widgetGlass
-    border.color: theme.borderSubtle
-    border.width: 1
+    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
+    border.color: widgetTheme === "glass" ? theme.borderSubtle : "transparent"
+    border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
+
+    property string widgetTheme: "dynamic"
+    readonly property bool isRetro: widgetTheme === "retro"
+
+    WidgetThemeBackdrop {
+        widgetTheme: root.widgetTheme
+        retroHeaderHeight: 40
+        retroHeaderTop: "#3b5978"
+        retroHeaderBot: "#1e324a"
+    }
 
     function findWrapper() {
         let p = root.parent;

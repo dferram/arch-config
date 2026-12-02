@@ -1,0 +1,325 @@
+#!/usr/bin/env python3
+"""Local usage and native quota dashboard; does not send prompts to models."""
+import argparse
+import concurrent.futures
+import datetime as dt
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import sqlite3
+import subprocess
+import sys
+import time
+import textwrap
+
+HOME = Path.home()
+COLOR = False
+
+
+def paint(text, color):
+    return f'\033[{color}m{text}\033[0m' if COLOR else text
+
+
+def blocks(fraction, width=20, show_small=False):
+    filled = round(max(0, min(1, fraction)) * width)
+    if show_small and fraction > 0:
+        filled = max(1, filled)
+    return '█' * filled + '░' * (width - filled)
+
+
+def quota(label, left, reset_value, observed=None):
+    """Bars show remaining quota, never inferred from token counts."""
+    now = dt.datetime.now(dt.timezone.utc)
+    reset = stamp(reset_value)
+    left = max(0, min(100, float(left)))
+    expired = reset is not None and reset <= now
+    stale = observed is not None and (now - observed).total_seconds() > 900
+    if expired:
+        return [paint(f'{label}  [????????????????????] NO CURRENT READING', 90),
+                '  This window has reset; check the CLI for an updated reading.']
+    status, color = ('EXHAUSTED', 91) if left == 0 else ('LOW', 91) if left <= 20 else ('CAUTION', 93) if left <= 40 else ('AVAILABLE', 92)
+    if stale:
+        status, color = 'STALE READING', 90
+    bar = paint(blocks(left / 100), color)
+    return [f'{label}  {bar}  {paint(status, color)}',
+            f'  Used: {100-left:g}% · Remaining: {left:g}% · Resets: {when(reset_value)}']
+
+
+def stamp(value):
+    try:
+        if isinstance(value, (int, float)):
+            return dt.datetime.fromtimestamp(value, dt.timezone.utc)
+        return dt.datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(dt.timezone.utc)
+    except (ValueError, TypeError, AttributeError, OverflowError):
+        return None
+
+
+def when(value):
+    d = stamp(value)
+    return d.astimezone().strftime('%d/%m %H:%M %Z') if d else 'unknown date'
+
+
+def records(root):
+    if not root.exists():
+        return
+    for path in sorted(root.rglob('*.jsonl')):
+        try:
+            with path.open(errors='replace') as source:
+                for line in source:
+                    try:
+                        data = json.loads(line)
+                        if isinstance(data, dict):
+                            yield str(path), data
+                    except (ValueError, TypeError):
+                        continue  # Also tolerates an incomplete final line still being written.
+        except OSError:
+            continue
+
+
+def codex(cutoff):
+    root = Path(os.environ.get('CODEX_HOME', HOME / '.codex'))
+    totals, previous, seen, sessions = 0, {}, set(), set()
+    latest, limits = None, None
+    for directory in ('sessions', 'archived_sessions'):
+        for path, row in records(root / directory):
+            p = row.get('payload') or {}
+            if p.get('type') != 'token_count':
+                continue
+            date = stamp(row.get('timestamp'))
+            if not date:
+                continue
+            if p.get('rate_limits') and (latest is None or date > latest):
+                latest, limits = date, p['rate_limits']
+            usage = (p.get('info') or {}).get('total_token_usage') or {}
+            total = usage.get('total_tokens')
+            if not isinstance(total, (int, float)):
+                continue
+            old = previous.get(path, 0)
+            delta = max(0, total - old)
+            previous[path] = total
+            key = (row.get('timestamp'), total)
+            if date >= cutoff and key not in seen:
+                totals += delta
+                sessions.add(path)
+            seen.add(key)
+    lines = [f'Used: {totals:,.0f} tokens · {len(sessions)} sessions (local records)'
+             if sessions else 'Used: 0 tokens recorded in this period (local records only).']
+    if limits:
+        lines.append(f'Saved quota: {when(latest.isoformat())} · not a live reading')
+        for key, label in [('primary', 'Short window'), ('secondary', 'Long window')]:
+            bucket = limits.get(key)
+            if not bucket or bucket.get('used_percent') is None:
+                continue
+            minutes = bucket.get('window_minutes')
+            if minutes == 10080:
+                label = 'WEEKLY QUOTA'
+            elif minutes:
+                label = f'{minutes / 60:g}-HOUR QUOTA'
+            lines.extend(quota(label, 100 - bucket['used_percent'], bucket.get('resets_at'), latest))
+    else:
+        lines.append(paint('Remaining: UNKNOWN · run /usage inside Codex.', 90))
+    return lines
+
+
+def claude(cutoff):
+    root = Path(os.environ.get('CLAUDE_CONFIG_DIR', HOME / '.claude'))
+    messages, sessions, dates = {}, set(), {}
+    fields = ('input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens')
+    for path, row in records(root / 'projects'):
+        date = stamp(row.get('timestamp'))
+        if row.get('type') != 'assistant' or not date:
+            continue
+        message = row.get('message') or {}
+        usage = message.get('usage') or {}
+        if not usage:
+            continue
+        key = (message.get('id') or row.get('uuid') or (path, row.get('timestamp')), row.get('requestId'))
+        counts = messages.setdefault(key, dict.fromkeys(fields, 0))
+        dates[key] = date
+        for field in fields:
+            counts[field] = max(counts[field], usage.get(field) or 0)
+        if date >= cutoff:
+            sessions.add(path)
+    total = sum(sum(counts.values()) for key, counts in messages.items() if dates[key] >= cutoff)
+    return [f'Used: {total:,} tokens · {len(sessions)} sessions (local records; includes cache)'
+            if sessions else 'Used: 0 tokens recorded in this period (local records only).',
+            paint('Remaining: UNKNOWN · run /usage inside Claude.', 90)]
+
+
+def native(argv):
+    # Summarize errors without printing logs that may contain account information.
+    try:
+        process = subprocess.Popen(argv, cwd=HOME, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   text=True, start_new_session=True)
+        try:
+            stdout, _ = process.communicate(timeout=35)
+        except (subprocess.TimeoutExpired, KeyboardInterrupt):
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.communicate()
+            raise
+    except subprocess.TimeoutExpired:
+        return None, 'The query timed out; please try again.'
+    except OSError:
+        return None, 'Could not run the CLI.'
+    if process.returncode:
+        return None, 'Query unavailable; check your connection and CLI sign-in.'
+    try:
+        data = json.loads(stdout)
+        if not isinstance(data, dict):
+            raise ValueError()
+        return data, None
+    except ValueError:
+        return None, 'The CLI returned an unrecognized format.'
+
+
+def devin(cutoff):
+    """Read persisted request metrics, not context size or estimated credits."""
+    root = Path(os.environ.get('XDG_DATA_HOME', HOME / '.local/share'))
+    database = root / 'devin/cli/sessions.db'
+    lines = [paint('Remaining: UNKNOWN · check Usage & limits in Devin.', 90),
+             'https://app.devin.ai/settings/usage']
+    if not database.is_file():
+        return ['No local Devin session database.'] + lines
+    sessions, seen = set(), set()
+    total = 0
+    fields = ('input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_creation_tokens')
+    try:
+        with sqlite3.connect(database.as_uri() + '?mode=ro', uri=True, timeout=2) as connection:
+            rows = connection.execute('SELECT session_id, created_at, chat_message FROM message_nodes ORDER BY row_id')
+            for session, created, raw in rows:
+                try:
+                    message = json.loads(raw)
+                    metadata = message.get('metadata') or {}
+                    metrics = metadata.get('metrics') or {}
+                    if message.get('role') != 'assistant' or not any(metrics.get(k) is not None for k in fields):
+                        continue
+                    key = metadata.get('request_id') or message.get('message_id')
+                    if key and key in seen:
+                        continue
+                    date = stamp(created)
+                    if date is None:
+                        continue
+                    counts = [metrics.get(k) or 0 for k in fields]
+                    if any(not isinstance(v, (int, float)) or v < 0 for v in counts):
+                        continue
+                    if key:
+                        seen.add(key)
+                    count = sum(counts)
+                    if date >= cutoff:
+                        total += count
+                        sessions.add(session)
+                except (ValueError, TypeError, AttributeError):
+                    continue
+    except sqlite3.Error:
+        return ['Local Devin metrics unavailable (database busy or unsupported schema).'] + lines
+    summary = (f'Used: {total:,.0f} tokens · {len(sessions)} sessions (local records; includes cache)'
+               if sessions else 'Used: 0 tokens recorded in this period (local records only).')
+    return [summary] + lines
+
+
+def opencode(days, offline):
+    if offline:
+        return [paint('NO DATA · query skipped in --offline mode.', 90)]
+    data, error = native(['opencode', 'stats', '--days', str(days), '--cost', '--models', '--json'])
+    if error:
+        return [paint('NO DATA · ' + error, 90)]
+    tokens = data.get('tokens') or {}
+    cache = tokens.get('cache') or {}
+    total = sum(tokens.get(k, 0) or 0 for k in ('input', 'output', 'reasoning'))
+    total += sum(cache.get(k, 0) or 0 for k in ('read', 'write'))
+    return [f'Used: {total:,} tokens · {data.get("sessions", 0)} sessions (native statistics)',
+            f'Recorded cost: USD {data.get("cost", 0):.4f}',
+            paint('Remaining: UNKNOWN · depends on the connected provider.', 90)]
+
+
+def agy(offline):
+    if offline:
+        return [paint('NO DATA · query skipped in --offline mode.', 90)]
+    data, error = native(['agy', '-p', '/usage', '--output-format', 'json', '--print-timeout', '25s'])
+    if error:
+        return [paint('NO DATA · ' + error, 90)]
+    if data.get('status') != 'SUCCESS':
+        return [paint('Remaining: UNKNOWN · run /usage inside agy.', 90)]
+    command = data.get('command') or {}
+    groups = (command.get('data') or {}).get('groups') or []
+    lines = []
+    for group in groups:
+        for bucket in group.get('buckets', []):
+            fraction = bucket.get('remaining_fraction')
+            if fraction is not None:
+                window = 'WEEKLY' if bucket.get('window') == 'weekly' else bucket.get('window', 'quota')
+                lines.extend(quota(f'{group.get("name", "Model")} · {window}', fraction * 100, bucket.get('reset_time')))
+    return ['Live quota readings'] + lines if lines else ['No quotas available in the agy response.']
+
+
+def report(days, offline):
+    # Same calendar-day range as opencode stats: today is --days 0.
+    today = dt.datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+    cutoff = today - dt.timedelta(days=max(0, days - 1))
+    jobs = {'Codex': ('codex', lambda: codex(cutoff)),
+            'Claude Code': ('claude', lambda: claude(cutoff)),
+            'Devin CLI': ('devin', lambda: devin(cutoff)),
+            'OpenCode': ('opencode', lambda: opencode(days, offline)),
+            'Antigravity / agy': ('agy', lambda: agy(offline))}
+    output = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        futures = {name: pool.submit(fn) for name, (binary, fn) in jobs.items() if shutil.which(binary)}
+        for name in jobs:
+            try:
+                output[name] = futures[name].result() if name in futures else ['CLI not installed.']
+            except Exception:
+                output[name] = ['Could not read data from this CLI.']
+    return {'updated_at': dt.datetime.now().astimezone().isoformat(), 'days': days, 'providers': output}
+
+
+def main():
+    global COLOR
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--days', type=int, default=0, help='Usage period in calendar days; 0 = today (default: 0).')
+    parser.add_argument('--offline', action='store_true', help='Only read local Codex, Claude and Devin records.')
+    parser.add_argument('--json', action='store_true', help='JSON output.')
+    parser.add_argument('--color', choices=('auto', 'always', 'never'), default='auto', help='Block dashboard colors.')
+    parser.add_argument('--watch', type=int, metavar='SECONDS', help='Refresh periodically (minimum 60 seconds).')
+    args = parser.parse_args()
+    COLOR = not args.json and (args.color == 'always' or (args.color == 'auto' and sys.stdout.isatty() and 'NO_COLOR' not in os.environ))
+    if args.days < 0 or (args.watch is not None and args.watch < 60):
+        parser.error('--days must be >= 0 and --watch >= 60')
+    try:
+        while True:
+            data = report(args.days, args.offline)
+            if args.watch and sys.stdout.isatty():
+                print('\033[2J\033[H', end='')
+            if args.json:
+                print(json.dumps(data, ensure_ascii=False, indent=2))
+            else:
+                width = min(88, max(30, shutil.get_terminal_size((88, 24)).columns - 2))
+                print(paint('▀' * width, 96))
+                print(paint('  ▓▓ AI USAGE · USED & REMAINING ▓▓', 96))
+                print(f'  {"today" if args.days == 0 else str(args.days) + " days"} · {when(data["updated_at"])}')
+                print('  Token usage: today since local midnight.' if args.days <= 1 else '  Token usage: selected period.')
+                print('  Quotas: current provider windows · █ remaining / ░ used')
+                print('  ' + paint('● LOW ≤20%', 91) + ' · ' + paint('● CAUTION ≤40%', 93) + ' · ' + paint('● AVAILABLE >40%', 92))
+                print('  ' + paint('● GRAY: unknown or stale (>15 min)', 90))
+                for name, lines in data['providers'].items():
+                    print('\n' + paint(f'▟█ {name.upper()} ', 97) + '─' * max(0, width - len(name) - 5))
+                    for line in lines:
+                        if '█' in line or '░' in line:
+                            print(f'  {line}')
+                        else:
+                            print(textwrap.fill(line, width=width, initial_indent='  ', subsequent_indent='  '))
+                print('\n  Tokens ≠ credits. No quota data means no balance estimate.')
+                print(paint('▄' * width, 96))
+            if not args.watch:
+                break
+            time.sleep(args.watch)
+    except KeyboardInterrupt:
+        print()
+
+
+if __name__ == '__main__':
+    main()

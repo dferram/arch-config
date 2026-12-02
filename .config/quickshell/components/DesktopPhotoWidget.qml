@@ -52,6 +52,40 @@ Item {
     property int activeTab: 0 // 0 = Albums, 1 = Playback
     readonly property bool isPaused: intervalSecs <= 0
 
+    // Optional Apple Photos Memory Caption (e.g. "Mascotas" / "2005")
+    property bool showCaption: false
+    property string captionTitle: ""
+    property string captionSubtitle: ""
+    readonly property string captionCachePath: Quickshell.env("HOME") + "/.cache/quickshell-photo-caption-" + root.widgetId + ".json"
+
+    Process {
+        id: loadCaptionProc
+        command: ["cat", root.captionCachePath]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let txt = text.trim();
+                if (!txt) return;
+                try {
+                    let d = JSON.parse(txt);
+                    if (d.show !== undefined) root.showCaption = !!d.show;
+                    if (d.title !== undefined) root.captionTitle = String(d.title);
+                    if (d.subtitle !== undefined) root.captionSubtitle = String(d.subtitle);
+                } catch (e) {}
+            }
+        }
+    }
+
+    function saveCaption() {
+        let payload = JSON.stringify({
+            "show": root.showCaption,
+            "title": root.captionTitle,
+            "subtitle": root.captionSubtitle
+        });
+        let escaped = payload.replace(/'/g, "'\\''");
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + escaped + "' > '" + root.captionCachePath + "'"]);
+    }
+
     function currentPhotoRaw() {
         return (root.currentPhoto || "").replace(/^file:\/\//, "");
     }
@@ -78,6 +112,12 @@ Item {
             // Preserve current photo if already loaded instead of randomizing a new one
             if (root.currentPhotoRaw() === "" && !loadAlbumProc.running) {
                 loadAlbumProc.running = true;
+            }
+        } else {
+            capTitleInput.focus = false;
+            capSubInput.focus = false;
+            if (root.wrapper && root.wrapper.overlay && root.wrapper.overlay.requestsKeyboardFocus !== undefined) {
+                root.wrapper.overlay.requestsKeyboardFocus = false;
             }
         }
     }
@@ -478,6 +518,56 @@ Item {
 
                 Behavior on opacity {
                     NumberAnimation { duration: 650; easing.type: Easing.InOutQuad }
+                }
+            }
+
+            // Optional Apple Photos Memory Caption Overlay (bottom-left)
+            Item {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: Math.min(parent.height * 0.48, 88)
+                visible: root.showCaption && (root.captionTitle.trim() !== "" || root.captionSubtitle.trim() !== "")
+                z: 4
+
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "transparent" }
+                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.72) }
+                    }
+                }
+
+                Column {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.leftMargin: 15
+                    anchors.rightMargin: 15
+                    anchors.bottomMargin: 13
+                    spacing: 1
+
+                    Text {
+                        visible: root.captionTitle.trim() !== ""
+                        width: parent.width
+                        text: root.captionTitle
+                        color: "#ffffff"
+                        font.family: theme.fontFamily
+                        font.pixelSize: Math.max(14, Math.min(20, Math.round(root.width * 0.068)))
+                        font.weight: Font.Bold
+                        elide: Text.ElideRight
+                    }
+
+                    Text {
+                        visible: root.captionSubtitle.trim() !== ""
+                        width: parent.width
+                        text: root.captionSubtitle
+                        color: Qt.rgba(1, 1, 1, 0.88)
+                        font.family: theme.fontFamily
+                        font.pixelSize: Math.max(10, Math.min(13, Math.round(root.width * 0.044)))
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
                 }
             }
         }
@@ -1323,6 +1413,140 @@ Item {
                                 color: pNextMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
                                 Text { anchors.centerIn: parent; text: "󰒭"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: "#ffffff" }
                                 MouseArea { id: pNextMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.nextPhoto() }
+                            }
+                        }
+                    }
+
+                    // Optional Caption Editor (Title & Subtitle)
+                    Column {
+                        width: parent.width
+                        spacing: 5
+
+                        RowLayout {
+                            width: parent.width
+                            Text {
+                                Layout.fillWidth: true
+                                text: "CAPTION (OPTIONAL)"
+                                color: theme.textDim
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.weight: Font.Bold
+                                font.letterSpacing: 0.6
+                            }
+
+                            Rectangle {
+                                Layout.preferredWidth: capToggleTxt.implicitWidth + 14
+                                Layout.preferredHeight: 18
+                                radius: 9
+                                color: root.showCaption ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.34) : Qt.rgba(1, 1, 1, 0.08)
+                                border.width: 1
+                                border.color: root.showCaption ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : Qt.rgba(1, 1, 1, 0.12)
+
+                                Text {
+                                    id: capToggleTxt
+                                    anchors.centerIn: parent
+                                    text: root.showCaption ? "Visible" : "Hidden"
+                                    color: root.showCaption ? "#ffffff" : theme.textDim
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 8
+                                    font.weight: Font.Bold
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.showCaption = !root.showCaption;
+                                        root.saveCaption();
+                                    }
+                                }
+                            }
+                        }
+
+                        Row {
+                            width: parent.width
+                            spacing: 6
+
+                            Rectangle {
+                                width: (parent.width - 6) * 0.62
+                                height: 26
+                                radius: 7
+                                color: Qt.rgba(1, 1, 1, 0.06)
+                                border.width: 1
+                                border.color: capTitleInput.activeFocus ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : Qt.rgba(1, 1, 1, 0.10)
+
+                                TextInput {
+                                    id: capTitleInput
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 8
+                                    anchors.rightMargin: 8
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: "#ffffff"
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 10
+                                    clip: true
+                                    text: root.captionTitle
+                                    onTextEdited: {
+                                        root.captionTitle = text;
+                                        if (text.trim() !== "" && !root.showCaption) root.showCaption = true;
+                                        root.saveCaption();
+                                    }
+                                    onActiveFocusChanged: {
+                                        if (root.wrapper && root.wrapper.overlay && root.wrapper.overlay.requestsKeyboardFocus !== undefined) {
+                                            root.wrapper.overlay.requestsKeyboardFocus = (capTitleInput.activeFocus || capSubInput.activeFocus);
+                                        }
+                                    }
+                                    Text {
+                                        anchors.fill: parent
+                                        verticalAlignment: Text.AlignVCenter
+                                        text: "Title (e.g. Mascotas)"
+                                        color: theme.textDim
+                                        font.family: theme.fontFamily
+                                        font.pixelSize: 9
+                                        visible: capTitleInput.text === "" && !capTitleInput.activeFocus
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                width: (parent.width - 6) * 0.38
+                                height: 26
+                                radius: 7
+                                color: Qt.rgba(1, 1, 1, 0.06)
+                                border.width: 1
+                                border.color: capSubInput.activeFocus ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : Qt.rgba(1, 1, 1, 0.10)
+
+                                TextInput {
+                                    id: capSubInput
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 8
+                                    anchors.rightMargin: 8
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: "#ffffff"
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 10
+                                    clip: true
+                                    text: root.captionSubtitle
+                                    onTextEdited: {
+                                        root.captionSubtitle = text;
+                                        if (text.trim() !== "" && !root.showCaption) root.showCaption = true;
+                                        root.saveCaption();
+                                    }
+                                    onActiveFocusChanged: {
+                                        if (root.wrapper && root.wrapper.overlay && root.wrapper.overlay.requestsKeyboardFocus !== undefined) {
+                                            root.wrapper.overlay.requestsKeyboardFocus = (capTitleInput.activeFocus || capSubInput.activeFocus);
+                                        }
+                                    }
+                                    Text {
+                                        anchors.fill: parent
+                                        verticalAlignment: Text.AlignVCenter
+                                        text: "Year / Sub"
+                                        color: theme.textDim
+                                        font.family: theme.fontFamily
+                                        font.pixelSize: 9
+                                        visible: capSubInput.text === "" && !capSubInput.activeFocus
+                                    }
+                                }
                             }
                         }
                     }

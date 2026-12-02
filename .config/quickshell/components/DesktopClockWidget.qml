@@ -14,11 +14,61 @@ Rectangle {
     height: implicitHeight
 
     radius: 20
-    // Apple Sonoma Translucent Obsidian Glass
-    color: theme.widgetGlass
-    border.color: theme.borderSubtle
-    border.width: 1
+    // Glass (Obsidian) | Retro (Mac OS X Tiger Dashboard Clock)
+    color: widgetTheme === "retro" ? "#161a21" : theme.widgetGlass
+    border.color: widgetTheme === "retro" ? "#475569" : theme.borderSubtle
+    border.width: widgetTheme === "retro" ? 1.5 : 1
     clip: true
+
+    property string widgetTheme: "glass"
+
+    // Retro Mac OS X Dashboard Dark Brushed Housing + 4 Corner Rivets
+    Item {
+        visible: root.widgetTheme === "retro"
+        anchors.fill: parent
+        z: 0
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 20
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#2b323d" }
+                GradientStop { position: 0.5; color: "#191e26" }
+                GradientStop { position: 1.0; color: "#101319" }
+            }
+        }
+
+        Repeater {
+            model: [
+                { "ax": 11, "ay": 11 },
+                { "ax": -1, "ay": 11 },
+                { "ax": 11, "ay": -1 },
+                { "ax": -1, "ay": -1 }
+            ]
+            delegate: Rectangle {
+                required property var modelData
+                width: 6
+                height: 6
+                radius: 3
+                x: modelData.ax > 0 ? modelData.ax : (parent.width - 17)
+                y: modelData.ay > 0 ? modelData.ay : (parent.height - 17)
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#94a3b8" }
+                    GradientStop { position: 1.0; color: "#334155" }
+                }
+                border.width: 0.6
+                border.color: "#0f172a"
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 4
+                    height: 0.8
+                    rotation: 35
+                    color: "#0f172a"
+                }
+            }
+        }
+    }
 
     function findWrapper() {
         let p = root.parent;
@@ -139,12 +189,25 @@ Rectangle {
         id: classicDial
         visible: root.clockStyle === 0
         anchors.centerIn: parent
-        width: root.dialSize
-        height: root.dialSize
+        width: root.widgetTheme === "retro" ? root.dialSize * 0.88 : root.dialSize
+        height: width
         radius: width / 2
-        color: "#f8f9fc"
-        border.color: "#e2e8f0"
-        border.width: 1
+        color: root.widgetTheme === "retro" ? "#f5efe0" : "#f8f9fc"
+        border.color: root.widgetTheme === "retro" ? "#94a3b8" : "#e2e8f0"
+        border.width: root.widgetTheme === "retro" ? 5 : 1
+
+        // Subtle Retro Dial Label ("PM" / "AM")
+        Text {
+            visible: root.widgetTheme === "retro"
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: parent.height * 0.27
+            text: root.hours24 >= 12 ? "PM" : "AM"
+            color: "#64748b"
+            font.family: theme.fontFamily
+            font.pixelSize: Math.max(8, Math.round(classicDial.width * 0.075))
+            font.weight: Font.Bold
+            font.letterSpacing: 1.0
+        }
 
         Rectangle {
             anchors.fill: parent
@@ -263,12 +326,12 @@ Rectangle {
         id: minimalDial
         visible: root.clockStyle === 1
         anchors.centerIn: parent
-        width: root.dialSize
-        height: root.dialSize
+        width: root.widgetTheme === "retro" ? root.dialSize * 0.88 : root.dialSize
+        height: width
         radius: width / 2
-        color: "#f8f9fc"
-        border.color: "#e2e8f0"
-        border.width: 1
+        color: root.widgetTheme === "retro" ? "#f5efe0" : "#f8f9fc"
+        border.color: root.widgetTheme === "retro" ? "#94a3b8" : "#e2e8f0"
+        border.width: root.widgetTheme === "retro" ? 5 : 1
 
         Repeater {
             model: 12
@@ -364,7 +427,9 @@ Rectangle {
             anchors.fill: parent
             antialiasing: true
             property int sec: root.seconds
+            property bool isRetro: root.widgetTheme === "retro"
             onSecChanged: requestPaint()
+            onIsRetroChanged: requestPaint()
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
 
@@ -401,9 +466,9 @@ Rectangle {
                     ctx.lineWidth = (i % 5 === 0) ? 2.2 : 1.5;
                     ctx.lineCap = "round";
                     if (i <= sec) {
-                        ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+                        ctx.strokeStyle = isRetro ? "#86efac" : "rgba(255, 255, 255, 0.92)";
                     } else {
-                        ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+                        ctx.strokeStyle = isRetro ? "rgba(134, 239, 172, 0.22)" : "rgba(255, 255, 255, 0.18)";
                     }
                     ctx.stroke();
                 }
@@ -422,7 +487,7 @@ Rectangle {
                     let m = root.minutes < 10 ? ("0" + root.minutes) : ("" + root.minutes);
                     return h + ":" + m;
                 }
-                color: theme.text
+                color: root.widgetTheme === "retro" ? "#bbf7d0" : theme.text
                 font.family: theme.fontFamily
                 font.pixelSize: Math.max(30, Math.round(Math.min(root.width, root.height) * 0.28))
                 font.weight: Font.Black
@@ -432,7 +497,7 @@ Rectangle {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: (root.hours24 >= 12 ? "PM" : "AM") + " · " + (root.seconds < 10 ? "0" + root.seconds : root.seconds)
-                color: theme.textDim
+                color: root.widgetTheme === "retro" ? "#94a3b8" : theme.textDim
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: Math.max(9, Math.round(Math.min(root.width, root.height) * 0.065))
                 font.weight: Font.Bold

@@ -14,7 +14,7 @@ PanelWindow {
     // Position widget canvas on bottom layer (behind all normal windows, above wallpaper)
     WlrLayershell.layer: WlrLayer.Bottom
     property bool requestsKeyboardFocus: false
-    WlrLayershell.keyboardFocus: requestsKeyboardFocus ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: requestsKeyboardFocus ? WlrKeyboardFocus.Exclusive : (showGridGuide ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
     exclusionMode: ExclusionMode.Ignore
 
     color: "transparent"
@@ -71,6 +71,35 @@ PanelWindow {
     property real snapWidth: cellWidth
     property real snapHeight: cellHeight
     property bool showGridGuide: false
+
+    // Global unified widget aesthetic: "glass" (Obsidian) or "retro" (Mac OS X Dashboard)
+    property string widgetTheme: "glass"
+
+    function setWidgetTheme(mode) {
+        if (mode !== "glass" && mode !== "retro") return;
+        if (shell && shell.setWidgetTheme !== undefined) {
+            shell.setWidgetTheme(mode);
+        } else {
+            desktopWindow.widgetTheme = mode;
+            Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + mode + "' > '" + Quickshell.env("HOME") + "/.cache/quickshell-widget-theme'"]);
+        }
+    }
+    onShowGridGuideChanged: {
+        if (showGridGuide) {
+            editControlsContainer.forceActiveFocus();
+        } else {
+            showAddGallery = false;
+        }
+    }
+
+    function exitEditMode() {
+        desktopWindow.showAddGallery = false;
+        if (shell && shell.showGridGuide !== undefined) {
+            shell.showGridGuide = false;
+        } else {
+            desktopWindow.showGridGuide = false;
+        }
+    }
     property bool showAddGallery: false
 
     // Collision Detection API: strictly prevents widgets from overlapping within the same workspace
@@ -381,6 +410,7 @@ PanelWindow {
                     DesktopClockWidget {
                         anchors.fill: parent
                         isLive: itemClock.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -398,6 +428,7 @@ PanelWindow {
                     DesktopBatteryWidget {
                         anchors.fill: parent
                         isLive: itemBattery.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -414,6 +445,7 @@ PanelWindow {
                 sourceComponent: Component {
                     DesktopCalendarWidget {
                         anchors.fill: parent
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -431,6 +463,7 @@ PanelWindow {
                     DesktopWeatherWidget {
                         anchors.fill: parent
                         isLive: itemWeather.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -465,6 +498,7 @@ PanelWindow {
                     DesktopScreenTimeWidget {
                         anchors.fill: parent
                         isLive: itemScreenTime.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -498,6 +532,24 @@ PanelWindow {
                     DesktopRemindersWidget {
                         anchors.fill: parent
                         isLive: itemReminders.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                    }
+                }
+            }
+        }
+
+        // 7b. Calculator Widget
+        GridWidgetWrapper {
+            id: itemCalculator
+            overlay: desktopWindow
+            widgetKey: "calculator"
+            Loader {
+                anchors.fill: parent
+                active: itemCalculator.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopCalculatorWidget {
+                        anchors.fill: parent
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -514,6 +566,7 @@ PanelWindow {
                 sourceComponent: Component {
                     DesktopNotesWidget {
                         anchors.fill: parent
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -551,6 +604,7 @@ PanelWindow {
                     DesktopF1Widget {
                         anchors.fill: parent
                         isLive: itemF1.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -568,6 +622,7 @@ PanelWindow {
                     DesktopNbaWidget {
                         anchors.fill: parent
                         isLive: itemNba.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -585,6 +640,7 @@ PanelWindow {
                     DesktopGithubWidget {
                         anchors.fill: parent
                         isLive: itemGithub.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -602,6 +658,7 @@ PanelWindow {
                     DesktopLeetcodeWidget {
                         anchors.fill: parent
                         isLive: itemLeetcode.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -619,6 +676,7 @@ PanelWindow {
                     DesktopAgendaWidget {
                         anchors.fill: parent
                         isLive: itemAgenda.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -637,6 +695,7 @@ PanelWindow {
                         anchors.fill: parent
                         timerService: desktopWindow.timerService
                         isLive: itemFocus.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -722,6 +781,7 @@ PanelWindow {
                     DesktopAgentWidget {
                         anchors.fill: parent
                         isLive: itemAgents.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -739,6 +799,7 @@ PanelWindow {
                     DesktopGithubPrWidget {
                         anchors.fill: parent
                         isLive: itemGithubPrs.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -756,6 +817,7 @@ PanelWindow {
                     DesktopDevPortsWidget {
                         anchors.fill: parent
                         isLive: itemDevPorts.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -773,6 +835,7 @@ PanelWindow {
                     DesktopGitWorkspaceWidget {
                         anchors.fill: parent
                         isLive: itemGitRepos.isLive
+                        widgetTheme: desktopWindow.widgetTheme
                     }
                 }
             }
@@ -796,7 +859,7 @@ PanelWindow {
         }
 
         // =====================================================================
-        // APPLE SONOMA EDIT MODE CONTROLS OVERLAY (z: 1000 - Guaranteed Clickable)
+        // EDIT MODE CONTROLS OVERLAY (z: 1000 - Guaranteed Clickable)
         // =====================================================================
         Item {
             id: editControlsContainer
@@ -804,60 +867,116 @@ PanelWindow {
             z: 1000
             visible: opacity > 0.01
             opacity: desktopWindow.showGridGuide ? 1.0 : 0.0
+            focus: desktopWindow.showGridGuide
             Behavior on opacity { NumberAnimation { duration: 200 } }
 
-            // Floating Bottom Control Bar
+            Keys.onEscapePressed: (event) => {
+                desktopWindow.exitEditMode();
+                event.accepted = true;
+            }
+
+            // Floating Bottom Control Bar (Obsidian Glass Pill)
             Rectangle {
                 id: editModeBar
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 20
-                height: 42
-                width: editBarRow.implicitWidth + 32
-                radius: 21
-                color: Qt.rgba(0.06, 0.06, 0.10, 0.96)
-                border.color: theme.borderGlow
+                anchors.bottomMargin: 22
+                height: 40
+                width: editBarRow.implicitWidth + 16
+                radius: 20
+                color: Qt.rgba(0.06, 0.07, 0.10, 0.92)
+                border.color: Qt.rgba(255, 255, 255, 0.14)
                 border.width: 1
                 z: 1000
-                scale: desktopWindow.showGridGuide ? 1.0 : 0.92
+                scale: desktopWindow.showGridGuide ? 1.0 : 0.94
 
                 Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
                 Row {
                     id: editBarRow
                     anchors.centerIn: parent
-                    spacing: 12
+                    spacing: 8
 
-                    // Mode Badge
-                    Row {
+                    // Clean Mode Label (no dot)
+                    Text {
+                        leftPadding: 8
+                        rightPadding: 4
+                        text: "Edit Mode"
+                        color: theme.textSub
+                        font.family: theme.fontFamily
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 6
-                        Rectangle {
-                            width: 7; height: 7; radius: 3.5; color: "#0a84ff"
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Text {
-                            text: "EDIT MODE"
-                            color: "#ffffff"
-                            font.family: theme.fontFamily
-                            font.pixelSize: 10
-                            font.weight: Font.Bold
-                            font.letterSpacing: 0.6
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
                     }
 
-                    Rectangle { width: 1; height: 16; color: Qt.rgba(255, 255, 255, 0.12); anchors.verticalCenter: parent.verticalCenter }
+                    Rectangle {
+                        width: 1
+                        height: 16
+                        color: Qt.rgba(255, 255, 255, 0.10)
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    // Global Style Switcher (Dynamic vs Retro)
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: 28
+                        width: themeRow.implicitWidth + 6
+                        radius: 14
+                        color: Qt.rgba(255, 255, 255, 0.06)
+                        border.width: 1
+                        border.color: Qt.rgba(255, 255, 255, 0.08)
+
+                        Row {
+                            id: themeRow
+                            anchors.centerIn: parent
+                            spacing: 2
+
+                            Repeater {
+                                model: [
+                                    { "id": "glass", "label": "Glass" },
+                                    { "id": "retro", "label": "Retro" }
+                                ]
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    readonly property bool isSel: desktopWindow.widgetTheme === modelData.id
+                                    width: tLbl.implicitWidth + 16
+                                    height: 22
+                                    radius: 11
+                                    color: isSel ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.34) : "transparent"
+                                    border.width: isSel ? 1 : 0
+                                    border.color: isSel ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : "transparent"
+
+                                    Text {
+                                        id: tLbl
+                                        anchors.centerIn: parent
+                                        text: modelData.label
+                                        color: isSel ? "#ffffff" : theme.textMuted
+                                        font.family: theme.fontFamily
+                                        font.pixelSize: 10
+                                        font.weight: isSel ? Font.Bold : Font.Medium
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: desktopWindow.setWidgetTheme(modelData.id)
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     // Add Widget Button
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         height: 28
-                        width: addTxt.implicitWidth + 24
+                        width: addTxt.implicitWidth + 20
                         radius: 14
-                        color: desktopWindow.showAddGallery ? "#0a84ff" : (addHover.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.08))
-                        border.color: desktopWindow.showAddGallery ? "#ffffff" : Qt.rgba(255, 255, 255, 0.22)
-                        border.width: 1
+                        color: desktopWindow.showAddGallery
+                            ? Qt.rgba(255, 255, 255, 0.16)
+                            : (addHover.containsMouse ? Qt.rgba(255, 255, 255, 0.12) : Qt.rgba(255, 255, 255, 0.06))
+
+                        Behavior on color { ColorAnimation { duration: 140 } }
 
                         Row {
                             id: addTxt
@@ -867,15 +986,15 @@ PanelWindow {
                                 text: desktopWindow.showAddGallery ? "󰅖" : "󰐕"
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
-                                color: desktopWindow.showAddGallery ? "#ffffff" : "#0a84ff"
+                                color: desktopWindow.showAddGallery ? theme.text : (theme.blueLight != "" ? theme.blueLight : theme.blue)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
-                                text: desktopWindow.showAddGallery ? "Close Gallery" : "Add Widget"
-                                color: "#ffffff"
+                                text: desktopWindow.showAddGallery ? "Close" : "Add Widget"
+                                color: theme.text
                                 font.family: theme.fontFamily
                                 font.pixelSize: 11
-                                font.weight: Font.DemiBold
+                                font.weight: Font.Medium
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -889,61 +1008,26 @@ PanelWindow {
                         }
                     }
 
-                    // Reset Layout Button
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: 28
-                        width: resetTxt.implicitWidth + 20
-                        radius: 14
-                        color: resetHover.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
-                        border.color: Qt.rgba(255, 255, 255, 0.15)
-                        border.width: 1
-
-                        Row {
-                            id: resetTxt
-                            anchors.centerIn: parent
-                            spacing: 5
-                            Text {
-                                text: "󰁨"
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
-                                color: theme.textSub
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                            Text {
-                                text: "Reset"
-                                color: theme.textSub
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                        }
-
-                        MouseArea {
-                            id: resetHover
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: resetGridProc.running = true
-                        }
-                    }
-
-                    // Done Button (Apple Blue)
+                    // Done Button (uses dynamic theme accent)
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         height: 28
                         width: doneTxt.implicitWidth + 24
                         radius: 14
-                        color: doneHover.containsMouse ? "#0071e3" : "#0a84ff"
+                        color: doneHover.containsMouse
+                            ? Qt.lighter(theme.blue, 1.15)
+                            : theme.blue
+
+                        Behavior on color { ColorAnimation { duration: 140 } }
 
                         Text {
                             id: doneTxt
                             anchors.centerIn: parent
                             text: "Done"
-                            color: "#ffffff"
+                            color: (0.299 * theme.blue.r + 0.587 * theme.blue.g + 0.114 * theme.blue.b) > 0.70 ? "#0a0d14" : "#ffffff"
                             font.family: theme.fontFamily
                             font.pixelSize: 11
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                         }
 
                         MouseArea {
@@ -951,14 +1035,7 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                desktopWindow.showAddGallery = false;
-                                if (shell && shell.showGridGuide !== undefined) {
-                                    shell.showGridGuide = false;
-                                } else {
-                                    desktopWindow.showGridGuide = false;
-                                }
-                            }
+                            onClicked: desktopWindow.exitEditMode()
                         }
                     }
                 }
@@ -1053,8 +1130,9 @@ PanelWindow {
                                 { "key": "resources", "name": "Resources",    "icon": "󰘚", "span": "1x1", "c": 1, "r": 1 },
                                 { "key": "screentime", "name": "Screen Time",  "icon": "󱑎", "span": "1x1", "c": 1, "r": 1 },
                                 { "key": "media",     "name": "Now Playing",  "icon": "󰎈", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "reminders", "name": "Reminders",    "icon": "󰄟", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "notes",     "name": "Quick Notes",  "icon": "󰈔", "span": "2x1", "c": 2, "r": 1 },
+                                { "key": "reminders",  "name": "Reminders",    "icon": "󰄟", "span": "1x1", "c": 1, "r": 1 },
+                                { "key": "calculator", "name": "Calculator",   "icon": "󰃬", "span": "1x1", "c": 1, "r": 1 },
+                                { "key": "notes",      "name": "Quick Notes",  "icon": "󰈔", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "f1",        "name": "Formula 1",    "icon": "󰀝", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "nba",       "name": "NBA Hub",      "icon": "󰊪", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "github",     "name": "GitHub Wall",  "icon": "󰊤", "span": "2x1", "c": 2, "r": 1 },

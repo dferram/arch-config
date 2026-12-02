@@ -46,6 +46,11 @@ if [ -f "$DOTFILES_DIR/.config/starship.toml" ]; then
     create_symlink "$DOTFILES_DIR/.config/starship.toml" "$HOME/.config/starship.toml"
 fi
 
+# Install kdeglobals
+if [ -f "$DOTFILES_DIR/.config/kdeglobals" ]; then
+    create_symlink "$DOTFILES_DIR/.config/kdeglobals" "$HOME/.config/kdeglobals"
+fi
+
 # Install systemd user services
 mkdir -p "$HOME/.config/systemd/user"
 if [ -d "$DOTFILES_DIR/.config/systemd/user" ]; then

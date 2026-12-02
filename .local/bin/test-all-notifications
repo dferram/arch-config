@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Comprehensive Notification Showcase for Quickshell
+# Displays all application categories, colors, halos and vector logos.
+# ==============================================================================
+
+show_batch_1() {
+    echo "▶ Batch 1: Social & Messaging (WhatsApp, Instagram, Telegram, Discord)..."
+    notify-send -a "Chromium" -h string:origin:https://web.whatsapp.com "WhatsApp" "Sofia: Hey, let's catch up later today!"
+    sleep 0.4
+    notify-send -a "Chromium" -h string:origin:https://www.instagram.com "Instagram" "carlos started following you."
+    sleep 0.4
+    notify-send -a "Telegram" "Telegram" "Design Team: New Figma mockups are ready."
+    sleep 0.4
+    notify-send -a "Discord" "Discord" "#general: Meeting starting in 5 minutes."
+}
+
+show_batch_2() {
+    echo "▶ Batch 2: Browsers, Media & IDEs (Chrome, Hyprland, Spotify, Antigravity)..."
+    notify-send -a "Chromium" "Google Chrome" "presentation.pdf has finished downloading."
+    sleep 0.4
+    notify-send -a "Hyprland" "Hyprland" "Workspace 2 active (Dual Monitor Layout)."
+    sleep 0.4
+    notify-send -a "Spotify" "Spotify" "Daft Punk • One More Time"
+    sleep 0.4
+    notify-send -a "Antigravity" "Antigravity IDE" "Build succeeded in 1.4s (0 errors)."
+}
+
+show_batch_3() {
+    echo "▶ Batch 3: Hardware & Safety (Headphones, Hearing Safety, Battery, Critical)..."
+    notify-send -a "Headphones" -i "audio-headphones" "Headphones Connected" "Volume set to 40%."
+    sleep 0.4
+    notify-send -a "Hearing Safety" -u critical "High Volume Warning" "Volume > 45% (65%). Protect your ears."
+    sleep 0.4
+    notify-send -a "Battery" "Battery Warning" "Battery level at 15%. Plug in AC adapter."
+    sleep 0.4
+    notify-send -a "System" -u critical "System Security" "Critical kernel updates available."
+}
+
+show_batch_4() {
+    echo "▶ Batch 4: Calendar & Reminders (Colgate, Personal, Projects, Health)..."
+    notify-send -a "Reminders" -h string:category:Colgate "Colgate-Palmolive" "Quarterly Strategic Review at 2:00 PM"
+    sleep 0.4
+    notify-send -a "Reminders" -h string:category:Personal "Personal Reminder" "Pick up fresh groceries & coffee beans"
+    sleep 0.4
+    notify-send -a "Reminders" -h string:category:Projects "Project Sprint" "Deploy production release v2.4"
+    sleep 0.4
+    notify-send -a "Reminders" -h string:category:Health "Doctor Appointment" "Annual health checkup tomorrow at 10 AM"
+}
+
+show_batch_5() {
+    echo "▶ Batch 5: Generic Fallback (Arch Linux Logo Fallback - Never letters)..."
+    notify-send -a "CustomBuildScript" "Process Completed" "Compiled binary in 420ms."
+}
+
+case "$1" in
+    1|social)   show_batch_1 ;;
+    2|apps)     show_batch_2 ;;
+    3|hardware) show_batch_3 ;;
+    4|calendar) show_batch_4 ;;
+    5|fallback) show_batch_5 ;;
+    all|*)
+        show_batch_1
+        sleep 6.5
+        show_batch_2
+        sleep 6.5
+        show_batch_3
+        sleep 6.5
+        show_batch_4
+        sleep 6.5
+        show_batch_5
+        ;;
+esac

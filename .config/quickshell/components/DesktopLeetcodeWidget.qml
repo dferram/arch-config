@@ -15,11 +15,20 @@ Rectangle {
     height: implicitHeight
 
     radius: 20
-    // Obsidian Translucent Glass matching GitHub & Sonoma widgets
-    color: theme.widgetGlass
-    border.color: hoverArea.containsMouse ? theme.border : theme.borderSubtle
-    border.width: 1
+    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
+    border.color: widgetTheme === "glass" ? (hoverArea.containsMouse ? theme.border : theme.borderSubtle) : "transparent"
+    border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
+
+    property string widgetTheme: "dynamic"
+    readonly property bool isRetro: widgetTheme === "retro"
+
+    WidgetThemeBackdrop {
+        widgetTheme: root.widgetTheme
+        retroHeaderHeight: 56
+        retroHeaderTop: root.isChristmasSeason ? "#3d2028" : "#4a3621"
+        retroHeaderBot: root.isChristmasSeason ? "#221116" : "#291d11"
+    }
 
     Behavior on border.color { ColorAnimation { duration: 180 } }
 

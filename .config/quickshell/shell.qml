@@ -403,11 +403,47 @@ ShellRoot {
     }
 
     property int gridReloadTick: 0
+    property string widgetTheme: "glass"
+    readonly property string widgetThemeCachePath: Quickshell.env("HOME") + "/.cache/quickshell-widget-theme"
+
+    Process {
+        id: loadWidgetThemeProc
+        command: ["cat", shell.widgetThemeCachePath]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let v = text.trim();
+                if (v === "glass" || v === "retro") {
+                    shell.widgetTheme = v;
+                } else {
+                    shell.widgetTheme = "glass";
+                }
+            }
+        }
+    }
+
+    function setWidgetTheme(mode) {
+        if (mode !== "glass" && mode !== "retro") return;
+        shell.widgetTheme = mode;
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + mode + "' > '" + shell.widgetThemeCachePath + "'"]);
+    }
 
     // Full-screen freeze overlay during area/edit screenshot selection or screen freeze
     property bool freezeActive: false
     property bool freezeGrabInput: false
     property string freezeToken: ""
+
+    // Safety watchdog so a failed/aborted screenshot can never leave the screen frozen
+    Timer {
+        id: freezeWatchdog
+        interval: 10000
+        repeat: false
+        running: shell.freezeActive && !shell.freezeGrabInput
+        onTriggered: {
+            shell.freezeActive = false;
+            shell.freezeToken = "";
+        }
+    }
 
     IpcHandler {
         target: "freeze"
@@ -449,6 +485,7 @@ ShellRoot {
                 modelData: modelData
                 enabled: shell.widgetsVisible
                 showGridGuide: shell.showGridGuide
+                widgetTheme: shell.widgetTheme
                 timerService: sharedTimerService
             }
         }

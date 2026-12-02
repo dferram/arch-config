@@ -99,9 +99,19 @@ def get_battery_info():
 
     power_profile = "balanced"
     try:
-        power_profile = subprocess.check_output(["powerprofilesctl", "get"], timeout=1).decode().strip()
+        out = subprocess.check_output(
+            ["busctl", "get-property", "net.hadess.PowerProfiles",
+             "/net/hadess/PowerProfiles", "net.hadess.PowerProfiles", "ActiveProfile"],
+            timeout=1, stderr=subprocess.DEVNULL).decode().strip()
+        # Output looks like: s "performance"
+        m = out.split('"')
+        if len(m) >= 2 and m[1]:
+            power_profile = m[1]
     except Exception:
-        pass
+        try:
+            power_profile = subprocess.check_output(["powerprofilesctl", "get"], timeout=1).decode().strip()
+        except Exception:
+            pass
 
     return {
         "present": True,

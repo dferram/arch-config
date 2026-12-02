@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 import "../theme"
@@ -15,10 +16,14 @@ Rectangle {
     height: implicitHeight
 
     radius: 20
-    // Apple Sonoma Translucent Obsidian Glass
-    color: theme.widgetGlass
-    border.color: hoverArea.containsMouse ? theme.border : theme.borderSubtle
-    border.width: 1
+    // Glass | Dynamic (Wallpaper Color) | Retro
+    color: widgetTheme === "dynamic"
+        ? Qt.rgba(Math.min(1, theme.blue.r * 0.50 + 0.10), Math.min(1, theme.blue.g * 0.50 + 0.10), Math.min(1, theme.blue.b * 0.50 + 0.10), 0.58)
+        : (widgetTheme === "retro" ? "#eef2f6" : theme.widgetGlass)
+    border.color: widgetTheme === "dynamic"
+        ? Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, 0.50)
+        : (widgetTheme === "retro" ? "#64748b" : (hoverArea.containsMouse ? theme.border : theme.borderSubtle))
+    border.width: widgetTheme === "retro" ? 1.5 : 1
     clip: true
 
     Behavior on border.color { ColorAnimation { duration: 180 } }
@@ -34,11 +39,13 @@ Rectangle {
     }
     readonly property var wrapper: findWrapper()
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
+    property string widgetTheme: "dynamic"
     property double lastFetchMs: 0
 
     property var todayEvents: []
     property var nextEvent: null
     property var laterEvents: []
+    property var upcomingEvents: []
     property int upcomingCount: 0
 
     function categoryColor(cat, title) {
@@ -96,6 +103,7 @@ Rectangle {
 
         root.todayEvents = sorted;
         root.upcomingCount = upcoming.length;
+        root.upcomingEvents = upcoming.slice(0, 5);
         root.nextEvent = upcoming.length > 0 ? upcoming[0] : null;
         root.laterEvents = upcoming.length > 1 ? upcoming.slice(1, 4) : [];
     }
@@ -200,211 +208,513 @@ Rectangle {
         }
     }
 
-    ColumnLayout {
+    readonly property color accentCol: theme.blueLight != "" ? theme.blueLight : theme.blue
+
+    // =========================================================================
+    // DYNAMIC MODE: Aesthetic macOS Frosted List (with Category Icons)
+    // =========================================================================
+    Item {
+        visible: root.widgetTheme !== "retro"
         anchors.fill: parent
-        anchors.margins: 14
-        spacing: 8
 
-        // Header: Today + Date Badge
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 6
-
-            Text {
-                text: "Today"
-                color: "#ffffff"
-                font.family: theme.fontFamily
-                font.pixelSize: 13
-                font.bold: true
-                Layout.fillWidth: true
-            }
-
-            Rectangle {
-                Layout.preferredHeight: 18
-                Layout.preferredWidth: dateBadgeTxt.implicitWidth + 10
-                radius: 9
-                color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.20)
-                border.color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.45)
-                border.width: 1
-
-                Text {
-                    id: dateBadgeTxt
-                    anchors.centerIn: parent
-                    text: Qt.formatDate(new Date(), "ddd d")
-                    color: theme.blueLight != "" ? theme.blueLight : theme.blue
-                    font.family: theme.fontFamily
-                    font.pixelSize: 9
-                    font.bold: true
-                }
+        // Dynamic Wallpaper Color Wash when widgetTheme === "dynamic"
+        Rectangle {
+            visible: root.widgetTheme === "dynamic"
+            anchors.fill: parent
+            radius: 20
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28) }
+                GradientStop { position: 1.0; color: Qt.rgba(theme.blueDeep.r, theme.blueDeep.g, theme.blueDeep.b, 0.12) }
             }
         }
 
-        // Next Up Spotlight Card
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 54
-            radius: 10
-            visible: !!root.nextEvent
-            readonly property color evCol: root.nextEvent ? root.categoryColor(root.nextEvent.category, root.nextEvent.title) : theme.blue
-            color: Qt.rgba(evCol.r, evCol.g, evCol.b, 0.14)
-            border.color: Qt.rgba(evCol.r, evCol.g, evCol.b, 0.40)
-            border.width: 1
-            clip: true
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 13
+            spacing: 7
 
-            Rectangle {
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: 3.5
-                color: parent.evCol
-            }
+            // Clean Header: "Today" + Count Pill + Date Pill
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
 
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 9
-                anchors.topMargin: 7
-                anchors.bottomMargin: 7
-                spacing: 3
+                Text {
+                    text: "Today"
+                    color: "#ffffff"
+                    font.family: theme.fontFamily
+                    font.pixelSize: 14
+                    font.weight: Font.Bold
+                }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
+                Rectangle {
+                    visible: root.upcomingCount > 0
+                    Layout.preferredHeight: 16
+                    Layout.preferredWidth: cntPillTxt.implicitWidth + 10
+                    radius: 8
+                    color: Qt.rgba(1, 1, 1, 0.10)
 
                     Text {
-                        text: root.nextEvent ? (root.nextEvent.all_day ? "ALL DAY" : root.nextEvent.time) : ""
-                        color: parent.parent.parent.evCol
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.bold: true
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    Text {
-                        text: root.relativeLabel(root.nextEvent)
-                        color: "#ffffff"
+                        id: cntPillTxt
+                        anchors.centerIn: parent
+                        text: String(root.upcomingCount)
+                        color: root.accentCol
                         font.family: theme.fontFamily
                         font.pixelSize: 9
                         font.bold: true
                     }
                 }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 7
+                Item { Layout.fillWidth: true }
 
-                    ReminderCategoryIcon {
-                        Layout.alignment: Qt.AlignVCenter
-                        boxSize: 13
-                        category: root.nextEvent ? (root.nextEvent.category || "") : ""
-                        title: root.nextEvent ? (root.nextEvent.title || "") : ""
-                        notes: root.nextEvent ? (root.nextEvent.notes || "") : ""
-                        logo: root.nextEvent ? (root.nextEvent.logo || "") : ""
+                Rectangle {
+                    Layout.preferredHeight: 19
+                    Layout.preferredWidth: dateBadgeTxt.implicitWidth + 12
+                    radius: 9.5
+                    color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.18)
+                    border.color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.42)
+                    border.width: 1
+
+                    Text {
+                        id: dateBadgeTxt
+                        anchors.centerIn: parent
+                        text: Qt.formatDate(new Date(), "ddd d")
+                        color: root.accentCol
+                        font.family: theme.fontFamily
+                        font.pixelSize: 9
+                        font.bold: true
+                    }
+                }
+            }
+
+            // Empty State when all done for today
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: root.upcomingEvents.length === 0
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "󰄬"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 22
+                        color: "#30d158"
                     }
 
                     Text {
-                        Layout.fillWidth: true
-                        text: root.nextEvent ? (root.nextEvent.title || "") : ""
-                        color: "#ffffff"
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "All clear today"
+                        color: theme.textSub
                         font.family: theme.fontFamily
                         font.pixelSize: 11
                         font.weight: Font.DemiBold
-                        elide: Text.ElideRight
                     }
                 }
             }
-        }
 
-        // Empty State when all done for today
-        Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: !root.nextEvent
+            // Next Up Spotlight Card (Larger, high-contrast aesthetic highlight)
+            Rectangle {
+                id: nextSpotlight
+                Layout.fillWidth: true
+                Layout.preferredHeight: 58
+                radius: 11
+                visible: !!root.nextEvent
+                readonly property color evCol: root.nextEvent ? root.categoryColor(root.nextEvent.category, root.nextEvent.title) : theme.blue
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(nextSpotlight.evCol.r, nextSpotlight.evCol.g, nextSpotlight.evCol.b, 0.28) }
+                    GradientStop { position: 1.0; color: Qt.rgba(nextSpotlight.evCol.r, nextSpotlight.evCol.g, nextSpotlight.evCol.b, 0.13) }
+                }
+                border.color: Qt.rgba(evCol.r, evCol.g, evCol.b, 0.62)
+                border.width: 1
+                clip: true
 
-            Column {
-                anchors.centerIn: parent
-                spacing: 4
-
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "󰄬"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 22
-                    color: "#30d158"
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: 4
+                    color: nextSpotlight.evCol
                 }
 
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "All clear today"
-                    color: theme.textSub
-                    font.family: theme.fontFamily
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                }
-            }
-        }
-
-        // Remaining Upcoming Events Today
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: root.laterEvents.length > 0
-            spacing: 5
-
-            Repeater {
-                model: root.laterEvents
-                delegate: Rectangle {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 26
-                    radius: 7
-                    color: Qt.rgba(1, 1, 1, 0.04)
-                    border.color: Qt.rgba(255, 255, 255, 0.06)
-                    border.width: 1
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 11
+                    anchors.rightMargin: 10
+                    anchors.topMargin: 7
+                    anchors.bottomMargin: 7
+                    spacing: 4
 
                     RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        spacing: 7
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Text {
+                            text: root.nextEvent ? (root.nextEvent.all_day ? "ALL DAY" : (root.nextEvent.time || "")) : ""
+                            color: Qt.lighter(nextSpotlight.evCol, 1.35)
+                            font.family: theme.fontFamily
+                            font.pixelSize: 10
+                            font.bold: true
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Rectangle {
+                            Layout.preferredHeight: 17
+                            Layout.preferredWidth: relSpotlightTxt.implicitWidth + 12
+                            radius: 8.5
+                            color: Qt.rgba(nextSpotlight.evCol.r, nextSpotlight.evCol.g, nextSpotlight.evCol.b, 0.38)
+                            border.width: 1
+                            border.color: Qt.rgba(nextSpotlight.evCol.r, nextSpotlight.evCol.g, nextSpotlight.evCol.b, 0.72)
+
+                            Text {
+                                id: relSpotlightTxt
+                                anchors.centerIn: parent
+                                text: root.relativeLabel(root.nextEvent)
+                                color: "#ffffff"
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.bold: true
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
 
                         ReminderCategoryIcon {
                             Layout.alignment: Qt.AlignVCenter
-                            boxSize: 12
-                            category: modelData.category || ""
-                            title: modelData.title || ""
-                            notes: modelData.notes || ""
-                            logo: modelData.logo || ""
+                            boxSize: 15
+                            category: root.nextEvent ? (root.nextEvent.category || "") : ""
+                            title: root.nextEvent ? (root.nextEvent.title || "") : ""
+                            notes: root.nextEvent ? (root.nextEvent.notes || "") : ""
+                            logo: root.nextEvent ? (root.nextEvent.logo || "") : ""
                         }
 
                         Text {
                             Layout.fillWidth: true
-                            text: modelData.title || ""
-                            color: theme.text
+                            text: root.nextEvent ? (root.nextEvent.title || "") : ""
+                            color: "#ffffff"
                             font.family: theme.fontFamily
-                            font.pixelSize: 10
-                            font.weight: Font.Medium
+                            font.pixelSize: 13
+                            font.weight: Font.Bold
                             elide: Text.ElideRight
-                        }
-
-                        Text {
-                            text: modelData.all_day ? "Day" : (modelData.time || "")
-                            color: theme.textDim
-                            font.family: theme.fontFamily
-                            font.pixelSize: 9
-                            font.weight: Font.DemiBold
                         }
                     }
                 }
             }
 
-            Item { Layout.fillHeight: true }
+            // Remaining Events Today (Clean Checklist with Category Rings & Hairline Dividers)
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: root.laterEvents.length > 0
+                spacing: 0
+
+                Repeater {
+                    model: root.laterEvents
+                    delegate: Item {
+                        id: agRow
+                        required property var modelData
+                        required property int index
+                        readonly property color evCol: root.categoryColor(modelData.category, modelData.title)
+
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.maximumHeight: 28
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 2
+                            anchors.rightMargin: 2
+                            spacing: 8
+
+                            // Category Logo / Icon inside subtle ring
+                            Rectangle {
+                                Layout.preferredWidth: 18
+                                Layout.preferredHeight: 18
+                                radius: 9
+                                color: Qt.rgba(agRow.evCol.r, agRow.evCol.g, agRow.evCol.b, 0.12)
+                                border.width: 1
+                                border.color: Qt.rgba(agRow.evCol.r, agRow.evCol.g, agRow.evCol.b, 0.30)
+
+                                ReminderCategoryIcon {
+                                    anchors.centerIn: parent
+                                    boxSize: 10
+                                    category: agRow.modelData.category || ""
+                                    title: agRow.modelData.title || ""
+                                    notes: agRow.modelData.notes || ""
+                                    logo: agRow.modelData.logo || ""
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: agRow.modelData.title || ""
+                                color: theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: 10
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                text: agRow.modelData.all_day ? "Day" : (agRow.modelData.time || "")
+                                color: theme.textDim
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.weight: Font.Medium
+                            }
+                        }
+
+                        // Clean hairline divider
+                        Rectangle {
+                            visible: agRow.index < root.laterEvents.length - 1
+                            anchors.bottom: parent.bottom
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: 26
+                            height: 1
+                            color: Qt.rgba(255, 255, 255, 0.08)
+                        }
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+            }
+
+            Item {
+                Layout.fillHeight: true
+                visible: !!root.nextEvent && root.laterEvents.length === 0
+            }
+        }
+    }
+
+    // =========================================================================
+    // RETRO MODE: Classic Mac OS X Tiger iCal Dashboard Card (Masked Corners)
+    // =========================================================================
+    Item {
+        id: retroAgendaRoot
+        visible: root.widgetTheme === "retro"
+        anchors.fill: parent
+        layer.enabled: true
+        layer.effect: OpacityMask {
+            maskSource: Rectangle {
+                width: retroAgendaRoot.width
+                height: retroAgendaRoot.height
+                radius: 20
+            }
         }
 
-        Item {
-            Layout.fillHeight: true
-            visible: !!root.nextEvent && root.laterEvents.length === 0
+        // Glossy Crimson iCal Header Bar
+        Rectangle {
+            id: retroAgendaHdr
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 30
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#ef4444" }
+                GradientStop { position: 0.48; color: "#dc2626" }
+                GradientStop { position: 0.50; color: "#b91c1c" }
+                GradientStop { position: 1.0; color: "#991b1b" }
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+
+                Text {
+                    text: "Today · " + Qt.formatDate(new Date(), "ddd, MMM d")
+                    color: "#ffffff"
+                    font.family: theme.fontFamily
+                    font.pixelSize: 11
+                    font.weight: Font.Bold
+                    Layout.fillWidth: true
+                }
+
+                Text {
+                    text: String(root.upcomingCount)
+                    color: "#fee2e2"
+                    font.family: theme.fontFamily
+                    font.pixelSize: 11
+                    font.weight: Font.Bold
+                }
+            }
+        }
+
+        // Classic Ivory Paper Sheet
+        Rectangle {
+            anchors.top: retroAgendaHdr.bottom
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#ffffff" }
+                GradientStop { position: 1.0; color: "#eef2f6" }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                visible: root.upcomingEvents.length === 0
+                text: "No events remaining today"
+                color: "#64748b"
+                font.family: theme.fontFamily
+                font.pixelSize: 11
+                font.weight: Font.Medium
+            }
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 4
+                visible: root.upcomingEvents.length > 0
+
+                // Retro Spotlight for Next Up Event
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 44
+                    radius: 6
+                    visible: !!root.nextEvent
+                    color: "#fef2f2"
+                    border.width: 1
+                    border.color: "#fecaca"
+                    clip: true
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: 3.5
+                        color: "#dc2626"
+                    }
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 9
+                        anchors.rightMargin: 8
+                        anchors.topMargin: 5
+                        anchors.bottomMargin: 5
+                        spacing: 1
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                text: root.nextEvent ? (root.nextEvent.all_day ? "ALL DAY" : (root.nextEvent.time || "")) : ""
+                                color: "#b91c1c"
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.weight: Font.Bold
+                            }
+                            Item { Layout.fillWidth: true }
+                            Text {
+                                text: root.relativeLabel(root.nextEvent)
+                                color: "#dc2626"
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.weight: Font.Bold
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            Rectangle {
+                                Layout.preferredWidth: 18
+                                Layout.preferredHeight: 18
+                                Layout.alignment: Qt.AlignVCenter
+                                radius: 9
+                                color: "#1e293b"
+
+                                ReminderCategoryIcon {
+                                    anchors.centerIn: parent
+                                    boxSize: 11
+                                    category: root.nextEvent ? (root.nextEvent.category || "") : ""
+                                    title: root.nextEvent ? (root.nextEvent.title || "") : ""
+                                    notes: root.nextEvent ? (root.nextEvent.notes || "") : ""
+                                    logo: root.nextEvent ? (root.nextEvent.logo || "") : ""
+                                }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.nextEvent ? (root.nextEvent.title || "") : ""
+                                color: "#0f172a"
+                                font.family: theme.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.Bold
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+                }
+
+                Repeater {
+                    model: root.laterEvents
+                    delegate: Item {
+                        id: retroRow
+                        required property var modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.maximumHeight: 27
+
+                        RowLayout {
+                            anchors.fill: parent
+                            spacing: 7
+
+                            Rectangle {
+                                Layout.preferredWidth: 17
+                                Layout.preferredHeight: 17
+                                Layout.alignment: Qt.AlignVCenter
+                                radius: 8.5
+                                color: "#1e293b"
+
+                                ReminderCategoryIcon {
+                                    anchors.centerIn: parent
+                                    boxSize: 10
+                                    category: retroRow.modelData.category || ""
+                                    title: retroRow.modelData.title || ""
+                                    notes: retroRow.modelData.notes || ""
+                                    logo: retroRow.modelData.logo || ""
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: retroRow.modelData.title || ""
+                                color: "#0f172a"
+                                font.family: theme.fontFamily
+                                font.pixelSize: 10
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                text: retroRow.modelData.all_day ? "Day" : (retroRow.modelData.time || "")
+                                color: "#475569"
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.weight: Font.Bold
+                            }
+                        }
+
+                        Rectangle {
+                            visible: retroRow.index < root.laterEvents.length - 1
+                            anchors.bottom: parent.bottom
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            height: 1
+                            color: "#cbd5e1"
+                        }
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+            }
         }
     }
 }

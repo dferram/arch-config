@@ -12,10 +12,20 @@ Rectangle {
     implicitHeight: 208
 
     radius: 20
-    color: theme.widgetGlass
-    border.color: theme.borderSubtle
-    border.width: 1
+    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
+    border.color: widgetTheme === "glass" ? theme.borderSubtle : "transparent"
+    border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
+
+    property string widgetTheme: "glass"
+    readonly property bool isRetro: widgetTheme === "retro"
+
+    WidgetThemeBackdrop {
+        widgetTheme: root.widgetTheme
+        retroHeaderHeight: 38
+        retroHeaderTop: "#334155"
+        retroHeaderBot: "#1e293b"
+    }
 
     function findWrapper() {
         let p = root.parent;
@@ -132,11 +142,11 @@ Rectangle {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.topMargin: 13
+        anchors.topMargin: root.isRetro ? 9 : 13
         anchors.bottomMargin: 12
         anchors.leftMargin: 14
         anchors.rightMargin: 14
-        spacing: 8
+        spacing: root.isRetro ? 8 : 4
 
         // Header
         RowLayout {
@@ -160,12 +170,56 @@ Rectangle {
                 font.weight: Font.Bold
             }
 
-            Text {
-                text: root.totalCount > 0 ? (root.totalCount + " repos") : ""
-                color: theme.textDim
-                font.family: theme.fontFamily
-                font.pixelSize: 9
-                font.weight: Font.Medium
+            Rectangle {
+                visible: root.totalCount > 0
+                Layout.preferredHeight: 16
+                Layout.preferredWidth: repoCntTxt.implicitWidth + 10
+                radius: 8
+                color: root.isRetro ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                border.width: root.isRetro ? 1 : 0
+                border.color: root.isRetro ? Qt.rgba(1, 1, 1, 0.18) : "transparent"
+
+                Text {
+                    id: repoCntTxt
+                    anchors.centerIn: parent
+                    text: root.totalCount > 0 ? (root.totalCount + " repos") : ""
+                    color: root.isRetro ? "#e2e8f0" : theme.textDim
+                    font.family: theme.fontFamily
+                    font.pixelSize: 9
+                    font.weight: Font.Medium
+                }
+            }
+        }
+
+        // Subtle column labels aligned with the 3 status boxes
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 12
+
+            Row {
+                anchors.right: parent.right
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                Repeater {
+                    model: ["Pull", "Push", "Dirty"]
+                    delegate: Item {
+                        required property string modelData
+                        width: 20
+                        height: 10
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData
+                            color: theme.textDim
+                            opacity: 0.72
+                            font.family: theme.fontFamily
+                            font.pixelSize: 7
+                            font.weight: Font.Medium
+                        }
+                    }
+                }
             }
         }
 

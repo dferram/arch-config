@@ -109,6 +109,15 @@ def notify(title, msg):
         pass
 
 
+def get_window_by_address(addr):
+    if not addr:
+        return None
+    for c in get_clients():
+        if c.get("address") == addr:
+            return c
+    return None
+
+
 def find_pip_target():
     active = get_active_window()
     if active and active.get("pinned"):
@@ -124,15 +133,34 @@ def find_pip_target():
     return None
 
 
-def apply_geometry(target_addr, active_addr, target_w, target_h, pos_x, pos_y):
+def clamp_position(pos_x, pos_y, w, h, mon):
+    mx, my, lw, lh, rl, rt, rr, rb = monitor_bounds(mon)
+    min_x = mx + rl + MARGIN
+    min_y = my + rt + MARGIN
+    max_x = max(min_x, mx + lw - rr - w - MARGIN)
+    max_y = max(min_y, my + lh - rb - h - MARGIN)
+    return max(min_x, min(pos_x, max_x)), max(min_y, min(pos_y, max_y))
+
+
+def apply_geometry(target_addr, active_addr, target_w, target_h, pos_x, pos_y, mon=None):
     needs_refocus = bool(active_addr and target_addr != active_addr)
     if needs_refocus:
         _dispatch(f'hl.dsp.focus({{ window = "address:{target_addr}" }})')
 
-    _dispatch(
-        f"hl.dsp.window.move({{ x = {pos_x}, y = {pos_y}, relative = false }})",
-        f"hl.dsp.window.resize({{ x = {target_w}, y = {target_h}, relative = false }})",
-    )
+    _dispatch(f"hl.dsp.window.resize({{ x = {target_w}, y = {target_h}, relative = false }})")
+    if mon is not None:
+        time.sleep(0.05)
+        updated = get_window_by_address(target_addr)
+        if updated and updated.get("size"):
+            actual_w, actual_h = updated["size"]
+            mx, my, lw, lh, _, _, rr, rb = monitor_bounds(mon)
+            # Re-anchor if the app enforced a larger minimum size
+            if actual_w > target_w or actual_h > target_h:
+                pos_x = min(pos_x, mx + lw - rr - actual_w - MARGIN)
+                pos_y = min(pos_y, my + lh - rb - actual_h - MARGIN)
+            pos_x, pos_y = clamp_position(pos_x, pos_y, actual_w, actual_h, mon)
+
+    _dispatch(f"hl.dsp.window.move({{ x = {pos_x}, y = {pos_y}, relative = false }})")
 
     if needs_refocus:
         _dispatch(f'hl.dsp.focus({{ window = "address:{active_addr}" }})')
@@ -143,6 +171,7 @@ def toggle_pip():
     if not win or not win.get("address"):
         return
 
+    addr = win["address"]
     is_pinned = win.get("pinned", False)
     is_floating = win.get("floating", False)
 
@@ -158,20 +187,26 @@ def toggle_pip():
     if not mon:
         return
 
-    mx, my, lw, lh, _, _, rr, rb = monitor_bounds(mon)
-    pos_x = mx + lw - rr - DEFAULT_W - MARGIN
-    pos_y = my + lh - rb - DEFAULT_H - MARGIN
-
     if not is_floating:
         _dispatch('hl.dsp.window.float({ action = "toggle" })')
         time.sleep(0.05)
 
     _dispatch(
         "hl.dsp.window.pin()",
-        f"hl.dsp.window.move({{ x = {pos_x}, y = {pos_y}, relative = false }})",
         f"hl.dsp.window.resize({{ x = {DEFAULT_W}, y = {DEFAULT_H}, relative = false }})",
     )
-    notify("Picture-in-Picture", f"Window pinned in PiP mode ({DEFAULT_W}×{DEFAULT_H}).")
+    time.sleep(0.05)
+
+    updated = get_window_by_address(addr)
+    actual_w, actual_h = (updated.get("size") if updated else None) or [DEFAULT_W, DEFAULT_H]
+
+    mx, my, lw, lh, _, _, rr, rb = monitor_bounds(mon)
+    pos_x = mx + lw - rr - actual_w - MARGIN
+    pos_y = my + lh - rb - actual_h - MARGIN
+    pos_x, pos_y = clamp_position(pos_x, pos_y, actual_w, actual_h, mon)
+
+    _dispatch(f"hl.dsp.window.move({{ x = {pos_x}, y = {pos_y}, relative = false }})")
+    notify("Picture-in-Picture", f"Window pinned in PiP mode ({actual_w}×{actual_h}).")
 
 
 def resize_pip(action):
@@ -226,7 +261,7 @@ def resize_pip(action):
         new_y = (max_bottom - target_h) if cy >= mid_y else min_y
 
     active_addr = active.get("address") if active else None
-    apply_geometry(target["address"], active_addr, target_w, target_h, new_x, new_y)
+    apply_geometry(target["address"], active_addr, target_w, target_h, new_x, new_y, mon=mon)
     notify("Picture-in-Picture", f"Size: {target_w}×{target_h}")
 
 

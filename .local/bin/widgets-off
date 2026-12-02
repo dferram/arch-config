@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec /home/ferram/.local/bin/desktop-widgets off

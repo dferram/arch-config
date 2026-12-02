@@ -14,11 +14,20 @@ Rectangle {
     height: implicitHeight
 
     radius: 20
-    // Apple Sonoma Obsidian Frosted Glass
-    color: theme.widgetGlass
-    border.color: hoverArea.containsMouse ? theme.border : theme.borderSubtle
-    border.width: 1
+    // Glass | Dynamic (Wallpaper Color) | Retro (Mac OS X Activity Monitor)
+    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
+    border.color: widgetTheme === "glass" ? (hoverArea.containsMouse ? theme.border : theme.borderSubtle) : "transparent"
+    border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
+
+    property string widgetTheme: "dynamic"
+
+    WidgetThemeBackdrop {
+        widgetTheme: root.widgetTheme
+        retroHeaderHeight: 38
+        retroHeaderTop: "#3b5978"
+        retroHeaderBot: "#1e324a"
+    }
 
     Behavior on border.color { ColorAnimation { duration: 180 } }
 

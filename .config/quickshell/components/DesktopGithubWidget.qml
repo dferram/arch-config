@@ -9,15 +9,18 @@ Rectangle {
 
     Theme { id: theme }
 
-    implicitWidth: 448
-    implicitHeight: 208
+    implicitWidth: 480
+    implicitHeight: 230
 
     radius: 20
-    // Obsidian Translucent Glass matching other widgets
-    color: theme.widgetGlass
-    border.color: theme.borderSubtle
-    border.width: 1
+    // Glass | Dynamic (Wallpaper Color) | Retro (Mac OS X Dashboard)
+    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
+    border.color: widgetTheme === "glass" ? theme.borderSubtle : "transparent"
+    border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
+
+    property string widgetTheme: "dynamic"
+    readonly property bool isRetro: widgetTheme === "retro"
 
     function findWrapper() {
         let p = root.parent;
@@ -195,6 +198,13 @@ Rectangle {
         }
     }
 
+    WidgetThemeBackdrop {
+        widgetTheme: root.widgetTheme
+        retroHeaderHeight: 62
+        retroHeaderTop: root.isChristmasSeason ? "#1e3a2f" : "#3b5978"
+        retroHeaderBot: root.isChristmasSeason ? "#10211a" : "#1e324a"
+    }
+
     // Gentle December snowfall over solid glass background (non-interactive, behind content)
     Item {
         id: christmasBackdrop
@@ -325,31 +335,31 @@ Rectangle {
         anchors.fill: parent
         anchors.topMargin: 13
         anchors.bottomMargin: 12
-        anchors.leftMargin: 14
-        anchors.rightMargin: 14
-        spacing: 7
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
+        spacing: 8
 
         // =====================================================================
         // HEADER: GitHub Logo, User & Two Elegant Stat Tiles (NO EMOJIS)
         // =====================================================================
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 38
-            spacing: 8
+            Layout.preferredHeight: 42
+            spacing: 10
 
             // GitHub Icon squircle
             Rectangle {
-                Layout.preferredWidth: 36
-                Layout.preferredHeight: 36
-                radius: 9
+                Layout.preferredWidth: 40
+                Layout.preferredHeight: 40
+                radius: 10
                 color: root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.10) : Qt.rgba(255, 255, 255, 0.08)
                 border.color: root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.32) : Qt.rgba(255, 255, 255, 0.16)
                 border.width: 1
 
                 Image {
                     anchors.centerIn: parent
-                    width: 20
-                    height: 20
+                    width: 22
+                    height: 22
                     source: root.githubSvg
                     fillMode: Image.PreserveAspectFit
                     smooth: true
@@ -441,21 +451,20 @@ Rectangle {
             // User Info & Large Commit Count
             ColumnLayout {
                 spacing: 2
-                Layout.fillWidth: true
 
                 RowLayout {
-                    spacing: 5
+                    spacing: 6
                     Text {
                         text: "@" + root.username
                         color: "#ffffff"
                         font.family: "sans-serif"
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                         font.bold: true
                     }
 
                     Rectangle {
-                        Layout.preferredHeight: 14
-                        Layout.preferredWidth: yearBadgeText.implicitWidth + 8
+                        Layout.preferredHeight: 16
+                        Layout.preferredWidth: yearBadgeText.implicitWidth + 10
                         radius: 4
                         color: root.isChristmasSeason ? Qt.rgba(239, 68, 68, 0.20) : Qt.rgba(48, 209, 88, 0.18)
 
@@ -465,7 +474,7 @@ Rectangle {
                             text: String(root.currentYear)
                             color: root.isChristmasSeason ? root.accentFestiveRedSoft : "#30d158"
                             font.family: "sans-serif"
-                            font.pixelSize: 9
+                            font.pixelSize: 10
                             font.bold: true
                         }
                     }
@@ -491,16 +500,21 @@ Rectangle {
                     text: root.totalContributions.toLocaleString() + " contributions"
                     color: root.accentMain
                     font.family: "sans-serif"
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                     font.bold: true
                 }
             }
 
+            // Explicit spacer to push month pill to the right edge
+            Item {
+                Layout.fillWidth: true
+            }
+
             // Current Month Contributions pill
             Rectangle {
-                Layout.preferredWidth: 68
-                Layout.preferredHeight: 36
-                radius: 8
+                Layout.preferredWidth: 74
+                Layout.preferredHeight: 40
+                radius: 9
                 color: Qt.rgba(255, 255, 255, 0.05)
                 border.color: root.isChristmasSeason ? Qt.rgba(239, 68, 68, 0.42) : Qt.rgba(48, 209, 88, 0.35)
                 border.width: 1
@@ -514,7 +528,7 @@ Rectangle {
                         text: String(root.currentMonthCount)
                         color: root.isChristmasSeason ? root.accentFestiveRedSoft : "#30d158"
                         font.family: "sans-serif"
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                         font.bold: true
                     }
 
@@ -523,7 +537,7 @@ Rectangle {
                         text: root.currentMonthName
                         color: theme.textDim
                         font.family: "sans-serif"
-                        font.pixelSize: 7
+                        font.pixelSize: 8
                         font.bold: true
                     }
                 }
@@ -543,25 +557,32 @@ Rectangle {
         Item {
             id: matrixArea
             Layout.fillWidth: true
-            Layout.preferredHeight: 68
+            Layout.fillHeight: true
+            Layout.minimumHeight: 72
 
             readonly property real dayLabelWidth: 10
-            readonly property real labelSpacing: 6
-            readonly property real availableWidth: matrixArea.width - dayLabelWidth - labelSpacing
+            readonly property real labelSpacing: 4
+            readonly property real headerH: 15
+            readonly property real availableWidth: Math.max(100, matrixArea.width - dayLabelWidth - labelSpacing)
+            readonly property real availableHeight: Math.max(40, matrixArea.height - headerH)
             readonly property int numCols: Math.max(53, root.totalCols)
             readonly property real cellGap: 1.5
-            // Pure 1:1 Square Size
-            readonly property real cellSize: Math.max(4.0, (availableWidth - (numCols - 1) * cellGap) / numCols)
+            // Pure 1:1 Square Size: as large as width & height allow
+            readonly property real widthCell: (availableWidth - (numCols - 1) * cellGap) / numCols
+            readonly property real heightCell: (availableHeight - 6 * cellGap) / 7
+            readonly property real cellSize: Math.max(4.0, Math.min(widthCell, heightCell))
             readonly property real totalGridW: numCols * cellSize + (numCols - 1) * cellGap
-            readonly property real startX: dayLabelWidth + labelSpacing
+            readonly property real totalGridH: 7 * cellSize + 6 * cellGap
+            readonly property real startX: dayLabelWidth + labelSpacing + Math.max(0, (availableWidth - totalGridW) / 2)
+            readonly property real startY: Math.max(0, (matrixArea.height - (headerH + totalGridH)) / 2)
 
             // Month Labels Header
             Item {
                 id: monthHeadersContainer
                 x: matrixArea.startX
-                y: 0
+                y: matrixArea.startY
                 width: matrixArea.totalGridW
-                height: 11
+                height: 12
 
                 Repeater {
                     model: root.monthsData
@@ -572,7 +593,7 @@ Rectangle {
                         text: modelData.name
                         color: theme.textDim
                         font.family: "sans-serif"
-                        font.pixelSize: 8
+                        font.pixelSize: 9
                         font.bold: true
                     }
                 }
@@ -582,9 +603,9 @@ Rectangle {
             Item {
                 id: dayLabelsContainer
                 x: 0
-                y: 14
+                y: matrixArea.startY + matrixArea.headerH
                 width: matrixArea.dayLabelWidth
-                height: 7 * matrixArea.cellSize + 6 * matrixArea.cellGap
+                height: matrixArea.totalGridH
 
                 Repeater {
                     model: [
@@ -595,11 +616,11 @@ Rectangle {
                     delegate: Text {
                         required property var modelData
                         x: 0
-                        y: modelData.row * (matrixArea.cellSize + matrixArea.cellGap) + (matrixArea.cellSize - 7) / 2
+                        y: modelData.row * (matrixArea.cellSize + matrixArea.cellGap) + (matrixArea.cellSize - 8) / 2
                         text: modelData.name
                         color: theme.textDim
                         font.family: "sans-serif"
-                        font.pixelSize: 7
+                        font.pixelSize: 8
                         font.bold: true
                     }
                 }
@@ -609,9 +630,9 @@ Rectangle {
             Item {
                 id: daysContainer
                 x: matrixArea.startX
-                y: 14
+                y: matrixArea.startY + matrixArea.headerH
                 width: matrixArea.totalGridW
-                height: 7 * matrixArea.cellSize + 6 * matrixArea.cellGap
+                height: matrixArea.totalGridH
 
                 Repeater {
                     model: root.daysData
@@ -717,118 +738,23 @@ Rectangle {
         }
 
         // =====================================================================
-        // MONTHLY CONTRIBUTIONS STRIP: Full-Width 12-Month Bars (Jan..Dec)
-        // =====================================================================
-        Rectangle {
-            visible: root.viewMode === 0
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.minimumHeight: 32
-            radius: 9
-            color: Qt.rgba(255, 255, 255, 0.04)
-            border.color: Qt.rgba(255, 255, 255, 0.08)
-            border.width: 1
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
-                anchors.topMargin: 4
-                anchors.bottomMargin: 4
-                spacing: 6
-
-                Repeater {
-                    model: root.monthlyTotals
-
-                    delegate: Item {
-                        id: mBarItem
-                        required property var modelData
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-
-                        readonly property real barRatio: root.maxMonthTotal > 0 ? Math.max(0.15, modelData.total / root.maxMonthTotal) : 0.15
-                        readonly property bool isHov: mBarMa.containsMouse
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            spacing: 2
-
-                            Item {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    radius: 3
-                                    color: Qt.rgba(255, 255, 255, 0.04)
-                                }
-
-                                Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.bottom: parent.bottom
-                                    height: mBarItem.modelData.isFuture ? 3 : Math.max(3, Math.round(parent.height * mBarItem.barRatio))
-                                    radius: 3
-                                    color: mBarItem.modelData.isFuture
-                                        ? Qt.rgba(255, 255, 255, 0.08)
-                                        : (mBarItem.isHov
-                                            ? (root.isChristmasSeason ? root.accentFestiveRedSoft : "#39d353")
-                                            : (mBarItem.modelData.isCurrent
-                                                ? (root.isChristmasSeason ? root.accentFestiveRed : "#30d158")
-                                                : (root.isChristmasSeason ? "#198754" : "#26a641")))
-                                    border.width: mBarItem.isHov ? 1 : 0
-                                    border.color: "#ffffff"
-                                    Behavior on height { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-                                }
-                            }
-
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: mBarItem.modelData.name
-                                color: mBarItem.isHov ? "#ffffff" : (mBarItem.modelData.isCurrent ? (root.isChristmasSeason ? root.accentFestiveRedSoft : "#30d158") : theme.textDim)
-                                font.family: "sans-serif"
-                                font.pixelSize: 7
-                                font.bold: mBarItem.modelData.isCurrent || mBarItem.isHov
-                            }
-                        }
-
-                        MouseArea {
-                            id: mBarMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onEntered: root.hoveredMonth = mBarItem.modelData
-                            onExited: {
-                                if (root.hoveredMonth && root.hoveredMonth.name === mBarItem.modelData.name) {
-                                    root.hoveredMonth = null;
-                                }
-                            }
-                            onClicked: root.refreshData(true)
-                        }
-                    }
-                }
-            }
-        }
-
-        // =====================================================================
         // FOOTER: Live Hover Details (only when hovering) & Green Color Scale
         // =====================================================================
         RowLayout {
-            visible: root.viewMode === 0
             Layout.fillWidth: true
-            Layout.preferredHeight: 14
+            Layout.preferredHeight: 16
             spacing: 8
 
             // Hover-only inspection text (empty by default so only green scale shows)
             Item {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 14
+                Layout.preferredHeight: 16
 
                 RowLayout {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 5
-                    visible: !!(root.hoveredDay || root.hoveredMonth)
+                    visible: !!root.hoveredDay
 
                     Rectangle {
                         Layout.preferredWidth: 4
@@ -846,18 +772,11 @@ Rectangle {
                                 let c = root.hoveredDay.count;
                                 return root.hoveredDay.label + " • " + (c === 0 ? "No contributions" : (c + (c === 1 ? " contribution" : " contributions")));
                             }
-                            if (root.hoveredMonth) {
-                                if (root.hoveredMonth.isFuture) {
-                                    return root.hoveredMonth.name + " " + root.currentYear + " • Upcoming";
-                                }
-                                let mt = root.hoveredMonth.total;
-                                return root.hoveredMonth.name + " " + root.currentYear + " • " + mt.toLocaleString() + (mt === 1 ? " contribution" : " contributions");
-                            }
                             return "";
                         }
                         color: "#ffffff"
                         font.family: "sans-serif"
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                         font.bold: true
                     }
                 }
@@ -866,22 +785,22 @@ Rectangle {
             // Legend scale (1:1 mini squares)
             Row {
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                spacing: 3
+                spacing: 3.5
 
                 Text {
                     text: "Less"
                     color: theme.textDim
                     font.family: "sans-serif"
-                    font.pixelSize: 8
+                    font.pixelSize: 9
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
                 Repeater {
                     model: [0, 1, 2, 3, 4]
                     delegate: Rectangle {
-                        width: 6.5
-                        height: 6.5
-                        radius: 1.2
+                        width: 7.5
+                        height: 7.5
+                        radius: 1.5
                         color: root.getColorForLevel(modelData, false)
                         border.width: modelData === 0 ? 0.6 : 0
                         border.color: Qt.rgba(255, 255, 255, 0.08)
@@ -893,7 +812,7 @@ Rectangle {
                     text: "More"
                     color: theme.textDim
                     font.family: "sans-serif"
-                    font.pixelSize: 8
+                    font.pixelSize: 9
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

@@ -15,10 +15,14 @@ Rectangle {
     height: implicitHeight
 
     radius: 20
-    // Apple Sonoma Translucent Obsidian Glass
-    color: theme.widgetGlass
-    border.color: theme.borderSubtle
-    border.width: 1
+    // Glass (Obsidian) | Dynamic (Wallpaper Color) | Retro (Brushed Aluminum)
+    color: widgetTheme === "dynamic"
+        ? Qt.rgba(Math.min(1, theme.blue.r * 0.50 + 0.10), Math.min(1, theme.blue.g * 0.50 + 0.10), Math.min(1, theme.blue.b * 0.50 + 0.10), 0.58)
+        : (widgetTheme === "retro" ? "#cbd5e1" : theme.widgetGlass)
+    border.color: widgetTheme === "dynamic"
+        ? Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, 0.50)
+        : (widgetTheme === "retro" ? "#475569" : theme.borderSubtle)
+    border.width: widgetTheme === "retro" ? 1.5 : 1
     clip: true
 
     // Battery telemetry
@@ -50,6 +54,72 @@ Rectangle {
     }
 
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
+    property string widgetTheme: "dynamic"
+
+    function findWrapper() {
+        let p = root.parent;
+        while (p) {
+            if (p.overlay !== undefined && p.startDrag !== undefined) return p;
+            if (p.wrapperRef !== undefined) return p.wrapperRef;
+            p = p.parent;
+        }
+        return null;
+    }
+    readonly property var wrapper: findWrapper()
+
+    // Drag MouseArea (no click-to-hide/cycle; global style controlled from Super+Shift+W)
+    MouseArea {
+        id: bgMouseArea
+        anchors.fill: parent
+        z: 10
+        hoverEnabled: false
+        cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.ArrowCursor
+        acceptedButtons: Qt.LeftButton
+
+        property real startScreenX: 0
+        property real startScreenY: 0
+        property bool isDragging: false
+
+        onPressed: (mouse) => {
+            if (mouse.button !== Qt.LeftButton) return;
+            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
+            startScreenX = canvasPt.x;
+            startScreenY = canvasPt.y;
+            isDragging = false;
+        }
+
+        onPositionChanged: (mouse) => {
+            if (!bgMouseArea.pressed || (mouse.buttons & Qt.LeftButton) === 0) {
+                if (isDragging) {
+                    isDragging = false;
+                    if (root.wrapper) root.wrapper.endDrag();
+                }
+                return;
+            }
+            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
+            let dx = canvasPt.x - startScreenX;
+            let dy = canvasPt.y - startScreenY;
+            if (!isDragging && Math.hypot(dx, dy) > 4) {
+                isDragging = true;
+                if (root.wrapper) root.wrapper.startDrag(mouse.x, mouse.y);
+            }
+            if (isDragging && root.wrapper) root.wrapper.updateDrag(dx, dy);
+        }
+
+        onReleased: {
+            if (isDragging) {
+                isDragging = false;
+                if (root.wrapper) root.wrapper.endDrag();
+            }
+        }
+
+        onCanceled: {
+            if (isDragging) {
+                isDragging = false;
+                if (root.wrapper) root.wrapper.endDrag();
+            }
+        }
+    }
 
     // Telemetry process from quickshell battery-details.py
     Process {
@@ -85,7 +155,11 @@ Rectangle {
         }
     }
 
+    // =========================================================================
+    // STYLE 0: macOS Sonoma Ring Gauge (Dynamic)
+    // =========================================================================
     Column {
+        visible: root.widgetTheme !== "retro"
         anchors.centerIn: parent
         spacing: Math.max(6, Math.round(Math.min(root.width, root.height) * 0.055))
 
@@ -184,6 +258,165 @@ Rectangle {
             font.family: theme.fontFamily
             font.pixelSize: Math.max(18, Math.round(Math.min(root.width, root.height) * 0.145))
             font.weight: Font.Bold
+        }
+    }
+
+    // =========================================================================
+    // STYLE 2: Retro Mac OS X Tiger Brushed Aluminum + Aqua Gel Meter
+    // =========================================================================
+    Item {
+        visible: root.widgetTheme === "retro"
+        anchors.fill: parent
+
+        // Brushed Aluminum Mac OS X Housing
+        Rectangle {
+            anchors.fill: parent
+            radius: 20
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#e5e7eb" }
+                GradientStop { position: 0.35; color: "#cbd5e1" }
+                GradientStop { position: 0.75; color: "#b6c0ce" }
+                GradientStop { position: 1.0; color: "#94a3b8" }
+            }
+            border.width: 1.5
+            border.color: "#475569"
+        }
+
+        Column {
+            anchors.centerIn: parent
+            width: parent.width - 26
+            spacing: 9
+
+            // Engraved Metallic Label (with white etch shadow)
+            Item {
+                width: parent.width
+                height: 14
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: 1
+                    text: root.isCharging ? "POWER ADAPTER" : "BATTERY POWER"
+                    color: Qt.rgba(1, 1, 1, 0.75)
+                    font.family: theme.fontFamily
+                    font.pixelSize: 9
+                    font.weight: Font.Bold
+                    font.letterSpacing: 0.9
+                }
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.isCharging ? "POWER ADAPTER" : "BATTERY POWER"
+                    color: "#334155"
+                    font.family: theme.fontFamily
+                    font.pixelSize: 9
+                    font.weight: Font.Bold
+                    font.letterSpacing: 0.9
+                }
+            }
+
+            // Recessed Backlit LCD Percentage Window
+            Rectangle {
+                width: parent.width
+                height: Math.max(46, Math.round(root.height * 0.31))
+                radius: 10
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#111923" }
+                    GradientStop { position: 1.0; color: "#1e293b" }
+                }
+                border.width: 1.5
+                border.color: "#475569"
+
+                // Inner top recessed shadow
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.margins: 1
+                    height: 3
+                    radius: 8
+                    color: Qt.rgba(0, 0, 0, 0.45)
+                }
+
+                // Bottom white bevel highlight on housing
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottomMargin: -2
+                    height: 1
+                    color: Qt.rgba(1, 1, 1, 0.65)
+                }
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    Text {
+                        visible: root.isCharging
+                        text: "⚡"
+                        color: "#fde047"
+                        font.pixelSize: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        text: root.currentPercent + "%"
+                        color: root.currentPercent <= 20 ? "#fca5a5" : "#bbf7d0"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: Math.max(24, Math.round(Math.min(root.width, root.height) * 0.19))
+                        font.weight: Font.Bold
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+
+            // Classic Mac OS X Glossy Aqua Gel Pill Bar
+            Rectangle {
+                width: parent.width
+                height: 18
+                radius: 9
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#94a3b8" }
+                    GradientStop { position: 0.4; color: "#cbd5e1" }
+                    GradientStop { position: 1.0; color: "#e2e8f0" }
+                }
+                border.width: 1
+                border.color: "#475569"
+
+                Rectangle {
+                    id: aquaGelFill
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 2
+                    width: Math.max(12, (parent.width - 4) * Math.max(0, Math.min(1, root.currentPercent / 100)))
+                    radius: 7
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: root.currentPercent <= 15 ? "#f87171" : (root.currentPercent <= 30 ? "#fde047" : "#4ade80") }
+                        GradientStop { position: 0.48; color: root.currentPercent <= 15 ? "#dc2626" : (root.currentPercent <= 30 ? "#eab308" : "#16a34a") }
+                        GradientStop { position: 1.0; color: root.currentPercent <= 15 ? "#991b1b" : (root.currentPercent <= 30 ? "#ca8a04" : "#22c55e") }
+                    }
+                    Behavior on width { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+
+                    // Signature Aqua top glossy shine
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.topMargin: 1.5
+                        anchors.leftMargin: 3
+                        anchors.rightMargin: 3
+                        height: parent.height * 0.42
+                        radius: 4
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.85) }
+                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.15) }
+                        }
+                    }
+                }
+            }
         }
     }
 }

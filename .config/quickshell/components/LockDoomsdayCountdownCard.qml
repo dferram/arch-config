@@ -400,24 +400,32 @@ Item {
             visible: root.isChristmasPoster
             z: 2
             property var flakes: []
+            property real lastInitW: 0
+            property real lastInitH: 0
 
             function initFlakes() {
+                if (width <= 0 || height <= 0) return;
+                lastInitW = width;
+                lastInitH = height;
+                let count = Math.min(110, Math.max(32, Math.round((width * height) / 4500)));
+                let sizeBoost = root.fullscreen ? 1.35 : 1.0;
                 let arr = [];
-                for (let i = 0; i < 32; i++) {
+                for (let i = 0; i < count; i++) {
                     arr.push({
-                        x: Math.random() * Math.max(1, width),
-                        y: Math.random() * Math.max(1, height),
-                        r: 0.8 + Math.random() * 1.6,
-                        vy: 0.24 + Math.random() * 0.36,
-                        vx: (Math.random() - 0.5) * 0.18,
-                        alpha: 0.18 + Math.random() * 0.28
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        r: (0.8 + Math.random() * 1.6) * sizeBoost,
+                        vy: (0.24 + Math.random() * 0.36) * (root.fullscreen ? 1.4 : 1.0),
+                        vx: (Math.random() - 0.5) * 0.22,
+                        alpha: 0.18 + Math.random() * 0.30
                     });
                 }
                 flakes = arr;
+                requestPaint();
             }
 
-            onWidthChanged: if (flakes.length === 0 && width > 0) initFlakes()
-            onHeightChanged: if (flakes.length === 0 && height > 0) initFlakes()
+            onWidthChanged: if (width > 0 && height > 0 && (flakes.length === 0 || Math.abs(width - lastInitW) > 20)) initFlakes()
+            onHeightChanged: if (width > 0 && height > 0 && (flakes.length === 0 || Math.abs(height - lastInitH) > 20)) initFlakes()
 
             onPaint: {
                 let ctx = getContext("2d");

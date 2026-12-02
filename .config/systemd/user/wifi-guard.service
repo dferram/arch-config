@@ -1,0 +1,9 @@
+[Unit]
+Description=WiFi guard
+
+[Service]
+ExecStart=%h/.local/bin/wifi-guard.sh
+Restart=always
+
+[Install]
+WantedBy=default.target

@@ -31,7 +31,7 @@ PanelWindow {
         anchors.fill: parent
         visible: win.active && !win.grabInput
         cache: false
-        asynchronous: false
+        asynchronous: true
         smooth: false
         fillMode: Image.Stretch
         source: (win.active && !win.grabInput && win.screen && win.screen.name && win.token !== "")

@@ -9,7 +9,7 @@
 export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/run/user/$UID}/ssh-agent.socket"
 
 # --- Bash Line Editor (Visual Suggestions & Color) ---
-source ~/.local/share/blesh/ble.sh
+[ -f ~/.local/share/blesh/ble.sh ] && source ~/.local/share/blesh/ble.sh
 
 # --- Command Aliases ---
 if command -v eza &>/dev/null; then
@@ -190,7 +190,8 @@ _check_colgate_workspace() {
         unset _CP_LAST_DIR
     fi
 }
-PROMPT_COMMAND="_check_colgate_workspace${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+[[ "$PROMPT_COMMAND" != *_check_colgate_workspace* ]] && \
+    PROMPT_COMMAND="_check_colgate_workspace${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
 
 # --- UAQ / Troyanos Workspace CLI Hook ---
 _check_troyanos_workspace() {
@@ -206,7 +207,8 @@ _check_troyanos_workspace() {
         unset _TROYANOS_LAST_DIR
     fi
 }
-PROMPT_COMMAND="_check_troyanos_workspace${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+[[ "$PROMPT_COMMAND" != *_check_troyanos_workspace* ]] && \
+    PROMPT_COMMAND="_check_troyanos_workspace${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
 
 
 
@@ -224,4 +226,5 @@ _check_honatu_workspace() {
         unset _HONATU_LAST_DIR
     fi
 }
-PROMPT_COMMAND="_check_honatu_workspace${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+[[ "$PROMPT_COMMAND" != *_check_honatu_workspace* ]] && \
+    PROMPT_COMMAND="_check_honatu_workspace${PROMPT_COMMAND:+; $PROMPT_COMMAND}"

@@ -40,7 +40,7 @@ Item {
         return false;
     }
     readonly property bool countdownFocused: root.revealed && root.ctx.focusedCountdown !== ""
-    readonly property bool showFocusedCountdown: countdownFocused && isLaptopScreen
+    readonly property bool showFocusedCountdown: countdownFocused && (root.ctx.focusedScreen !== "" ? root.ctx.focusedScreen === root.screenName : isLaptopScreen)
     readonly property bool showControlPanel: root.revealed && !countdownFocused
     readonly property color accent: lockMedia.hasTrack ? lockMedia.mediaAccentColor : theme.blue
     readonly property string artUrl: lockMedia.hasTrack ? lockMedia.artUrl : ""
@@ -1243,7 +1243,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        root.ctx.focusCountdown("doomsday");
+                        root.ctx.focusCountdown("doomsday", root.screenName);
                         input.forceActiveFocus();
                     }
                 }
@@ -1270,7 +1270,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        root.ctx.focusCountdown("nsqk");
+                        root.ctx.focusCountdown("nsqk", root.screenName);
                         input.forceActiveFocus();
                     }
                 }
@@ -1296,7 +1296,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        root.ctx.focusCountdown("spiderverse");
+                        root.ctx.focusCountdown("spiderverse", root.screenName);
                         input.forceActiveFocus();
                     }
                 }
@@ -1322,7 +1322,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        root.ctx.focusCountdown("friendly_spidey");
+                        root.ctx.focusCountdown("friendly_spidey", root.screenName);
                         input.forceActiveFocus();
                     }
                 }

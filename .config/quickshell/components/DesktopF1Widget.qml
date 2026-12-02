@@ -11,12 +11,23 @@ Rectangle {
     implicitWidth: 448
     implicitHeight: 207
 
-    radius: theme.radius
-    // Carbon Pit-Wall Smoked Broadcast Glass (deep neutral obsidian without muddy red/blue bleed)
-    color: Qt.rgba(0.052, 0.058, 0.082, 0.80)
-    border.color: Qt.rgba(1, 1, 1, 0.16)
-    border.width: 1
+    radius: root.widgetTheme === "retro" ? 20 : theme.radius
+    // Carbon Pit-Wall Smoked Broadcast Glass (or Retro Mac OS X Telemetry Dashboard)
+    color: root.widgetTheme === "glass" ? Qt.rgba(0.052, 0.058, 0.082, 0.80) : "transparent"
+    border.color: root.widgetTheme === "glass" ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
+    border.width: root.widgetTheme === "glass" ? 1 : 0
     clip: true
+
+    property string widgetTheme: "glass"
+    readonly property bool isRetro: widgetTheme === "retro"
+    readonly property string f1RetroSvg: Quickshell.shellPath("icons/f1-retro.svg")
+
+    WidgetThemeBackdrop {
+        widgetTheme: root.widgetTheme
+        retroHeaderHeight: 44
+        retroHeaderTop: "#334155"
+        retroHeaderBot: "#1a222d"
+    }
 
     function findWrapper() {
         let p = root.parent;
@@ -309,20 +320,22 @@ Rectangle {
             Layout.minimumWidth: 0
             spacing: 8
 
-            // Large Official F1 Crest Badge (tight SVG fills badge boldly)
+            // Large Official F1 Crest Badge (Classic 1994-2017 Black/Red on White in Retro; Modern Red in Glass)
             Rectangle {
-                Layout.preferredWidth: 58
+                Layout.preferredWidth: root.isRetro ? 66 : 58
                 Layout.preferredHeight: 28
                 radius: 6
-                color: "#E10600"
+                color: root.isRetro ? "#f8fafc" : "#E10600"
+                border.width: root.isRetro ? 1 : 0
+                border.color: root.isRetro ? "#94a3b8" : "transparent"
                 Layout.alignment: Qt.AlignVCenter
 
                 Image {
                     anchors.centerIn: parent
-                    source: root.f1WhiteSvg
-                    width: 46
-                    height: 15
-                    sourceSize: Qt.size(96, 32)
+                    source: root.isRetro ? root.f1RetroSvg : root.f1WhiteSvg
+                    width: root.isRetro ? 58 : 46
+                    height: root.isRetro ? 24 : 15
+                    sourceSize: Qt.size(128, 56)
                     fillMode: Image.PreserveAspectFit
                     mipmap: true
                     smooth: true
@@ -540,7 +553,7 @@ Rectangle {
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 10
                         font.weight: Font.Bold
-                        color: "#FFFFFF"
+                        color: (root.isRetro && !root.isRaceLive && root.countdownStr !== "LIVE NOW") ? "#fde047" : "#FFFFFF"
                         Layout.alignment: Qt.AlignVCenter
                     }
                 }
@@ -671,12 +684,24 @@ Rectangle {
                                     radius: 5
                                     border.width: 1
                                     color: {
+                                        if (root.isRetro) {
+                                            if (timingRow.posVal === 1) return "#facc15";
+                                            if (timingRow.posVal === 2) return "#cbd5e1";
+                                            if (timingRow.posVal === 3) return "#d97706";
+                                            return Qt.rgba(1, 1, 1, 0.08);
+                                        }
                                         if (timingRow.posVal === 1) return "#FFFFFF";
                                         if (timingRow.posVal === 2) return Qt.rgba(1, 1, 1, 0.16);
                                         if (timingRow.posVal === 3) return Qt.rgba(1, 1, 1, 0.09);
                                         return Qt.rgba(1, 1, 1, 0.04);
                                     }
                                     border.color: {
+                                        if (root.isRetro) {
+                                            if (timingRow.posVal === 1) return "#fde047";
+                                            if (timingRow.posVal === 2) return "#f8fafc";
+                                            if (timingRow.posVal === 3) return "#fbbf24";
+                                            return Qt.rgba(1, 1, 1, 0.14);
+                                        }
                                         if (timingRow.posVal === 1) return "#FFFFFF";
                                         if (timingRow.posVal === 2) return Qt.rgba(1, 1, 1, 0.34);
                                         if (timingRow.posVal === 3) return Qt.rgba(1, 1, 1, 0.18);
@@ -689,7 +714,7 @@ Rectangle {
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 10
                                         font.weight: Font.Black
-                                        color: timingRow.posVal === 1 ? "#111318" : (timingRow.posVal <= 3 ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.80))
+                                        color: (root.isRetro && timingRow.posVal <= 2) ? "#0f172a" : (timingRow.posVal === 1 ? "#111318" : (timingRow.posVal <= 3 ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.80)))
                                     }
                                 }
 

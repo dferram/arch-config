@@ -1,0 +1,17 @@
+[Unit]
+Description=Sound Fix (Unmute audio outputs, set 100%% hardware gain, and disable Auto-Mute)
+After=pipewire.service wireplumber.service
+Wants=pipewire.service wireplumber.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/amixer -c 0 sset "Auto-Mute Mode" Disabled
+ExecStart=/usr/bin/amixer -c 0 sset "Headphone" unmute
+ExecStart=/usr/bin/amixer -c 0 sset "Speaker" unmute
+ExecStart=/usr/bin/amixer -c 0 sset "Speaker" 100%
+ExecStart=/usr/bin/amixer -c 0 sset "Master" unmute
+ExecStart=/usr/bin/amixer -c 0 sset "Master" 100%
+RemainAfterExit=yes
+
+[Install]
+WantedBy=default.target
