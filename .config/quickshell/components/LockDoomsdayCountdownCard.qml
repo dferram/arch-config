@@ -1,6 +1,7 @@
 import QtQuick
 import Qt5Compat.GraphicalEffects
 import Quickshell
+import Quickshell.Io
 import "../theme"
 
 // ==============================================================================
@@ -21,8 +22,45 @@ Item {
     property bool fullscreen: false
     readonly property real k: fullscreen ? Math.min(Math.max(1.0, width / 500), Math.max(1.0, height / 300)) : 1.0
 
-    readonly property string defaultPosterPath: "file://" + Quickshell.shellPath("assets/doomsday.jpg")
-    property string posterPath: defaultPosterPath
+    readonly property var posterImages: [
+        "file://" + Quickshell.shellPath("assets/doomsday.jpg"),
+        "file://" + Quickshell.shellPath("assets/doom-christmas.jpeg"),
+        "file://" + Quickshell.env("HOME") + "/Pictures/Wallpapers/doctor-doom-the-supreme-5k-mt.jpg"
+    ]
+    property int posterIndex: 0
+    property bool posterInitialized: false
+    readonly property bool isChristmasPoster: posterIndex === 1
+    readonly property string posterPath: posterImages[posterIndex]
+    readonly property string posterCachePath: Quickshell.env("HOME") + "/.cache/quickshell-lock-doom-index"
+
+    function advancePoster() {
+        root.posterIndex = (root.posterIndex + 1) % root.posterImages.length;
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + root.posterIndex + "' > '" + root.posterCachePath + "'"]);
+    }
+
+    Process {
+        id: loadPosterIdxProc
+        command: ["cat", root.posterCachePath]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let v = parseInt(text.trim(), 10);
+                if (!isNaN(v) && v >= 0 && v < root.posterImages.length) {
+                    root.posterIndex = (v + 1) % root.posterImages.length;
+                } else {
+                    root.posterIndex = 0;
+                }
+                root.posterInitialized = true;
+                Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + root.posterIndex + "' > '" + root.posterCachePath + "'"]);
+            }
+        }
+    }
+
+    onActiveChanged: {
+        if (active && root.posterInitialized) {
+            root.advancePoster();
+        }
+    }
 
     implicitWidth: 280
     implicitHeight: 330
@@ -70,9 +108,6 @@ Item {
                             let tparts = r.time.split(":");
                             hr = parseInt(tparts[0], 10) || 0;
                             mn = parseInt(tparts[1], 10) || 0;
-                        }
-                        if (r.photo && r.photo.trim()) {
-                            root.posterPath = (r.photo.startsWith("http") || r.photo.startsWith("file://")) ? r.photo : ("file://" + r.photo);
                         }
                         let candidate = new Date(y, m, d, hr, mn, 0);
                         if (candidate.getTime() > now.getTime()) {
@@ -354,6 +389,67 @@ Item {
                         GradientStop { position: 0.50; color: Qt.rgba(0.01, 0.02, 0.03, 0.88) }
                         GradientStop { position: 1.0; color: Qt.rgba(0.01, 0.02, 0.02, 0.96) }
                     }
+                }
+            }
+        }
+
+        // Soft snowfall only when the Christmas Doom poster is active
+        Canvas {
+            id: lockDoomSnowCanvas
+            anchors.fill: parent
+            visible: root.isChristmasPoster
+            z: 2
+            property var flakes: []
+
+            function initFlakes() {
+                let arr = [];
+                for (let i = 0; i < 32; i++) {
+                    arr.push({
+                        x: Math.random() * Math.max(1, width),
+                        y: Math.random() * Math.max(1, height),
+                        r: 0.8 + Math.random() * 1.6,
+                        vy: 0.24 + Math.random() * 0.36,
+                        vx: (Math.random() - 0.5) * 0.18,
+                        alpha: 0.18 + Math.random() * 0.28
+                    });
+                }
+                flakes = arr;
+            }
+
+            onWidthChanged: if (flakes.length === 0 && width > 0) initFlakes()
+            onHeightChanged: if (flakes.length === 0 && height > 0) initFlakes()
+
+            onPaint: {
+                let ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                for (let i = 0; i < flakes.length; i++) {
+                    let f = flakes[i];
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(235, 245, 255, " + f.alpha + ")";
+                    ctx.fill();
+                }
+            }
+
+            Timer {
+                interval: 50
+                repeat: true
+                running: (root.active || root.fullscreen) && root.isChristmasPoster && lockDoomSnowCanvas.visible
+                onTriggered: {
+                    if (lockDoomSnowCanvas.flakes.length === 0) lockDoomSnowCanvas.initFlakes();
+                    let list = lockDoomSnowCanvas.flakes;
+                    for (let i = 0; i < list.length; i++) {
+                        let f = list[i];
+                        f.y += f.vy;
+                        f.x += f.vx;
+                        if (f.y > lockDoomSnowCanvas.height + 4) {
+                            f.y = -4;
+                            f.x = Math.random() * lockDoomSnowCanvas.width;
+                        }
+                        if (f.x < -4) f.x = lockDoomSnowCanvas.width + 4;
+                        if (f.x > lockDoomSnowCanvas.width + 4) f.x = -4;
+                    }
+                    lockDoomSnowCanvas.requestPaint();
                 }
             }
         }

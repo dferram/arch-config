@@ -30,7 +30,7 @@ Item {
     property string currentPosition: "right"
     property string positionLabel: "Right"
 
-    // Lucide monitor SVG icon (matching Night Mode aesthetic)
+    // Lucide monitor SVG icon
     property string iconDataUri: {
         let col = theme.urlColor(root.hasExternal ? theme.blue : theme.textMuted);
         return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'>" +
@@ -41,7 +41,6 @@ Item {
                "</svg>";
     }
 
-    // Process to query monitor status
     Process {
         id: statusProc
         command: ["/home/ferram/.local/bin/hypr-display-manager", "--status"]
@@ -69,7 +68,6 @@ Item {
         }
     }
 
-    // Process to apply layout
     Process {
         id: applyProc
     }
@@ -88,7 +86,6 @@ Item {
         applyProc.running = true;
     }
 
-    // Refresh status every 5 seconds
     Timer {
         interval: 5000
         running: true
@@ -124,8 +121,8 @@ Item {
         anchor.margins.top: 8
 
         visible: root.hasExternal && root.activePopupId === "display"
-        implicitWidth: 280
-        implicitHeight: cardLayout.implicitHeight + 34
+        implicitWidth: 300
+        implicitHeight: cardLayout.implicitHeight + 42
         color: "transparent"
 
         Rectangle {
@@ -137,35 +134,35 @@ Item {
             radius: theme.radiusLarge
 
             opacity: popup.visible ? 1.0 : 0.0
-            scale: popup.visible ? 1.0 : 0.95
+            scale: popup.visible ? 1.0 : 0.96
             transformOrigin: Item.Top
             transform: Translate {
                 y: popup.visible ? 0 : -6
-                Behavior on y { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+                Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
             }
 
-            Behavior on opacity { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
-            Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
             Column {
                 id: cardLayout
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 14
+                anchors.margins: 16
                 spacing: 12
 
                 // Header
-                Row {
+                RowLayout {
                     width: parent.width
                     spacing: 10
 
                     Rectangle {
-                        width: 32
-                        height: 32
+                        Layout.preferredWidth: 34
+                        Layout.preferredHeight: 34
                         radius: theme.radiusSmall
                         color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.15)
-                        border.color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.3)
+                        border.color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.35)
                         border.width: 1
 
                         Image {
@@ -177,178 +174,239 @@ Item {
                     }
 
                     Column {
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
+                        Layout.fillWidth: true
+                        spacing: 1
 
                         Text {
                             text: "Display Layout"
                             color: theme.text
                             font.family: theme.fontFamily
                             font.pixelSize: 13
-                            font.bold: true
+                            font.weight: Font.Bold
                         }
 
                         Text {
-                            text: root.hasExternal ? root.externalDesc + " (" + root.externalName + ")" : "No external display"
-                            color: root.hasExternal ? theme.blueLight : theme.textMuted
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: root.externalDesc + " · " + root.externalName
+                            color: theme.blueLight
                             font.family: theme.fontFamily
-                            font.pixelSize: 11
+                            font.pixelSize: 10
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredHeight: 20
+                        Layout.preferredWidth: posBadgeTxt.implicitWidth + 12
+                        radius: 6
+                        color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.16)
+                        border.width: 1
+                        border.color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.35)
+
+                        Text {
+                            id: posBadgeTxt
+                            anchors.centerIn: parent
+                            text: root.positionLabel
+                            color: theme.blueLight
+                            font.family: theme.fontFamily
+                            font.pixelSize: 9
+                            font.weight: Font.Bold
                         }
                     }
                 }
 
-                // Separator
+                // Live Visual Arrangement Preview
                 Rectangle {
+                    id: previewBox
                     width: parent.width
-                    height: 1
-                    color: theme.borderSubtle
+                    height: 82
+                    radius: 12
+                    color: Qt.rgba(0, 0, 0, 0.28)
+                    border.color: theme.borderSubtle
+                    border.width: 1
+                    clip: true
+
+                    readonly property real pW: 44
+                    readonly property real pH: 28
+                    readonly property real eW: 54
+                    readonly property real eH: 32
+                    readonly property real gap: 6
+                    readonly property real cx: width / 2
+                    readonly property real cy: height / 2
+
+                    // Primary Laptop Screen
+                    Rectangle {
+                        id: primaryScreen
+                        width: previewBox.pW
+                        height: previewBox.pH
+                        radius: 5
+                        color: Qt.rgba(1, 1, 1, 0.10)
+                        border.color: Qt.rgba(1, 1, 1, 0.32)
+                        border.width: 1
+
+                        x: {
+                            if (root.currentPosition === "left") return previewBox.cx + previewBox.gap / 2;
+                            if (root.currentPosition === "right") return previewBox.cx - (previewBox.pW + previewBox.eW + previewBox.gap) / 2;
+                            return previewBox.cx - width / 2;
+                        }
+                        y: {
+                            if (root.currentPosition === "top") return previewBox.cy + previewBox.gap / 2;
+                            if (root.currentPosition === "bottom") return previewBox.cy - (previewBox.pH + previewBox.eH + previewBox.gap) / 2;
+                            return previewBox.cy - height / 2;
+                        }
+
+                        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "1"
+                            color: theme.textSub
+                            font.family: theme.fontFamily
+                            font.pixelSize: 10
+                            font.weight: Font.Bold
+                        }
+                    }
+
+                    // External Monitor Screen
+                    Rectangle {
+                        id: externalScreen
+                        width: previewBox.eW
+                        height: previewBox.eH
+                        radius: 5
+                        color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.24)
+                        border.color: theme.blueLight
+                        border.width: 1.5
+
+                        x: {
+                            if (root.currentPosition === "left") return previewBox.cx - (previewBox.pW + previewBox.eW + previewBox.gap) / 2;
+                            if (root.currentPosition === "right") return primaryScreen.x + previewBox.pW + previewBox.gap;
+                            return previewBox.cx - width / 2;
+                        }
+                        y: {
+                            if (root.currentPosition === "top") return previewBox.cy - (previewBox.pH + previewBox.eH + previewBox.gap) / 2;
+                            if (root.currentPosition === "bottom") return primaryScreen.y + previewBox.pH + previewBox.gap;
+                            return previewBox.cy - height / 2;
+                        }
+
+                        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.currentPosition === "mirror" ? "1 · 2" : "2"
+                            color: "#ffffff"
+                            font.family: theme.fontFamily
+                            font.pixelSize: 10
+                            font.weight: Font.Bold
+                        }
+                    }
                 }
 
-                // If External monitor is connected
+                // Position Controls
                 Column {
                     width: parent.width
                     spacing: 8
-                    visible: root.hasExternal
 
                     Text {
                         text: "EXTERNAL DISPLAY POSITION"
                         color: theme.textMuted
                         font.family: theme.fontFamily
                         font.pixelSize: 9
-                        font.bold: true
+                        font.weight: Font.Bold
+                        font.letterSpacing: 0.6
                     }
 
-                    // 2x2 Grid for directional positions
                     Grid {
                         width: parent.width
                         columns: 2
                         spacing: 8
 
-                        // Left Button
-                        Rectangle {
-                            width: (parent.width - 8) / 2
-                            height: 38
-                            radius: theme.radiusSmall
-                            color: root.currentPosition === "left" ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.25) : (mouseLeft.containsMouse ? theme.surfaceHover : theme.surface)
-                            border.color: root.currentPosition === "left" ? theme.blue : theme.borderSubtle
-                            border.width: 1
+                        Repeater {
+                            model: [
+                                { "key": "left",   "label": "Left",  "icon": "󰁍" },
+                                { "key": "right",  "label": "Right", "icon": "󰁔" },
+                                { "key": "top",    "label": "Above", "icon": "󰁝" },
+                                { "key": "bottom", "label": "Below", "icon": "󰁅" }
+                            ]
 
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Left"
-                                color: root.currentPosition === "left" ? theme.blue : theme.text
-                                font.family: theme.fontFamily
-                                font.pixelSize: 12
-                                font.weight: root.currentPosition === "left" ? Font.DemiBold : Font.Normal
-                            }
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool isActive: root.currentPosition === modelData.key
+                                width: (parent.width - 8) / 2
+                                height: 36
+                                radius: 10
+                                color: isActive
+                                    ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.24)
+                                    : (posMa.containsMouse ? theme.surfaceHover : theme.surface)
+                                border.color: isActive ? theme.blue : theme.borderSubtle
+                                border.width: 1
 
-                            MouseArea {
-                                id: mouseLeft
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.applyPosition("left")
-                            }
-                        }
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: 6
 
-                        // Right Button
-                        Rectangle {
-                            width: (parent.width - 8) / 2
-                            height: 38
-                            radius: theme.radiusSmall
-                            color: root.currentPosition === "right" ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.25) : (mouseRight.containsMouse ? theme.surfaceHover : theme.surface)
-                            border.color: root.currentPosition === "right" ? theme.blue : theme.borderSubtle
-                            border.width: 1
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData.icon
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 12
+                                        color: isActive ? theme.blueLight : theme.textMuted
+                                    }
 
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Right"
-                                color: root.currentPosition === "right" ? theme.blue : theme.text
-                                font.family: theme.fontFamily
-                                font.pixelSize: 12
-                                font.weight: root.currentPosition === "right" ? Font.DemiBold : Font.Normal
-                            }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData.label
+                                        color: isActive ? theme.blueLight : theme.text
+                                        font.family: theme.fontFamily
+                                        font.pixelSize: 12
+                                        font.weight: isActive ? Font.Bold : Font.Medium
+                                    }
+                                }
 
-                            MouseArea {
-                                id: mouseRight
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.applyPosition("right")
-                            }
-                        }
-
-                        // Top / Above Button
-                        Rectangle {
-                            width: (parent.width - 8) / 2
-                            height: 38
-                            radius: theme.radiusSmall
-                            color: root.currentPosition === "top" ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.25) : (mouseTop.containsMouse ? theme.surfaceHover : theme.surface)
-                            border.color: root.currentPosition === "top" ? theme.blue : theme.borderSubtle
-                            border.width: 1
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Above"
-                                color: root.currentPosition === "top" ? theme.blue : theme.text
-                                font.family: theme.fontFamily
-                                font.pixelSize: 12
-                                font.weight: root.currentPosition === "top" ? Font.DemiBold : Font.Normal
-                            }
-
-                            MouseArea {
-                                id: mouseTop
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.applyPosition("top")
-                            }
-                        }
-
-                        // Bottom / Below Button
-                        Rectangle {
-                            width: (parent.width - 8) / 2
-                            height: 38
-                            radius: theme.radiusSmall
-                            color: root.currentPosition === "bottom" ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.25) : (mouseBottom.containsMouse ? theme.surfaceHover : theme.surface)
-                            border.color: root.currentPosition === "bottom" ? theme.blue : theme.borderSubtle
-                            border.width: 1
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Below"
-                                color: root.currentPosition === "bottom" ? theme.blue : theme.text
-                                font.family: theme.fontFamily
-                                font.pixelSize: 12
-                                font.weight: root.currentPosition === "bottom" ? Font.DemiBold : Font.Normal
-                            }
-
-                            MouseArea {
-                                id: mouseBottom
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.applyPosition("bottom")
+                                MouseArea {
+                                    id: posMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.applyPosition(modelData.key)
+                                }
                             }
                         }
                     }
 
                     // Mirror Button (Full Width)
                     Rectangle {
+                        readonly property bool isMirror: root.currentPosition === "mirror"
                         width: parent.width
-                        height: 34
-                        radius: theme.radiusSmall
-                        color: root.currentPosition === "mirror" ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.25) : (mouseMirror.containsMouse ? theme.surfaceHover : theme.surface)
-                        border.color: root.currentPosition === "mirror" ? theme.blue : theme.borderSubtle
+                        height: 36
+                        radius: 10
+                        color: isMirror
+                            ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.24)
+                            : (mouseMirror.containsMouse ? theme.surfaceHover : theme.surface)
+                        border.color: isMirror ? theme.blue : theme.borderSubtle
                         border.width: 1
 
-                        Text {
+                        Row {
                             anchors.centerIn: parent
-                            text: "Mirror Display"
-                            color: root.currentPosition === "mirror" ? theme.blue : theme.text
-                            font.family: theme.fontFamily
-                            font.pixelSize: 12
-                            font.weight: root.currentPosition === "mirror" ? Font.DemiBold : Font.Normal
+                            spacing: 6
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "󰍺"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 13
+                                color: parent.parent.isMirror ? theme.blueLight : theme.textMuted
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Mirror Display"
+                                color: parent.parent.isMirror ? theme.blueLight : theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: 12
+                                font.weight: parent.parent.isMirror ? Font.Bold : Font.Medium
+                            }
                         }
 
                         MouseArea {
@@ -361,54 +419,42 @@ Item {
                     }
                 }
 
-                // When no external screen is connected
-                Column {
+                // Divider
+                Rectangle {
                     width: parent.width
-                    spacing: 6
-                    visible: !root.hasExternal
-
-                    Rectangle {
-                        width: parent.width
-                        height: 60
-                        radius: theme.radiusSmall
-                        color: theme.surface
-                        border.color: theme.borderSubtle
-                        border.width: 1
-
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 4
-                            Text {
-                                text: "Primary display only (" + root.primaryName + ")"
-                                color: theme.textSub
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                                anchors.horizontalCenter: parent.horizontalCenter
-                            }
-                            Text {
-                                text: "Connect an HDMI or DisplayPort monitor"
-                                color: theme.textMuted
-                                font.family: theme.fontFamily
-                                font.pixelSize: 10
-                                anchors.horizontalCenter: parent.horizontalCenter
-                            }
-                        }
-                    }
+                    height: 1
+                    color: theme.borderSubtle
                 }
 
                 // Footer with Advanced GUI launcher
                 Rectangle {
                     width: parent.width
-                    height: 28
-                    radius: theme.radiusSmall
-                    color: mouseAdv.containsMouse ? theme.surfaceHover : "transparent"
+                    height: 30
+                    radius: 8
+                    color: mouseAdv.containsMouse ? theme.surfaceHover : Qt.rgba(1, 1, 1, 0.04)
+                    border.color: mouseAdv.containsMouse ? theme.border : "transparent"
+                    border.width: 1
 
-                    Text {
+                    Row {
                         anchors.centerIn: parent
-                        text: "Advanced display settings..."
-                        color: theme.blueLight
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
+                        spacing: 6
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "󰒓"
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 11
+                            color: theme.blueLight
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "Advanced display settings"
+                            color: theme.blueLight
+                            font.family: theme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                        }
                     }
 
                     MouseArea {

@@ -102,19 +102,14 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.ArrowCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton
 
         property real startScreenX: 0
         property real startScreenY: 0
         property bool isDragging: false
 
         onPressed: (mouse) => {
-            if (mouse.button === Qt.RightButton) {
-                if (root.wrapper) root.wrapper.menuOpen = !root.wrapper.menuOpen;
-                return;
-            }
             if (mouse.button !== Qt.LeftButton) return;
-            if (root.wrapper && root.wrapper.menuOpen) root.wrapper.menuOpen = false;
             let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
             startScreenX = canvasPt.x;
             startScreenY = canvasPt.y;

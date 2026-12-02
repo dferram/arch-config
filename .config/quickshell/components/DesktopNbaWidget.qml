@@ -515,17 +515,13 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                acceptedButtons: Qt.LeftButton
 
                 property real startScreenX: 0
                 property real startScreenY: 0
                 property bool isDragging: false
 
                 onPressed: (mouse) => {
-                    if (mouse.button === Qt.RightButton) {
-                        nbaProc.running = true;
-                        return;
-                    }
                     if (mouse.button !== Qt.LeftButton) return;
                     let w = root.wrapper || root.findWrapper();
                     let target = (w && w.parent) ? w.parent : null;
@@ -750,17 +746,13 @@ Rectangle {
         z: 1
         hoverEnabled: true
         cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton
 
         property real startScreenX: 0
         property real startScreenY: 0
         property bool isDragging: false
 
         onPressed: (mouse) => {
-            if (mouse.button === Qt.RightButton) {
-                nbaProc.running = true;
-                return;
-            }
             if (mouse.button !== Qt.LeftButton) return;
             let w = root.wrapper || root.findWrapper();
             let target = (w && w.parent) ? w.parent : null;

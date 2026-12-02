@@ -78,19 +78,14 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton
 
         property real startScreenX: 0
         property real startScreenY: 0
         property bool isDragging: false
 
         onPressed: (mouse) => {
-            if (mouse.button === Qt.RightButton) {
-                if (root.wrapper) root.wrapper.menuOpen = !root.wrapper.menuOpen;
-                return;
-            }
             if (mouse.button !== Qt.LeftButton) return;
-            if (root.wrapper && root.wrapper.menuOpen) root.wrapper.menuOpen = false;
             let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
             startScreenX = canvasPt.x;
             startScreenY = canvasPt.y;
@@ -153,7 +148,7 @@ Rectangle {
                 text: "󰊢"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 13
-                color: root.totalBehind > 0 ? "#a371f7" : (root.totalAhead > 0 ? "#58a6ff" : "#3fb950")
+                color: "#f05032"
             }
 
             Text {

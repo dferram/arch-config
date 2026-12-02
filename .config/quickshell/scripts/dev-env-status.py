@@ -10,6 +10,7 @@ import sys
 import os
 import json
 import re
+import signal
 import time
 import subprocess
 import threading
@@ -74,9 +75,10 @@ IMAGE_SERVICE_MAP = (
 
 
 def _read_proc_info(pid):
-    """Read cmdline and cwd basename for a given PID."""
+    """Read cmdline, cwd basename, and display cwd for a given PID."""
     cmdline = ""
     cwd_name = ""
+    cwd_full = ""
     try:
         raw = Path(f"/proc/{pid}/cmdline").read_bytes()
         cmdline = raw.replace(b"\x00", b" ").decode("utf-8", errors="replace").strip()
@@ -84,12 +86,51 @@ def _read_proc_info(pid):
         pass
     try:
         cwd = os.readlink(f"/proc/{pid}/cwd")
+        home = str(Path.home())
+        cwd_full = "~" + cwd[len(home):] if cwd == home or cwd.startswith(home + "/") else cwd
         base = os.path.basename(cwd.rstrip("/"))
-        if base and cwd not in ("/", str(Path.home())):
+        if base and cwd not in ("/", home):
             cwd_name = base
     except Exception:
         pass
-    return cmdline, cwd_name
+    return cmdline, cwd_name, cwd_full
+
+
+def _extract_proc_details(proc_col):
+    """Extract PIDs, raw process name, cmdline, and cwd from ss process column."""
+    pairs = re.findall(r'\("([^"]+)",pid=(\d+)', proc_col)
+    if not pairs:
+        return {
+            "pid": None,
+            "pids": [],
+            "rawProcess": "",
+            "cmdline": "",
+            "cwd": "",
+        }
+    pids = []
+    seen = set()
+    for _, pid_s in pairs:
+        pid_i = int(pid_s)
+        if pid_i not in seen:
+            seen.add(pid_i)
+            pids.append(pid_i)
+
+    cmdline = ""
+    cwd_full = ""
+    for _, pid_s in pairs:
+        cl, _, cf = _read_proc_info(pid_s)
+        if cl:
+            cmdline = cl[:240]
+            cwd_full = cf
+            break
+
+    return {
+        "pid": pids[0] if pids else None,
+        "pids": pids,
+        "rawProcess": pairs[0][0],
+        "cmdline": cmdline,
+        "cwd": cwd_full,
+    }
 
 
 def _identify_process(proc_col, port):
@@ -103,7 +144,7 @@ def _identify_process(proc_col, port):
     cmdline = ""
     cwd_name = ""
     for _, pid in pairs:
-        cl, cw = _read_proc_info(pid)
+        cl, cw, _ = _read_proc_info(pid)
         if cl:
             cmdline = cl
             cwd_name = cw
@@ -258,12 +299,14 @@ def scan_ports():
                         "name": name,
                         "image": image,
                         "status": status,
+                        "ports": ports_str,
                         "icon": c_icon
                     })
                     for hp, cp in re.findall(r"(?:[\d.]+|\[::\]):(\d+)->(\d+)/tcp", ports_str):
                         hport = int(hp)
                         if hport not in docker_port_map:
-                            docker_port_map[hport] = _identify_docker_port(name, image, int(cp))
+                            lbl, is_h, ic = _identify_docker_port(name, image, int(cp))
+                            docker_port_map[hport] = (lbl, is_h, ic, name, image)
     except Exception:
         pass
 
@@ -291,11 +334,17 @@ def scan_ports():
             if raw_proc in IGNORED_PROCS:
                 continue
 
+            is_docker = False
+            container_name = ""
+            container_image = ""
             if port in docker_port_map and (not raw_proc or "docker" in raw_proc.lower()):
-                label, proc_http, icon_key = docker_port_map[port]
+                label, proc_http, icon_key, container_name, container_image = docker_port_map[port]
+                is_docker = True
             else:
                 label, proc_http, icon_key = _identify_process(proc_col, port)
 
+            details = _extract_proc_details(proc_col)
+            bind_addr = local_addr.rsplit(":", 1)[0].strip("[]")
             is_http = port in HTTP_HINT_PORTS or proc_http
             if port not in ports_map:
                 ports_map[port] = {
@@ -303,7 +352,16 @@ def scan_ports():
                     "process": label,
                     "icon": icon_key,
                     "isHttp": bool(is_http),
-                    "url": f"http://localhost:{port}" if is_http else f"localhost:{port}"
+                    "url": f"http://localhost:{port}" if is_http else f"localhost:{port}",
+                    "bind": bind_addr,
+                    "pid": details["pid"],
+                    "pids": details["pids"],
+                    "rawProcess": details["rawProcess"],
+                    "cmdline": details["cmdline"],
+                    "cwd": details["cwd"],
+                    "isDocker": is_docker,
+                    "containerName": container_name,
+                    "containerImage": container_image,
                 }
     except Exception:
         pass
@@ -465,10 +523,123 @@ def scan_git_repos(roots=None):
     }
 
 
+def _kill_pid_graceful(pid):
+    """Send SIGTERM, wait briefly, then SIGKILL if still alive."""
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return True
+    for _ in range(10):
+        time.sleep(0.1)
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+    try:
+        os.kill(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        return True
+    return True
+
+
+def kill_port(port_str):
+    """Terminate processes holding a given port, or stop its Docker container."""
+    if not str(port_str).isdigit():
+        return {"ok": False, "error": f"Invalid port: {port_str}"}
+    port = int(port_str)
+    if not (1 <= port <= 65535):
+        return {"ok": False, "error": f"Port out of range: {port}"}
+
+    pids = []
+    seen = set()
+    try:
+        raw = subprocess.check_output(["ss", "-tulpnH"], text=True, stderr=subprocess.DEVNULL)
+        for line in raw.splitlines():
+            parts = line.split()
+            if len(parts) < 4:
+                continue
+            local = parts[4] if parts[0].lower() in ("tcp", "udp") and len(parts) > 4 else parts[3]
+            if local.rsplit(":", 1)[-1] == str(port):
+                for _, pid_s in re.findall(r'"([^"]+)",pid=(\d+)', line):
+                    pid = int(pid_s)
+                    if pid not in seen:
+                        seen.add(pid)
+                        pids.append(pid)
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+    killed = []
+    stopped_containers = []
+    errors = []
+
+    for pid in pids:
+        try:
+            _kill_pid_graceful(pid)
+            killed.append(pid)
+        except PermissionError:
+            errors.append(f"Permission denied for PID {pid}")
+        except Exception as e:
+            errors.append(str(e))
+
+    # If nothing could be killed (e.g. root-owned docker-proxy), check Docker containers
+    if not killed:
+        try:
+            dres = subprocess.run(
+                ["docker", "ps", "--format", "{{.Names}}\t{{.Ports}}"],
+                capture_output=True, text=True, timeout=2
+            )
+            if dres.returncode == 0:
+                for line in dres.stdout.splitlines():
+                    segs = line.split("\t")
+                    if len(segs) >= 2:
+                        cname, cports = segs[0], segs[1]
+                        if re.search(rf"(?:[\d.]+|\[::\]):{port}->\d+/tcp", cports):
+                            sres = subprocess.run(["docker", "stop", cname], capture_output=True, text=True, timeout=10)
+                            if sres.returncode == 0:
+                                stopped_containers.append(cname)
+                            else:
+                                errors.append(sres.stderr.strip() or f"Failed to stop {cname}")
+        except Exception as e:
+            errors.append(str(e))
+
+    ok = bool(killed or stopped_containers)
+    if not ok and not errors:
+        errors.append(f"No active process found on port {port}")
+
+    return {
+        "ok": ok,
+        "port": port,
+        "killedPids": killed,
+        "stoppedContainers": stopped_containers,
+        "error": "; ".join(errors) if errors else "",
+    }
+
+
+def stop_container(name):
+    """Stop a running Docker container by name."""
+    if not name or not re.match(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$", name):
+        return {"ok": False, "error": "Invalid container name"}
+    try:
+        res = subprocess.run(["docker", "stop", name], capture_output=True, text=True, timeout=12)
+        return {
+            "ok": res.returncode == 0,
+            "container": name,
+            "error": res.stderr.strip() if res.returncode != 0 else "",
+        }
+    except Exception as e:
+        return {"ok": False, "container": name, "error": str(e)}
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "ports"
     if mode == "git":
         print(json.dumps(scan_git_repos()))
+    elif mode == "kill-port":
+        target = sys.argv[2] if len(sys.argv) > 2 else ""
+        print(json.dumps(kill_port(target)))
+    elif mode == "stop-container":
+        target = sys.argv[2] if len(sys.argv) > 2 else ""
+        print(json.dumps(stop_container(target)))
     else:
         print(json.dumps(scan_ports()))
 

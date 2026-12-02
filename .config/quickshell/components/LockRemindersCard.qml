@@ -93,22 +93,12 @@ Rectangle {
                 color: Qt.rgba(catColor.r, catColor.g, catColor.b, 0.08)
                 border.width: 1
                 border.color: Qt.rgba(catColor.r, catColor.g, catColor.b, 0.24)
-                // staggered slide/fade-in whenever the panel is revealed
-                opacity: root.active ? 1 : 0
-                transform: Translate { y: root.active ? 0 : 12 }
-                Behavior on opacity { SequentialAnimation { PauseAnimation { duration: 260 + index * 90 } NumberAnimation { duration: 320; easing.type: Easing.OutCubic } } }
 
                 Rectangle {
                     id: bar
                     x: 8; anchors.verticalCenter: parent.verticalCenter
                     width: 3; height: 18; radius: 1.5
                     color: row.catColor
-                    SequentialAnimation on opacity {
-                        running: row.soon && root.active
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0.45; duration: 900; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 1.0; duration: 900; easing.type: Easing.InOutSine }
-                    }
                 }
                 Rectangle {
                     id: iconBadge

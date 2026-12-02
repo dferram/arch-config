@@ -120,12 +120,7 @@ Rectangle {
     }
 
     function handleDragPress(item, mouse) {
-        if (mouse.button === Qt.RightButton) {
-            if (root.wrapper) root.wrapper.menuOpen = !root.wrapper.menuOpen;
-            return;
-        }
         if (mouse.button !== Qt.LeftButton) return;
-        if (root.wrapper && root.wrapper.menuOpen) root.wrapper.menuOpen = false;
         let canvasPt = item.mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
         item.startScreenX = canvasPt.x;
         item.startScreenY = canvasPt.y;
@@ -165,7 +160,7 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: isDragging ? Qt.ClosedHandCursor : (containsMouse ? Qt.PointingHandCursor : Qt.ArrowCursor)
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton
 
         property real startScreenX: 0
         property real startScreenY: 0
@@ -359,7 +354,7 @@ Rectangle {
                     id: iconMa
                     anchors.fill: parent
                     hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    acceptedButtons: Qt.LeftButton
                     cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                     property real startScreenX: 0
                     property real startScreenY: 0
@@ -559,7 +554,7 @@ Rectangle {
                 id: dailyMa
                 anchors.fill: parent
                 hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                acceptedButtons: Qt.LeftButton
                 cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                 property real startScreenX: 0
                 property real startScreenY: 0

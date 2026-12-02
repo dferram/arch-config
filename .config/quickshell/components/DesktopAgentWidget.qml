@@ -31,6 +31,9 @@ Rectangle {
 
     property var agents: []
     property bool available: false
+    property var selectedAgent: null
+    property bool actionBusy: false
+    property string actionError: ""
 
     readonly property int totalCount: {
         let sum = 0;
@@ -71,6 +74,23 @@ Rectangle {
         return theme.textDim;
     }
 
+    function agentKey(a) {
+        if (!a) return "";
+        return (a.name || "") + ":" + (a.source || "") + ":" + (a.pid || "");
+    }
+
+    function syncSelectedAgent() {
+        if (!root.selectedAgent) return;
+        let k = agentKey(root.selectedAgent);
+        for (let i = 0; i < root.agents.length; i++) {
+            if (agentKey(root.agents[i]) === k) {
+                root.selectedAgent = root.agents[i];
+                return;
+            }
+        }
+        root.selectedAgent = null;
+    }
+
     Process {
         id: agentProc
         command: ["python3", Quickshell.shellPath("scripts/agent-status.py")]
@@ -83,9 +103,46 @@ Rectangle {
                     let d = JSON.parse(txt);
                     root.available = !!d.available;
                     root.agents = Array.isArray(d.agents) ? d.agents : [];
+                    root.syncSelectedAgent();
                 } catch(e) {}
             }
         }
+    }
+
+    Process {
+        id: actionProc
+        running: false
+        property string pendingAction: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.actionBusy = false;
+                let act = actionProc.pendingAction;
+                actionProc.pendingAction = "";
+                try {
+                    let d = JSON.parse(text.trim());
+                    if (d.ok) {
+                        root.actionError = "";
+                        if (act === "kill") {
+                            root.selectedAgent = null;
+                            root.refreshNow();
+                        }
+                    } else {
+                        root.actionError = d.error || "Action failed";
+                    }
+                } catch(e) {
+                    root.actionError = "Unexpected error";
+                }
+            }
+        }
+    }
+
+    function runAgentAction(act, pid) {
+        if (!pid || actionProc.running) return;
+        root.actionError = "";
+        root.actionBusy = true;
+        actionProc.pendingAction = act;
+        actionProc.command = ["python3", Quickshell.shellPath("scripts/agent-status.py"), act, String(pid)];
+        actionProc.running = true;
     }
 
     function refreshNow() {
@@ -107,19 +164,14 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton
 
         property real startScreenX: 0
         property real startScreenY: 0
         property bool isDragging: false
 
         onPressed: (mouse) => {
-            if (mouse.button === Qt.RightButton) {
-                if (root.wrapper) root.wrapper.menuOpen = !root.wrapper.menuOpen;
-                return;
-            }
             if (mouse.button !== Qt.LeftButton) return;
-            if (root.wrapper && root.wrapper.menuOpen) root.wrapper.menuOpen = false;
             let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
             startScreenX = canvasPt.x;
             startScreenY = canvasPt.y;
@@ -193,6 +245,39 @@ Rectangle {
                 font.pixelSize: 13
                 font.weight: Font.Bold
             }
+
+            Rectangle {
+                visible: root.hasAttention
+                Layout.preferredHeight: 18
+                Layout.preferredWidth: attnRow.implicitWidth + 10
+                radius: 6
+                color: Qt.rgba(255/255, 159/255, 10/255, 0.16)
+                border.width: 1
+                border.color: Qt.rgba(255/255, 159/255, 10/255, 0.38)
+
+                Row {
+                    id: attnRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 5
+                        height: 5
+                        radius: 2.5
+                        color: "#ff9f0a"
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Input"
+                        color: "#ff9f0a"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 8
+                        font.weight: Font.Bold
+                    }
+                }
+            }
         }
 
         // Empty State
@@ -236,22 +321,34 @@ Rectangle {
         ListView {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.agents.length > 0
+            visible: root.agents.length > 0 && root.selectedAgent === null
             model: root.agents
             spacing: 5
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
             delegate: Rectangle {
+                id: agentRow
                 required property var modelData
                 width: ListView.view.width
                 height: 44
                 radius: 10
-                color: Qt.rgba(1, 1, 1, 0.045)
+                color: agentRowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.045)
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.07)
+                border.color: agentRowMa.containsMouse ? Qt.rgba(stColor.r, stColor.g, stColor.b, 0.45) : Qt.rgba(1, 1, 1, 0.07)
 
                 readonly property color stColor: root.stateColor(modelData.state)
+
+                MouseArea {
+                    id: agentRowMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.actionError = "";
+                        root.selectedAgent = agentRow.modelData;
+                    }
+                }
 
                 RowLayout {
                     anchors.fill: parent
@@ -324,7 +421,7 @@ Rectangle {
 
                         Text {
                             Layout.fillWidth: true
-                            text: modelData.source || "Session"
+                            text: modelData.project ? ((modelData.source || "Session") + " · " + modelData.project) : (modelData.source || "Session")
                             elide: Text.ElideRight
                             color: theme.textDim
                             font.family: theme.fontFamily
@@ -335,7 +432,7 @@ Rectangle {
                     // State tag
                     Rectangle {
                         Layout.preferredHeight: 17
-                        Layout.preferredWidth: Math.min(72, stateTxt.implicitWidth + 10)
+                        Layout.preferredWidth: stateTxt.implicitWidth + 12
                         radius: 6
                         color: Qt.rgba(stColor.r, stColor.g, stColor.b, 0.14)
                         border.width: 1
@@ -344,14 +441,213 @@ Rectangle {
                         Text {
                             id: stateTxt
                             anchors.centerIn: parent
-                            width: parent.width - 8
-                            horizontalAlignment: Text.AlignHCenter
                             text: modelData.state || "Active"
-                            elide: Text.ElideRight
                             color: stColor
                             font.family: theme.fontFamily
                             font.pixelSize: 8
                             font.weight: Font.Bold
+                        }
+                    }
+                }
+            }
+        }
+
+        // Agent Session Detail View
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: root.selectedAgent !== null
+            spacing: 6
+
+            readonly property color selStColor: root.selectedAgent ? root.stateColor(root.selectedAgent.state) : theme.textDim
+
+            // Detail Header
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 24
+                spacing: 6
+
+                Rectangle {
+                    Layout.preferredWidth: 22
+                    Layout.preferredHeight: 22
+                    radius: 7
+                    color: backMa.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰁍"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 11
+                        color: theme.text
+                    }
+
+                    MouseArea {
+                        id: backMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.actionError = "";
+                            root.selectedAgent = null;
+                        }
+                    }
+                }
+
+                Image {
+                    Layout.preferredWidth: 16
+                    Layout.preferredHeight: 16
+                    source: root.selectedAgent ? root.iconFor(root.selectedAgent) : ""
+                    sourceSize: Qt.size(32, 32)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: root.selectedAgent ? root.selectedAgent.name : ""
+                    elide: Text.ElideRight
+                    color: theme.text
+                    font.family: theme.fontFamily
+                    font.pixelSize: 11
+                    font.weight: Font.Bold
+                }
+
+                Text {
+                    text: root.selectedAgent ? (root.selectedAgent.state || "") : ""
+                    color: parent.parent.selStColor
+                    font.family: theme.fontFamily
+                    font.pixelSize: 8
+                    font.weight: Font.Bold
+                }
+            }
+
+            // Metadata
+            Flickable {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentWidth: width
+                contentHeight: agentDetailsCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                Column {
+                    id: agentDetailsCol
+                    width: parent.width
+                    spacing: 4
+
+                    Repeater {
+                        model: {
+                            let s = root.selectedAgent;
+                            if (!s) return [];
+                            let rows = [];
+                            if (s.cwd) rows.push({ "k": "Dir", "v": s.cwd });
+                            rows.push({ "k": "Source", "v": s.source || "Session" });
+                            rows.push({ "k": "PID", "v": s.pid ? String(s.pid) : "—" });
+                            if (s.uptime) rows.push({ "k": "Uptime", "v": s.uptime });
+                            if (s.memMb !== undefined && s.memMb > 0) rows.push({ "k": "RAM", "v": s.memMb + " MB" });
+                            return rows;
+                        }
+
+                        delegate: RowLayout {
+                            required property var modelData
+                            width: agentDetailsCol.width
+                            spacing: 6
+
+                            Text {
+                                Layout.preferredWidth: 46
+                                Layout.alignment: Qt.AlignTop
+                                text: modelData.k
+                                color: theme.textDim
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.weight: Font.DemiBold
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.v
+                                color: theme.text
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 9
+                                wrapMode: Text.WrapAnywhere
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: root.actionError !== ""
+                text: root.actionError
+                color: "#ff453a"
+                font.family: theme.fontFamily
+                font.pixelSize: 9
+                elide: Text.ElideRight
+            }
+
+            // Action Buttons: Focus & Close
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 26
+                spacing: 6
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 26
+                    radius: 8
+                    color: focusMa.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28) : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.16)
+                    border.width: 1
+                    border.color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.45)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Focus"
+                        color: theme.blueLight
+                        font.family: theme.fontFamily
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                    }
+
+                    MouseArea {
+                        id: focusMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.selectedAgent && root.selectedAgent.pid) {
+                                root.runAgentAction("focus", root.selectedAgent.pid);
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 26
+                    radius: 8
+                    color: closeMa.containsMouse ? Qt.rgba(255/255, 69/255, 58/255, 0.30) : Qt.rgba(255/255, 69/255, 58/255, 0.16)
+                    border.width: 1
+                    border.color: Qt.rgba(255/255, 69/255, 58/255, 0.50)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: root.actionBusy ? "…" : "Close"
+                        color: "#ff453a"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                    }
+
+                    MouseArea {
+                        id: closeMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.selectedAgent && root.selectedAgent.pid) {
+                                root.runAgentAction("kill", root.selectedAgent.pid);
+                            }
                         }
                     }
                 }

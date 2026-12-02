@@ -533,7 +533,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: false
         cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.ArrowCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton
         z: 2
 
         property real startScreenX: 0
@@ -542,7 +542,6 @@ Item {
 
         onPressed: (mouse) => {
             if (mouse.button !== Qt.LeftButton) return;
-            if (root.wrapper && root.wrapper.menuOpen) root.wrapper.menuOpen = false;
             let targetParent = (root.wrapper && root.wrapper.parent) ? root.wrapper.parent : root.parent;
             let pt = mapToItem(targetParent, mouse.x, mouse.y);
             startScreenX = pt.x;
@@ -588,15 +587,9 @@ Item {
                 if (root.wrapper) {
                     root.wrapper.endDrag();
                 }
-            } else {
-                if (mouse.button === Qt.RightButton) {
-                    if (root.wrapper && root.wrapper.toggleMenu) {
-                        root.wrapper.toggleMenu();
-                    }
-                } else if (mouse.button === Qt.LeftButton) {
-                    // Single click advances photo
-                    if (!root.selectorOpen) singleClickTimer.restart();
-                }
+            } else if (mouse.button === Qt.LeftButton) {
+                // Single click advances photo
+                if (!root.selectorOpen) singleClickTimer.restart();
             }
         }
 

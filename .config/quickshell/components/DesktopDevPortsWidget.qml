@@ -32,6 +32,9 @@ Rectangle {
     property var portsList: []
     property var containersList: []
     property bool dockerRunning: false
+    property var selectedItem: null
+    property string closingKey: ""
+    property string actionError: ""
 
     function iconForKey(key, isDocker) {
         if (key === "docker") return "file://" + Quickshell.shellPath("icons/docker.svg");
@@ -69,28 +72,57 @@ Rectangle {
     readonly property var combinedItems: {
         let arr = [];
         for (let i = 0; i < containersList.length; i++) {
+            let c = containersList[i];
             arr.push({
+                "itemKey": "docker:" + c.name,
                 "kind": "docker",
-                "title": containersList[i].name,
-                "subtitle": containersList[i].image,
+                "title": c.name,
+                "subtitle": c.image,
                 "badge": "UP",
+                "status": c.status || "",
+                "ports": c.ports || "",
                 "url": "",
                 "isHttp": false,
-                "icon": containersList[i].icon || "docker"
+                "icon": c.icon || "docker"
             });
         }
         for (let j = 0; j < portsList.length; j++) {
+            let p = portsList[j];
             arr.push({
+                "itemKey": "port:" + p.port,
                 "kind": "port",
-                "title": ":" + portsList[j].port,
-                "subtitle": portsList[j].process,
-                "badge": portsList[j].isHttp ? "OPEN" : "TCP",
-                "url": portsList[j].url,
-                "isHttp": portsList[j].isHttp,
-                "icon": portsList[j].icon || "port"
+                "port": p.port,
+                "title": ":" + p.port,
+                "subtitle": p.process,
+                "badge": p.isHttp ? "OPEN" : "TCP",
+                "url": p.url,
+                "isHttp": p.isHttp,
+                "icon": p.icon || "port",
+                "bind": p.bind || "*",
+                "pid": p.pid || null,
+                "pids": p.pids || [],
+                "rawProcess": p.rawProcess || "",
+                "cmdline": p.cmdline || "",
+                "cwd": p.cwd || "",
+                "isDocker": !!p.isDocker,
+                "containerName": p.containerName || "",
+                "containerImage": p.containerImage || ""
             });
         }
         return arr;
+    }
+
+    function syncSelectedItem() {
+        if (!root.selectedItem) return;
+        let key = root.selectedItem.itemKey;
+        let items = root.combinedItems;
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].itemKey === key) {
+                root.selectedItem = items[i];
+                return;
+            }
+        }
+        root.selectedItem = null;
     }
 
     Process {
@@ -106,9 +138,48 @@ Rectangle {
                     root.portsList = Array.isArray(d.ports) ? d.ports : [];
                     root.containersList = Array.isArray(d.containers) ? d.containers : [];
                     root.dockerRunning = !!d.dockerRunning;
+                    root.syncSelectedItem();
                 } catch(e) {}
             }
         }
+    }
+
+    Process {
+        id: actionProc
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let targetKey = root.closingKey;
+                root.closingKey = "";
+                let txt = text.trim();
+                try {
+                    let d = JSON.parse(txt);
+                    if (d.ok) {
+                        root.actionError = "";
+                        if (root.selectedItem && root.selectedItem.itemKey === targetKey) {
+                            root.selectedItem = null;
+                        }
+                        root.refreshNow();
+                    } else {
+                        root.actionError = d.error || "Could not close";
+                    }
+                } catch(e) {
+                    root.actionError = "Unexpected error";
+                }
+            }
+        }
+    }
+
+    function closeItem(item) {
+        if (!item || actionProc.running) return;
+        root.actionError = "";
+        root.closingKey = item.itemKey;
+        if (item.kind === "port") {
+            actionProc.command = ["python3", Quickshell.shellPath("scripts/dev-env-status.py"), "kill-port", String(item.port)];
+        } else {
+            actionProc.command = ["python3", Quickshell.shellPath("scripts/dev-env-status.py"), "stop-container", item.title];
+        }
+        actionProc.running = true;
     }
 
     function refreshNow() {
@@ -124,25 +195,20 @@ Rectangle {
         onTriggered: root.refreshNow()
     }
 
-    // Drag, right-click menu, and click-to-refresh MouseArea
+    // Drag and click-to-refresh MouseArea
     MouseArea {
         id: bgMouseArea
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton
 
         property real startScreenX: 0
         property real startScreenY: 0
         property bool isDragging: false
 
         onPressed: (mouse) => {
-            if (mouse.button === Qt.RightButton) {
-                if (root.wrapper) root.wrapper.menuOpen = !root.wrapper.menuOpen;
-                return;
-            }
             if (mouse.button !== Qt.LeftButton) return;
-            if (root.wrapper && root.wrapper.menuOpen) root.wrapper.menuOpen = false;
             let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
             startScreenX = canvasPt.x;
             startScreenY = canvasPt.y;
@@ -279,7 +345,7 @@ Rectangle {
         ListView {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.combinedItems.length > 0
+            visible: root.combinedItems.length > 0 && root.selectedItem === null
             model: root.combinedItems
             spacing: 5
             clip: true
@@ -294,6 +360,17 @@ Rectangle {
                 color: rowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.045)
                 border.width: 1
                 border.color: rowMa.containsMouse ? Qt.rgba(48/255, 209/255, 88/255, 0.40) : Qt.rgba(1, 1, 1, 0.07)
+
+                MouseArea {
+                    id: rowMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.actionError = "";
+                        root.selectedItem = itemRow.modelData;
+                    }
+                }
 
                 RowLayout {
                     anchors.fill: parent
@@ -335,15 +412,219 @@ Rectangle {
                         font.weight: Font.Bold
                     }
                 }
+            }
+        }
 
-                MouseArea {
-                    id: rowMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: itemRow.modelData.isHttp ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: {
-                        if (itemRow.modelData.isHttp && itemRow.modelData.url) {
-                            Quickshell.execDetached(["xdg-open", itemRow.modelData.url]);
+        // Port / Container Details View
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: root.selectedItem !== null
+            spacing: 6
+
+            readonly property var item: root.selectedItem || ({})
+            readonly property bool isClosing: root.selectedItem && root.closingKey === root.selectedItem.itemKey
+
+            // Detail Header
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 24
+                spacing: 6
+
+                Rectangle {
+                    Layout.preferredWidth: 22
+                    Layout.preferredHeight: 22
+                    radius: 7
+                    color: backMa.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰁍"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 11
+                        color: theme.text
+                    }
+
+                    MouseArea {
+                        id: backMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.actionError = "";
+                            root.selectedItem = null;
+                        }
+                    }
+                }
+
+                Image {
+                    Layout.preferredWidth: 15
+                    Layout.preferredHeight: 15
+                    sourceSize: Qt.size(30, 30)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    source: root.selectedItem ? root.iconForKey(root.selectedItem.icon, root.selectedItem.kind === "docker") : ""
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: root.selectedItem ? root.selectedItem.title : ""
+                    elide: Text.ElideRight
+                    color: theme.text
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                    font.weight: Font.Bold
+                }
+
+                Text {
+                    text: root.selectedItem ? root.selectedItem.badge : ""
+                    color: (root.selectedItem && root.selectedItem.isHttp) ? "#30d158" : theme.textMuted
+                    font.family: theme.fontFamily
+                    font.pixelSize: 8
+                    font.weight: Font.Bold
+                }
+            }
+
+            // Scrollable Metadata
+            Flickable {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentWidth: width
+                contentHeight: detailsCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                Column {
+                    id: detailsCol
+                    width: parent.width
+                    spacing: 4
+
+                    Repeater {
+                        model: {
+                            let s = root.selectedItem;
+                            if (!s) return [];
+                            let rows = [];
+                            if (s.kind === "port") {
+                                rows.push({ "k": "Service", "v": s.subtitle || "—" });
+                                rows.push({ "k": "Bind", "v": (s.bind || "*") + ":" + s.port });
+                                let pidStr = s.pid ? (s.rawProcess ? s.rawProcess + " (" + s.pid + ")" : String(s.pid)) : "—";
+                                rows.push({ "k": "Process", "v": pidStr });
+                                if (s.isDocker && s.containerName) {
+                                    rows.push({ "k": "Docker", "v": s.containerName + (s.containerImage ? " · " + s.containerImage : "") });
+                                }
+                                if (s.cwd) rows.push({ "k": "Dir", "v": s.cwd });
+                                if (s.cmdline) rows.push({ "k": "Cmd", "v": s.cmdline });
+                            } else {
+                                rows.push({ "k": "Image", "v": s.subtitle || "—" });
+                                if (s.status) rows.push({ "k": "Status", "v": s.status });
+                                if (s.ports) rows.push({ "k": "Ports", "v": s.ports });
+                            }
+                            return rows;
+                        }
+
+                        delegate: RowLayout {
+                            required property var modelData
+                            width: detailsCol.width
+                            spacing: 6
+
+                            Text {
+                                Layout.preferredWidth: 48
+                                Layout.alignment: Qt.AlignTop
+                                text: modelData.k
+                                color: theme.textDim
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.weight: Font.DemiBold
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.v
+                                color: theme.text
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 9
+                                wrapMode: Text.WrapAnywhere
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Inline error if kill/stop failed
+            Text {
+                Layout.fillWidth: true
+                visible: root.actionError !== ""
+                text: root.actionError
+                color: "#ff453a"
+                font.family: theme.fontFamily
+                font.pixelSize: 9
+                elide: Text.ElideRight
+            }
+
+            // Action Buttons
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 26
+                spacing: 6
+
+                Rectangle {
+                    visible: !!(root.selectedItem && root.selectedItem.isHttp && root.selectedItem.url)
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 26
+                    radius: 8
+                    color: openMa.containsMouse ? Qt.rgba(48/255, 209/255, 88/255, 0.25) : Qt.rgba(48/255, 209/255, 88/255, 0.14)
+                    border.width: 1
+                    border.color: Qt.rgba(48/255, 209/255, 88/255, 0.45)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Open"
+                        color: "#30d158"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                    }
+
+                    MouseArea {
+                        id: openMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.selectedItem && root.selectedItem.url) {
+                                Quickshell.execDetached(["xdg-open", root.selectedItem.url]);
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 26
+                    radius: 8
+                    color: killMa.containsMouse ? Qt.rgba(255/255, 69/255, 58/255, 0.30) : Qt.rgba(255/255, 69/255, 58/255, 0.16)
+                    border.width: 1
+                    border.color: Qt.rgba(255/255, 69/255, 58/255, 0.50)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: {
+                            if (root.selectedItem && root.closingKey === root.selectedItem.itemKey) return "Closing…";
+                            return (root.selectedItem && root.selectedItem.kind === "docker") ? "Stop" : "Close";
+                        }
+                        color: "#ff453a"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                    }
+
+                    MouseArea {
+                        id: killMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.selectedItem) root.closeItem(root.selectedItem);
                         }
                     }
                 }

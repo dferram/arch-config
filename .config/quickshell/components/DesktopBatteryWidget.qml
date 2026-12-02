@@ -87,14 +87,15 @@ Rectangle {
 
     Column {
         anchors.centerIn: parent
-        spacing: 8
-        anchors.verticalCenterOffset: -4
+        spacing: Math.max(6, Math.round(Math.min(root.width, root.height) * 0.055))
+
+        readonly property real ringSize: Math.max(76, Math.min(root.width, root.height) * 0.56)
 
         // Circular Apple Ring Gauge
         Item {
             id: ringContainer
-            width: 90
-            height: 90
+            width: parent.ringSize
+            height: parent.ringSize
             anchors.horizontalCenter: parent.horizontalCenter
 
             Canvas {
@@ -103,12 +104,18 @@ Rectangle {
                 antialiasing: true
 
                 property real animPercent: root.currentPercent
+                property bool charging: root.isCharging
+                property color ringCol: root.gaugeColor
 
                 Behavior on animPercent {
                     NumberAnimation { duration: 600; easing.type: Easing.OutCubic }
                 }
 
                 onAnimPercentChanged: requestPaint()
+                onChargingChanged: requestPaint()
+                onRingColChanged: requestPaint()
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
 
                 onPaint: {
                     let ctx = getContext("2d");
@@ -116,26 +123,28 @@ Rectangle {
 
                     let centerX = width / 2;
                     let centerY = height / 2;
-                    let radius = (width - 12) / 2;
-                    let lineWidth = 9;
+                    let lineWidth = Math.max(7, Math.round(width * 0.095));
+                    let radius = (width - lineWidth - 4) / 2;
 
                     // Background Track
                     ctx.beginPath();
                     ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-                    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
                     ctx.lineWidth = lineWidth;
                     ctx.lineCap = "round";
                     ctx.stroke();
 
-                    // Progress Arc
-                    let startAngle = -0.5 * Math.PI;
+                    // Progress Arc (leaves a subtle top notch when charging for the bolt)
+                    let gapRad = charging ? 0.16 : 0.0;
+                    let startAngle = -0.5 * Math.PI + gapRad;
+                    let maxSpan = 2 * Math.PI - (gapRad * 2);
                     let pct = Math.max(0, Math.min(100, animPercent)) / 100.0;
-                    let endAngle = startAngle + (pct * 2 * Math.PI);
+                    let endAngle = startAngle + (pct * maxSpan);
 
                     if (pct > 0.005) {
                         ctx.beginPath();
                         ctx.arc(centerX, centerY, radius, startAngle, endAngle);
-                        ctx.strokeStyle = root.gaugeColor.toString();
+                        ctx.strokeStyle = ringCol.toString();
                         ctx.lineWidth = lineWidth;
                         ctx.lineCap = "round";
                         ctx.stroke();
@@ -143,52 +152,38 @@ Rectangle {
                 }
             }
 
-            // Center Content: Laptop Icon + Percentage
-            Column {
+            // Apple Charging Bolt at top 12 o'clock of the ring
+            Image {
+                visible: root.isCharging
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: -2
+                width: Math.max(16, Math.round(ringContainer.width * 0.21))
+                height: width
+                sourceSize: Qt.size(48, 48)
+                smooth: true
+                source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M13.5 2L5 13h6l-1.5 9L19 11h-6l.5-9z' fill='%23ffffff' stroke='%2316181d' stroke-width='2.2' stroke-linejoin='round'/></svg>"
+            }
+
+            // Center Laptop Icon
+            Image {
                 anchors.centerIn: parent
-                spacing: 1
-
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.isCharging ? "󱐋" : "󰌢"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: root.isCharging ? 20 : 18
-                    color: root.isCharging ? (theme.yellow != "" ? theme.yellow : "#ffd60a") : theme.text
-                }
-
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.currentPercent + "%"
-                    font.family: theme.fontFamily
-                    font.pixelSize: 13
-                    font.weight: Font.Bold
-                    color: theme.text
-                }
+                width: Math.round(ringContainer.width * 0.44)
+                height: width
+                sourceSize: Qt.size(64, 64)
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><rect x='4' y='5' width='16' height='11' rx='1.5' fill='%23ffffff' fill-opacity='0.22' stroke='%23ffffff' stroke-width='1.9'/><path d='M2 17.5h20' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round'/><rect x='10.5' y='6.4' width='3' height='0.9' rx='0.45' fill='%23ffffff'/></svg>"
             }
         }
 
-        // Status Label (Apple Sonoma Style in English)
-        Column {
+        // Bold Percentage below ring (macOS Sonoma Battery Widget style)
+        Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 2
-
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "MateBook 14"
-                color: theme.textSub
-                font.family: theme.fontFamily
-                font.pixelSize: 11
-                font.weight: Font.DemiBold
-            }
-
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: root.isCharging ? "Charging" : (root.currentPercent >= 100 ? "Fully Charged" : "On Battery")
-                color: theme.textDim
-                font.family: theme.fontFamily
-                font.pixelSize: 9
-                font.weight: Font.Medium
-            }
+            text: root.currentPercent + "%"
+            color: "#ffffff"
+            font.family: theme.fontFamily
+            font.pixelSize: Math.max(18, Math.round(Math.min(root.width, root.height) * 0.145))
+            font.weight: Font.Bold
         }
     }
 }

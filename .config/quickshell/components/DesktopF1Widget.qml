@@ -533,21 +533,6 @@ Rectangle {
                     anchors.centerIn: parent
                     spacing: 5
 
-                    Rectangle {
-                        Layout.preferredWidth: 6
-                        Layout.preferredHeight: 6
-                        radius: 3
-                        color: "#FF3B30"
-                        Layout.alignment: Qt.AlignVCenter
-
-                        SequentialAnimation on opacity {
-                            running: root.isLive
-                            loops: Animation.Infinite
-                            NumberAnimation { from: 1.0; to: 0.25; duration: 600 }
-                            NumberAnimation { from: 0.25; to: 1.0; duration: 600 }
-                        }
-                    }
-
                     Text {
                         text: (root.isRaceLive || root.countdownStr === "LIVE NOW")
                             ? ("LIVE • " + (root.countdownStr === "LIVE NOW" ? "NOW" : root.countdownStr))
@@ -840,17 +825,13 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                acceptedButtons: Qt.LeftButton
 
                 property real startScreenX: 0
                 property real startScreenY: 0
                 property bool isDragging: false
 
                 onPressed: (mouse) => {
-                    if (mouse.button === Qt.RightButton) {
-                        f1Proc.running = true;
-                        return;
-                    }
                     if (mouse.button !== Qt.LeftButton) return;
                     let w = root.wrapper || root.findWrapper();
                     let target = (w && w.parent) ? w.parent : null;
@@ -927,17 +908,13 @@ Rectangle {
         z: 1
         hoverEnabled: true
         cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton
 
         property real startScreenX: 0
         property real startScreenY: 0
         property bool isDragging: false
 
         onPressed: (mouse) => {
-            if (mouse.button === Qt.RightButton) {
-                f1Proc.running = true;
-                return;
-            }
             if (mouse.button !== Qt.LeftButton) return;
             let w = root.wrapper || root.findWrapper();
             let target = (w && w.parent) ? w.parent : null;

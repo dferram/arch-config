@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../theme"
@@ -19,7 +20,41 @@ Rectangle {
     border.width: 1
     clip: true
 
+    function findWrapper() {
+        let p = root.parent;
+        while (p) {
+            if (p.overlay !== undefined && p.startDrag !== undefined) return p;
+            if (p.wrapperRef !== undefined) return p.wrapperRef;
+            p = p.parent;
+        }
+        return null;
+    }
+    readonly property var wrapper: findWrapper()
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
+
+    // 0 = Classic Light, 1 = Minimal City, 2 = Digital Ticks, 3 = World Clock
+    property int clockStyle: 0
+    readonly property var styleNames: ["Classic", "Minimal", "Digital", "World"]
+    readonly property string styleCachePath: Quickshell.env("HOME") + "/.cache/quickshell-clock-style"
+
+    Process {
+        id: loadStyleProc
+        command: ["cat", root.styleCachePath]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let v = parseInt(text.trim(), 10);
+                if (!isNaN(v) && v >= 0 && v <= 3) root.clockStyle = v;
+            }
+        }
+    }
+
+    function cycleStyle() {
+        root.clockStyle = (root.clockStyle + 1) % 4;
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + root.clockStyle + "' > '" + root.styleCachePath + "'"]);
+        styleBadgeTimer.restart();
+        styleBadge.opacity = 1.0;
+    }
 
     SystemClock {
         id: sysClock
@@ -27,27 +62,90 @@ Rectangle {
     }
 
     property date now: sysClock.date
-    property int hours: now.getHours() % 12
+    property int hours24: now.getHours()
+    property int hours: hours24 % 12
     property int minutes: now.getMinutes()
     property int seconds: now.getSeconds()
 
-    // Smooth clock hands rotation
     property real secondAngle: seconds * 6
     property real minuteAngle: minutes * 6 + seconds * 0.1
     property real hourAngle: (hours * 30) + (minutes * 0.5)
 
-    // Clock Face Dial (Apple Sonoma Classic Ceramic Dial)
+    readonly property real dialSize: Math.max(100, Math.min(width, height) - 24)
+
+    // Drag & Click-to-Cycle-Style MouseArea
+    MouseArea {
+        id: bgMouseArea
+        anchors.fill: parent
+        z: 10
+        hoverEnabled: true
+        cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+        acceptedButtons: Qt.LeftButton
+
+        property real startScreenX: 0
+        property real startScreenY: 0
+        property bool isDragging: false
+
+        onPressed: (mouse) => {
+            if (mouse.button !== Qt.LeftButton) return;
+            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
+            startScreenX = canvasPt.x;
+            startScreenY = canvasPt.y;
+            isDragging = false;
+        }
+
+        onPositionChanged: (mouse) => {
+            if (!bgMouseArea.pressed || (mouse.buttons & Qt.LeftButton) === 0) {
+                if (isDragging) {
+                    isDragging = false;
+                    if (root.wrapper) root.wrapper.endDrag();
+                }
+                return;
+            }
+            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
+            let dx = canvasPt.x - startScreenX;
+            let dy = canvasPt.y - startScreenY;
+            if (!isDragging && Math.hypot(dx, dy) > 4) {
+                isDragging = true;
+                if (root.wrapper) root.wrapper.startDrag(mouse.x, mouse.y);
+            }
+            if (isDragging && root.wrapper) root.wrapper.updateDrag(dx, dy);
+        }
+
+        onReleased: {
+            if (isDragging) {
+                isDragging = false;
+                if (root.wrapper) root.wrapper.endDrag();
+            }
+        }
+
+        onCanceled: {
+            if (isDragging) {
+                isDragging = false;
+                if (root.wrapper) root.wrapper.endDrag();
+            }
+        }
+
+        onClicked: (mouse) => {
+            if (mouse.button !== Qt.LeftButton || isDragging) return;
+            root.cycleStyle();
+        }
+    }
+
+    // =========================================================================
+    // STYLE 0: Classic Light Analog Dial
+    // =========================================================================
     Rectangle {
-        id: dial
+        id: classicDial
+        visible: root.clockStyle === 0
         anchors.centerIn: parent
-        width: 138
-        height: 138
+        width: root.dialSize
+        height: root.dialSize
         radius: width / 2
         color: "#f8f9fc"
         border.color: "#e2e8f0"
         border.width: 1
 
-        // Subtle dial inner shadow / specular sheen
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
@@ -56,31 +154,27 @@ Rectangle {
             border.width: 2
         }
 
-        // Hour Tick Marks & Numerals
         Repeater {
             model: 12
             delegate: Item {
-                id: tickItem
                 required property int index
-                anchors.centerIn: dial
-                width: dial.width
-                height: dial.height
+                anchors.centerIn: classicDial
+                width: classicDial.width
+                height: classicDial.height
                 rotation: index * 30
 
-                // Hour number
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
-                    anchors.topMargin: 5
+                    anchors.topMargin: Math.max(4, classicDial.width * 0.04)
                     rotation: -parent.rotation
                     text: (index === 0 ? 12 : index).toString()
                     color: "#1c1c1e"
                     font.family: theme.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: Math.max(9, Math.round(classicDial.width * 0.085))
                     font.weight: Font.DemiBold
                 }
 
-                // Minute subticks
                 Repeater {
                     model: 4
                     delegate: Rectangle {
@@ -88,7 +182,7 @@ Rectangle {
                         width: 1
                         height: 3
                         color: "#94a3b8"
-                        x: dial.width / 2 - 0.5
+                        x: classicDial.width / 2 - 0.5
                         y: 3
                         transformOrigin: Item.Bottom
                         rotation: (index + 1) * 6
@@ -97,93 +191,51 @@ Rectangle {
             }
         }
 
-        // Dial label
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 27
-            text: "LOCAL TIME"
-            color: "#64748b"
-            font.family: theme.fontFamily
-            font.pixelSize: 8
-            font.weight: Font.Bold
-            font.letterSpacing: 0.6
-        }
-
-        // Hour Hand
         Rectangle {
-            id: hourHand
-            width: 3.5
-            height: 34
+            width: Math.max(3, classicDial.width * 0.025)
+            height: classicDial.height * 0.25
             radius: 2
             color: "#1c1c1e"
-            x: dial.width / 2 - width / 2
-            y: dial.height / 2 - height + 4
+            x: classicDial.width / 2 - width / 2
+            y: classicDial.height / 2 - height + 4
             transformOrigin: Item.Bottom
             rotation: root.hourAngle
-
-            Behavior on rotation {
-                RotationAnimation {
-                    duration: 200
-                    direction: RotationAnimation.Shortest
-                }
-            }
+            Behavior on rotation { RotationAnimation { duration: 200; direction: RotationAnimation.Shortest } }
         }
 
-        // Minute Hand
         Rectangle {
-            id: minHand
-            width: 2.5
-            height: 48
+            width: Math.max(2, classicDial.width * 0.018)
+            height: classicDial.height * 0.35
             radius: 1.5
             color: "#1c1c1e"
-            x: dial.width / 2 - width / 2
-            y: dial.height / 2 - height + 4
+            x: classicDial.width / 2 - width / 2
+            y: classicDial.height / 2 - height + 4
             transformOrigin: Item.Bottom
             rotation: root.minuteAngle
-
-            Behavior on rotation {
-                RotationAnimation {
-                    duration: 150
-                    direction: RotationAnimation.Shortest
-                }
-            }
+            Behavior on rotation { RotationAnimation { duration: 150; direction: RotationAnimation.Shortest } }
         }
 
-        // Second Hand (Apple Orange Sweeping Accent)
         Item {
-            id: secHandContainer
             anchors.fill: parent
             rotation: root.secondAngle
+            Behavior on rotation { RotationAnimation { duration: 150; direction: RotationAnimation.Shortest } }
 
-            Behavior on rotation {
-                RotationAnimation {
-                    duration: 150
-                    direction: RotationAnimation.Shortest
-                }
-            }
-
-            // Pointer
             Rectangle {
                 width: 1.5
-                height: 55
+                height: classicDial.height * 0.40
                 radius: 0.75
-                color: "#ff9500" // Apple Orange
+                color: "#ff9500"
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: dial.height / 2 - height + 10
+                y: classicDial.height / 2 - height + 10
             }
-
-            // Counterweight tail
             Rectangle {
                 width: 2
                 height: 12
                 radius: 1
                 color: "#ff9500"
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: dial.height / 2
+                y: classicDial.height / 2
             }
-
-            // Center Pinion Cap
             Rectangle {
                 width: 6
                 height: 6
@@ -195,13 +247,384 @@ Rectangle {
             }
         }
 
-        // Center black pivot pin
         Rectangle {
             width: 2
             height: 2
             radius: 1
             color: "#1c1c1e"
             anchors.centerIn: parent
+        }
+    }
+
+    // =========================================================================
+    // STYLE 1: Minimal Radial Bars (Apple City Dial)
+    // =========================================================================
+    Rectangle {
+        id: minimalDial
+        visible: root.clockStyle === 1
+        anchors.centerIn: parent
+        width: root.dialSize
+        height: root.dialSize
+        radius: width / 2
+        color: "#f8f9fc"
+        border.color: "#e2e8f0"
+        border.width: 1
+
+        Repeater {
+            model: 12
+            delegate: Item {
+                required property int index
+                anchors.centerIn: minimalDial
+                width: minimalDial.width
+                height: minimalDial.height
+                rotation: index * 30
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: Math.max(6, minimalDial.width * 0.05)
+                    width: Math.max(2, minimalDial.width * 0.022)
+                    height: Math.max(8, minimalDial.height * 0.085)
+                    radius: width / 2
+                    color: "#94a3b8"
+                }
+            }
+        }
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: minimalDial.height * 0.25
+            text: "LOCAL"
+            color: "#94a3b8"
+            font.family: theme.fontFamily
+            font.pixelSize: Math.max(8, Math.round(minimalDial.width * 0.075))
+            font.weight: Font.Bold
+            font.letterSpacing: 0.8
+        }
+
+        Rectangle {
+            width: Math.max(3.5, minimalDial.width * 0.028)
+            height: minimalDial.height * 0.25
+            radius: 2
+            color: "#1c1c1e"
+            x: minimalDial.width / 2 - width / 2
+            y: minimalDial.height / 2 - height + 4
+            transformOrigin: Item.Bottom
+            rotation: root.hourAngle
+            Behavior on rotation { RotationAnimation { duration: 200; direction: RotationAnimation.Shortest } }
+        }
+
+        Rectangle {
+            width: Math.max(2.5, minimalDial.width * 0.02)
+            height: minimalDial.height * 0.36
+            radius: 1.5
+            color: "#1c1c1e"
+            x: minimalDial.width / 2 - width / 2
+            y: minimalDial.height / 2 - height + 4
+            transformOrigin: Item.Bottom
+            rotation: root.minuteAngle
+            Behavior on rotation { RotationAnimation { duration: 150; direction: RotationAnimation.Shortest } }
+        }
+
+        Item {
+            anchors.fill: parent
+            rotation: root.secondAngle
+            Behavior on rotation { RotationAnimation { duration: 150; direction: RotationAnimation.Shortest } }
+
+            Rectangle {
+                width: 1.5
+                height: minimalDial.height * 0.42
+                radius: 0.75
+                color: "#ff9500"
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: minimalDial.height / 2 - height + 10
+            }
+            Rectangle {
+                width: 6
+                height: 6
+                radius: 3
+                color: "#ff9500"
+                anchors.centerIn: parent
+                border.color: "#ffffff"
+                border.width: 1
+            }
+        }
+    }
+
+    // =========================================================================
+    // STYLE 2: Digital with Perimeter Seconds Tick Ring
+    // =========================================================================
+    Item {
+        id: digitalView
+        visible: root.clockStyle === 2
+        anchors.fill: parent
+
+        Canvas {
+            id: tickRingCanvas
+            anchors.fill: parent
+            antialiasing: true
+            property int sec: root.seconds
+            onSecChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+
+            onPaint: {
+                let ctx = getContext("2d");
+                ctx.reset();
+                let w = width;
+                let h = height;
+                let cx = w / 2;
+                let cy = h / 2;
+                let pad = 12;
+                let rx = w / 2 - pad;
+                let ry = h / 2 - pad;
+                let corner = Math.min(rx, ry) * 0.35;
+
+                // Superellipse-like rounded rect perimeter helper
+                for (let i = 0; i < 60; i++) {
+                    let angle = (i / 60.0) * Math.PI * 2 - Math.PI / 2;
+                    let cosA = Math.cos(angle);
+                    let sinA = Math.sin(angle);
+                    // Squircle mapping for smooth rounded-rectangle perimeter
+                    let scale = 1.0 / Math.pow(Math.pow(Math.abs(cosA), 4) + Math.pow(Math.abs(sinA), 4), 0.25);
+                    let px = cx + cosA * scale * (rx - 4);
+                    let py = cy + sinA * scale * (ry - 4);
+
+                    // Outward normal approximation
+                    let nx = cosA;
+                    let ny = sinA;
+                    let len = (i % 5 === 0) ? 7.5 : 5.5;
+
+                    ctx.beginPath();
+                    ctx.moveTo(px - nx * (len * 0.5), py - ny * (len * 0.5));
+                    ctx.lineTo(px + nx * (len * 0.5), py + ny * (len * 0.5));
+                    ctx.lineWidth = (i % 5 === 0) ? 2.2 : 1.5;
+                    ctx.lineCap = "round";
+                    if (i <= sec) {
+                        ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+                    } else {
+                        ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+                    }
+                    ctx.stroke();
+                }
+            }
+        }
+
+        Column {
+            anchors.centerIn: parent
+            spacing: 2
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: {
+                    let h = root.hours24 % 12;
+                    if (h === 0) h = 12;
+                    let m = root.minutes < 10 ? ("0" + root.minutes) : ("" + root.minutes);
+                    return h + ":" + m;
+                }
+                color: theme.text
+                font.family: theme.fontFamily
+                font.pixelSize: Math.max(30, Math.round(Math.min(root.width, root.height) * 0.28))
+                font.weight: Font.Black
+                font.letterSpacing: -1
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: (root.hours24 >= 12 ? "PM" : "AM") + " · " + (root.seconds < 10 ? "0" + root.seconds : root.seconds)
+                color: theme.textDim
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: Math.max(9, Math.round(Math.min(root.width, root.height) * 0.065))
+                font.weight: Font.Bold
+            }
+        }
+    }
+
+    // =========================================================================
+    // STYLE 3: World Clock (4 Cities - adapts 2x2 or 4x1)
+    // =========================================================================
+    Item {
+        id: worldView
+        visible: root.clockStyle === 3
+        anchors.fill: parent
+        anchors.margins: 12
+
+        readonly property bool isWide: root.width > root.height * 1.4
+        readonly property var cities: [
+            { "code": "LOC", "name": "Local",    "offsetMin": -root.now.getTimezoneOffset(), "dark": false },
+            { "code": "NYC", "name": "New York", "offsetMin": -5 * 60, "dark": false },
+            { "code": "LON", "name": "London",   "offsetMin": 0,       "dark": true  },
+            { "code": "TYO", "name": "Tokyo",    "offsetMin": 9 * 60,  "dark": true  }
+        ]
+
+        GridLayout {
+            anchors.fill: parent
+            columns: worldView.isWide ? 4 : 2
+            rows: worldView.isWide ? 1 : 2
+            columnSpacing: 8
+            rowSpacing: 8
+
+            Repeater {
+                model: worldView.cities
+                delegate: Item {
+                    id: cityCell
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    readonly property date cityDate: new Date(root.now.getTime() + (modelData.offsetMin + root.now.getTimezoneOffset()) * 60000)
+                    readonly property int cHour: cityDate.getHours() % 12
+                    readonly property int cMin: cityDate.getMinutes()
+                    readonly property int cSec: cityDate.getSeconds()
+                    readonly property int diffHrs: Math.round((modelData.offsetMin + root.now.getTimezoneOffset()) / 60)
+
+                    readonly property real cDialSize: Math.max(40, Math.min(width, worldView.isWide ? height - 28 : height) - 4)
+
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Rectangle {
+                            id: miniDial
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: cityCell.cDialSize
+                            height: cityCell.cDialSize
+                            radius: width / 2
+                            color: cityCell.modelData.dark ? "#1c1c1e" : "#f8f9fc"
+                            border.color: cityCell.modelData.dark ? Qt.rgba(1, 1, 1, 0.16) : "#e2e8f0"
+                            border.width: 1
+
+                            Repeater {
+                                model: 12
+                                delegate: Item {
+                                    required property int index
+                                    anchors.centerIn: miniDial
+                                    width: miniDial.width
+                                    height: miniDial.height
+                                    rotation: index * 30
+
+                                    Rectangle {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        anchors.top: parent.top
+                                        anchors.topMargin: 2.5
+                                        width: 1.2
+                                        height: (index % 3 === 0) ? 4 : 2.5
+                                        color: cityCell.modelData.dark ? "#94a3b8" : "#64748b"
+                                    }
+                                }
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: miniDial.height * 0.24
+                                text: cityCell.modelData.code
+                                color: cityCell.modelData.dark ? "#94a3b8" : "#64748b"
+                                font.family: theme.fontFamily
+                                font.pixelSize: Math.max(6, Math.round(miniDial.width * 0.12))
+                                font.weight: Font.Bold
+                            }
+
+                            Rectangle {
+                                width: 2
+                                height: miniDial.height * 0.25
+                                radius: 1
+                                color: cityCell.modelData.dark ? "#ffffff" : "#1c1c1e"
+                                x: miniDial.width / 2 - width / 2
+                                y: miniDial.height / 2 - height + 2
+                                transformOrigin: Item.Bottom
+                                rotation: (cityCell.cHour * 30) + (cityCell.cMin * 0.5)
+                            }
+
+                            Rectangle {
+                                width: 1.5
+                                height: miniDial.height * 0.36
+                                radius: 0.75
+                                color: cityCell.modelData.dark ? "#ffffff" : "#1c1c1e"
+                                x: miniDial.width / 2 - width / 2
+                                y: miniDial.height / 2 - height + 2
+                                transformOrigin: Item.Bottom
+                                rotation: cityCell.cMin * 6 + cityCell.cSec * 0.1
+                            }
+
+                            Item {
+                                anchors.fill: parent
+                                rotation: cityCell.cSec * 6
+                                Rectangle {
+                                    width: 1
+                                    height: miniDial.height * 0.40
+                                    color: "#ff9500"
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    y: miniDial.height / 2 - height + 5
+                                }
+                                Rectangle {
+                                    width: 3.5
+                                    height: 3.5
+                                    radius: 1.75
+                                    color: "#ff9500"
+                                    anchors.centerIn: parent
+                                }
+                            }
+                        }
+
+                        Column {
+                            visible: worldView.isWide
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 0
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: cityCell.modelData.name
+                                color: theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: 10
+                                font.weight: Font.Bold
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: (cityCell.diffHrs >= 0 ? "+" : "") + cityCell.diffHrs + "HRS"
+                                color: theme.textDim
+                                font.family: theme.fontFamily
+                                font.pixelSize: 8
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Brief Style Indicator Pill when cycling styles
+    Rectangle {
+        id: styleBadge
+        z: 20
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 8
+        width: styleBadgeTxt.implicitWidth + 14
+        height: 18
+        radius: 9
+        color: Qt.rgba(0, 0, 0, 0.75)
+        border.color: Qt.rgba(1, 1, 1, 0.18)
+        border.width: 1
+        opacity: 0.0
+        visible: opacity > 0.01
+
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+
+        Text {
+            id: styleBadgeTxt
+            anchors.centerIn: parent
+            text: root.styleNames[root.clockStyle]
+            color: "#ffffff"
+            font.family: theme.fontFamily
+            font.pixelSize: 9
+            font.weight: Font.Bold
+        }
+
+        Timer {
+            id: styleBadgeTimer
+            interval: 1100
+            onTriggered: styleBadge.opacity = 0.0
         }
     }
 }

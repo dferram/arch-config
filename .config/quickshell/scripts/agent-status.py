@@ -3,6 +3,10 @@
 import json
 import os
 import re
+import signal
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 AGENTS = {
@@ -54,13 +58,38 @@ def identity(args, exe=''):
     return None
 
 
+def _format_uptime(secs):
+    secs = max(0, int(secs))
+    if secs < 60:
+        return f"{secs}s"
+    if secs < 3600:
+        return f"{secs // 60}m"
+    if secs < 86400:
+        return f"{secs // 3600}h {(secs % 3600) // 60}m"
+    return f"{secs // 86400}d"
+
+
+def _read_mem_mb(entry):
+    try:
+        for line in (entry / 'status').read_text().splitlines():
+            if line.startswith('VmRSS:'):
+                kb = int(line.split()[1])
+                return round(kb / 1024.0, 1)
+    except Exception:
+        pass
+    return 0.0
+
+
 def read_processes(proc_root=Path('/proc')):
     processes = {}
+    now = time.time()
+    home = str(Path.home())
     for entry in proc_root.iterdir():
         if not entry.name.isdigit():
             continue
         try:
-            if entry.stat().st_uid != os.getuid():
+            st = entry.stat()
+            if st.st_uid != os.getuid():
                 continue
             fields = (entry / 'stat').read_text().rsplit(')', 1)[1].split()
             if fields[0] == 'Z':
@@ -72,9 +101,18 @@ def read_processes(proc_root=Path('/proc')):
                 exe = os.readlink(entry / 'exe')
             except OSError:
                 exe = args[0].split(' ', 1)[0]
+            cwd = ''
+            try:
+                raw_cwd = os.readlink(entry / 'cwd')
+                cwd = '~' + raw_cwd[len(home):] if raw_cwd == home or raw_cwd.startswith(home + '/') else raw_cwd
+            except OSError:
+                pass
             processes[int(entry.name)] = {
                 'ppid': int(fields[1]), 'tty': int(fields[4]),
                 'args': args, 'exe': exe, 'agent': identity(args, exe),
+                'cwd': cwd,
+                'uptimeSecs': max(0, int(now - st.st_mtime)),
+                'memMb': _read_mem_mb(entry),
             }
         except (OSError, ValueError, IndexError):
             continue
@@ -112,6 +150,10 @@ def ancestors(pid, processes):
 
 def summarize(processes):
     agy_status = get_agy_status()
+    children_map = {}
+    for c_pid, c_proc in processes.items():
+        children_map.setdefault(c_proc['ppid'], []).append(c_pid)
+
     groups = {}
     for pid, process in processes.items():
         agent = process['agent']
@@ -129,27 +171,122 @@ def summarize(processes):
             editor or 'app-server' in process['args'][1:]
             or Path(process['exe']).name.startswith(('language_server', 'copilot-language-server')))
         source = ('Editor terminal' if editor else 'Terminal') if process['tty'] else ('Editor' if editor else 'Background')
-        
+
         if source == 'Background':
             continue
-            
+
         name, icon = agent
-        state = 'Service running' if service else 'Session running'
-        
-        if name == 'Antigravity' and not service:
+        has_active_child = len(children_map.get(pid, [])) > 0
+        if service:
+            state = 'Service'
+        elif name == 'Antigravity':
             if agy_status == 'running':
-                state = 'Processing'
+                state = 'Working'
             elif agy_status == 'idle':
-                state = 'Waiting for input'
+                state = 'Waiting'
+            else:
+                state = 'Running'
+        elif name in ('Claude Code', 'Codex', 'Gemini', 'OpenCode'):
+            state = 'Working' if has_active_child else 'Waiting'
+        else:
+            state = 'Running'
+
+        cwd = process.get('cwd', '')
+        project = Path(cwd.rstrip('/')).name if cwd and cwd not in ('/', '~') else ''
 
         key = (name, source, state)
         if key not in groups:
-            groups[key] = dict(name=name, icon=icon, source=source, state=state, count=0)
+            groups[key] = {
+                'name': name,
+                'icon': icon,
+                'source': source,
+                'state': state,
+                'count': 0,
+                'pid': pid,
+                'pids': [],
+                'cwd': cwd,
+                'project': project,
+                'uptime': _format_uptime(process.get('uptimeSecs', 0)),
+                'memMb': 0.0,
+            }
         groups[key]['count'] += 1
-    return sorted(groups.values(), key=lambda row: (row['state'] == 'Service running', row['name'], row['source']))
+        groups[key]['pids'].append(pid)
+        groups[key]['memMb'] = round(groups[key]['memMb'] + process.get('memMb', 0.0), 1)
+
+    return sorted(groups.values(), key=lambda row: (row['state'] == 'Service', row['name'], row['source']))
+
+
+def focus_pid(pid_str):
+    if not str(pid_str).isdigit():
+        return {'ok': False, 'error': 'Invalid PID'}
+    target_pid = int(pid_str)
+    processes = read_processes()
+    if target_pid not in processes:
+        return {'ok': False, 'error': f'Process {target_pid} not found'}
+
+    # Build ancestor chain from target_pid up to init
+    chain = [target_pid]
+    cur = target_pid
+    seen = {cur}
+    while cur in processes:
+        ppid = processes[cur]['ppid']
+        if ppid in seen or ppid <= 1:
+            break
+        seen.add(ppid)
+        chain.append(ppid)
+        cur = ppid
+
+    try:
+        raw = subprocess.check_output(['hyprctl', 'clients', '-j'], text=True, timeout=2)
+        clients = json.loads(raw)
+    except Exception as e:
+        return {'ok': False, 'error': str(e)}
+
+    client_by_pid = {c.get('pid'): c for c in clients if c.get('pid')}
+    for p in chain:
+        if p in client_by_pid:
+            addr = client_by_pid[p].get('address')
+            if addr:
+                subprocess.run(['hyprctl', 'dispatch', f'hl.dsp.focus({{ window = "address:{addr}" }})'],
+                               capture_output=True, text=True, timeout=2)
+                return {'ok': True, 'address': addr}
+
+    return {'ok': False, 'error': 'No matching window found'}
+
+
+def kill_pid(pid_str):
+    if not str(pid_str).isdigit():
+        return {'ok': False, 'error': 'Invalid PID'}
+    pid = int(pid_str)
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return {'ok': True}
+    except PermissionError:
+        return {'ok': False, 'error': f'Permission denied for PID {pid}'}
+    for _ in range(10):
+        time.sleep(0.1)
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return {'ok': True}
+    try:
+        os.kill(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    return {'ok': True}
 
 
 def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else 'status'
+    if mode == 'focus':
+        target = sys.argv[2] if len(sys.argv) > 2 else ''
+        print(json.dumps(focus_pid(target)))
+        return
+    if mode == 'kill':
+        target = sys.argv[2] if len(sys.argv) > 2 else ''
+        print(json.dumps(kill_pid(target)))
+        return
     try:
         processes = read_processes()
         print(json.dumps({'available': bool(processes), 'agents': summarize(processes)}))

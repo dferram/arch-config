@@ -43,7 +43,6 @@ Item {
         wrapper.targetCol = best.col;
         wrapper.targetRow = best.row;
         overlay.savePositions();
-        wrapper.menuOpen = false;
     }
 
     onPosChanged: {
@@ -58,6 +57,8 @@ Item {
     property bool resizing: false
     property int previewColSpan: colSpan
     property int previewRowSpan: rowSpan
+    property real resizeLiveW: 0
+    property real resizeLiveH: 0
 
     readonly property real currentSpanW: resizing ? previewColSpan : colSpan
     readonly property real currentSpanH: resizing ? previewRowSpan : rowSpan
@@ -67,8 +68,8 @@ Item {
     readonly property real widgetW: overlay ? (currentSpanW * overlay.cellWidth + (currentSpanW - 1) * overlay.gridGap) : 216
     readonly property real widgetH: overlay ? (currentSpanH * overlay.cellHeight + (currentSpanH - 1) * overlay.gridGap) : 207
 
-    width: widgetW
-    height: widgetH
+    width: resizing ? resizeLiveW : widgetW
+    height: resizing ? resizeLiveH : widgetH
 
     // Smooth resize animations
     Behavior on width {
@@ -103,7 +104,7 @@ Item {
     // Elevation, scale and subtle opacity feedback when dragging
     scale: dragging ? 1.04 : 1.0
     opacity: dragging ? 0.90 : (shouldBeActive ? 1.0 : 0.0)
-    z: (dragging || resizing || menuOpen) ? 200 : 1
+    z: (dragging || resizing) ? 200 : 1
 
     Behavior on scale {
         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
@@ -161,7 +162,6 @@ Item {
 
     // Public drag API for widgets
     function startDrag(mouseX, mouseY) {
-        if (wrapper.menuOpen) wrapper.menuOpen = false;
         wrapper.dragging = true;
         wrapper.pressMouseX = mouseX;
         wrapper.pressMouseY = mouseY;
@@ -240,19 +240,14 @@ Item {
         z: 0
         hoverEnabled: true
         cursorShape: wrapper.dragging ? Qt.ClosedHandCursor : (containsMouse ? Qt.OpenHandCursor : Qt.ArrowCursor)
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton
 
         property real startScreenX: 0
         property real startScreenY: 0
         property bool isDragging: false
 
         onPressed: (mouse) => {
-            if (mouse.button === Qt.RightButton) {
-                wrapper.menuOpen = !wrapper.menuOpen;
-                return;
-            }
             if (mouse.button !== Qt.LeftButton) return;
-            if (wrapper.menuOpen) wrapper.menuOpen = false;
 
             let canvasPt = mapToItem(wrapper.parent, mouse.x, mouse.y);
             startScreenX = canvasPt.x;
@@ -317,19 +312,14 @@ Item {
         enabled: visible
         hoverEnabled: true
         cursorShape: wrapper.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton
 
         property real startScreenX: 0
         property real startScreenY: 0
         property bool isDragging: false
 
         onPressed: (mouse) => {
-            if (mouse.button === Qt.RightButton) {
-                wrapper.menuOpen = !wrapper.menuOpen;
-                return;
-            }
             if (mouse.button !== Qt.LeftButton) return;
-            if (wrapper.menuOpen) wrapper.menuOpen = false;
             let canvasPt = mapToItem(wrapper.parent, mouse.x, mouse.y);
             startScreenX = canvasPt.x;
             startScreenY = canvasPt.y;
@@ -425,23 +415,27 @@ Item {
             id: resizeMouseArea
             anchors.fill: parent
             hoverEnabled: true
+            preventStealing: true
             cursorShape: Qt.SizeFDiagCursor
             acceptedButtons: Qt.LeftButton
 
-            property real startMouseX: 0
-            property real startMouseY: 0
+            property real startScreenX: 0
+            property real startScreenY: 0
             property real origWidth: 0
             property real origHeight: 0
 
             onPressed: (mouse) => {
                 if (mouse.button !== Qt.LeftButton) return;
-                wrapper.resizing = true;
-                startMouseX = mouse.x;
-                startMouseY = mouse.y;
+                let canvasPt = mapToItem(wrapper.parent, mouse.x, mouse.y);
+                startScreenX = canvasPt.x;
+                startScreenY = canvasPt.y;
                 origWidth = wrapper.width;
                 origHeight = wrapper.height;
+                wrapper.resizeLiveW = origWidth;
+                wrapper.resizeLiveH = origHeight;
                 wrapper.previewColSpan = wrapper.colSpan;
                 wrapper.previewRowSpan = wrapper.rowSpan;
+                wrapper.resizing = true;
                 if (overlay) {
                     overlay.isDraggingAny = true;
                     overlay.snapCol = wrapper.targetCol;
@@ -454,8 +448,17 @@ Item {
 
             onPositionChanged: (mouse) => {
                 if (!wrapper.resizing || !overlay) return;
-                let currentTotalW = origWidth + (mouse.x - startMouseX);
-                let currentTotalH = origHeight + (mouse.y - startMouseY);
+                let canvasPt = mapToItem(wrapper.parent, mouse.x, mouse.y);
+                let maxCols = overlay.gridCols - wrapper.targetCol;
+                let maxRows = overlay.gridRows - wrapper.targetRow;
+                let maxW = maxCols * overlay.cellWidth + (maxCols - 1) * overlay.gridGap;
+                let maxH = maxRows * overlay.cellHeight + (maxRows - 1) * overlay.gridGap;
+
+                let currentTotalW = Math.max(overlay.cellWidth, Math.min(maxW, origWidth + (canvasPt.x - startScreenX)));
+                let currentTotalH = Math.max(overlay.cellHeight, Math.min(maxH, origHeight + (canvasPt.y - startScreenY)));
+
+                wrapper.resizeLiveW = currentTotalW;
+                wrapper.resizeLiveH = currentTotalH;
 
                 let stepW = overlay.cellWidth + overlay.gridGap;
                 let stepH = overlay.cellHeight + overlay.gridGap;
@@ -463,10 +466,10 @@ Item {
                 let cols = Math.round((currentTotalW + overlay.gridGap / 2) / stepW);
                 let rows = Math.round((currentTotalH + overlay.gridGap / 2) / stepH);
 
-                cols = Math.max(1, Math.min(overlay.gridCols - wrapper.targetCol, cols));
-                rows = Math.max(1, Math.min(overlay.gridRows - wrapper.targetRow, rows));
+                cols = Math.max(1, Math.min(maxCols, cols));
+                rows = Math.max(1, Math.min(maxRows, rows));
 
-                // Only perform layout updates when column or row span actually changes (smooth performance)
+                // Only perform snap/collision updates when column or row span actually changes
                 if (cols !== wrapper.previewColSpan || rows !== wrapper.previewRowSpan) {
                     wrapper.previewColSpan = cols;
                     wrapper.previewRowSpan = rows;
@@ -540,215 +543,4 @@ Item {
         }
     }
 
-    // =========================================================================
-    // macOS Sonoma Liquid Glass Right-Click Context Menu
-    // =========================================================================
-    property bool menuOpen: false
-
-    function toggleMenu() {
-        wrapper.menuOpen = !wrapper.menuOpen;
-    }
-    function closeMenu() {
-        wrapper.menuOpen = false;
-    }
-
-    Rectangle {
-        id: contextMenu
-        z: 80
-        anchors.centerIn: parent
-        width: 180
-        height: menuCol.implicitHeight + 20
-        radius: 14
-        color: Qt.rgba(0.06, 0.06, 0.10, 0.96)
-        border.color: theme.borderGlow
-        border.width: 1
-        visible: opacity > 0.01
-        opacity: wrapper.menuOpen ? 1.0 : 0.0
-        scale: wrapper.menuOpen ? 1.0 : 0.90
-
-        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            onClicked: (mouse) => mouse.accepted = true
-        }
-
-        Column {
-            id: menuCol
-            anchors.centerIn: parent
-            width: parent.width - 16
-            spacing: 5
-
-            // Header: Widget Title
-            Row {
-                width: parent.width
-                spacing: 6
-                Item { width: 2; height: 1 }
-                Text {
-                    text: wrapper.widgetKey.toUpperCase() + " SIZE"
-                    color: theme.textDim
-                    font.family: theme.fontFamily
-                    font.pixelSize: 9
-                    font.weight: Font.Bold
-                    font.letterSpacing: 0.6
-                }
-            }
-
-            // Size Options: 1x1, 2x1, 2x2, 3x2
-            Repeater {
-                model: [
-                    { "label": "1 × 1  Small", "c": 1, "r": 1 },
-                    { "label": "2 × 1  Wide",  "c": 2, "r": 1 },
-                    { "label": "2 × 2  Large", "c": 2, "r": 2 },
-                    { "label": "3 × 2  X-Large", "c": 3, "r": 2 }
-                ]
-                delegate: Rectangle {
-                    width: parent.width
-                    height: 26
-                    radius: 7
-                    readonly property bool isActive: wrapper.colSpan === modelData.c && wrapper.rowSpan === modelData.r
-                    color: optHover.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : (isActive ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.25) : "transparent")
-
-                    Row {
-                        anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        spacing: 8
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: isActive ? "󰄵" : "󰩨"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
-                            color: isActive ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : theme.textDim
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData.label
-                            color: isActive ? "#ffffff" : theme.text
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: isActive ? Font.Bold : Font.Normal
-                        }
-                    }
-
-                    MouseArea {
-                        id: optHover
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            wrapper.menuOpen = false;
-                            wrapper.applyResize(modelData.c, modelData.r);
-                        }
-                    }
-                }
-            }
-
-            // Divider
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: Qt.rgba(255, 255, 255, 0.08)
-            }
-
-            // Header: Workspace Selection
-            Row {
-                width: parent.width
-                spacing: 6
-                Item { width: 2; height: 1 }
-                Text {
-                    text: "WORKSPACE"
-                    color: theme.textDim
-                    font.family: theme.fontFamily
-                    font.pixelSize: 9
-                    font.weight: Font.Bold
-                    font.letterSpacing: 0.6
-                }
-            }
-
-            // Workspace buttons row (1, 2, 3, 4, 5)
-            Row {
-                width: parent.width
-                spacing: 4
-
-                Repeater {
-                    model: [1, 2, 3, 4, 5]
-                    delegate: Rectangle {
-                        width: Math.floor((menuCol.width - 16) / 5)
-                        height: 26
-                        radius: 6
-                        readonly property bool isCurrentWs: wrapper.widgetWorkspace === modelData
-                        color: wsHover.containsMouse ? Qt.rgba(1, 1, 1, 0.15) : (isCurrentWs ? (theme.blueLight != "" ? theme.blueLight : "#0a84ff") : Qt.rgba(1, 1, 1, 0.06))
-                        border.color: isCurrentWs ? "#ffffff" : Qt.rgba(255, 255, 255, 0.10)
-                        border.width: 1
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: modelData.toString()
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: isCurrentWs ? Font.Bold : Font.Normal
-                            color: isCurrentWs ? "#ffffff" : theme.text
-                        }
-
-                        MouseArea {
-                            id: wsHover
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                wrapper.moveToWorkspace(modelData);
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Divider
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: Qt.rgba(255, 255, 255, 0.08)
-            }
-
-            // Close button
-            Rectangle {
-                width: parent.width
-                height: 24
-                radius: 6
-                color: closeHover.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
-
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 6
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "󰅖"
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 10
-                        color: theme.textDim
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Close"
-                        color: theme.textDim
-                        font.family: theme.fontFamily
-                        font.pixelSize: 10
-                    }
-                }
-
-                MouseArea {
-                    id: closeHover
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: wrapper.menuOpen = false
-                }
-            }
-        }
-    }
 }
