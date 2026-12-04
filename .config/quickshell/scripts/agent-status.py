@@ -23,6 +23,18 @@ PACKAGES = (
     ('@google/gemini-cli/', 'gemini'), ('@github/copilot/', 'copilot'),
     ('opencode-ai/', 'opencode'), ('aider/', 'aider'), ('devin-cli/', 'devin'),
 )
+# Browser-based agents run remotely: detect their open tabs from Chromium-family
+# session files instead of processes. domain -> (name, icon)
+BROWSER_AGENTS = {
+    'muse.ai': ('Muse', 'muse.png'),
+}
+BROWSER_EXES = {'chromium', 'chrome', 'google-chrome', 'brave', 'brave-browser',
+                'vivaldi', 'vivaldi-bin', 'msedge', 'microsoft-edge', 'firefox', 'floorp', 'zen'}
+SESSION_DIR_GLOBS = ('.config/*/Sessions', '.config/*/*/Sessions')
+SESSION_FILE_MAX_AGE = 86400  # Ignore session saves older than a day.
+ASCII_RUN = re.compile(rb'[\x20-\x7e]{4,}')
+UTF16_RUN = re.compile(rb'(?:[\x20-\x7e]\x00){4,}')
+URL_RE = re.compile(r'https?://([A-Za-z0-9.-]+)([A-Za-z0-9._~/-]*)')
 
 
 def identity(args, exe=''):
@@ -117,6 +129,89 @@ def read_processes(proc_root=Path('/proc')):
         except (OSError, ValueError, IndexError):
             continue
     return processes
+
+
+def _browser_running(processes):
+    for p in processes.values():
+        if Path(p['exe']).name.lower() in BROWSER_EXES:
+            return True
+    return False
+
+
+def _strings_in(data):
+    for m in ASCII_RUN.finditer(data):
+        yield m.group().decode('ascii', 'replace')
+    for m in UTF16_RUN.finditer(data):
+        yield m.group().decode('utf-16-le', 'replace')
+
+
+def browser_agent_tabs(processes):
+    """Detect open tabs of browser-based agents from Chromium session saves."""
+    if not _browser_running(processes):
+        return []
+    now = time.time()
+    found = {}
+    for pat in SESSION_DIR_GLOBS:
+        for sdir in Path.home().glob(pat):
+            try:
+                files = [f for f in sdir.iterdir()
+                         if f.name.startswith(('Session_', 'Tabs_'))
+                         and now - f.stat().st_mtime < SESSION_FILE_MAX_AGE]
+            except OSError:
+                continue
+            # Config dir name doubles as the WM_CLASS hint for focus (e.g. "chromium").
+            browser_key = sdir.parent.parent.name.lower()
+            for f in files:
+                try:
+                    data = f.read_bytes()
+                except OSError:
+                    continue
+                for s in _strings_in(data):
+                    for m in URL_RE.finditer(s):
+                        host = m.group(1).lower().split(':')[0]
+                        path = (m.group(2) or '/').rstrip('/')
+                        for domain, agent in BROWSER_AGENTS.items():
+                            if host == domain or host.endswith('.' + domain):
+                                entry = found.setdefault(agent[0], {'name': agent[0], 'icon': agent[1],
+                                                                    'locs': set(), 'browser': browser_key})
+                                entry['locs'].add(host + path)
+    rows = []
+    for name, info in sorted(found.items()):
+        rows.append({
+            'name': name, 'icon': info['icon'], 'source': 'Browser',
+            'state': 'Open', 'count': max(1, len(info['locs'])), 'pid': None, 'pids': [],
+            'cwd': '', 'project': '', 'uptime': '', 'memMb': 0.0,
+            'browser': info['browser'],
+        })
+    return rows
+
+
+def focus_browser(cls_substr=''):
+    try:
+        raw = subprocess.check_output(['hyprctl', 'clients', '-j'], text=True, timeout=2)
+        clients = json.loads(raw)
+    except Exception as e:
+        return {'ok': False, 'error': str(e)}
+    needle = (cls_substr or '').lower()
+
+    def _cls_match(c):
+        for field in ('class', 'initialClass'):
+            v = (c.get(field) or '').lower()
+            if v and (needle in v or v in needle):
+                return True
+        return False
+
+    matches = [c for c in clients if _cls_match(c)]
+    if not matches:
+        return {'ok': False, 'error': 'No browser window found'}
+    # Most recently focused matching window wins.
+    best = max(matches, key=lambda c: c.get('focusHistoryID') or 0)
+    addr = best.get('address')
+    if not addr:
+        return {'ok': False, 'error': 'No window address'}
+    subprocess.run(['hyprctl', 'dispatch', f'hl.dsp.focus({{ window = "address:{addr}" }})'],
+                   capture_output=True, text=True, timeout=2)
+    return {'ok': True, 'address': addr}
 
 
 def get_agy_status():
@@ -287,9 +382,15 @@ def main():
         target = sys.argv[2] if len(sys.argv) > 2 else ''
         print(json.dumps(kill_pid(target)))
         return
+    if mode == 'focus-browser':
+        target = sys.argv[2] if len(sys.argv) > 2 else ''
+        print(json.dumps(focus_browser(target)))
+        return
     try:
         processes = read_processes()
-        print(json.dumps({'available': bool(processes), 'agents': summarize(processes)}))
+        agents = summarize(processes)
+        agents += browser_agent_tabs(processes)
+        print(json.dumps({'available': bool(processes), 'agents': agents}))
     except OSError:
         print(json.dumps({'available': False, 'agents': []}))
 

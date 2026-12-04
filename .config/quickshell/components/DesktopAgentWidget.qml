@@ -80,18 +80,6 @@ Rectangle {
         return s.indexOf("codex") !== -1 || s.indexOf("copilot") !== -1 || s.indexOf("ollama") !== -1;
     }
 
-    function retroBrandColors(agent) {
-        let n = ((agent && agent.name) ? agent.name : "").toLowerCase();
-        if (n.indexOf("antigravity") !== -1) return { "top": "#475569", "bot": "#0f172a" };
-        if (n.indexOf("claude") !== -1) return { "top": "#fb923c", "bot": "#c2410c" };
-        if (n.indexOf("codex") !== -1 || n.indexOf("openai") !== -1) return { "top": "#34d399", "bot": "#047857" };
-        if (n.indexOf("copilot") !== -1) return { "top": "#818cf8", "bot": "#3730a3" };
-        if (n.indexOf("devin") !== -1) return { "top": "#22d3ee", "bot": "#0e7490" };
-        if (n.indexOf("gemini") !== -1) return { "top": "#60a5fa", "bot": "#1e40af" };
-        if (n.indexOf("ollama") !== -1) return { "top": "#64748b", "bot": "#1e293b" };
-        return { "top": "#475569", "bot": "#1e293b" };
-    }
-
     function stateColor(stateStr) {
         let st = (stateStr || "").toLowerCase();
         if (st.indexOf("wait") !== -1 || st.indexOf("approv") !== -1 || st.indexOf("input") !== -1) {
@@ -168,12 +156,12 @@ Rectangle {
         }
     }
 
-    function runAgentAction(act, pid) {
-        if (!pid || actionProc.running) return;
+    function runAgentAction(act, arg) {
+        if (!arg || actionProc.running) return;
         root.actionError = "";
         root.actionBusy = true;
         actionProc.pendingAction = act;
-        actionProc.command = ["python3", Quickshell.shellPath("scripts/agent-status.py"), act, String(pid)];
+        actionProc.command = ["python3", Quickshell.shellPath("scripts/agent-status.py"), act, String(arg)];
         actionProc.running = true;
     }
 
@@ -402,10 +390,9 @@ Rectangle {
                             visible: root.isRetro
                             anchors.fill: parent
                             radius: 7
-                            readonly property var cols: root.retroBrandColors(modelData)
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: agSquircle.cols.top }
-                                GradientStop { position: 1.0; color: agSquircle.cols.bot }
+                                GradientStop { position: 0.0; color: "#232f3f" }
+                                GradientStop { position: 1.0; color: "#0d141d" }
                             }
                             border.width: 1
                             border.color: Qt.rgba(0, 0, 0, 0.35)
@@ -482,6 +469,26 @@ Rectangle {
                                 font.family: "monospace"
                                 font.pixelSize: 6
                                 font.weight: Font.Bold
+                            }
+                        }
+
+                        Rectangle {
+                            visible: modelData.source === "Browser"
+                            anchors.bottom: parent.bottom
+                            anchors.left: parent.left
+                            width: 10
+                            height: 8
+                            radius: 2
+                            color: "#0a0c14"
+                            border.color: theme.blueLight
+                            border.width: 1
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰖟"
+                                color: theme.blueLight
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 6
                             }
                         }
                     }
@@ -704,7 +711,9 @@ Rectangle {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (root.selectedAgent && root.selectedAgent.pid) {
+                            if (root.selectedAgent && root.selectedAgent.browser) {
+                                root.runAgentAction("focus-browser", root.selectedAgent.browser);
+                            } else if (root.selectedAgent && root.selectedAgent.pid) {
                                 root.runAgentAction("focus", root.selectedAgent.pid);
                             }
                         }
@@ -714,6 +723,7 @@ Rectangle {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 26
+                    visible: !(root.selectedAgent && root.selectedAgent.browser)
                     radius: 8
                     color: closeMa.containsMouse ? Qt.rgba(255/255, 69/255, 58/255, 0.30) : Qt.rgba(255/255, 69/255, 58/255, 0.16)
                     border.width: 1

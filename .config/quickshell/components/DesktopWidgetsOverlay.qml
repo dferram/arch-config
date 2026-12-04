@@ -1246,9 +1246,47 @@ PanelWindow {
 
                     // Widget Grid Cards
                     Grid {
+                        id: galleryGrid
                         columns: 4
                         spacing: 8
                         width: parent.width
+
+                        readonly property bool isRetro: desktopWindow.widgetTheme === "retro"
+
+                        // iOS 6 skeuomorphic app-icon faces: [top, bottom, glyph]
+                        function faceFor(key) {
+                            let m = {
+                                "clock":     ["#5a5a5e", "#1c1c1e", "#ffffff"],
+                                "battery":   ["#4cd964", "#1d8a38", "#ffffff"],
+                                "calendar":  ["#f8f9fa", "#d5dbe3", "#d23f31"],
+                                "weather":   ["#5bc6f5", "#1e7fe8", "#ffffff"],
+                                "screentime":["#a76bf5", "#6d28d9", "#ffffff"],
+                                "media":     ["#f7a13d", "#d65a12", "#ffffff"],
+                                "reminders": ["#fbfbfb", "#dfe3e8", "#3a3a3c"],
+                                "calculator":["#5a5a5e", "#2e2e33", "#ff9f0a"],
+                                "notes":     ["#f7e26b", "#ddb311", "#7c5e10"],
+                                "f1":        ["#ff5f57", "#c01616", "#ffffff"],
+                                "nba":       ["#4a7de2", "#1f3d9c", "#ffffff"],
+                                "github":    ["#57606a", "#24292f", "#ffffff"],
+                                "github_prs":["#4d5a80", "#2b3245", "#ffffff"],
+                                "gitrepos":  ["#f26a4d", "#b02815", "#ffffff"],
+                                "devports":  ["#30b0c7", "#0e7490", "#ffffff"],
+                                "leetcode":  ["#ffa116", "#cc6f00", "#ffffff"],
+                                "agenda":    ["#6366f1", "#3730a3", "#ffffff"],
+                                "focus":     ["#ff6b58", "#c2261c", "#ffffff"],
+                                "agents":    ["#a78bfa", "#5b21b6", "#ffffff"],
+                                "doomsday":  ["#7f1d1d", "#3f0a0a", "#ffffff"],
+                                "nsqk":      ["#f472b6", "#a1104f", "#ffffff"],
+                                "spiderverse":   ["#ef4444", "#7f1d1d", "#ffffff"],
+                                "friendly_spidey":["#3b82f6", "#1e3a8a", "#ffffff"],
+                                "setup":     ["#8e8e93", "#43434a", "#ffffff"],
+                                "moon":      ["#6366f1", "#1e1b4b", "#ffffff"],
+                                "stocks":    ["#22c55e", "#116932", "#ffffff"],
+                                "technews":  ["#64748b", "#2c3e50", "#ffffff"],
+                                "photo":     ["#fbfbfb", "#dde2e8", "#3a86ff"]
+                            };
+                            return m[key] || ["#64748b", "#334155", "#ffffff"];
+                        }
 
                         Repeater {
                             model: [
@@ -1284,25 +1322,104 @@ PanelWindow {
 
                             delegate: Rectangle {
                                 width: (galleryCol.width - 24) / 4
-                                height: 64
+                                height: galleryGrid.isRetro ? 74 : 64
                                 radius: 10
                                 readonly property bool isMulti: !!modelData.multi
                                 readonly property int multiCount: isMulti ? photoKeysModel.count : 0
                                 readonly property bool isAdded: !isMulti && !!(desktopWindow.gridMap && desktopWindow.gridMap[modelData.key])
                                 readonly property int widgetWs: isAdded ? ((desktopWindow.gridMap[modelData.key].workspace !== undefined) ? desktopWindow.gridMap[modelData.key].workspace : 1) : 0
-                                color: isMulti
-                                    ? (cardHover.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28) : Qt.rgba(1, 1, 1, 0.08))
-                                    : (isAdded ? (cardHover.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.18) : Qt.rgba(1, 1, 1, 0.05)) : (cardHover.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28) : Qt.rgba(1, 1, 1, 0.08)))
-                                border.color: isMulti
-                                    ? (cardHover.containsMouse ? theme.blue : Qt.rgba(255, 255, 255, 0.18))
-                                    : (isAdded ? (cardHover.containsMouse ? "#ff453a" : Qt.rgba(255, 255, 255, 0.12)) : (cardHover.containsMouse ? theme.blue : Qt.rgba(255, 255, 255, 0.18)))
+                                readonly property var face: galleryGrid.faceFor(modelData.key)
+                                color: galleryGrid.isRetro
+                                    ? (isAdded && cardHover.containsMouse ? "#1d1216" : (cardHover.containsMouse ? "#141d29" : "#0c1219"))
+                                    : (isMulti
+                                        ? (cardHover.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28) : Qt.rgba(1, 1, 1, 0.08))
+                                        : (isAdded ? (cardHover.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.18) : Qt.rgba(1, 1, 1, 0.05)) : (cardHover.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28) : Qt.rgba(1, 1, 1, 0.08))))
+                                border.color: galleryGrid.isRetro
+                                    ? (isAdded && cardHover.containsMouse ? "#ff453a" : (cardHover.containsMouse ? "#3d5a78" : "#23303f"))
+                                    : (isMulti
+                                        ? (cardHover.containsMouse ? theme.blue : Qt.rgba(255, 255, 255, 0.18))
+                                        : (isAdded ? (cardHover.containsMouse ? "#ff453a" : Qt.rgba(255, 255, 255, 0.12)) : (cardHover.containsMouse ? theme.blue : Qt.rgba(255, 255, 255, 0.18))))
                                 border.width: 1
 
                                 Column {
                                     anchors.centerIn: parent
-                                    spacing: 4
+                                    spacing: galleryGrid.isRetro ? 2 : 4
+
+                                    // iOS 6 skeuomorphic app icon (retro only)
+                                    Item {
+                                        visible: galleryGrid.isRetro
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 34
+                                        height: 34
+
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            anchors.topMargin: 2
+                                            radius: 9
+                                            color: Qt.rgba(0, 0, 0, 0.4)
+                                        }
+
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: 9
+                                            border.color: Qt.rgba(0, 0, 0, 0.5)
+                                            border.width: 1
+                                            gradient: Gradient {
+                                                GradientStop { position: 0.0; color: face[0] }
+                                                GradientStop { position: 1.0; color: face[1] }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            anchors.top: parent.top
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.margins: 1
+                                            height: Math.round(parent.height * 0.5)
+                                            radius: 9
+                                            gradient: Gradient {
+                                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
+                                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.08) }
+                                            }
+                                        }
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            anchors.verticalCenterOffset: 1
+                                            text: modelData.icon
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 17
+                                            color: face[2]
+                                            style: Text.Raised
+                                            styleColor: Qt.rgba(0, 0, 0, 0.45)
+                                        }
+
+                                        Rectangle {
+                                            visible: isAdded || cardHover.containsMouse
+                                            anchors.top: parent.top
+                                            anchors.right: parent.right
+                                            anchors.topMargin: -5
+                                            anchors.rightMargin: -5
+                                            width: 15
+                                            height: 15
+                                            radius: 8
+                                            color: isAdded ? (cardHover.containsMouse ? "#3a1010" : "#1a2029") : "#1a2029"
+                                            border.width: 1
+                                            border.color: isAdded && cardHover.containsMouse ? "#ff453a" : "#4a5a6a"
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                anchors.verticalCenterOffset: -1
+                                                text: isAdded ? "−" : "+"
+                                                color: isAdded && cardHover.containsMouse ? "#ff453a" : "#e8eef5"
+                                                font.pixelSize: 11
+                                                font.weight: Font.Bold
+                                            }
+                                        }
+                                    }
 
                                     Row {
+                                        visible: !galleryGrid.isRetro
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         spacing: 6
                                         Text {
@@ -1323,15 +1440,25 @@ PanelWindow {
                                     }
 
                                     Text {
+                                        visible: galleryGrid.isRetro
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: modelData.name
+                                        color: "#e8eef5"
+                                        font.family: theme.fontFamily
+                                        font.pixelSize: 10
+                                        font.weight: Font.DemiBold
+                                    }
+
+                                    Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: isMulti
                                             ? (multiCount > 0 ? ("󰐕 Add (" + multiCount + " active)") : ("󰐕 Add (" + modelData.span + ")"))
                                             : (isAdded ? (cardHover.containsMouse ? "󰅖 Remove Widget" : ("󰄬 Active (WS " + widgetWs + ")")) : ("󰐕 Add (" + modelData.span + ")"))
                                         color: isMulti
                                             ? theme.blueLight
-                                            : (isAdded ? (cardHover.containsMouse ? "#ff453a" : theme.textDim) : theme.blueLight)
+                                            : (isAdded ? (cardHover.containsMouse ? "#ff453a" : (galleryGrid.isRetro ? "#8fa3b8" : theme.textDim)) : theme.blueLight)
                                         font.family: theme.fontFamily
-                                        font.pixelSize: 9
+                                        font.pixelSize: galleryGrid.isRetro ? 8 : 9
                                         font.weight: cardHover.containsMouse ? Font.Bold : Font.Normal
                                     }
                                 }

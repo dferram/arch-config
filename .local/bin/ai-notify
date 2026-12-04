@@ -1,10 +1,40 @@
 #!/usr/bin/env python3
 """Unified desktop notification helper for Claude Code, Devin CLI, Codex CLI, and Antigravity."""
 
+import fcntl
 import json
 import os
 import subprocess
 import sys
+import time
+
+
+def _dup_state_path() -> str:
+    return os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "ai-notify-last.json")
+
+
+def _is_duplicate(app_name: str, summary: str, body: str, window: float = 10.0) -> bool:
+    """Suppress identical notifications fired repeatedly within `window` seconds
+    (e.g. Devin CLI emitting Stop + Notification for one turn end)."""
+    key = f"{app_name}|{summary}|{body}"
+    now = time.time()
+    try:
+        with open(_dup_state_path(), "a+", encoding="utf-8") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            f.seek(0)
+            try:
+                state = json.loads(f.read() or "{}")
+            except Exception:
+                state = {}
+            state = {k: v for k, v in state.items() if now - v < 60}
+            dup = key in state and now - state[key] < window
+            state[key] = now
+            f.seek(0)
+            f.truncate()
+            f.write(json.dumps(state))
+            return dup
+    except Exception:
+        return False
 
 
 def _bus_env() -> dict[str, str]:
@@ -15,6 +45,8 @@ def _bus_env() -> dict[str, str]:
 
 
 def send_notification(app_name: str, summary: str, body: str = "", urgency: str = "normal") -> None:
+    if _is_duplicate(app_name, summary, body):
+        return
     try:
         subprocess.run(
             [
