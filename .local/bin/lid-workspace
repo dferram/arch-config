@@ -1,0 +1,36 @@
+#!/bin/sh
+# Clamshell workspace handoff for Hyprland (Lua config era — uses hyprctl eval).
+#   close -> lid shut + HDMI connected: disable eDP-1 (workspaces 1-5 migrate
+#            to HDMI-A-1), then land the external monitor on workspace 1.
+#   open  -> lid opened: re-enable eDP-1, workspace rules pull 1-5 back home,
+#            and the external monitor returns to workspace 6.
+INTERNAL="eDP-1"
+EXTERNAL="HDMI-A-1"
+
+external_connected() {
+    hyprctl monitors -j | grep -q "\"$EXTERNAL\""
+}
+
+focus_ws() {
+    # monitor reconfigures can stall the IPC briefly; retry a few times
+    for i in 1 2 3 4 5 6; do
+        sleep 0.5
+        hyprctl eval "hl.dispatch(hl.dsp.focus({ workspace = $1 }))" >/dev/null 2>&1 && return 0
+    done
+    return 1
+}
+
+case "$1" in
+close)
+    if external_connected; then
+        hyprctl eval "hl.monitor({ output = \"$INTERNAL\", disabled = true })"
+        focus_ws 1
+    fi
+    ;;
+open)
+    hyprctl eval "hl.monitor({ output = \"$INTERNAL\", disabled = false })"
+    if external_connected; then
+        focus_ws 6
+    fi
+    ;;
+esac

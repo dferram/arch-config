@@ -24,13 +24,15 @@ PanelWindow {
     }
 
     readonly property bool isBrightness: osdType === "brightness"
+    readonly property bool isKbdBrightness: osdType === "kbdbrightness"
     readonly property bool isMic: osdType === "mic"
     readonly property bool isNight: osdType === "nightmode"
     readonly property bool isCaps: osdType === "capslock"
     readonly property bool isDnd: osdType === "dnd"
-    readonly property bool isToggle: isMic || isNight || isCaps || isDnd
+    readonly property bool isVolumeMute: osdType === "volumemute"
+    readonly property bool isToggle: isMic || isNight || isCaps || isDnd || isVolumeMute
     readonly property bool isToggleActive: isToggle && !isMuted
-    readonly property bool isIconOnly: isMic || isDnd
+    readonly property bool isIconOnly: isMic || isDnd || isVolumeMute
 
     implicitWidth: 184
     implicitHeight: 184
@@ -50,7 +52,7 @@ PanelWindow {
     property string customText: osdService ? osdService.customText : ""
 
     readonly property color accentColor: {
-        if (isBrightness) return theme.peach;
+        if (isBrightness || isKbdBrightness) return theme.peach;
         if (isMic) return isMuted ? theme.red : theme.blue;
         if (isNight) return isMuted ? theme.textDim : theme.peach;
         if (isCaps) return isMuted ? theme.textDim : theme.red;
@@ -61,7 +63,7 @@ PanelWindow {
     }
 
     readonly property color accentHighlight: {
-        if (isBrightness) return theme.yellow;
+        if (isBrightness || isKbdBrightness) return theme.yellow;
         if (isMic) return isMuted ? "#ff6961" : theme.blueLight;
         if (isNight) return isMuted ? theme.textMuted : theme.yellow;
         if (isCaps) return isMuted ? theme.textMuted : "#ff6961";
@@ -73,6 +75,7 @@ PanelWindow {
 
     readonly property string hudTitle: {
         if (isBrightness) return "Brightness";
+        if (isKbdBrightness) return "Keyboard";
         if (isMic) return "Microphone";
         if (isNight) return "Night Mode";
         if (isCaps) return "Caps Lock";
@@ -93,8 +96,18 @@ PanelWindow {
         return level + "%";
     }
 
-    // Lucide SVG vector icons (Volume, Brightness, Mic, Night Light, Caps Lock)
+    // Lucide SVG vector icons (Volume, Brightness, Keyboard Backlight, Mic, Night Light, Caps Lock)
     property string iconDataUri: {
+        if (isKbdBrightness) {
+            var kbdCol = theme.urlColor(isMuted ? theme.textMuted : theme.yellow);
+            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + kbdCol + "' stroke-width='2.0' stroke-linecap='round' stroke-linejoin='round'>" +
+                   "<path d='M12 3v3'/><path d='m6.3 5.3 2.1 2.1'/><path d='m17.7 5.3-2.1 2.1'/>" +
+                   "<path d='M3 10h2'/><path d='M19 10h2'/>" +
+                   "<rect x='3' y='13' width='18' height='7' rx='2'/>" +
+                   "<line x1='7' y1='17' x2='17' y2='17'/>" +
+                   "</svg>";
+        }
+
         if (isBrightness) {
             let col = theme.urlColor(theme.yellow);
             if (level < 35) {
@@ -162,6 +175,23 @@ PanelWindow {
             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + dndOffCol + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
                    "<path d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/>" +
                    "<path d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/>" +
+                   "</svg>";
+        }
+
+        if (isVolumeMute) {
+            if (isMuted) {
+                var vmuteCol = theme.urlColor(theme.red);
+                return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + vmuteCol + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
+                       "<polygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5'/>" +
+                       "<line x1='22' y1='9' x2='16' y2='15'/>" +
+                       "<line x1='16' y1='9' x2='22' y2='15'/>" +
+                       "</svg>";
+            }
+            var vunmuteCol = theme.urlColor(theme.text);
+            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + vunmuteCol + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
+                   "<polygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5'/>" +
+                   "<path d='M15.54 8.46a5 5 0 0 1 0 7.07'/>" +
+                   "<path d='M19.07 4.93a10 10 0 0 1 0 14.14'/>" +
                    "</svg>";
         }
 

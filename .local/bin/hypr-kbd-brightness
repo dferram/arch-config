@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""
+hypr-kbd-brightness:
+OSD feedback for laptop keyboard backlight (e.g. Huawei MateBook F3 key).
+Reads sysfs *kbd_backlight* if exposed, otherwise cycles 0 -> 50 -> 100 -> 0
+in state file when triggered by the hardware key.
+"""
+
+import glob
+import subprocess
+import sys
+from pathlib import Path
+
+STATE_FILE = Path.home() / ".local" / "state" / "hypr-kbd-brightness"
+STEPS = [0, 50, 100]
+
+
+def get_sysfs_pct():
+    for dev in glob.glob("/sys/class/leds/*kbd_backlight*"):
+        p = Path(dev)
+        try:
+            cur = int((p / "brightness").read_text().strip())
+            mx = int((p / "max_brightness").read_text().strip())
+            if mx > 0:
+                return max(0, min(100, round((cur / mx) * 100)))
+        except Exception:
+            pass
+    return None
+
+
+def next_state_pct(action: str) -> int:
+    cur = 0
+    try:
+        if STATE_FILE.exists():
+            cur = int(STATE_FILE.read_text().strip())
+    except Exception:
+        cur = 0
+
+    if action == "down":
+        idx = STEPS.index(cur) if cur in STEPS else 0
+        nxt = STEPS[(idx - 1) % len(STEPS)]
+    elif action == "up":
+        idx = STEPS.index(cur) if cur in STEPS else 0
+        nxt = STEPS[(idx + 1) % len(STEPS)]
+    else:
+        idx = STEPS.index(cur) if cur in STEPS else 0
+        nxt = STEPS[(idx + 1) % len(STEPS)]
+
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(str(nxt))
+    return nxt
+
+
+def main():
+    action = sys.argv[1].lower().strip() if len(sys.argv) > 1 else "cycle"
+    pct = get_sysfs_pct()
+    if pct is None:
+        pct = next_state_pct(action)
+
+    try:
+        subprocess.run(
+            [
+                "notify-send",
+                "-a", "Keyboard Brightness",
+                "-t", "1200",
+                "-h", "string:x-canonical-private-synchronous:kbd_brightness",
+                "-h", "string:synchronous:kbd_brightness",
+                "-h", f"int:value:{pct}",
+                f"Keyboard Brightness {pct}%",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except Exception:
+        pass
+
+
+if __name__ == "__main__":
+    main()

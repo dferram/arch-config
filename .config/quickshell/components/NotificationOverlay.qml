@@ -144,26 +144,41 @@ PanelWindow {
             // Intercept volume, brightness, mic, night light & caps lock for dedicated OSD HUD
             let isWarning = incomingApp.includes("hearing") || incomingSum.includes("warning") || incomingSum.includes("safety");
             let isVolume = !isWarning && (incomingApp.includes("volume") || incomingSum.includes("volume"));
-            let isBrightness = incomingApp.includes("bright") || incomingSum.includes("brightness") || incomingSum.includes("brillo");
+            let isKbdBrightness = incomingApp.includes("keyboard brightness") || incomingSum.includes("keyboard brightness");
+            let isBrightness = !isKbdBrightness && (incomingApp.includes("bright") || incomingSum.includes("brightness") || incomingSum.includes("brillo"));
             let isMic = incomingApp.includes("micro") || incomingSum.includes("microphone") || incomingSum.includes("micrófono");
             let isNight = incomingApp.includes("night") || incomingSum.includes("night light") || incomingSum.includes("luz nocturna") || incomingSum.includes("luz cálida");
             let isCaps = incomingApp.includes("caps") || incomingSum.includes("mayús") || incomingSum.includes("caps lock");
 
-            if (isVolume || isBrightness || isMic || isNight || isCaps) {
+            if (isVolume || isKbdBrightness || isBrightness || isMic || isNight || isCaps) {
                 let val = 50;
                 let isMuted = false;
                 let osdType = "volume";
                 let text = "";
 
                 if (isVolume) {
-                    osdType = "volume";
+                    if (incomingSum.includes("muted") || incomingSum.includes("unmuted")) {
+                        osdType = "volumemute";
+                        isMuted = incomingSum.includes("muted") && !incomingSum.includes("unmuted");
+                    } else {
+                        osdType = "volume";
+                        isMuted = incomingSum.includes("mute") || (notif.hints && (notif.hints.muted === true || notif.hints.muted === "true"));
+                    }
                     if (notif.hints && notif.hints.value !== undefined) {
                         val = parseInt(notif.hints.value);
                     } else {
                         let m = incomingSum.match(/(\d+)%/);
                         if (m) val = parseInt(m[1]);
                     }
-                    isMuted = incomingSum.includes("mute") || (notif.hints && (notif.hints.muted === true || notif.hints.muted === "true"));
+                } else if (isKbdBrightness) {
+                    osdType = "kbdbrightness";
+                    if (notif.hints && notif.hints.value !== undefined) {
+                        val = parseInt(notif.hints.value);
+                    } else {
+                        let m = incomingSum.match(/(\d+)%/);
+                        if (m) val = parseInt(m[1]);
+                    }
+                    isMuted = (val === 0);
                 } else if (isBrightness) {
                     osdType = "brightness";
                     if (notif.hints && notif.hints.value !== undefined) {
