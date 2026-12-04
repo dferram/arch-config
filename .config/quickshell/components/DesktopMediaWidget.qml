@@ -86,6 +86,14 @@ Rectangle {
         }
         return (u || "").trim();
     }
+    readonly property bool isStremio: {
+        if (!activePlayer) return false;
+        let ident = (activePlayer.identity || "").toLowerCase();
+        let dEntry = (activePlayer.desktopEntry || "").toLowerCase();
+        let dbName = (activePlayer.dbusName || "").toLowerCase();
+        let art = rawArtUrl.toLowerCase();
+        return ident.includes("stremio") || dEntry.includes("stremio") || dbName.includes("stremio") || art.includes("metahub.space");
+    }
     readonly property bool isNativeArtPlatform: {
         if (!activePlayer) return true;
         let ident = (activePlayer.identity || "").toLowerCase();
@@ -336,6 +344,19 @@ Rectangle {
             height: parent.height
             anchors.verticalCenter: parent.verticalCenter
 
+            RectangularGlow {
+                id: artGlow
+                anchors.fill: artTile
+                visible: !root.isRetro && root.trackArtUrl !== "" && artImg.status === Image.Ready
+                glowRadius: root.isPlaying ? 16 : 8
+                spread: 0.12
+                color: Qt.rgba(root.albumColorPrimary.r, root.albumColorPrimary.g, root.albumColorPrimary.b, root.isPlaying ? 0.45 : 0.18)
+                cornerRadius: 14
+
+                Behavior on glowRadius { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+                Behavior on color { ColorAnimation { duration: 300 } }
+            }
+
             Rectangle {
                 id: artPlaceholder
                 anchors.fill: parent
@@ -346,6 +367,7 @@ Rectangle {
 
                 Text {
                     anchors.centerIn: parent
+                    visible: root.trackArtUrl === "" || artImg.status !== Image.Ready
                     text: "󰎆"
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 32
@@ -366,16 +388,33 @@ Rectangle {
                     }
                 }
 
+                Rectangle {
+                    anchors.fill: parent
+                    color: theme.surface
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    visible: root.isStremio
+                    color: Qt.rgba(root.albumColorPrimary.r, root.albumColorPrimary.g, root.albumColorPrimary.b, 0.22)
+                }
+
                 Image {
                     id: artImg
                     anchors.fill: parent
+                    anchors.margins: root.isStremio ? 8 : 0
                     property bool useFallbackArt: false
                     property string trackedArtUrl: root.trackArtUrl
                     onTrackedArtUrlChanged: useFallbackArt = false
                     source: useFallbackArt ? root.trackArtUrl : root.getResolvedArtUrl(root.trackArtUrl)
-                    fillMode: Image.PreserveAspectCrop
+                    // Fit Stremio logos & wide thumbnails completely; crop square album covers full-bleed
+                    fillMode: (root.isStremio || (implicitWidth > 0 && implicitHeight > 0 && (implicitWidth > implicitHeight * 1.22 || implicitHeight > implicitWidth * 1.45)))
+                        ? Image.PreserveAspectFit
+                        : Image.PreserveAspectCrop
                     asynchronous: true
                     cache: true
+                    mipmap: true
+                    smooth: true
 
                     onStatusChanged: {
                         if (status === Image.Error && !useFallbackArt && source.toString().indexOf(".cache/spotify-covers") !== -1) {
@@ -640,7 +679,7 @@ Rectangle {
                                         position: 0.0
                                         color: root.isChristmasSong
                                             ? (dBarRect.isWarmGoldBar ? "#fbbf24" : "#f59e0b")
-                                            : root.albumColorAccent
+                                            : root.albumColorPrimary
                                     }
                                     GradientStop {
                                         position: 1.0
