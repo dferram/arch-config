@@ -295,7 +295,6 @@ hl.bind(mainMod .. " + CTRL + W", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-
 -- GitHub opens as a regular Chromium tab.  Workspaces still recognize its title
 -- and render the GitHub Octocat instead of the browser icon.
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd('/usr/bin/chromium "--profile-directory=Profile 1" "https://github.com/"'))
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("antigravity-ide"))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs ipc call lock lock || hyprlock"))
 hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-freeze toggle"))
 hl.define_submap("frozen", function()
@@ -450,6 +449,8 @@ hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("spotify"))
 -- Special workspace (scratchpad)
 hl.bind(mainMod .. " + code:49",         hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mainMod .. " + SHIFT + code:49", hl.dsp.window.move({ workspace = "special:magic" }))
+hl.bind(mainMod .. " + Escape",          hl.dsp.workspace.toggle_special("magic"))
+hl.bind(mainMod .. " + SHIFT + Escape",  hl.dsp.window.move({ workspace = "special:magic" }))
 
 -- Scroll through existing workspaces with mainMod + scroll
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))

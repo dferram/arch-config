@@ -144,24 +144,33 @@ def main():
         return
 
     action = sys.argv[1].lower().strip()
-    step = 1
-    if len(sys.argv) > 2:
+    explicit_step = len(sys.argv) > 2
+    step = 6
+    if explicit_step:
         try:
             step = int(sys.argv[2].replace("%", ""))
         except ValueError:
-            step = 1
+            step = 6
 
     current_slider, muted = get_volume_info(sink)
 
     max_slider = 150 if is_headphone_device(sink) else 100
 
     if action in ["up", "+", "raise"]:
-        new_slider = min(max_slider, current_slider + step)
+        if not explicit_step and current_slider < 100:
+            notch = min(16, round(current_slider * 16.0 / 100.0) + 1)
+            new_slider = min(max_slider, round(notch * 100.0 / 16.0))
+        else:
+            new_slider = min(max_slider, current_slider + step)
         raw_val = slider_to_raw(new_slider)
         subprocess.run(["pactl", "set-sink-volume", sink, str(raw_val)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         notify_volume(new_slider, muted, sink)
     elif action in ["down", "-", "lower"]:
-        new_slider = max(0, current_slider - step)
+        if not explicit_step and current_slider <= 100:
+            notch = max(0, round(current_slider * 16.0 / 100.0) - 1)
+            new_slider = max(0, round(notch * 100.0 / 16.0))
+        else:
+            new_slider = max(0, current_slider - step)
         raw_val = slider_to_raw(new_slider)
         subprocess.run(["pactl", "set-sink-volume", sink, str(raw_val)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         notify_volume(new_slider, muted, sink)
