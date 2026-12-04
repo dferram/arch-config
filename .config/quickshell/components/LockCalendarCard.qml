@@ -128,28 +128,6 @@ Rectangle {
         border.color: Qt.rgba(evColor.r, evColor.g, evColor.b, 0.45)
 
         opacity: root.active ? 1 : 0
-        Behavior on opacity { SequentialAnimation { PauseAnimation { duration: 240 } NumberAnimation { duration: 360; easing.type: Easing.OutCubic } } }
-
-        // slow light sweep
-        Rectangle {
-            id: sweep
-            width: 60; height: parent.height * 2
-            y: -parent.height / 2
-            rotation: 20
-            opacity: root.upcoming.length > 0 ? 1 : 0
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.10) }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-            SequentialAnimation on x {
-                running: root.active && root.upcoming.length > 0
-                loops: Animation.Infinite
-                NumberAnimation { from: -80; to: footer.width + 40; duration: 2600; easing.type: Easing.InOutSine }
-                PauseAnimation { duration: 3400 }
-            }
-        }
 
         // icon badge colored by the next reminder's category
         Rectangle {

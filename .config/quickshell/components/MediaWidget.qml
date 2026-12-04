@@ -20,9 +20,6 @@ Item {
     property bool embedded: false
     property bool embeddedActive: false
     readonly property bool cardOpen: embedded ? embeddedActive : activePopupId === "media"
-    onCardOpenChanged: {
-        try { if (shell && shell.mediaCardOpen !== undefined) shell.mediaCardOpen = root.cardOpen; } catch(e) {}
-    }
     readonly property bool hasTrack: activePlayer !== null && currentPlatform !== "" && trackTitle !== ""
     property string activePopupId: ""
     signal togglePopup(string id)

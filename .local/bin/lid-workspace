@@ -11,6 +11,10 @@ external_connected() {
     hyprctl monitors -j | grep -q "\"$EXTERNAL\""
 }
 
+locked() {
+    qs ipc call lock isLocked 2>/dev/null | grep -q true || pidof hyprlock >/dev/null 2>&1
+}
+
 focus_ws() {
     # monitor reconfigures can stall the IPC briefly; retry a few times
     for i in 1 2 3 4 5 6; do
@@ -22,7 +26,9 @@ focus_ws() {
 
 case "$1" in
 close)
-    if external_connected; then
+    # While locked, tearing down eDP-1 freezes the lock surface on the external
+    # monitor; the closed panel is physically off anyway, so leave it enabled.
+    if external_connected && ! locked; then
         hyprctl eval "hl.monitor({ output = \"$INTERNAL\", disabled = true })"
         focus_ws 1
     fi

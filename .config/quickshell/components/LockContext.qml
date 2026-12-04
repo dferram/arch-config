@@ -18,6 +18,33 @@ Scope {
     property bool revealed: false
     property string focusedCountdown: "" // "" | "doomsday" | "nsqk"
     property string focusedScreen: ""
+    // Focused countdown survives shell reloads / surface recreation (StandBy view).
+    readonly property string focusCachePath: Quickshell.env("HOME") + "/.cache/quickshell-lock-focus"
+    function writeFocusCache(v) {
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + v + "' > '" + ctx.focusCachePath + "'"]);
+    }
+
+    property string pendingFocusRestore: ""
+    function tryRestoreFocus() {
+        if (ctx.locked && pendingFocusRestore !== "") {
+            focusedCountdown = pendingFocusRestore;
+            revealed = true;
+            pendingFocusRestore = "";
+        }
+    }
+    Process {
+        id: focusCacheLoad
+        command: ["cat", ctx.focusCachePath]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let v = text.trim();
+                if (v === "doomsday" || v === "nsqk" || v === "spiderverse" || v === "friendly_spidey")
+                    ctx.pendingFocusRestore = v;
+                ctx.tryRestoreFocus();
+            }
+        }
+    }
     property string password: ""
     property bool authBusy: pam.active
     property bool authFailed: false
@@ -60,18 +87,21 @@ Scope {
     function focusCountdown(id, screen) {
         focusedCountdown = id;
         focusedScreen = screen || "";
+        writeFocusCache(id);
         idleTimer.stop();
     }
     function clearFocusedCountdown() {
         if (focusedCountdown === "") return;
         focusedCountdown = "";
         focusedScreen = "";
+        writeFocusCache("");
         if (revealed) idleTimer.restart();
     }
     function hide() {
         if (pam.active) return;
         focusedCountdown = "";
         focusedScreen = "";
+        writeFocusCache("");
         revealed = false;
         password = "";
         authFailed = false;
@@ -95,6 +125,8 @@ Scope {
             lastEnterTime = 0;
             focusedCountdown = "";
             revealed = false;
+            tryRestoreFocus();
+            if (focusedCountdown === "") writeFocusCache("");
             password = "";
             authFailed = false;
             statusText = "";
@@ -112,6 +144,7 @@ Scope {
             lockedAt = 0;
             lastEnterTime = 0;
             focusedCountdown = "";
+            writeFocusCache("");
             if (pam.active) pam.abort();
             fprintProc.running = false;
         }

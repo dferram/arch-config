@@ -24,6 +24,8 @@ DATA_DIR = HOME / ".local" / "share" / "desktop-widgets"
 CONFIG_FILE = DATA_DIR / "photos_config.json"
 BAK_FILE = DATA_DIR / "photos_config.json.bak"
 LOCK_FILE = DATA_DIR / "photos_config.lock"
+DECK_FILE = DATA_DIR / "photo_decks.json"
+DECK_LOCK = DATA_DIR / "photo_decks.lock"
 NOTES_FILE = DATA_DIR / "notes.json"
 GRID_FILE = DATA_DIR / "grid_positions.json"
 
@@ -362,6 +364,86 @@ def scan_images_for_widget(w_cfg):
 
     return photos, album_name
 
+def pick_from_shuffle_deck(widget_id: str, photos: list, current_photo: str = "", step: int = 1) -> str:
+    """
+    Persistent shuffle-bag (deck) per widget so every photo is shown once
+    before any photo repeats, while avoiding photos currently shown on
+    sibling photo widgets.
+    """
+    if not photos:
+        return ""
+    if len(photos) == 1:
+        return photos[0]
+
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    photo_set = set(photos)
+
+    with open(DECK_LOCK, "w") as lf:
+        fcntl.flock(lf, fcntl.LOCK_EX)
+        try:
+            state = {}
+            if DECK_FILE.exists():
+                try:
+                    state = json.loads(DECK_FILE.read_text(encoding="utf-8"))
+                    if not isinstance(state, dict):
+                        state = {}
+                except Exception:
+                    state = {}
+
+            entry = state.get(widget_id, {})
+            if not isinstance(entry, dict):
+                entry = {}
+            deck = [p for p in entry.get("deck", []) if p in photo_set]
+            history = [p for p in entry.get("history", []) if p in photo_set]
+            cur = entry.get("current", "")
+            if cur not in photo_set:
+                cur = current_photo if current_photo in photo_set else ""
+
+            in_use_by_others = {
+                v.get("current", "")
+                for k, v in state.items()
+                if k != widget_id and isinstance(v, dict) and v.get("current") in photo_set
+            }
+
+            if step < 0 and history:
+                chosen = history.pop()
+                if cur and cur != chosen:
+                    deck.insert(0, cur)
+            else:
+                if not deck:
+                    deck = [p for p in photos if p != cur]
+                    random.shuffle(deck)
+                    # Put photos currently shown on other widgets at the back of the new deck
+                    if in_use_by_others:
+                        front = [p for p in deck if p not in in_use_by_others]
+                        back = [p for p in deck if p in in_use_by_others]
+                        deck = front + back
+
+                # Pick first photo in deck not currently displayed on another widget
+                pick_idx = 0
+                for idx, p in enumerate(deck):
+                    if p != cur and p not in in_use_by_others:
+                        pick_idx = idx
+                        break
+                chosen = deck.pop(pick_idx)
+                if cur and cur != chosen:
+                    history.append(cur)
+                    if len(history) > 40:
+                        history = history[-40:]
+
+            state[widget_id] = {
+                "current": chosen,
+                "deck": deck,
+                "history": history,
+            }
+            tmp = DECK_FILE.with_suffix(".tmp")
+            tmp.write_text(json.dumps(state), encoding="utf-8")
+            tmp.replace(DECK_FILE)
+            return chosen
+        finally:
+            fcntl.flock(lf, fcntl.LOCK_UN)
+
+
 def get_widget_state(widget_id: str, requested_photo: str = None, requested_index: int = None):
     cfg = load_config()
     w_cfg = cfg.get(widget_id, DEFAULT_CONFIG.get(widget_id, DEFAULT_CONFIG["1"]))
@@ -380,9 +462,9 @@ def get_widget_state(widget_id: str, requested_photo: str = None, requested_inde
         cur_idx = requested_index
         cur_photo = photos[cur_idx]
     elif is_shuffle:
-        # Truly random photo selection on initial load / state fetch
-        cur_idx = random.randint(0, total - 1)
-        cur_photo = photos[cur_idx]
+        # Shuffle-bag selection: guarantees full deck coverage without repeats
+        cur_photo = pick_from_shuffle_deck(widget_id, photos, step=1)
+        cur_idx = photos.index(cur_photo) if cur_photo in photos else 0
     else:
         # Sequential mode fallback to saved index
         cur_idx = w_cfg.get("current_index", 0) % total
@@ -437,9 +519,7 @@ def cycle_widget(widget_id: str, step: int, current_photo: str = ""):
     is_shuffle = w_cfg.get("shuffle", True)
 
     if is_shuffle and total > 1:
-        # Pick a truly random photo, never picking the current one
-        candidates = [p for p in photos if p != current_photo]
-        chosen = random.choice(candidates) if candidates else random.choice(photos)
+        chosen = pick_from_shuffle_deck(widget_id, photos, current_photo=current_photo, step=step)
         return get_widget_state(widget_id, requested_photo=chosen)
     elif is_shuffle:
         return get_widget_state(widget_id, requested_photo=photos[0])

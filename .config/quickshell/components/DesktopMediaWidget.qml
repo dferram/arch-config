@@ -24,10 +24,7 @@ Rectangle {
     readonly property bool isLight: widgetColorMode === "light"
     readonly property bool isRetro: widgetTheme === "retro"
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
-    // Bar media popup shares the same spectrum feed — pause ours while it is open
-    readonly property bool barMediaOpen: {
-        try { return (shell && shell.mediaCardOpen !== undefined) ? shell.mediaCardOpen : false; } catch(e) { return false; }
-    }
+    property bool spectrumRespawn: true
 
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
@@ -557,10 +554,22 @@ Rectangle {
                         onTriggered: barsRow.twinklePhase += 0.16
                     }
 
+                    Timer {
+                        id: spectrumRespawnDelay
+                        interval: 1500
+                        onTriggered: root.spectrumRespawn = true
+                    }
+
                     Process {
                         id: spectrumProc
                         command: ["python3", Quickshell.shellPath("scripts/spectrum.py")]
-                        running: root.isPlaying && visualizerBox.visible && root.isLive && !root.barMediaOpen
+                        running: root.isPlaying && visualizerBox.visible && root.isLive && root.spectrumRespawn
+                        onExited: {
+                            if (root.isPlaying && visualizerBox.visible && root.isLive) {
+                                root.spectrumRespawn = false;
+                                spectrumRespawnDelay.restart();
+                            }
+                        }
                         stdout: SplitParser {
                             splitMarker: "\n"
                             onRead: data => {
