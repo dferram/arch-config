@@ -37,7 +37,7 @@ Rectangle {
 
     color: {
         if (root.isRetro) return "transparent";
-        if (root.active) return Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.22);
+        if (root.active) return Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.72);
         if (mouseArea.containsMouse) return theme.surfaceHover;
         return theme.surface;
     }
@@ -176,7 +176,7 @@ Rectangle {
             id: label
             visible: root.showText && root.text !== ""
             text: root.text
-            color: root.active ? root.accentColor : theme.text
+            color: root.active ? "#ffffff" : theme.text
             font.family: theme.fontFamily
             font.pixelSize: 12
             font.weight: Font.DemiBold
@@ -184,14 +184,14 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: 1.5
 
-            Behavior on color { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+            Behavior on color { ColorAnimation { duration: 220; easing.type: Easing.OutCubic } }
         }
 
         // Subtext (if any)
         Text {
             visible: root.showText && root.subText !== ""
             text: root.subText
-            color: root.active ? theme.blueLight : theme.textSub
+            color: root.active ? Qt.rgba(1, 1, 1, 0.88) : theme.textSub
             font.family: theme.fontFamily
             font.pixelSize: 11
             font.weight: Font.Medium

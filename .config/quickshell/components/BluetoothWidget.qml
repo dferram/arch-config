@@ -17,6 +17,8 @@ Item {
     property string activePopupId: ""
     signal togglePopup(string id)
 
+    readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
 
@@ -431,24 +433,21 @@ Item {
                                 maximumLineCount: 1
                             }
 
-                            // Status / Battery pill badge (matches Wi-Fi band badge)
+                            // Battery pill badge (only shown when the device reports battery)
                             Rectangle {
+                                visible: root.isConnected && root.connectedBattery >= 0
                                 Layout.preferredWidth: statusBadgeTxt.implicitWidth + 8
                                 Layout.preferredHeight: 16
                                 radius: 4
-                                color: root.isPowered
-                                       ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.20)
-                                       : theme.surface
-                                border.color: root.isPowered ? theme.blue : theme.borderSubtle
+                                color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.20)
+                                border.color: theme.blue
                                 border.width: 1
 
                                 Text {
                                     id: statusBadgeTxt
                                     anchors.centerIn: parent
-                                    text: root.isConnected && root.connectedBattery >= 0
-                                          ? (root.connectedBattery + "%")
-                                          : (root.isPowered ? "ON" : "OFF")
-                                    color: root.isPowered ? theme.blueLight : theme.textDim
+                                    text: root.connectedBattery + "%"
+                                    color: theme.blueLight
                                     font.family: theme.fontFamily
                                     font.pixelSize: 9
                                     font.weight: Font.Bold
@@ -472,14 +471,17 @@ Item {
                     }
 
                     // Quick Disconnect icon button (only when connected, matches Wi-Fi header)
-                    Rectangle {
+                    RetroMetalButton {
                         visible: root.isConnected && root.connectedMac !== ""
                         Layout.preferredWidth: 26
                         Layout.preferredHeight: 26
-                        radius: 13
-                        color: discMa.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: discMa.containsMouse ? theme.red : theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: discMa.containsMouse
+                        pressed: discMa.pressed
+                        retroRadius: 13
+                        flatColor: discMa.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: discMa.containsMouse ? theme.red : theme.borderSubtle
 
                         Text {
                             anchors.centerIn: parent
@@ -500,14 +502,17 @@ Item {
                     }
 
                     // Scan / Refresh icon button (matches Wi-Fi rescan button)
-                    Rectangle {
+                    RetroMetalButton {
                         visible: root.isPowered
                         Layout.preferredWidth: 26
                         Layout.preferredHeight: 26
-                        radius: 13
-                        color: scanIconMa.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: scanIconMa.containsMouse
+                        pressed: scanIconMa.pressed
+                        retroRadius: 13
+                        flatColor: scanIconMa.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: theme.borderSubtle
 
                         Text {
                             anchors.centerIn: parent
@@ -531,12 +536,15 @@ Item {
                 }
 
                 // 2. Active Device Battery Bar (matches WifiWidget signal bar & BatteryWidget bar)
-                Rectangle {
+                RetroWell {
                     visible: root.isConnected && root.connectedBattery >= 0
                     width: parent.width
                     height: 5
-                    color: theme.surface
-                    radius: 2.5
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    flatColor: theme.surface
+                    flatRadius: 2.5
+                    flatBorderWidth: 0
 
                     Rectangle {
                         width: Math.max(4, parent.width * (Math.min(100, root.connectedBattery) / 100.0))
@@ -552,14 +560,15 @@ Item {
                 }
 
                 // 3. Connected Device Telemetry Card (matches WifiWidget & BatteryWidget)
-                Rectangle {
+                RetroWell {
                     visible: root.isConnected
                     width: parent.width
                     height: activeDetailsCol.implicitHeight + 18
-                    color: theme.surface
-                    radius: theme.radiusSmall
-                    border.color: theme.borderSubtle
-                    border.width: 1
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    flatColor: theme.surface
+                    flatBorder: theme.borderSubtle
+                    flatRadius: theme.radiusSmall
 
                     Column {
                         id: activeDetailsCol
@@ -766,12 +775,26 @@ Item {
                         }
                     }
 
-                    ScrollView {
+                    RetroWell {
                         width: parent.width
-                        height: Math.min(deviceList.implicitHeight, 210)
-                        contentWidth: availableWidth
-                        clip: true
-                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                        implicitHeight: deviceScroll.height + (root.isRetro ? 8 : 0)
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        flatColor: "transparent"
+                        flatBorder: "transparent"
+                        flatRadius: 8
+                        flatBorderWidth: 0
+
+                        ScrollView {
+                            id: deviceScroll
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: root.isRetro ? 4 : 0
+                            height: Math.min(deviceList.implicitHeight, 210)
+                            contentWidth: availableWidth
+                            clip: true
+                            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                         Column {
                             id: deviceList
@@ -898,18 +921,20 @@ Item {
                                 }
                             }
                         }
+                        }
                     }
                 }
 
                 // 6. Empty / Off State Card
-                Rectangle {
+                RetroWell {
                     visible: !root.isPowered || root.visibleDevices.length === 0
                     width: parent.width
                     height: emptyText.implicitHeight + 20
-                    radius: theme.radiusSmall
-                    color: theme.surface
-                    border.color: theme.borderSubtle
-                    border.width: 1
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    flatColor: theme.surface
+                    flatBorder: theme.borderSubtle
+                    flatRadius: theme.radiusSmall
 
                     Text {
                         id: emptyText
@@ -944,14 +969,18 @@ Item {
                     spacing: 8
 
                     // Turn Bluetooth On / Off
-                    Rectangle {
+                    RetroMetalButton {
                         width: (parent.width - 8) / 2
                         height: 28
-                        radius: theme.radiusSmall
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: toggleMouse.containsMouse
+                        pressed: toggleMouse.pressed
                         opacity: root.busy ? 0.5 : 1.0
-                        color: toggleMouse.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: root.isPowered ? theme.blue : theme.borderSubtle
-                        border.width: 1
+                        flatColor: toggleMouse.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: root.isPowered ? theme.blue : theme.borderSubtle
+                        flatRadius: theme.radiusSmall
+                        accentEdge: root.isPowered ? theme.blue : "#00000000"
 
                         Behavior on color { ColorAnimation { duration: 140 } }
 
@@ -975,13 +1004,17 @@ Item {
                     }
 
                     // Manage Bluetooth (detached so it never blocks widget actions)
-                    Rectangle {
+                    RetroMetalButton {
                         width: (parent.width - 8) / 2
                         height: 28
-                        radius: theme.radiusSmall
-                        color: manageMouse.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: manageMouse.containsMouse ? theme.blue : theme.blueDeep
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: manageMouse.containsMouse
+                        pressed: manageMouse.pressed
+                        flatColor: manageMouse.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: manageMouse.containsMouse ? theme.blue : theme.blueDeep
+                        flatRadius: theme.radiusSmall
+                        accentEdge: theme.blueDeep
 
                         Behavior on color { ColorAnimation { duration: 140 } }
 

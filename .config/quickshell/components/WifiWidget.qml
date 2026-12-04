@@ -17,6 +17,8 @@ Item {
     property string activePopupId: ""
     signal togglePopup(string id)
 
+    readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
 
@@ -395,14 +397,17 @@ Item {
                     }
 
                     // Disconnect button (only when connected)
-                    Rectangle {
+                    RetroMetalButton {
                         visible: root.isConnected
                         Layout.preferredWidth: 26
                         Layout.preferredHeight: 26
-                        radius: 13
-                        color: discMa.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: discMa.containsMouse ? theme.red : theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: discMa.containsMouse
+                        pressed: discMa.pressed
+                        retroRadius: 13
+                        flatColor: discMa.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: discMa.containsMouse ? theme.red : theme.borderSubtle
 
                         Text {
                             anchors.centerIn: parent
@@ -423,14 +428,17 @@ Item {
                     }
 
                     // Rescan icon button
-                    Rectangle {
+                    RetroMetalButton {
                         visible: root.wifiRadioOn
                         Layout.preferredWidth: 26
                         Layout.preferredHeight: 26
-                        radius: 13
-                        color: rescanMa.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: rescanMa.containsMouse
+                        pressed: rescanMa.pressed
+                        retroRadius: 13
+                        flatColor: rescanMa.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: theme.borderSubtle
 
                         Text {
                             anchors.centerIn: parent
@@ -457,12 +465,15 @@ Item {
                 }
 
                 // 2. Signal Strength Progress Bar
-                Rectangle {
+                RetroWell {
                     visible: root.isConnected
                     width: parent.width
                     height: 5
-                    color: theme.surface
-                    radius: 2.5
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    flatColor: theme.surface
+                    flatRadius: 2.5
+                    flatBorderWidth: 0
 
                     Rectangle {
                         width: Math.max(4, parent.width * (root.signalPercent / 100.0))
@@ -478,14 +489,15 @@ Item {
                 }
 
                 // 3. Technical Network Telemetry Box
-                Rectangle {
+                RetroWell {
                     visible: root.isConnected
                     width: parent.width
                     height: detailsCol.implicitHeight + 18
-                    color: theme.surface
-                    radius: theme.radiusSmall
-                    border.color: theme.borderSubtle
-                    border.width: 1
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    flatColor: theme.surface
+                    flatBorder: theme.borderSubtle
+                    flatRadius: theme.radiusSmall
 
                     Column {
                         id: detailsCol
@@ -618,14 +630,15 @@ Item {
                 }
 
                 // 4. Inline Password Prompt (when connecting to an unsaved secured network)
-                Rectangle {
+                RetroWell {
                     visible: root.passwordPromptSsid !== ""
                     width: parent.width
                     height: pwdCol.implicitHeight + 18
-                    color: theme.surface
-                    radius: theme.radiusSmall
-                    border.color: theme.blueDeep
-                    border.width: 1
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    flatColor: theme.surface
+                    flatBorder: theme.blueDeep
+                    flatRadius: theme.radiusSmall
 
                     Column {
                         id: pwdCol
@@ -645,13 +658,14 @@ Item {
                             elide: Text.ElideRight
                         }
 
-                        Rectangle {
+                        RetroWell {
                             width: parent.width
                             height: 28
-                            radius: 6
-                            color: theme.popupBg
-                            border.color: passwordInput.activeFocus ? theme.blue : theme.borderSubtle
-                            border.width: 1
+                            isRetro: root.isRetro
+                            isLight: theme.isLight
+                            flatColor: theme.popupBg
+                            flatBorder: passwordInput.activeFocus ? theme.blue : theme.borderSubtle
+                            flatRadius: 6
 
                             RowLayout {
                                 anchors.fill: parent
@@ -705,13 +719,16 @@ Item {
                             width: parent.width
                             spacing: 6
 
-                            Rectangle {
+                            RetroMetalButton {
                                 width: (parent.width - 6) / 2
                                 height: 24
-                                radius: 6
-                                color: pwdCancelMa.containsMouse ? theme.surfaceHover : "transparent"
-                                border.color: theme.borderSubtle
-                                border.width: 1
+                                isRetro: root.isRetro
+                                isLight: theme.isLight
+                                hovered: pwdCancelMa.containsMouse
+                                pressed: pwdCancelMa.pressed
+                                retroRadius: 6
+                                flatColor: pwdCancelMa.containsMouse ? theme.surfaceHover : "transparent"
+                                flatBorder: theme.borderSubtle
                                 Text {
                                     anchors.centerIn: parent
                                     text: "Cancel"
@@ -733,14 +750,18 @@ Item {
                                 }
                             }
 
-                            Rectangle {
+                            RetroMetalButton {
                                 width: (parent.width - 6) / 2
                                 height: 24
-                                radius: 6
+                                isRetro: root.isRetro
+                                isLight: theme.isLight
+                                hovered: pwdOkMa.containsMouse
+                                pressed: pwdOkMa.pressed
+                                retroRadius: 6
                                 opacity: (passwordInput.text.length > 0 && !root.busy) ? 1.0 : 0.45
-                                color: pwdOkMa.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.30) : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.18)
-                                border.color: theme.blue
-                                border.width: 1
+                                flatColor: pwdOkMa.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.30) : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.18)
+                                flatBorder: theme.blue
+                                accentEdge: theme.blue
                                 Text {
                                     anchors.centerIn: parent
                                     text: root.isConnecting ? "Connecting…" : "Connect"
@@ -797,12 +818,26 @@ Item {
                         }
                     }
 
-                    ScrollView {
+                    RetroWell {
                         width: parent.width
-                        height: Math.min(nearbyList.implicitHeight, 180)
-                        contentWidth: availableWidth
-                        clip: true
-                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                        implicitHeight: nearbyScroll.height + (root.isRetro ? 8 : 0)
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        flatColor: "transparent"
+                        flatBorder: "transparent"
+                        flatRadius: 8
+                        flatBorderWidth: 0
+
+                        ScrollView {
+                            id: nearbyScroll
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: root.isRetro ? 4 : 0
+                            height: Math.min(nearbyList.implicitHeight, 180)
+                            contentWidth: availableWidth
+                            clip: true
+                            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                         Column {
                             id: nearbyList
@@ -896,6 +931,7 @@ Item {
                                 }
                             }
                         }
+                        }
                     }
                 }
 
@@ -905,14 +941,18 @@ Item {
                     spacing: 8
 
                     // Toggle Radio Button
-                    Rectangle {
+                    RetroMetalButton {
                         width: (parent.width - 8) / 2
                         height: 28
-                        radius: theme.radiusSmall
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: toggleMouse.containsMouse
+                        pressed: toggleMouse.pressed
                         opacity: root.busy ? 0.5 : 1.0
-                        color: toggleMouse.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: root.wifiRadioOn ? theme.blue : theme.borderSubtle
-                        border.width: 1
+                        flatColor: toggleMouse.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: root.wifiRadioOn ? theme.blue : theme.borderSubtle
+                        flatRadius: theme.radiusSmall
+                        accentEdge: root.wifiRadioOn ? theme.blue : "#00000000"
 
                         Text {
                             anchors.centerIn: parent
@@ -939,13 +979,17 @@ Item {
                     }
 
                     // Manage (nmtui) Button
-                    Rectangle {
+                    RetroMetalButton {
                         width: (parent.width - 8) / 2
                         height: 28
-                        radius: theme.radiusSmall
-                        color: manageMouse.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: theme.blueDeep
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: manageMouse.containsMouse
+                        pressed: manageMouse.pressed
+                        flatColor: manageMouse.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: theme.blueDeep
+                        flatRadius: theme.radiusSmall
+                        accentEdge: theme.blueDeep
 
                         Text {
                             anchors.centerIn: parent

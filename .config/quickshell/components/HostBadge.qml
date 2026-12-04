@@ -16,6 +16,8 @@ Item {
     property string activePopupId: ""
     signal togglePopup(string id)
 
+    readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
 
@@ -293,13 +295,14 @@ Item {
                     spacing: 8
 
                     // Card 3: Kernel
-                    Rectangle {
+                    RetroWell {
                         width: (parent.width - 8) / 2
                         height: 48
-                        radius: theme.radiusSmall
-                        color: theme.surface
-                        border.color: theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        flatColor: theme.surface
+                        flatBorder: theme.borderSubtle
+                        flatRadius: theme.radiusSmall
 
                         Column {
                             anchors.left: parent.left
@@ -329,13 +332,14 @@ Item {
                     }
 
                     // Card 4: Uptime
-                    Rectangle {
+                    RetroWell {
                         width: (parent.width - 8) / 2
                         height: 48
-                        radius: theme.radiusSmall
-                        color: theme.surface
-                        border.color: theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        flatColor: theme.surface
+                        flatBorder: theme.borderSubtle
+                        flatRadius: theme.radiusSmall
 
                         Column {
                             anchors.left: parent.left
@@ -365,13 +369,14 @@ Item {
                     }
 
                     // Card 5: Packages
-                    Rectangle {
+                    RetroWell {
                         width: (parent.width - 8) / 2
                         height: 48
-                        radius: theme.radiusSmall
-                        color: theme.surface
-                        border.color: theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        flatColor: theme.surface
+                        flatBorder: theme.borderSubtle
+                        flatRadius: theme.radiusSmall
 
                         Column {
                             anchors.left: parent.left
@@ -401,13 +406,14 @@ Item {
                     }
 
                     // Card 6: Compositor
-                    Rectangle {
+                    RetroWell {
                         width: (parent.width - 8) / 2
                         height: 48
-                        radius: theme.radiusSmall
-                        color: theme.surface
-                        border.color: theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        flatColor: theme.surface
+                        flatBorder: theme.borderSubtle
+                        flatRadius: theme.radiusSmall
 
                         Column {
                             anchors.left: parent.left

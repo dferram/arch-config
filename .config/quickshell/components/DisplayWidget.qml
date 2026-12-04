@@ -16,6 +16,8 @@ Item {
     property string activePopupId: ""
     signal togglePopup(string id)
 
+    readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
     visible: root.hasExternal
@@ -225,14 +227,15 @@ Item {
                 }
 
                 // Live Visual Arrangement Preview
-                Rectangle {
+                RetroWell {
                     id: previewBox
                     width: parent.width
                     height: 82
-                    radius: 12
-                    color: Qt.rgba(0, 0, 0, 0.28)
-                    border.color: theme.borderSubtle
-                    border.width: 1
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    flatColor: Qt.rgba(0, 0, 0, 0.28)
+                    flatBorder: theme.borderSubtle
+                    flatRadius: 12
                     clip: true
 
                     readonly property real pW: 44
@@ -339,17 +342,21 @@ Item {
                                 { "key": "bottom", "label": "Below", "icon": "󰁅" }
                             ]
 
-                            delegate: Rectangle {
+                            delegate: RetroMetalButton {
                                 required property var modelData
                                 readonly property bool isActive: root.currentPosition === modelData.key
                                 width: (parent.width - 8) / 2
                                 height: 36
-                                radius: 10
-                                color: isActive
+                                isRetro: root.isRetro
+                                isLight: theme.isLight
+                                hovered: posMa.containsMouse
+                                pressed: posMa.pressed
+                                retroRadius: 10
+                                flatColor: isActive
                                     ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.24)
                                     : (posMa.containsMouse ? theme.surfaceHover : theme.surface)
-                                border.color: isActive ? theme.blue : theme.borderSubtle
-                                border.width: 1
+                                flatBorder: isActive ? theme.blue : theme.borderSubtle
+                                accentEdge: isActive ? theme.blue : "#00000000"
 
                                 Row {
                                     anchors.centerIn: parent
@@ -385,16 +392,20 @@ Item {
                     }
 
                     // Mirror Button (Full Width)
-                    Rectangle {
+                    RetroMetalButton {
                         readonly property bool isMirror: root.currentPosition === "mirror"
                         width: parent.width
                         height: 36
-                        radius: 10
-                        color: isMirror
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: mouseMirror.containsMouse
+                        pressed: mouseMirror.pressed
+                        retroRadius: 10
+                        flatColor: isMirror
                             ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.24)
                             : (mouseMirror.containsMouse ? theme.surfaceHover : theme.surface)
-                        border.color: isMirror ? theme.blue : theme.borderSubtle
-                        border.width: 1
+                        flatBorder: isMirror ? theme.blue : theme.borderSubtle
+                        accentEdge: isMirror ? theme.blue : "#00000000"
 
                         Row {
                             anchors.centerIn: parent
@@ -436,13 +447,16 @@ Item {
                 }
 
                 // Footer with Advanced GUI launcher
-                Rectangle {
+                RetroMetalButton {
                     width: parent.width
                     height: 30
-                    radius: 8
-                    color: mouseAdv.containsMouse ? theme.surfaceHover : Qt.rgba(1, 1, 1, 0.04)
-                    border.color: mouseAdv.containsMouse ? theme.border : "transparent"
-                    border.width: 1
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    hovered: mouseAdv.containsMouse
+                    pressed: mouseAdv.pressed
+                    retroRadius: 8
+                    flatColor: mouseAdv.containsMouse ? theme.surfaceHover : Qt.rgba(1, 1, 1, 0.04)
+                    flatBorder: mouseAdv.containsMouse ? theme.border : "transparent"
 
                     Row {
                         anchors.centerIn: parent

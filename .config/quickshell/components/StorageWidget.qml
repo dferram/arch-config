@@ -17,6 +17,8 @@ Item {
     property string activePopupId: ""
     signal togglePopup(string id)
 
+    readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
 
@@ -252,13 +254,16 @@ Item {
                     }
 
                     // Manual refresh icon button
-                    Rectangle {
+                    RetroMetalButton {
                         Layout.preferredWidth: 26
                         Layout.preferredHeight: 26
-                        radius: 13
-                        color: refreshMa.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: refreshMa.containsMouse
+                        pressed: refreshMa.pressed
+                        retroRadius: 13
+                        flatColor: refreshMa.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: theme.borderSubtle
 
                         Text {
                             anchors.centerIn: parent
@@ -284,12 +289,15 @@ Item {
                 }
 
                 // 2. Primary Root Usage Bar (matches WifiWidget & BatteryWidget)
-                Rectangle {
+                RetroWell {
                     visible: root.rootTotalGb > 0
                     width: parent.width
                     height: 6
-                    color: theme.surface
-                    radius: 3
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    flatColor: theme.surface
+                    flatRadius: 3
+                    flatBorderWidth: 0
 
                     Rectangle {
                         width: Math.max(4, parent.width * (Math.min(100, root.rootPct) / 100.0))
@@ -340,13 +348,14 @@ Item {
                 }
 
                 // 4. Drive Hardware & Summary Card
-                Rectangle {
+                RetroWell {
                     width: parent.width
                     height: summaryCol.implicitHeight + 18
-                    color: theme.surface
-                    radius: theme.radiusSmall
-                    border.color: theme.borderSubtle
-                    border.width: 1
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    flatColor: theme.surface
+                    flatBorder: theme.borderSubtle
+                    flatRadius: theme.radiusSmall
 
                     Column {
                         id: summaryCol
@@ -467,12 +476,26 @@ Item {
                         }
                     }
 
-                    ScrollView {
+                    RetroWell {
                         width: parent.width
-                        height: Math.min(mountedList.implicitHeight, 196)
-                        contentWidth: availableWidth
-                        clip: true
-                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                        implicitHeight: mountedScroll.height + (root.isRetro ? 8 : 0)
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        flatColor: "transparent"
+                        flatBorder: "transparent"
+                        flatRadius: 8
+                        flatBorderWidth: 0
+
+                        ScrollView {
+                            id: mountedScroll
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: root.isRetro ? 4 : 0
+                            height: Math.min(mountedList.implicitHeight, 196)
+                            contentWidth: availableWidth
+                            clip: true
+                            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                         Column {
                             id: mountedList
@@ -481,16 +504,18 @@ Item {
 
                             Repeater {
                                 model: root.mountedPartitions
-                                delegate: Rectangle {
+                                delegate: RetroWell {
                                     id: partCard
                                     required property var modelData
                                     readonly property color partColor: modelData.pct >= 88 ? theme.red : (modelData.pct >= 75 ? theme.peach : theme.blue)
                                     width: mountedList.width
                                     height: partCol.implicitHeight + 14
-                                    radius: 8
-                                    color: partMa.containsMouse ? theme.surfaceHover : theme.surface
-                                    border.color: partMa.containsMouse ? theme.blueDeep : theme.borderSubtle
-                                    border.width: 1
+                                    isRetro: root.isRetro
+                                    isLight: theme.isLight
+                                    hovered: partMa.containsMouse
+                                    flatColor: partMa.containsMouse ? theme.surfaceHover : theme.surface
+                                    flatBorder: partMa.containsMouse ? theme.blueDeep : theme.borderSubtle
+                                    flatRadius: 8
 
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -595,6 +620,7 @@ Item {
                                 }
                             }
                         }
+                        }
                     }
                 }
 
@@ -641,14 +667,15 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    RetroWell {
                         visible: root.showUnmounted
                         width: parent.width
                         height: unmCol.implicitHeight + 12
-                        radius: theme.radiusSmall
-                        color: theme.surface
-                        border.color: theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        flatColor: theme.surface
+                        flatBorder: theme.borderSubtle
+                        flatRadius: theme.radiusSmall
 
                         Column {
                             id: unmCol
@@ -697,13 +724,17 @@ Item {
                     width: parent.width
                     spacing: 8
 
-                    Rectangle {
+                    RetroMetalButton {
                         width: (parent.width - 8) / 2
                         height: 28
-                        radius: theme.radiusSmall
-                        color: dolphinMa.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: dolphinMa.containsMouse ? theme.blue : theme.blueDeep
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: dolphinMa.containsMouse
+                        pressed: dolphinMa.pressed
+                        flatColor: dolphinMa.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: dolphinMa.containsMouse ? theme.blue : theme.blueDeep
+                        flatRadius: theme.radiusSmall
+                        accentEdge: theme.blueDeep
 
                         Behavior on color { ColorAnimation { duration: 140 } }
                         Behavior on border.color { ColorAnimation { duration: 140 } }
@@ -729,13 +760,16 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    RetroMetalButton {
                         width: (parent.width - 8) / 2
                         height: 28
-                        radius: theme.radiusSmall
-                        color: dustMa.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: dustMa.containsMouse ? theme.blue : theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: dustMa.containsMouse
+                        pressed: dustMa.pressed
+                        flatColor: dustMa.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: dustMa.containsMouse ? theme.blue : theme.borderSubtle
+                        flatRadius: theme.radiusSmall
 
                         Behavior on color { ColorAnimation { duration: 140 } }
                         Behavior on border.color { ColorAnimation { duration: 140 } }

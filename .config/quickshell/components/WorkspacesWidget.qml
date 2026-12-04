@@ -8,6 +8,7 @@ Item {
     id: root
 
     property bool isLight: false
+    property bool isRetro: false
     Theme {
         id: theme
         isLight: root.isLight
@@ -27,10 +28,21 @@ Item {
         return "";
     }
 
+    // Live monitor list — when the internal panel is disabled (lid shut in
+    // clamshell), the remaining monitor takes over the primary 1-5 strip.
+    property var monitorList: (Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : []
+    readonly property bool builtinPanelPresent: {
+        for (let i = 0; i < monitorList.length; i++) {
+            let n = monitorList[i].name || "";
+            if (n.indexOf("eDP") !== -1) return true;
+        }
+        return false;
+    }
+
     // Determine if this screen is the primary laptop display
     property bool isPrimaryScreen: {
         if (screenName !== "") {
-            return screenName.indexOf("eDP") !== -1;
+            return screenName.indexOf("eDP") !== -1 || !builtinPanelPresent;
         }
         return true;
     }
@@ -61,6 +73,7 @@ Item {
     // instantiated fall back to the pinned ranges (1-5 primary, 6-10 secondary).
     function belongsToThisMonitor(id) {
         if (!hyprMonitor) return true;
+        if (!builtinPanelPresent) return id >= 1 && id <= 5;
         if (wsMonitorMap[id] !== undefined) return wsMonitorMap[id] === hyprMonitor.id;
         return isPrimaryScreen ? (id >= 1 && id <= 5) : (id >= 6 && id <= 10);
     }
@@ -84,7 +97,7 @@ Item {
         }
 
         // Include active workspace on this monitor if set
-        if (monitorActiveWorkspace && monitorActiveWorkspace.id !== undefined && monitorActiveWorkspace.id > 0) {
+        if (monitorActiveWorkspace && monitorActiveWorkspace.id !== undefined && monitorActiveWorkspace.id > 0 && belongsToThisMonitor(monitorActiveWorkspace.id)) {
             set.add(monitorActiveWorkspace.id);
         }
 
@@ -784,16 +797,62 @@ Item {
         onTriggered: root.refreshClients()
     }
 
-    // Unified Frosted Glass Workspaces Island
+    // Unified Frosted Glass Workspaces Island (beveled Aqua metal in retro)
     Rectangle {
         id: dockFrame
         height: 28
         implicitWidth: wsRow.implicitWidth + 8
         anchors.verticalCenter: parent.verticalCenter
-        radius: theme.radiusSmall
-        color: Qt.rgba(255, 255, 255, 0.04)
-        border.color: theme.borderSubtle
+        radius: root.isRetro ? 8 : theme.radiusSmall
+        color: root.isRetro ? "transparent" : Qt.rgba(255, 255, 255, 0.04)
+        border.color: root.isRetro ? (root.isLight ? "#64748b" : "#475569") : theme.borderSubtle
         border.width: 1
+        clip: true
+
+        // Retro 3D Aqua / iOS 6 bevelled face
+        Rectangle {
+            visible: root.isRetro
+            anchors.fill: parent
+            radius: parent.radius
+            z: 0
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: root.isLight ? "#ffffff" : "#525d6e" }
+                GradientStop { position: 0.49; color: root.isLight ? "#dde4ee" : "#2f3846" }
+                GradientStop { position: 0.50; color: root.isLight ? "#c3cedc" : "#121720" }
+                GradientStop { position: 1.0; color: root.isLight ? "#d7e0ec" : "#232b38" }
+            }
+
+            // Crisp 1px inner top specular rim
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.topMargin: 1
+                anchors.leftMargin: 3
+                anchors.rightMargin: 3
+                height: 1
+                radius: 0.5
+                color: Qt.rgba(1, 1, 1, root.isLight ? 0.85 : 0.42)
+            }
+        }
+
+        // Retro Aqua glossy top cap
+        Rectangle {
+            visible: root.isRetro
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.topMargin: 1
+            anchors.leftMargin: 1.5
+            anchors.rightMargin: 1.5
+            height: parent.height * 0.49
+            radius: 6.5
+            z: 0
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.65 : 0.36) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.18 : 0.08) }
+            }
+        }
 
         WheelHandler {
             onWheel: (event) => {

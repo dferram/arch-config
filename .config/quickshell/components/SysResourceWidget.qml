@@ -16,6 +16,8 @@ Item {
     property string activePopupId: ""
     signal togglePopup(string id)
 
+    readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
 
@@ -260,13 +262,16 @@ Item {
                     }
 
                     // Manual refresh icon button
-                    Rectangle {
+                    RetroMetalButton {
                         Layout.preferredWidth: 26
                         Layout.preferredHeight: 26
-                        radius: 13
-                        color: refreshMa.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: refreshMa.containsMouse
+                        pressed: refreshMa.pressed
+                        retroRadius: 13
+                        flatColor: refreshMa.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: theme.borderSubtle
 
                         Text {
                             anchors.centerIn: parent
@@ -327,13 +332,14 @@ Item {
                 }
 
                 // 3. CPU & RAM Progress Bars Card
-                Rectangle {
+                RetroWell {
                     width: parent.width
                     height: barsCol.implicitHeight + 20
-                    color: theme.surface
-                    radius: theme.radiusSmall
-                    border.color: theme.borderSubtle
-                    border.width: 1
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    flatColor: theme.surface
+                    flatBorder: theme.borderSubtle
+                    flatRadius: theme.radiusSmall
 
                     Column {
                         id: barsCol
@@ -434,13 +440,14 @@ Item {
                 }
 
                 // 4. Hardware & System Telemetry Box (matches BatteryWidget & WifiWidget)
-                Rectangle {
+                RetroWell {
                     width: parent.width
                     height: detailsCol.implicitHeight + 18
-                    color: theme.surface
-                    radius: theme.radiusSmall
-                    border.color: theme.borderSubtle
-                    border.width: 1
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    flatColor: theme.surface
+                    flatBorder: theme.borderSubtle
+                    flatRadius: theme.radiusSmall
 
                     Column {
                         id: detailsCol
@@ -586,13 +593,14 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    RetroWell {
                         width: parent.width
                         height: procsCol.implicitHeight + 12
-                        color: theme.surface
-                        radius: theme.radiusSmall
-                        border.color: theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        flatColor: theme.surface
+                        flatBorder: theme.borderSubtle
+                        flatRadius: theme.radiusSmall
 
                         Column {
                             id: procsCol
@@ -644,13 +652,17 @@ Item {
                     spacing: 8
 
                     // Open btop Monitor
-                    Rectangle {
+                    RetroMetalButton {
                         width: (parent.width - 8) / 2
                         height: 28
-                        radius: theme.radiusSmall
-                        color: btopMa.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: btopMa.containsMouse ? theme.blue : theme.blueDeep
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: btopMa.containsMouse
+                        pressed: btopMa.pressed
+                        flatColor: btopMa.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: btopMa.containsMouse ? theme.blue : theme.blueDeep
+                        flatRadius: theme.radiusSmall
+                        accentEdge: theme.blueDeep
 
                         Behavior on color { ColorAnimation { duration: 140 } }
                         Behavior on border.color { ColorAnimation { duration: 140 } }
@@ -677,13 +689,16 @@ Item {
                     }
 
                     // Laptop Diagnostics Report
-                    Rectangle {
+                    RetroMetalButton {
                         width: (parent.width - 8) / 2
                         height: 28
-                        radius: theme.radiusSmall
-                        color: reportMa.containsMouse ? theme.surfaceHover : theme.surface
-                        border.color: reportMa.containsMouse ? theme.blue : theme.borderSubtle
-                        border.width: 1
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: reportMa.containsMouse
+                        pressed: reportMa.pressed
+                        flatColor: reportMa.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: reportMa.containsMouse ? theme.blue : theme.borderSubtle
+                        flatRadius: theme.radiusSmall
 
                         Behavior on color { ColorAnimation { duration: 140 } }
                         Behavior on border.color { ColorAnimation { duration: 140 } }

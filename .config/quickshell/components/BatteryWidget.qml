@@ -17,6 +17,8 @@ Item {
     property string activePopupId: ""
     signal togglePopup(string id)
 
+    readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
 
@@ -260,11 +262,14 @@ Item {
                 }
 
                 // Progress Bar
-                Rectangle {
+                RetroWell {
                     width: parent.width
                     height: 8
-                    color: theme.surface
-                    radius: 4
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    flatColor: theme.surface
+                    flatRadius: 4
+                    flatBorderWidth: 0
 
                     Rectangle {
                         width: Math.max(4, parent.width * (root.currentPercent / 100.0))
@@ -277,13 +282,14 @@ Item {
                 }
 
                 // Detail entries
-                Rectangle {
+                RetroWell {
                     width: parent.width
                     height: detailsCol.implicitHeight + 16
-                    color: theme.surface
-                    radius: theme.radiusSmall
-                    border.color: theme.borderSubtle
-                    border.width: 1
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    flatColor: theme.surface
+                    flatBorder: theme.borderSubtle
+                    flatRadius: theme.radiusSmall
 
                     Column {
                         id: detailsCol
@@ -422,14 +428,17 @@ Item {
                         spacing: 6
 
                         // Power Saver
-                        Rectangle {
+                        RetroMetalButton {
                             width: (parent.width - 12) / 3
                             height: 24
-                            radius: 4
                             property bool isCurrent: root.currentProfile === "power-saver"
-                            color: isCurrent ? theme.surfaceActive : (saverMouse.containsMouse ? theme.surfaceHover : theme.surface)
-                            border.color: isCurrent ? theme.green : theme.borderSubtle
-                            border.width: 1
+                            isRetro: root.isRetro
+                            isLight: theme.isLight
+                            hovered: saverMouse.containsMouse
+                            retroRadius: 4
+                            flatColor: isCurrent ? theme.surfaceActive : (saverMouse.containsMouse ? theme.surfaceHover : theme.surface)
+                            flatBorder: isCurrent ? theme.green : theme.borderSubtle
+                            accentEdge: isCurrent ? theme.green : "#00000000"
 
                             scale: saverMouse.pressed ? 0.97 : (saverMouse.containsMouse ? 1.015 : 1.0)
                             Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
@@ -456,14 +465,17 @@ Item {
                         }
 
                         // Balanced
-                        Rectangle {
+                        RetroMetalButton {
                             width: (parent.width - 12) / 3
                             height: 24
-                            radius: 4
                             property bool isCurrent: root.currentProfile === "balanced"
-                            color: isCurrent ? theme.surfaceActive : (balMouse.containsMouse ? theme.surfaceHover : theme.surface)
-                            border.color: isCurrent ? theme.blue : theme.borderSubtle
-                            border.width: 1
+                            isRetro: root.isRetro
+                            isLight: theme.isLight
+                            hovered: balMouse.containsMouse
+                            retroRadius: 4
+                            flatColor: isCurrent ? theme.surfaceActive : (balMouse.containsMouse ? theme.surfaceHover : theme.surface)
+                            flatBorder: isCurrent ? theme.blue : theme.borderSubtle
+                            accentEdge: isCurrent ? theme.blue : "#00000000"
 
                             scale: balMouse.pressed ? 0.97 : (balMouse.containsMouse ? 1.015 : 1.0)
                             Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
@@ -490,14 +502,17 @@ Item {
                         }
 
                         // Performance
-                        Rectangle {
+                        RetroMetalButton {
                             width: (parent.width - 12) / 3
                             height: 24
-                            radius: 4
                             property bool isCurrent: root.currentProfile === "performance"
-                            color: isCurrent ? theme.surfaceActive : (perfMouse.containsMouse ? theme.surfaceHover : theme.surface)
-                            border.color: isCurrent ? theme.peach : theme.borderSubtle
-                            border.width: 1
+                            isRetro: root.isRetro
+                            isLight: theme.isLight
+                            hovered: perfMouse.containsMouse
+                            retroRadius: 4
+                            flatColor: isCurrent ? theme.surfaceActive : (perfMouse.containsMouse ? theme.surfaceHover : theme.surface)
+                            flatBorder: isCurrent ? theme.peach : theme.borderSubtle
+                            accentEdge: isCurrent ? theme.peach : "#00000000"
 
                             scale: perfMouse.pressed ? 0.97 : (perfMouse.containsMouse ? 1.015 : 1.0)
                             Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
