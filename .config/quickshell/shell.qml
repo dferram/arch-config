@@ -407,6 +407,7 @@ ShellRoot {
     }
 
     property int gridReloadTick: 0
+    property bool mediaCardOpen: false
     property string widgetTheme: "glass"
     readonly property string widgetThemeCachePath: Quickshell.env("HOME") + "/.cache/quickshell-widget-theme"
     property string widgetColorMode: "dark"
@@ -651,6 +652,7 @@ ShellRoot {
                             anchors.verticalCenter: parent.verticalCenter
                             targetScreen: barWindow.screen ? barWindow.screen : modelData
                             isLight: barWindow.isLight
+                            isRetro: barWindow.isRetro
                         }
 
                         MediaWidget {

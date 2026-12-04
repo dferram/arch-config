@@ -8,16 +8,34 @@ import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 448
     implicitHeight: 207
 
-    radius: 20
-    color: theme.widgetGlass
-    border.color: root.isChristmasSong ? Qt.rgba(239/255, 68/255, 68/255, 0.48) : theme.borderSubtle
-    border.width: 1
+    radius: widgetTheme === "retro" ? 20 : theme.radius
+    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
+    border.color: widgetTheme === "glass" ? (root.isChristmasSong ? Qt.rgba(239/255, 68/255, 68/255, 0.48) : theme.borderSubtle) : (root.isChristmasSong ? Qt.rgba(239/255, 68/255, 68/255, 0.48) : "transparent")
+    border.width: root.isChristmasSong ? 1 : (widgetTheme === "glass" ? 1 : 0)
     clip: true
+
+    property string widgetTheme: "glass"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
+    readonly property bool isRetro: widgetTheme === "retro"
+    property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
+    // Bar media popup shares the same spectrum feed — pause ours while it is open
+    readonly property bool barMediaOpen: {
+        try { return (shell && shell.mediaCardOpen !== undefined) ? shell.mediaCardOpen : false; } catch(e) { return false; }
+    }
+
+    WidgetThemeBackdrop {
+        widgetTheme: root.widgetTheme
+        widgetColorMode: root.widgetColorMode
+        retroHeaderHeight: 32
+        retroHeaderTop: root.isChristmasSong ? "#b91c1c" : (root.hasDynamicPalette && root.trackArtUrl !== "" ? Qt.darker(root.albumColorPrimary, 1.30) : "#3b5978")
+        retroHeaderBot: root.isChristmasSong ? "#450a0a" : (root.hasDynamicPalette && root.trackArtUrl !== "" ? Qt.darker(root.albumColorPrimary, 1.80) : "#1e324a")
+    }
 
     Behavior on border.color { ColorAnimation { duration: 250 } }
 
@@ -135,6 +153,63 @@ Rectangle {
     Component.onCompleted: checkDesktopArt()
     readonly property string trackArtUrl: artIsFallbackIcon ? resolvedFallbackArtUrl : rawArtUrl
 
+    // Dynamic album-art color palette (hypr-media-palette → 3 colors)
+    property color dynamicAlbumColor: "#e2e8f0"
+    property color dynamicAlbumColorSecondary: "#cbd5e1"
+    property color dynamicAlbumColorAccent: "#94a3b8"
+    property bool hasDynamicPalette: false
+
+    property color albumColorPrimary: {
+        if (root.isChristmasSong) return "#ef4444";
+        if (trackArtUrl !== "" && hasDynamicPalette) return dynamicAlbumColor;
+        return (theme.blueLight != "" ? theme.blueLight : theme.blue);
+    }
+    property color albumColorSecondary: (trackArtUrl !== "" && hasDynamicPalette && !root.isChristmasSong) ? dynamicAlbumColorSecondary : Qt.lighter(albumColorPrimary, 1.25)
+    property color albumColorAccent: (trackArtUrl !== "" && hasDynamicPalette && !root.isChristmasSong) ? dynamicAlbumColorAccent : Qt.lighter(albumColorSecondary, 1.35)
+
+    property bool isAccentLight: (0.299 * albumColorPrimary.r + 0.587 * albumColorPrimary.g + 0.114 * albumColorPrimary.b) > 0.70
+
+    Behavior on albumColorPrimary { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+    Behavior on albumColorSecondary { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+    Behavior on albumColorAccent { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+
+    Process {
+        id: paletteProc
+        stdout: StdioCollector {
+            function parsePalette(raw) {
+                let lines = (raw || "").trim().split("\n");
+                let colorLines = [];
+                for (let i = 0; i < lines.length; i++) {
+                    let ln = lines[i].trim();
+                    if (ln.startsWith("#")) colorLines.push(ln);
+                }
+                if (colorLines.length >= 3) {
+                    root.dynamicAlbumColor = colorLines[0];
+                    root.dynamicAlbumColorSecondary = colorLines[1];
+                    root.dynamicAlbumColorAccent = colorLines[2];
+                    root.hasDynamicPalette = true;
+                }
+            }
+            onTextChanged: parsePalette(text)
+            onStreamFinished: parsePalette(text)
+        }
+    }
+
+    function updatePalette() {
+        let art = root.trackArtUrl;
+        if (art && art !== "") {
+            if (paletteProc.running) paletteProc.running = false;
+            paletteProc.command = ["/home/ferram/.local/bin/hypr-media-palette", art, root.trackTitle, root.trackAlbum];
+            paletteProc.running = true;
+        } else {
+            root.hasDynamicPalette = false;
+            root.dynamicAlbumColor = "#e2e8f0";
+            root.dynamicAlbumColorSecondary = "#cbd5e1";
+            root.dynamicAlbumColorAccent = "#94a3b8";
+        }
+    }
+    onTrackArtUrlChanged: updatePalette()
+
     function getResolvedArtUrl(url) {
         if (!url) return "";
         if (url.startsWith("https://i.scdn.co/image/")) {
@@ -205,46 +280,57 @@ Rectangle {
         }
     }
 
-    // Subtle candy-cane stripe accent at bottom when a Christmas song is playing
-    Canvas {
-        visible: root.isChristmasSong
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: 3
-        z: 2
-        opacity: 0.78
-        onPaint: {
-            let ctx = getContext("2d");
-            ctx.clearRect(0, 0, width, height);
-            let stripeW = 10;
-            for (let x = -height; x < width + stripeW; x += stripeW * 2) {
-                ctx.beginPath();
-                ctx.moveTo(x, height);
-                ctx.lineTo(x + height, 0);
-                ctx.lineTo(x + height + stripeW, 0);
-                ctx.lineTo(x + stripeW, height);
-                ctx.closePath();
-                ctx.fillStyle = "#ef4444";
-                ctx.fill();
-
-                ctx.beginPath();
-                ctx.moveTo(x + stripeW, height);
-                ctx.lineTo(x + height + stripeW, 0);
-                ctx.lineTo(x + height + stripeW * 2, 0);
-                ctx.lineTo(x + stripeW * 2, height);
-                ctx.closePath();
-                ctx.fillStyle = "#f8fafc";
-                ctx.fill();
-            }
+    // Album-art tinted luminous wash (dynamic cover color bleeds into the card, glass only)
+    Rectangle {
+        anchors.fill: parent
+        radius: parent.radius
+        visible: !root.isRetro && root.hasDynamicPalette && root.trackArtUrl !== "" && !root.isChristmasSong
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Qt.rgba(root.albumColorPrimary.r, root.albumColorPrimary.g, root.albumColorPrimary.b, 0.30) }
+            GradientStop { position: 0.45; color: Qt.rgba(root.albumColorSecondary.r, root.albumColorSecondary.g, root.albumColorSecondary.b, 0.12) }
+            GradientStop { position: 1.0; color: Qt.rgba(root.albumColorPrimary.r, root.albumColorPrimary.g, root.albumColorPrimary.b, 0.05) }
         }
     }
 
-    Row {
+    ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 16
-        spacing: 16
+        anchors.leftMargin: root.isRetro ? 13 : 16
+        anchors.rightMargin: root.isRetro ? 13 : 16
+        anchors.topMargin: root.isRetro ? 4 : 14
+        anchors.bottomMargin: root.isRetro ? 11 : 14
+        spacing: root.isRetro ? 8 : 10
         z: 1
+
+        // Header strip — sits inside the Aqua band in retro
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 24
+            spacing: 6
+
+            Text {
+                text: "󰓇"
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 13
+                color: root.isRetro ? "#ffffff" : root.albumColorPrimary
+                Layout.alignment: Qt.AlignVCenter
+            }
+            Text {
+                text: root.isPlaying ? "NOW PLAYING" : "MEDIA"
+                color: root.isRetro ? "#ffffff" : (root.isPlaying ? root.albumColorPrimary : theme.textDim)
+                font.family: theme.fontFamily
+                font.pixelSize: 9
+                font.weight: Font.Bold
+                font.letterSpacing: 0.6
+                Layout.alignment: Qt.AlignVCenter
+            }
+            Item { Layout.fillWidth: true }
+        }
+
+        Row {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 14
 
         // Album Artwork Container
         Item {
@@ -256,17 +342,17 @@ Rectangle {
             Rectangle {
                 id: artPlaceholder
                 anchors.fill: parent
-                radius: 14
-                color: Qt.rgba(1, 1, 1, 0.06)
-                border.color: Qt.rgba(255, 255, 255, 0.10)
-                border.width: 1
+                radius: root.isRetro ? 9 : 14
+                color: root.isRetro ? (root.isLight ? "#c6d0de" : "#0b111a") : Qt.rgba(1, 1, 1, 0.06)
+                border.color: root.isRetro ? (root.isLight ? "#94a3b8" : "#334155") : Qt.rgba(255, 255, 255, 0.10)
+                border.width: root.isRetro ? 1.2 : 1
 
                 Text {
                     anchors.centerIn: parent
                     text: "󰎆"
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 32
-                    color: root.isPlaying ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : theme.textDim
+                    color: root.isPlaying ? root.albumColorPrimary : theme.textDim
                 }
             }
 
@@ -279,7 +365,7 @@ Rectangle {
                     maskSource: Rectangle {
                         width: artTile.width
                         height: artTile.height
-                        radius: 14
+                        radius: root.isRetro ? 8 : 14
                     }
                 }
 
@@ -305,30 +391,9 @@ Rectangle {
 
         // Track Info & Controls
         Column {
-            width: parent.width - parent.height - 16
+            width: parent.width - parent.height - 14
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
-
-            // App badge
-            Row {
-                spacing: 6
-                Text {
-                    text: "󰓇"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 13
-                    color: "#1ed760"
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-                Text {
-                    text: root.isPlaying ? "NOW PLAYING" : "MEDIA"
-                    color: theme.textDim
-                    font.family: theme.fontFamily
-                    font.pixelSize: 9
-                    font.weight: Font.Bold
-                    font.letterSpacing: 0.6
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
+            spacing: 7
 
             // Title
             Text {
@@ -357,20 +422,24 @@ Rectangle {
                 spacing: 12
 
                 // Prev Track Button
-                Rectangle {
+                RetroMetalButton {
                     width: 30
                     height: 30
-                    radius: 15
-                    color: prevHov.containsMouse ? theme.surfaceActive : Qt.rgba(1, 1, 1, 0.08)
-                    border.color: theme.borderSubtle
-                    border.width: 1
+                    isRetro: root.isRetro
+                    isLight: root.isLight
+                    hovered: prevHov.containsMouse
+                    pressed: prevHov.pressed
+                    flatColor: prevHov.containsMouse ? theme.surfaceActive : Qt.rgba(1, 1, 1, 0.08)
+                    flatBorder: theme.borderSubtle
+                    flatRadius: 15
+                    retroRadius: 15
 
                     Text {
                         anchors.centerIn: parent
                         text: "󰒮"
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 13
-                        color: theme.text
+                        color: root.isRetro ? (root.isLight ? "#1a222d" : "#f1f5f9") : theme.text
                     }
 
                     MouseArea {
@@ -387,20 +456,25 @@ Rectangle {
                 }
 
                 // Play / Pause Button
-                Rectangle {
+                RetroMetalButton {
                     width: 32
                     height: 32
-                    radius: 16
-                    color: root.isChristmasSong
-                        ? (playHov.containsMouse ? "#dc2626" : "#ef4444")
-                        : (playHov.containsMouse ? theme.blue : (theme.blueLight != "" ? theme.blueLight : theme.blue))
+                    isRetro: root.isRetro
+                    isLight: root.isLight
+                    hovered: playHov.containsMouse
+                    pressed: playHov.pressed
+                    flatColor: playHov.containsMouse ? Qt.lighter(root.albumColorPrimary, 1.12) : root.albumColorPrimary
+                    flatBorder: "transparent"
+                    flatRadius: 16
+                    retroRadius: 16
+                    accentEdge: root.albumColorPrimary
 
                     Text {
                         anchors.centerIn: parent
                         text: root.isPlaying ? "󰏤" : "󰐊"
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 14
-                        color: root.isChristmasSong ? "#ffffff" : "#000000"
+                        color: root.isRetro ? (root.isLight ? "#1a222d" : "#ffffff") : (root.isChristmasSong ? "#ffffff" : (root.isAccentLight ? "#0a0d14" : "#ffffff"))
                     }
 
                     MouseArea {
@@ -417,20 +491,24 @@ Rectangle {
                 }
 
                 // Next Track Button
-                Rectangle {
+                RetroMetalButton {
                     width: 30
                     height: 30
-                    radius: 15
-                    color: nextHov.containsMouse ? theme.surfaceActive : Qt.rgba(1, 1, 1, 0.08)
-                    border.color: theme.borderSubtle
-                    border.width: 1
+                    isRetro: root.isRetro
+                    isLight: root.isLight
+                    hovered: nextHov.containsMouse
+                    pressed: nextHov.pressed
+                    flatColor: nextHov.containsMouse ? theme.surfaceActive : Qt.rgba(1, 1, 1, 0.08)
+                    flatBorder: theme.borderSubtle
+                    flatRadius: 15
+                    retroRadius: 15
 
                     Text {
                         anchors.centerIn: parent
                         text: "󰒭"
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 13
-                        color: theme.text
+                        color: root.isRetro ? (root.isLight ? "#1a222d" : "#f1f5f9") : theme.text
                     }
 
                     MouseArea {
@@ -446,6 +524,170 @@ Rectangle {
                     }
                 }
             }
+
+            // Live audio spectrum visualizer (album colorimetry) — inset CRT well in retro
+            RetroWell {
+                id: visualizerBox
+                width: parent.width
+                height: 42
+                isRetro: root.isRetro
+                isLight: root.isLight
+                flatColor: root.isChristmasSong ? Qt.rgba(0.03, 0.02, 0.01, 0.65) : Qt.rgba(0, 0, 0, 0.40)
+                flatBorder: Qt.rgba(root.albumColorPrimary.r, root.albumColorPrimary.g, root.albumColorPrimary.b, 0.30)
+                flatRadius: 10
+                clip: true
+
+                RowLayout {
+                    id: barsRow
+                    anchors.fill: parent
+                    anchors.leftMargin: 7
+                    anchors.rightMargin: 7
+                    anchors.topMargin: 5
+                    anchors.bottomMargin: 5
+                    spacing: 3
+
+                    property var barHeights: []
+                    property var peakHeights: []
+                    property real twinklePhase: 0.0
+
+                    Timer {
+                        interval: 45
+                        repeat: true
+                        running: root.isChristmasSong && visualizerBox.visible
+                        onTriggered: barsRow.twinklePhase += 0.16
+                    }
+
+                    Process {
+                        id: spectrumProc
+                        command: ["python3", Quickshell.shellPath("scripts/spectrum.py")]
+                        running: root.isPlaying && visualizerBox.visible && root.isLive && !root.barMediaOpen
+                        stdout: SplitParser {
+                            splitMarker: "\n"
+                            onRead: data => {
+                                let trimmed = data.trim();
+                                if (trimmed.length === 0) return;
+                                let parts = trimmed.split(";");
+                                if (parts.length >= 24) {
+                                    let newBars = [];
+                                    let newPeaks = [];
+                                    let oldPeaks = barsRow.peakHeights;
+                                    let maxH = visualizerBox.height - 12;
+                                    for (let i = 0; i < 24; i++) {
+                                        let val = parseInt(parts[i]);
+                                        let target = isNaN(val) ? 4 : Math.max(4, Math.min(maxH, val));
+                                        newBars.push(target);
+                                        let oldP = (oldPeaks && oldPeaks[i]) ? oldPeaks[i] : 4;
+                                        newPeaks.push(Math.max(target, oldP - 1.2));
+                                    }
+                                    barsRow.barHeights = newBars;
+                                    barsRow.peakHeights = newPeaks;
+                                }
+                            }
+                        }
+                        onRunningChanged: {
+                            if (!running) {
+                                let zero = [];
+                                for (let i = 0; i < 24; i++) zero.push(4);
+                                barsRow.barHeights = zero;
+                                barsRow.peakHeights = zero;
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: 24
+                        delegate: Item {
+                            required property int index
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 2
+                                color: root.isChristmasSong ? Qt.rgba(245/255, 158/255, 11/255, 0.05) : Qt.rgba(255, 255, 255, 0.04)
+                            }
+
+                            Rectangle {
+                                id: dBarRect
+                                anchors.bottom: parent.bottom
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                radius: 2
+                                readonly property real twinkleWave: root.isChristmasSong
+                                    ? Math.max(0.0, Math.sin(barsRow.twinklePhase + ((index * 13 + 7) % 19) * 0.37))
+                                    : 0.0
+                                readonly property real lightIntensity: root.isChristmasSong
+                                    ? Math.pow(twinkleWave, 3) * 0.78
+                                    : 0.0
+                                readonly property bool isWarmGoldBar: (index % 3 === 0)
+                                height: (barsRow.barHeights && barsRow.barHeights[index]) ? barsRow.barHeights[index] : 4
+                                border.width: (root.isChristmasSong && lightIntensity > 0.22) ? 0.8 : 0
+                                border.color: (root.isChristmasSong && lightIntensity > 0.22)
+                                    ? Qt.rgba(1.0, 0.95, 0.78, lightIntensity * 0.85)
+                                    : "transparent"
+                                gradient: Gradient {
+                                    orientation: Gradient.Vertical
+                                    GradientStop {
+                                        position: 0.0
+                                        color: root.isChristmasSong
+                                            ? (dBarRect.isWarmGoldBar ? "#fbbf24" : "#f59e0b")
+                                            : root.albumColorAccent
+                                    }
+                                    GradientStop {
+                                        position: 1.0
+                                        color: root.isChristmasSong
+                                            ? Qt.rgba(146/255, 64/255, 14/255, 0.34)
+                                            : Qt.rgba(root.albumColorPrimary.r, root.albumColorPrimary.g, root.albumColorPrimary.b, 0.35)
+                                    }
+                                }
+
+                                // Warm incandescent filament sparkle (Christmas)
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: parent.radius
+                                    visible: root.isChristmasSong && dBarRect.lightIntensity > 0.04
+                                    opacity: dBarRect.lightIntensity * 0.78
+                                    gradient: Gradient {
+                                        orientation: Gradient.Vertical
+                                        GradientStop { position: 0.0; color: "#fffbeb" }
+                                        GradientStop { position: 0.5; color: "#fef08a" }
+                                        GradientStop { position: 1.0; color: "#f59e0b" }
+                                    }
+                                }
+
+                                Behavior on height {
+                                    NumberAnimation { duration: 70; easing.type: Easing.OutQuad }
+                                }
+                            }
+
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottomMargin: {
+                                    let p = (barsRow.peakHeights && barsRow.peakHeights[index]) ? barsRow.peakHeights[index] : 4;
+                                    return Math.max(4, Math.min(parent.height - 2, p + 2));
+                                }
+                                height: 2
+                                radius: 1
+                                color: root.isChristmasSong ? "#fffbeb" : Qt.lighter(root.albumColorPrimary, 1.25)
+                                Behavior on anchors.bottomMargin {
+                                    NumberAnimation { duration: 70; easing.type: Easing.OutQuad }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.activePlayer) root.activePlayer.togglePlaying();
+                    }
+                }
+            }
         }
     }
+}
 }
