@@ -340,26 +340,6 @@ Rectangle {
                 }
             }
 
-            // Top: Reminders Icon Badge
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                width: 24
-                height: 24
-                radius: 12
-                color: root.isRetro ? "#ea580c" : Qt.rgba(root.accentCol.r, root.accentCol.g, root.accentCol.b, 0.20)
-                border.width: 1
-                border.color: root.isRetro ? "#9a3412" : Qt.rgba(root.accentCol.r, root.accentCol.g, root.accentCol.b, 0.40)
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰄟"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
-                    color: root.isRetro ? "#ffffff" : root.accentCol
-                }
-            }
-
             // Bottom: Count + "Reminders" + Month Name (never mistaken for a date)
             Column {
                 anchors.bottom: parent.bottom
@@ -409,6 +389,7 @@ Rectangle {
         Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.topMargin: root.isRetro ? 18 : 0
             contentWidth: width
             contentHeight: remColumn.implicitHeight
             clip: true
@@ -420,7 +401,7 @@ Rectangle {
                 spacing: 0
 
                 Repeater {
-                    model: root.monthReminders.slice(0, 7)
+                    model: root.monthReminders.slice(0, root.isRetro ? 5 : 6)
                     delegate: Item {
                         required property var modelData
                         required property int index

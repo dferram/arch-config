@@ -109,8 +109,10 @@ Rectangle {
         easing.type: Easing.OutCubic
     }
 
-    // Gentle Christmas tree lights twinkle phase (single shared driver)
+    // Gentle Christmas tree lights twinkle phase & position shift (single shared driver)
     property real twinklePhase: 0.0
+    property int lightStep: 0
+    property int _twinkleTicks: 0
 
     Timer {
         id: twinkleAnim
@@ -119,19 +121,21 @@ Rectangle {
         running: root.isLive && root.isChristmasSeason
         onTriggered: {
             root.twinklePhase = (root.twinklePhase + (Math.PI * 2) * (220 / 4200)) % (Math.PI * 2);
+            root._twinkleTicks = (root._twinkleTicks + 1) % 7;
+            if (root._twinkleTicks === 0) root.lightStep = (root.lightStep + 1) % 12;
         }
     }
 
-    // Authentic GitHub Dark Mode Contribution Shades (pine greens + red ornament; rare gold applied per-cell)
+    // Authentic GitHub Dark Mode Contribution Shades (fresh evergreen pine + ruby red & warm gold ornaments)
     readonly property color colLevel0: Qt.rgba(1, 1, 1, 0.05)
-    readonly property color colLevel1: root.isChristmasSeason ? "#0f5132" : "#0e4429"
-    readonly property color colLevel2: root.isChristmasSeason ? "#198754" : "#006d32"
-    readonly property color colLevel3: root.isChristmasSeason ? "#2ea043" : "#26a641"
-    readonly property color colLevel4: root.isChristmasSeason ? "#ef4444" : "#39d353"
+    readonly property color colLevel1: root.isChristmasSeason ? "#144524" : "#0e4429"
+    readonly property color colLevel2: root.isChristmasSeason ? "#1d6b34" : "#006d32"
+    readonly property color colLevel3: root.isChristmasSeason ? "#2a9147" : "#26a641"
+    readonly property color colLevel4: root.isChristmasSeason ? "#b91c1c" : "#39d353"
     readonly property color colFuture: Qt.rgba(1, 1, 1, 0.02)
-    readonly property color accentMain: root.isChristmasSeason ? "#34d399" : "#30d158"
-    readonly property color accentFestiveRed: "#ef4444"
-    readonly property color accentFestiveRedSoft: "#f87171"
+    readonly property color accentMain: root.isChristmasSeason ? "#22c55e" : "#30d158"
+    readonly property color accentFestiveRed: "#b91c1c"
+    readonly property color accentFestiveRedSoft: "#dc2626"
 
     function getColorForLevel(level, isFuture) {
         if (isFuture) return root.colFuture;
@@ -726,17 +730,25 @@ Rectangle {
                             radius: 1.4
 
                             readonly property bool isActiveDot: root.isChristmasSeason && !cellItem.isFuture && cellItem.level >= 1
-                            readonly property bool isGoldOrnament: isActiveDot && cellItem.level === 4 && ((cellItem.col * 5 + cellItem.row * 3) % 4 === 0)
-                            readonly property bool isOrnament: isActiveDot && cellItem.level === 4
+                            readonly property int ornamentSeed: (cellItem.col * 7 + cellItem.row * 11 + root.lightStep * 5) % 12
+                            readonly property bool isGoldOrnament: isActiveDot && (
+                                (cellItem.level === 4 && (ornamentSeed === 0 || ornamentSeed === 3 || ornamentSeed === 6 || ornamentSeed === 9)) ||
+                                (cellItem.level === 3 && ((cellItem.col * 5 + cellItem.row * 13 + root.lightStep * 3) % 11 === 0))
+                            )
+                            readonly property bool isRedOrnament: isActiveDot && (
+                                (cellItem.level === 4 && !isGoldOrnament) ||
+                                (cellItem.level === 3 && !isGoldOrnament && ((cellItem.col * 11 + cellItem.row * 7 + root.lightStep * 5) % 13 === 0))
+                            )
+                            readonly property bool isOrnament: isGoldOrnament || isRedOrnament
                             readonly property real twinkleWave: isActiveDot
                                 ? Math.max(0.0, Math.sin(root.twinklePhase + ((cellItem.col * 13 + cellItem.row * 29) % 19) * 0.33))
                                 : 0.0
                             readonly property real lightIntensity: isOrnament
-                                ? Math.pow(twinkleWave, 2) * 0.65
+                                ? Math.pow(twinkleWave, 2) * 0.68
                                 : (isActiveDot ? Math.pow(twinkleWave, 6) * 0.55 : 0.0)
 
-                            color: isGoldOrnament ? "#f59e0b" : root.getColorForLevel(cellItem.level, cellItem.isFuture)
-                            opacity: isOrnament ? (0.76 + 0.24 * twinkleWave) : 1.0
+                            color: isGoldOrnament ? "#facc15" : (isRedOrnament ? root.colLevel4 : root.getColorForLevel(cellItem.level, cellItem.isFuture))
+                            opacity: isOrnament ? (0.88 + 0.12 * twinkleWave) : 1.0
                             border.width: (cellMouseArea.containsMouse || cellItem.isToday) ? 1.2 : (square.lightIntensity > 0.25 ? 0.7 : (cellItem.isFuture ? 0.6 : (root.isRetro ? 0.5 : 0)))
                             border.color: cellMouseArea.containsMouse
                                 ? "#ffffff"
@@ -760,9 +772,9 @@ Rectangle {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: parent.radius
-                                color: square.isGoldOrnament ? "#fef08a" : (square.isOrnament ? "#fecaca" : "#fef3c7")
+                                color: square.isGoldOrnament ? "#fef9c3" : (square.isOrnament ? "#fde047" : "#fde68a")
                                 visible: square.isActiveDot && square.lightIntensity > 0.05
-                                opacity: square.lightIntensity * 0.65
+                                opacity: square.lightIntensity * (square.isOrnament ? 0.42 : 0.36)
                             }
 
                             Behavior on width { NumberAnimation { duration: 90 } }

@@ -21,7 +21,7 @@ Item {
 
     readonly property bool isMounted: !!(overlay && overlay.gridMap && overlay.gridMap[widgetKey])
     readonly property bool isCurrentWorkspace: (widgetWorkspace === (overlay ? overlay.currentWorkspaceId : 1))
-    readonly property bool shouldBeActive: isMounted && isCurrentWorkspace
+    readonly property bool shouldBeActive: isMounted && isCurrentWorkspace && (overlay ? overlay.shouldBeVisible : true)
 
     visible: isMounted && (opacity > 0.001)
 

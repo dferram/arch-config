@@ -515,6 +515,9 @@ PanelWindow {
                 sourceComponent: Component {
                     DesktopMediaWidget {
                         anchors.fill: parent
+                        isLive: itemMedia.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -647,6 +650,63 @@ PanelWindow {
                     DesktopGithubWidget {
                         anchors.fill: parent
                         isLive: itemGithub.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
+        // 17. Moon Phase, Sunrise/Sunset & AQI
+        GridWidgetWrapper {
+            id: itemMoon
+            overlay: desktopWindow
+            widgetKey: "moon"
+            Loader {
+                anchors.fill: parent
+                active: itemMoon.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopMoonWidget {
+                        anchors.fill: parent
+                        isLive: itemMoon.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
+        // 18. Stocks & Currency Markets
+        GridWidgetWrapper {
+            id: itemStocks
+            overlay: desktopWindow
+            widgetKey: "stocks"
+            Loader {
+                anchors.fill: parent
+                active: itemStocks.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopStocksWidget {
+                        anchors.fill: parent
+                        isLive: itemStocks.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
+        // 19. Hacker News & Querétaro Tech Events
+        GridWidgetWrapper {
+            id: itemTechNews
+            overlay: desktopWindow
+            widgetKey: "technews"
+            Loader {
+                anchors.fill: parent
+                active: itemTechNews.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopTechQroWidget {
+                        anchors.fill: parent
+                        isLive: itemTechNews.isLive
                         widgetTheme: desktopWindow.widgetTheme
                         widgetColorMode: desktopWindow.widgetColorMode
                     }
@@ -1216,6 +1276,9 @@ PanelWindow {
                                 { "key": "spiderverse",     "name": "Spider-Verse",      "icon": "󰜃", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "friendly_spidey", "name": "Spidey S2",         "icon": "󰜃", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "setup",     "name": "Desk Setup",   "icon": "󰌌", "span": "2x1", "c": 2, "r": 1 },
+                                { "key": "moon",      "name": "Moon & Sky",   "icon": "󰖔", "span": "1x1", "c": 1, "r": 1 },
+                                { "key": "stocks",    "name": "Markets",      "icon": "󰄪", "span": "2x1", "c": 2, "r": 1 },
+                                { "key": "technews",  "name": "Tech & QRO",   "icon": "󰈮", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "photo",     "name": "Photos",       "icon": "󰄀", "span": "2x2", "c": 2, "r": 2, "multi": true }
                             ]
 

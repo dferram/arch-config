@@ -27,8 +27,8 @@ Rectangle {
         widgetTheme: root.widgetTheme
         widgetColorMode: root.widgetColorMode
         retroHeaderHeight: 38
-        retroHeaderTop: "#334155"
-        retroHeaderBot: "#1e293b"
+        retroHeaderTop: root.pomodoroPhase === "short" ? "#16a34a" : (root.pomodoroPhase === "long" ? "#0284c7" : "#dc2626")
+        retroHeaderBot: root.pomodoroPhase === "short" ? "#14532d" : (root.pomodoroPhase === "long" ? "#075985" : "#7f1d1d")
     }
 
     Behavior on border.color { ColorAnimation { duration: 180 } }
@@ -47,7 +47,10 @@ Rectangle {
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
 
     property int selectedMinutes: 25
-    property string selectedLabel: "Focus"
+    property string selectedLabel: "Pomodoro"
+    property string pomodoroPhase: "focus" // "focus" | "short" | "long"
+    property int pomodoroRound: 1          // 1..4
+    property int completedPomodoros: 0
 
     // Find active focus/first timer in sharedTimerService
     readonly property var activeTimer: {
@@ -57,7 +60,7 @@ Rectangle {
         }
         for (let j = 0; j < timerService.timers.length; j++) {
             let lbl = (timerService.timers[j].label || "").toLowerCase();
-            if (lbl.indexOf("focus") !== -1 || lbl.indexOf("break") !== -1 || lbl.indexOf("pomodoro") !== -1) {
+            if (lbl.indexOf("focus") !== -1 || lbl.indexOf("break") !== -1 || lbl.indexOf("pomodoro") !== -1 || lbl.indexOf("deep") !== -1) {
                 return timerService.timers[j];
             }
         }
@@ -73,11 +76,41 @@ Rectangle {
     }
     readonly property real progressRatio: totalSeconds > 0 ? Math.max(0, Math.min(1, remainingSeconds / totalSeconds)) : 1.0
     readonly property string timeText: timerService ? timerService.formatDuration(remainingSeconds) : (selectedMinutes + ":00")
-    readonly property color accentColor: isFinished ? "#ff453a" : (isRunning ? "#30d158" : (theme.blueLight != "" ? theme.blueLight : "#0a84ff"))
+    readonly property color phaseColor: {
+        if (pomodoroPhase === "short") return "#30d158";
+        if (pomodoroPhase === "long") return "#38bdf8";
+        return "#ff453a";
+    }
+    readonly property color accentColor: isFinished ? "#ff453a" : (isRunning ? phaseColor : (root.isLight ? "#0f172a" : phaseColor))
 
-    function selectPreset(mins, label) {
+    function advancePomodoroPhase() {
+        if (pomodoroPhase === "focus") {
+            completedPomodoros++;
+            if (pomodoroRound >= 4) {
+                pomodoroPhase = "long";
+                selectPreset(15, "Long Break", "long");
+            } else {
+                pomodoroPhase = "short";
+                selectPreset(5, "Short Break", "short");
+            }
+        } else {
+            pomodoroRound = (pomodoroPhase === "long") ? 1 : (pomodoroRound + 1);
+            pomodoroPhase = "focus";
+            selectPreset(25, "Pomodoro", "focus");
+        }
+    }
+
+    onIsFinishedChanged: {
+        if (isFinished && timerService && activeTimer) {
+            timerService.removeTimer(activeTimer.id);
+            advancePomodoroPhase();
+        }
+    }
+
+    function selectPreset(mins, label, phase) {
         selectedMinutes = mins;
         selectedLabel = label;
+        if (phase) pomodoroPhase = phase;
         if (!timerService) return;
         if (activeTimer && !activeTimer.running) {
             timerService.removeTimer(activeTimer.id);
@@ -166,86 +199,124 @@ Rectangle {
         anchors.margins: 14
         spacing: 9
 
-        // Header: Focus Title + State Pill
+        // Header: 4-Round Dots only
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
 
-            Text {
-                text: root.activeTimer ? (root.activeTimer.label || "Focus") : root.selectedLabel
-                color: root.isLight ? "#0f172a" : "#ffffff"
-                font.family: theme.fontFamily
-                font.pixelSize: 13
-                font.bold: true
-                elide: Text.ElideRight
+            // 4 Pomodoro Cycle Dots
+            Row {
+                spacing: 4
+                Layout.alignment: Qt.AlignHCenter
                 Layout.fillWidth: true
+                Repeater {
+                    model: 4
+                    delegate: Rectangle {
+                        required property int index
+                        width: 7
+                        height: 7
+                        radius: 3.5
+                        color: (index + 1) < root.pomodoroRound
+                            ? "#4ade80"
+                            : ((index + 1) === root.pomodoroRound ? (root.widgetTheme === "retro" ? "#fef08a" : root.phaseColor) : Qt.rgba(1, 1, 1, 0.28))
+                        border.width: 1
+                        border.color: Qt.rgba(0, 0, 0, 0.25)
+                    }
+                }
             }
+        }
 
-            Rectangle {
-                Layout.preferredHeight: 18
-                Layout.preferredWidth: stateTxt.implicitWidth + 10
-                radius: 9
-                color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.16)
-                border.color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.45)
-                border.width: 1
+        // Countdown Hero: Recessed Mechanical Kitchen-Timer Bezel in Retro / Clean Bar in Glass
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 64
+            radius: root.widgetTheme === "retro" ? 9 : 10
+            color: root.widgetTheme === "retro" ? (root.isLight ? "#cbd5e1" : "#0b111a") : "transparent"
+            border.width: root.widgetTheme === "retro" ? 1.2 : 0
+            border.color: root.widgetTheme === "retro" ? (root.isLight ? "#64748b" : "#334155") : "transparent"
+            clip: true
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                anchors.topMargin: 4
+                anchors.bottomMargin: 6
+                spacing: 4
 
                 Text {
-                    id: stateTxt
-                    anchors.centerIn: parent
-                    text: root.isFinished ? "Done" : (root.isRunning ? "Active" : (root.activeTimer ? "Paused" : "Ready"))
-                    color: root.accentColor
-                    font.family: theme.fontFamily
-                    font.pixelSize: 9
+                    Layout.alignment: Qt.AlignHCenter
+                    text: root.timeText
+                    color: root.isFinished ? "#ff453a" : (root.isLight ? "#0f172a" : "#ffffff")
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 30
                     font.bold: true
                 }
-            }
-        }
 
-        // Countdown Hero + Progress Bar
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 6
+                // Mechanical Kitchen-Timer Tick Marks in Retro / Clean Progress Bar in Glass
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: root.widgetTheme === "retro" ? 10 : 5
 
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                text: root.timeText
-                color: root.isFinished ? "#ff453a" : (root.isLight ? "#0f172a" : "#ffffff")
-                font.family: theme.fontFamily
-                font.pixelSize: 32
-                font.bold: true
-            }
+                    // Retro tick dial
+                    Row {
+                        visible: root.widgetTheme === "retro"
+                        anchors.fill: parent
+                        spacing: 0
+                        Repeater {
+                            model: 21
+                            delegate: Item {
+                                required property int index
+                                width: parent.width / 21
+                                height: parent.height
+                                readonly property bool major: index % 5 === 0
+                                readonly property bool lit: (index / 20.0) <= root.progressRatio
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.bottom: parent.bottom
+                                    width: parent.major ? 2 : 1
+                                    height: parent.major ? 9 : 5
+                                    radius: 0.5
+                                    color: parent.lit ? root.phaseColor : (root.isLight ? Qt.rgba(0, 0, 0, 0.20) : Qt.rgba(1, 1, 1, 0.16))
+                                }
+                            }
+                        }
+                    }
 
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 5
-                radius: 2.5
-                color: root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.08)
+                    // Glass progress bar
+                    Rectangle {
+                        visible: root.widgetTheme !== "retro"
+                        anchors.fill: parent
+                        radius: 2.5
+                        color: root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.08)
 
-                Rectangle {
-                    height: parent.height
-                    width: Math.max(4, Math.round(parent.width * root.progressRatio))
-                    radius: 2.5
-                    color: root.accentColor
-                    Behavior on width { NumberAnimation { duration: 250 } }
+                        Rectangle {
+                            height: parent.height
+                            width: Math.max(4, Math.round(parent.width * root.progressRatio))
+                            radius: 2.5
+                            color: root.accentColor
+                            Behavior on width { NumberAnimation { duration: 250 } }
+                        }
+                    }
                 }
             }
         }
 
-        // Preset Pills (5m, 15m, 25m, 50m)
+        // Preset Pills (25m Pomodoro, 5m Short Break, 15m Long Break, 50m Deep)
         RowLayout {
             Layout.fillWidth: true
             spacing: 5
 
             Repeater {
                 model: [
-                    { "m": 5,  "lbl": "Break", "txt": "5m" },
-                    { "m": 15, "lbl": "Focus", "txt": "15m" },
-                    { "m": 25, "lbl": "Focus", "txt": "25m" },
-                    { "m": 50, "lbl": "Focus", "txt": "50m" }
+                    { "m": 25, "lbl": "Pomodoro",    "ph": "focus", "txt": "25m" },
+                    { "m": 5,  "lbl": "Short Break", "ph": "short", "txt": "5m"  },
+                    { "m": 15, "lbl": "Long Break",  "ph": "long",  "txt": "15m" },
+                    { "m": 50, "lbl": "Deep Focus",  "ph": "focus", "txt": "50m" }
                 ]
                 delegate: Rectangle {
                     required property var modelData
-                    readonly property bool isSel: !root.isRunning && (Math.round(root.totalSeconds / 60) === modelData.m)
+                    readonly property bool isSel: !root.isRunning && (Math.round(root.totalSeconds / 60) === modelData.m) && root.pomodoroPhase === modelData.ph
                     Layout.fillWidth: true
                     Layout.preferredHeight: 22
                     radius: root.widgetTheme === "retro" ? 11 : 6
@@ -284,7 +355,7 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.selectPreset(modelData.m, modelData.lbl)
+                        onClicked: root.selectPreset(modelData.m, modelData.lbl, modelData.ph)
                     }
                 }
             }
