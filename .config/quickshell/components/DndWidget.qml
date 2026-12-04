@@ -111,10 +111,16 @@ Item {
         Rectangle {
             anchors.fill: parent
             anchors.topMargin: 10
-            color: theme.popupBg
+            color: (root.parentWindow && root.parentWindow.isRetro) ? "transparent" : theme.popupBg
             border.color: theme.border
-            border.width: 1
+            border.width: (root.parentWindow && root.parentWindow.isRetro) ? 0 : 1
             radius: theme.radiusLarge
+
+            PopupThemeBackdrop {
+                isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+                isLight: theme.isLight
+                cardRadius: parent.radius
+            }
 
             opacity: popup.visible ? 1.0 : 0.0
             scale: popup.visible ? 1.0 : 0.95

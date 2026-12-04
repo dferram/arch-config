@@ -133,14 +133,14 @@ wallpaper {{
     # 2. Update Theme.qml keeping Liquid Glass obsidian base intact
     if THEME_QML.exists():
         qml_text = THEME_QML.read_text()
-        palette_block = f"""    // Luminous Accent Palette (Dynamic Wallpaper Accents)
-    readonly property color blue: "{hex_acc}"       // Primary Dynamic Accent
-    readonly property color blueLight: "{hex_light}"  // Highlights & Glow
-    readonly property color blueDeep: "{hex_deep}"   // Deep State
-    readonly property color blueMuted: "{hex_muted}"  // Soft Accent
-    readonly property color cyan: "{hex_light}"       // Secondary Glow
-    readonly property color frost: "#f1f5f9"      // Crystalline White
-    readonly property color indigo: "{hex_deep}"     // Sub-accent
+        palette_block = f"""    // Luminous Accent Palette (Dynamic Wallpaper Accents in Dark; crisp Black/Slate in Light)
+    readonly property color blue: isLight ? "#0f172a" : "{hex_acc}"       // Primary Dynamic Accent
+    readonly property color blueLight: isLight ? "#1e293b" : "{hex_light}"  // Highlights & Glow
+    readonly property color blueDeep: isLight ? "#334155" : "{hex_deep}"   // Deep State
+    readonly property color blueMuted: isLight ? "#475569" : "{hex_muted}"  // Soft Accent
+    readonly property color cyan: isLight ? "#1e293b" : "{hex_light}"       // Secondary Glow
+    readonly property color frost: isLight ? "#0f172a" : "#f1f5f9"      // Crystalline Contrast
+    readonly property color indigo: isLight ? "#334155" : "{hex_deep}"     // Sub-accent
     readonly property color sky: blueLight
     readonly property color mauve: blue"""
 
@@ -298,9 +298,9 @@ def load_theme_colors():
     for p in (THEME_QML, Path(__file__).resolve().parent.parent.parent / ".config/quickshell/theme/Theme.qml"):
         if p.exists():
             txt = p.read_text(encoding="utf-8", errors="ignore")
-            m_acc = re.search(r'readonly property color blue:\s*"(#[0-9a-fA-F]{6})"', txt)
-            m_light = re.search(r'readonly property color blueLight:\s*"(#[0-9a-fA-F]{6})"', txt)
-            m_deep = re.search(r'readonly property color blueDeep:\s*"(#[0-9a-fA-F]{6})"', txt)
+            m_acc = re.search(r'readonly property color blue:[^"\n]*"(#[0-9a-fA-F]{6})"', txt)
+            m_light = re.search(r'readonly property color blueLight:[^"\n]*"(#[0-9a-fA-F]{6})"', txt)
+            m_deep = re.search(r'readonly property color blueDeep:[^"\n]*"(#[0-9a-fA-F]{6})"', txt)
             if m_acc:
                 acc = m_acc.group(1)
             if m_light:

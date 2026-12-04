@@ -6,24 +6,27 @@ import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 448
     implicitHeight: 207
 
     radius: root.widgetTheme === "retro" ? 20 : theme.radius
     // Carbon Pit-Wall Smoked Broadcast Glass (or Retro Mac OS X Telemetry Dashboard)
-    color: root.widgetTheme === "glass" ? Qt.rgba(0.052, 0.058, 0.082, 0.80) : "transparent"
-    border.color: root.widgetTheme === "glass" ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
+    color: root.widgetTheme === "glass" ? (root.isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : Qt.rgba(0.052, 0.058, 0.082, 0.80)) : "transparent"
+    border.color: root.widgetTheme === "glass" ? (root.isLight ? Qt.rgba(1, 1, 1, 0.72) : Qt.rgba(1, 1, 1, 0.16)) : "transparent"
     border.width: root.widgetTheme === "glass" ? 1 : 0
     clip: true
 
     property string widgetTheme: "glass"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
     readonly property bool isRetro: widgetTheme === "retro"
     readonly property string f1RetroSvg: Quickshell.shellPath("icons/f1-retro.svg")
 
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
+        widgetColorMode: root.widgetColorMode
         retroHeaderHeight: 44
         retroHeaderTop: "#334155"
         retroHeaderBot: "#1a222d"
@@ -328,7 +331,8 @@ Rectangle {
                 color: root.isRetro ? "#f8fafc" : "#E10600"
                 border.width: root.isRetro ? 1 : 0
                 border.color: root.isRetro ? "#94a3b8" : "transparent"
-                Layout.alignment: Qt.AlignVCenter
+                Layout.alignment: root.isRetro ? Qt.AlignTop : Qt.AlignVCenter
+                Layout.topMargin: root.isRetro ? -2 : 0
 
                 Image {
                     anchors.centerIn: parent
@@ -359,7 +363,7 @@ Rectangle {
                         font.family: theme.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.Black
-                        color: "#FFFFFF"
+                        color: root.isLight ? "#0f172a" : "#FFFFFF"
                         Layout.minimumWidth: 0
                         elide: Text.ElideRight
                     }
@@ -369,7 +373,7 @@ Rectangle {
                         font.family: theme.fontFamily
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
-                        color: theme.textDim
+                        color: root.isLight ? "#475569" : theme.textDim
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         elide: Text.ElideRight
@@ -383,7 +387,7 @@ Rectangle {
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 9
                     font.weight: Font.Medium
-                    color: theme.textMuted
+                    color: root.isLight ? "#475569" : theme.textMuted
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
@@ -533,10 +537,10 @@ Rectangle {
                 radius: 6
                 color: (root.isRaceLive || root.countdownStr === "LIVE NOW")
                     ? Qt.rgba(225/255, 6/255, 0, 0.24)
-                    : Qt.rgba(0.02, 0.03, 0.06, 0.65)
+                    : (root.isLight ? (root.isRetro ? "#cbd5e1" : Qt.rgba(0, 0, 0, 0.06)) : Qt.rgba(0.02, 0.03, 0.06, 0.65))
                 border.color: (root.isRaceLive || root.countdownStr === "LIVE NOW")
                     ? "#E10600"
-                    : Qt.rgba(1, 1, 1, 0.16)
+                    : (root.isLight ? (root.isRetro ? "#94a3b8" : Qt.rgba(0, 0, 0, 0.14)) : Qt.rgba(1, 1, 1, 0.16))
                 border.width: 1
 
                 RowLayout {
@@ -551,7 +555,7 @@ Rectangle {
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 10
                         font.weight: Font.Bold
-                        color: (root.isRetro && !root.isRaceLive && root.countdownStr !== "LIVE NOW") ? "#fde047" : "#FFFFFF"
+                        color: (root.isRetro && !root.isRaceLive && root.countdownStr !== "LIVE NOW") ? (root.isLight ? "#0f172a" : "#fde047") : (root.isLight && !root.isRaceLive && root.countdownStr !== "LIVE NOW" ? "#0f172a" : "#FFFFFF")
                         Layout.alignment: Qt.AlignVCenter
                     }
                 }
@@ -568,10 +572,24 @@ Rectangle {
                 id: standingsTogglePill
                 implicitWidth: modeRow.implicitWidth + 14
                 implicitHeight: 20
-                radius: 5
-                color: modeMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06)
-                border.color: modeMouse.containsMouse ? Qt.rgba(225/255, 6/255, 0, 0.75) : Qt.rgba(1, 1, 1, 0.12)
+                radius: root.isRetro ? 10 : 5
+                color: modeMouse.containsMouse
+                    ? (root.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.14))
+                    : (root.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.06))
+                border.color: modeMouse.containsMouse ? Qt.rgba(225/255, 6/255, 0, 0.75) : (root.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.12))
                 border.width: 1
+
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    anchors.margins: 1.5
+                    height: parent.height * 0.44
+                    radius: height / 2
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.68 : 0.32) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                    }
+                }
 
                 Behavior on color { ColorAnimation { duration: 150 } }
                 Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -586,7 +604,7 @@ Rectangle {
                         font.family: theme.fontFamily
                         font.pixelSize: 10
                         font.weight: Font.Black
-                        color: "#FFFFFF"
+                        color: root.isLight ? "#0f172a" : "#FFFFFF"
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -595,7 +613,7 @@ Rectangle {
                         font.family: theme.fontFamily
                         font.pixelSize: 10
                         font.weight: Font.Bold
-                        color: theme.textDim
+                        color: root.isLight ? "#475569" : theme.textDim
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -620,7 +638,7 @@ Rectangle {
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 9
                 font.weight: Font.Bold
-                color: (root.viewMode === 2 || root.viewMode === 3) ? theme.textMuted : theme.textDim
+                color: root.isLight ? "#475569" : ((root.viewMode === 2 || root.viewMode === 3) ? theme.textMuted : theme.textDim)
             }
         }
 
@@ -630,10 +648,10 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumWidth: 0
-            radius: 9
-            color: Qt.rgba(0.025, 0.028, 0.042, 0.64)
-            border.color: Qt.rgba(1, 1, 1, 0.11)
-            border.width: 1
+            radius: root.isRetro ? 7 : 9
+            color: root.isRetro ? (root.isLight ? "#cbd5e1" : "#090e15") : (root.isLight ? Qt.rgba(0, 0, 0, 0.05) : Qt.rgba(0.025, 0.028, 0.042, 0.64))
+            border.color: root.isRetro ? (root.isLight ? "#94a3b8" : "#334155") : (root.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.11))
+            border.width: root.isRetro ? 1.2 : 1
             clip: true
 
             Item {
@@ -664,8 +682,8 @@ Rectangle {
                             readonly property color teamCol: (entry && entry.color) ? entry.color : "#E10600"
 
                             visible: entry !== null
-                            color: posVal === 1 ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.02)
-                            border.color: posVal === 1 ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                            color: posVal === 1 ? (root.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.06)) : (root.isLight ? Qt.rgba(0, 0, 0, 0.015) : Qt.rgba(1, 1, 1, 0.02))
+                            border.color: posVal === 1 ? (root.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.12)) : "transparent"
                             border.width: 1
 
                             RowLayout {
@@ -684,9 +702,15 @@ Rectangle {
                                     color: {
                                         if (root.isRetro) {
                                             if (timingRow.posVal === 1) return "#facc15";
-                                            if (timingRow.posVal === 2) return "#cbd5e1";
+                                            if (timingRow.posVal === 2) return root.isLight ? "#94a3b8" : "#cbd5e1";
                                             if (timingRow.posVal === 3) return "#d97706";
-                                            return Qt.rgba(1, 1, 1, 0.08);
+                                            return root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.08);
+                                        }
+                                        if (root.isLight) {
+                                            if (timingRow.posVal === 1) return "#0f172a";
+                                            if (timingRow.posVal === 2) return Qt.rgba(0, 0, 0, 0.12);
+                                            if (timingRow.posVal === 3) return Qt.rgba(0, 0, 0, 0.07);
+                                            return Qt.rgba(0, 0, 0, 0.04);
                                         }
                                         if (timingRow.posVal === 1) return "#FFFFFF";
                                         if (timingRow.posVal === 2) return Qt.rgba(1, 1, 1, 0.16);
@@ -695,10 +719,16 @@ Rectangle {
                                     }
                                     border.color: {
                                         if (root.isRetro) {
-                                            if (timingRow.posVal === 1) return "#fde047";
-                                            if (timingRow.posVal === 2) return "#f8fafc";
-                                            if (timingRow.posVal === 3) return "#fbbf24";
-                                            return Qt.rgba(1, 1, 1, 0.14);
+                                            if (timingRow.posVal === 1) return root.isLight ? "#ca8a04" : "#fde047";
+                                            if (timingRow.posVal === 2) return root.isLight ? "#64748b" : "#f8fafc";
+                                            if (timingRow.posVal === 3) return root.isLight ? "#b45309" : "#fbbf24";
+                                            return root.isLight ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.14);
+                                        }
+                                        if (root.isLight) {
+                                            if (timingRow.posVal === 1) return "#0f172a";
+                                            if (timingRow.posVal === 2) return Qt.rgba(0, 0, 0, 0.18);
+                                            if (timingRow.posVal === 3) return Qt.rgba(0, 0, 0, 0.12);
+                                            return Qt.rgba(0, 0, 0, 0.08);
                                         }
                                         if (timingRow.posVal === 1) return "#FFFFFF";
                                         if (timingRow.posVal === 2) return Qt.rgba(1, 1, 1, 0.34);
@@ -712,7 +742,13 @@ Rectangle {
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 10
                                         font.weight: Font.Black
-                                        color: (root.isRetro && timingRow.posVal <= 2) ? "#0f172a" : (timingRow.posVal === 1 ? "#111318" : (timingRow.posVal <= 3 ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.80)))
+                                        color: {
+                                            if (root.isLight) {
+                                                if (root.isRetro) return "#0f172a";
+                                                return timingRow.posVal === 1 ? "#FFFFFF" : "#0f172a";
+                                            }
+                                            return (root.isRetro && timingRow.posVal <= 2) ? "#0f172a" : (timingRow.posVal === 1 ? "#111318" : (timingRow.posVal <= 3 ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.80)));
+                                        }
                                     }
                                 }
 
@@ -731,8 +767,8 @@ Rectangle {
                                     Layout.preferredHeight: 24
                                     Layout.alignment: Qt.AlignVCenter
                                     radius: 5
-                                    color: Qt.rgba(timingRow.teamCol.r, timingRow.teamCol.g, timingRow.teamCol.b, 0.12)
-                                    border.color: Qt.rgba(timingRow.teamCol.r, timingRow.teamCol.g, timingRow.teamCol.b, 0.30)
+                                    color: root.isLight ? "#1e293b" : Qt.rgba(timingRow.teamCol.r, timingRow.teamCol.g, timingRow.teamCol.b, 0.12)
+                                    border.color: root.isLight ? Qt.rgba(timingRow.teamCol.r, timingRow.teamCol.g, timingRow.teamCol.b, 0.65) : Qt.rgba(timingRow.teamCol.r, timingRow.teamCol.g, timingRow.teamCol.b, 0.30)
                                     border.width: 1
 
                                     Image {
@@ -768,7 +804,7 @@ Rectangle {
                                     font.family: theme.fontFamily
                                     font.pixelSize: 11
                                     font.weight: Font.Bold
-                                    color: "#FFFFFF"
+                                    color: root.isLight ? "#0f172a" : "#FFFFFF"
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
@@ -783,7 +819,7 @@ Rectangle {
                                     font.family: root.viewMode === 1 ? theme.fontFamily : "JetBrainsMono Nerd Font"
                                     font.pixelSize: 9
                                     font.weight: Font.DemiBold
-                                    color: theme.textDim
+                                    color: root.isLight ? "#475569" : theme.textDim
                                     elide: Text.ElideRight
                                     Layout.minimumWidth: 0
                                     Layout.maximumWidth: root.viewMode === 1 ? 115 : 32
@@ -807,6 +843,13 @@ Rectangle {
                                         font.pixelSize: (root.viewMode === 2 || root.viewMode === 3) ? 11 : 12
                                         font.weight: Font.Black
                                         color: {
+                                            if (root.isLight) {
+                                                if (root.viewMode === 2 && timingRow.entry && timingRow.entry.metric) {
+                                                    let m = timingRow.entry.metric;
+                                                    if (m === "DNF" || m === "DNS" || m === "DSQ") return "#64748b";
+                                                }
+                                                return "#0f172a";
+                                            }
                                             if (root.viewMode === 2 && timingRow.entry && timingRow.entry.metric) {
                                                 let m = timingRow.entry.metric;
                                                 if (m === "DNF" || m === "DNS" || m === "DSQ") return theme.textDim;

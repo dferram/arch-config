@@ -7,7 +7,7 @@ import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 165
     implicitHeight: 165
@@ -18,10 +18,10 @@ Rectangle {
     // Glass (Obsidian) | Dynamic (Wallpaper Color) | Retro (Brushed Aluminum)
     color: widgetTheme === "dynamic"
         ? Qt.rgba(Math.min(1, theme.blue.r * 0.50 + 0.10), Math.min(1, theme.blue.g * 0.50 + 0.10), Math.min(1, theme.blue.b * 0.50 + 0.10), 0.58)
-        : (widgetTheme === "retro" ? "#cbd5e1" : theme.widgetGlass)
+        : (widgetTheme === "retro" ? (isLight ? "#cbd5e1" : "#1a2636") : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass))
     border.color: widgetTheme === "dynamic"
         ? Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, 0.50)
-        : (widgetTheme === "retro" ? "#475569" : theme.borderSubtle)
+        : (widgetTheme === "retro" ? (isLight ? "#94a3b8" : "#64748b") : (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle))
     border.width: widgetTheme === "retro" ? 1.5 : 1
     clip: true
 
@@ -55,6 +55,32 @@ Rectangle {
 
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
     property string widgetTheme: "dynamic"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
+
+    // 0 = Classic, 1 = iOS 6, 2 = Minimal
+    property int batteryViewMode: 0
+    readonly property var viewNames: ["Classic", "iOS 6", "Minimal"]
+    readonly property string viewCachePath: Quickshell.env("HOME") + "/.cache/quickshell-battery-view"
+
+    Process {
+        id: loadBatViewProc
+        command: ["cat", root.viewCachePath]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let v = parseInt(text.trim(), 10);
+                if (!isNaN(v) && v >= 0 && v <= 2) root.batteryViewMode = v;
+            }
+        }
+    }
+
+    function cycleViewMode() {
+        root.batteryViewMode = (root.batteryViewMode + 1) % 3;
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + root.batteryViewMode + "' > '" + root.viewCachePath + "'"]);
+        styleBadgeTimer.restart();
+        styleBadge.opacity = 1.0;
+    }
 
     function findWrapper() {
         let p = root.parent;
@@ -72,8 +98,8 @@ Rectangle {
         id: bgMouseArea
         anchors.fill: parent
         z: 10
-        hoverEnabled: false
-        cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.ArrowCursor
+        hoverEnabled: true
+        cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton
 
         property real startScreenX: 0
@@ -119,6 +145,11 @@ Rectangle {
                 if (root.wrapper) root.wrapper.endDrag();
             }
         }
+
+        onClicked: (mouse) => {
+            if (mouse.button !== Qt.LeftButton || isDragging) return;
+            root.cycleViewMode();
+        }
     }
 
     // Telemetry process from quickshell battery-details.py
@@ -159,7 +190,7 @@ Rectangle {
     // STYLE 0: macOS Sonoma Ring Gauge (Dynamic)
     // =========================================================================
     Column {
-        visible: root.widgetTheme !== "retro"
+        visible: root.batteryViewMode === 0 && root.widgetTheme !== "retro"
         anchors.centerIn: parent
         spacing: Math.max(6, Math.round(Math.min(root.width, root.height) * 0.055))
 
@@ -235,7 +266,9 @@ Rectangle {
                 height: width
                 sourceSize: Qt.size(48, 48)
                 smooth: true
-                source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M13.5 2L5 13h6l-1.5 9L19 11h-6l.5-9z' fill='%23ffffff' stroke='%2316181d' stroke-width='2.2' stroke-linejoin='round'/></svg>"
+                source: root.isLight
+                    ? "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M13.5 2L5 13h6l-1.5 9L19 11h-6l.5-9z' fill='%230f172a' stroke='%23f8fafc' stroke-width='2.2' stroke-linejoin='round'/></svg>"
+                    : "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M13.5 2L5 13h6l-1.5 9L19 11h-6l.5-9z' fill='%23ffffff' stroke='%2316181d' stroke-width='2.2' stroke-linejoin='round'/></svg>"
             }
 
             // Center Laptop Icon
@@ -246,7 +279,9 @@ Rectangle {
                 sourceSize: Qt.size(64, 64)
                 fillMode: Image.PreserveAspectFit
                 smooth: true
-                source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><rect x='4' y='5' width='16' height='11' rx='1.5' fill='%23ffffff' fill-opacity='0.22' stroke='%23ffffff' stroke-width='1.9'/><path d='M2 17.5h20' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round'/><rect x='10.5' y='6.4' width='3' height='0.9' rx='0.45' fill='%23ffffff'/></svg>"
+                source: root.isLight
+                    ? "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><rect x='4' y='5' width='16' height='11' rx='1.5' fill='%230f172a' fill-opacity='0.14' stroke='%230f172a' stroke-width='1.9'/><path d='M2 17.5h20' stroke='%230f172a' stroke-width='2.2' stroke-linecap='round'/><rect x='10.5' y='6.4' width='3' height='0.9' rx='0.45' fill='%230f172a'/></svg>"
+                    : "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><rect x='4' y='5' width='16' height='11' rx='1.5' fill='%23ffffff' fill-opacity='0.22' stroke='%23ffffff' stroke-width='1.9'/><path d='M2 17.5h20' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round'/><rect x='10.5' y='6.4' width='3' height='0.9' rx='0.45' fill='%23ffffff'/></svg>"
             }
         }
 
@@ -254,7 +289,7 @@ Rectangle {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.currentPercent + "%"
-            color: "#ffffff"
+            color: root.isLight ? "#0f172a" : "#ffffff"
             font.family: theme.fontFamily
             font.pixelSize: Math.max(18, Math.round(Math.min(root.width, root.height) * 0.145))
             font.weight: Font.Bold
@@ -265,21 +300,34 @@ Rectangle {
     // STYLE 2: Retro Mac OS X Tiger Brushed Aluminum + Aqua Gel Meter
     // =========================================================================
     Item {
-        visible: root.widgetTheme === "retro"
+        visible: root.batteryViewMode === 0 && root.widgetTheme === "retro"
         anchors.fill: parent
 
-        // Brushed Aluminum Mac OS X Housing
+        // Brushed Aluminum Mac OS X Housing + Glossy Top Reflection
         Rectangle {
             anchors.fill: parent
             radius: 20
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#e5e7eb" }
-                GradientStop { position: 0.35; color: "#cbd5e1" }
-                GradientStop { position: 0.75; color: "#b6c0ce" }
-                GradientStop { position: 1.0; color: "#94a3b8" }
+                GradientStop { position: 0.0; color: root.isLight ? "#dce3ec" : "#273446" }
+                GradientStop { position: 0.35; color: root.isLight ? "#cbd5e1" : "#1a2636" }
+                GradientStop { position: 0.75; color: root.isLight ? "#b6c0ce" : "#131c28" }
+                GradientStop { position: 1.0; color: root.isLight ? "#94a3b8" : "#0e151f" }
             }
             border.width: 1.5
-            border.color: "#475569"
+            border.color: root.isLight ? "#94a3b8" : "#64748b"
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: 2
+                height: 34
+                radius: 18
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: root.isLight ? Qt.rgba(1, 1, 1, 0.44) : Qt.rgba(1, 1, 1, 0.22) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+                }
+            }
         }
 
         Column {
@@ -287,7 +335,7 @@ Rectangle {
             width: parent.width - 26
             spacing: 9
 
-            // Engraved Metallic Label (with white etch shadow)
+            // Engraved Metallic Label (with etch shadow)
             Item {
                 width: parent.width
                 height: 14
@@ -297,7 +345,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: 1
                     text: root.isCharging ? "POWER ADAPTER" : "BATTERY POWER"
-                    color: Qt.rgba(1, 1, 1, 0.75)
+                    color: root.isLight ? Qt.rgba(1, 1, 1, 0.75) : Qt.rgba(0, 0, 0, 0.70)
                     font.family: theme.fontFamily
                     font.pixelSize: 9
                     font.weight: Font.Bold
@@ -308,7 +356,7 @@ Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.isCharging ? "POWER ADAPTER" : "BATTERY POWER"
-                    color: "#334155"
+                    color: root.isLight ? "#334155" : "#cbd5e1"
                     font.family: theme.fontFamily
                     font.pixelSize: 9
                     font.weight: Font.Bold
@@ -322,11 +370,11 @@ Rectangle {
                 height: Math.max(46, Math.round(root.height * 0.31))
                 radius: 10
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#111923" }
-                    GradientStop { position: 1.0; color: "#1e293b" }
+                    GradientStop { position: 0.0; color: root.isLight ? "#e2e8f0" : "#111923" }
+                    GradientStop { position: 1.0; color: root.isLight ? "#cfd8e4" : "#1e293b" }
                 }
                 border.width: 1.5
-                border.color: "#475569"
+                border.color: root.isLight ? "#94a3b8" : "#475569"
 
                 // Inner top recessed shadow
                 Rectangle {
@@ -336,7 +384,7 @@ Rectangle {
                     anchors.margins: 1
                     height: 3
                     radius: 8
-                    color: Qt.rgba(0, 0, 0, 0.45)
+                    color: root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(0, 0, 0, 0.45)
                 }
 
                 // Bottom white bevel highlight on housing
@@ -346,7 +394,7 @@ Rectangle {
                     anchors.right: parent.right
                     anchors.bottomMargin: -2
                     height: 1
-                    color: Qt.rgba(1, 1, 1, 0.65)
+                    color: root.isLight ? Qt.rgba(1, 1, 1, 0.65) : Qt.rgba(1, 1, 1, 0.14)
                 }
 
                 Row {
@@ -356,14 +404,16 @@ Rectangle {
                     Text {
                         visible: root.isCharging
                         text: "⚡"
-                        color: "#fde047"
+                        color: root.isLight ? "#d97706" : "#fde047"
                         font.pixelSize: 16
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
                     Text {
                         text: root.currentPercent + "%"
-                        color: root.currentPercent <= 20 ? "#fca5a5" : "#bbf7d0"
+                        color: root.isLight
+                            ? (root.currentPercent <= 20 ? "#dc2626" : "#0f172a")
+                            : (root.currentPercent <= 20 ? "#fca5a5" : "#bbf7d0")
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: Math.max(24, Math.round(Math.min(root.width, root.height) * 0.19))
                         font.weight: Font.Bold
@@ -417,6 +467,198 @@ Rectangle {
                     }
                 }
             }
+        }
+    }
+
+    // =========================================================================
+    // VIEW MODE 1: Classic iOS 6 Glossy 3D Battery
+    // =========================================================================
+    Item {
+        visible: root.batteryViewMode === 1
+        anchors.fill: parent
+        anchors.margins: 14
+
+        Column {
+            anchors.centerIn: parent
+            width: parent.width
+            spacing: 10
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.currentPercent + "%"
+                color: root.isLight ? "#0f172a" : "#ffffff"
+                font.family: theme.fontFamily
+                font.pixelSize: Math.max(26, Math.round(Math.min(root.width, root.height) * 0.21))
+                font.weight: Font.Black
+                lineHeight: 0.9
+            }
+
+            // Glossy Horizontal 3D Battery Cell
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 3
+
+                Rectangle {
+                    width: Math.min(118, Math.max(84, root.width - 42))
+                    height: 36
+                    radius: 8
+                    color: root.isLight ? "#e2e8f0" : "#0b111a"
+                    border.width: 1.5
+                    border.color: root.isLight ? "#94a3b8" : "#64748b"
+                    clip: true
+
+                    // Liquid colored charge fill
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.margins: 3
+                        width: Math.max(8, Math.round((parent.width - 6) * Math.max(0, Math.min(100, root.currentPercent)) / 100.0))
+                        radius: 5
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.lighter(root.gaugeColor, 1.25) }
+                            GradientStop { position: 0.5; color: root.gaugeColor }
+                            GradientStop { position: 1.0; color: Qt.darker(root.gaugeColor, 1.30) }
+                        }
+                    }
+
+                    // Top glass reflection across the entire battery tube
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.margins: 2
+                        height: parent.height * 0.44
+                        radius: 6
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.58) }
+                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.06) }
+                        }
+                    }
+                }
+
+                // Metallic positive terminal cap
+                Rectangle {
+                    width: 5
+                    height: 14
+                    radius: 2.5
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: root.isLight ? "#94a3b8" : "#64748b"
+                }
+            }
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: iosBatStatusTxt.implicitWidth + 14
+                height: 18
+                radius: 9
+                color: Qt.rgba(root.gaugeColor.r, root.gaugeColor.g, root.gaugeColor.b, 0.16)
+                border.width: 1
+                border.color: Qt.rgba(root.gaugeColor.r, root.gaugeColor.g, root.gaugeColor.b, 0.40)
+
+                Text {
+                    id: iosBatStatusTxt
+                    anchors.centerIn: parent
+                    text: root.isCharging ? "⚡ CHARGING" : "ON BATTERY"
+                    color: root.isLight ? "#0f172a" : root.gaugeColor
+                    font.family: theme.fontFamily
+                    font.pixelSize: 8
+                    font.weight: Font.Bold
+                    font.letterSpacing: 0.6
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // VIEW MODE 2: Minimal Apple Sonoma Typographic + Live Wattage
+    // =========================================================================
+    Item {
+        visible: root.batteryViewMode === 2
+        anchors.fill: parent
+        anchors.margins: 14
+
+        Column {
+            anchors.centerIn: parent
+            width: parent.width
+            spacing: 4
+
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 5
+
+                Rectangle {
+                    width: 8
+                    height: 8
+                    radius: 4
+                    color: root.gaugeColor
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    text: root.isCharging ? "CHARGING" : "BATTERY"
+                    color: root.isLight ? "#475569" : theme.textDim
+                    font.family: theme.fontFamily
+                    font.pixelSize: 9
+                    font.weight: Font.Bold
+                    font.letterSpacing: 1.0
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.currentPercent + "%"
+                color: root.isLight ? "#0f172a" : "#ffffff"
+                font.family: theme.fontFamily
+                font.pixelSize: Math.max(36, Math.round(Math.min(root.width, root.height) * 0.28))
+                font.weight: Font.Black
+                lineHeight: 0.9
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.powerNow > 0 ? (root.powerNow.toFixed(1) + " W") : (root.isCharging ? "AC Power" : "Discharging")
+                color: root.isLight ? "#475569" : theme.textSub
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 10
+                font.weight: Font.DemiBold
+            }
+        }
+    }
+
+    // Brief Style Indicator Pill when cycling modes
+    Rectangle {
+        id: styleBadge
+        z: 20
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 8
+        width: styleBadgeTxt.implicitWidth + 14
+        height: 18
+        radius: 9
+        color: Qt.rgba(0, 0, 0, 0.75)
+        border.color: Qt.rgba(1, 1, 1, 0.18)
+        border.width: 1
+        opacity: 0.0
+        visible: opacity > 0.01
+
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+
+        Text {
+            id: styleBadgeTxt
+            anchors.centerIn: parent
+            text: root.viewNames[root.batteryViewMode]
+            color: "#ffffff"
+            font.family: theme.fontFamily
+            font.pixelSize: 9
+            font.weight: Font.Bold
+        }
+
+        Timer {
+            id: styleBadgeTimer
+            interval: 1100
+            onTriggered: styleBadge.opacity = 0.0
         }
     }
 }

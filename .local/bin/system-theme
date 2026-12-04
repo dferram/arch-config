@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# system-theme: Synchronize Light/Dark mode across Quickshell, GTK/browsers/Electron, and Kitty.
+
+set -u
+
+MODE="${1:-}"
+if [ "$MODE" != "light" ] && [ "$MODE" != "dark" ]; then
+    echo "Usage: $(basename "$0") [light|dark]" >&2
+    exit 1
+fi
+
+mkdir -p "$HOME/.cache" "$HOME/.config/kitty"
+printf '%s' "$MODE" > "$HOME/.cache/quickshell-widget-color-mode"
+
+KITTY_CONF="$HOME/.config/kitty/kitty.conf"
+if [ -f "$KITTY_CONF" ] && ! grep -q 'include theme-mode.conf' "$KITTY_CONF"; then
+    printf '\n# Dynamic Dark / Light mode override (managed by ~/.local/bin/system-theme)\ninclude theme-mode.conf\n' >> "$KITTY_CONF"
+fi
+
+KITTY_THEME_FILE="$HOME/.config/kitty/theme-mode.conf"
+if [ "$MODE" = "light" ]; then
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-light' >/dev/null 2>&1 || true
+    GTK_DARK="0"
+    cat > "$KITTY_THEME_FILE" <<'EOF'
+# Managed by ~/.local/bin/system-theme (light)
+background              #e6ecf4
+foreground              #0f172a
+cursor                  #0f172a
+cursor_text_color       #e6ecf4
+selection_background    #94a3b8
+selection_foreground    #0f172a
+url_color               #1d4ed8
+background_opacity      0.88
+active_tab_foreground   #ffffff
+active_tab_background   #0f172a
+inactive_tab_foreground #334155
+inactive_tab_background #cbd5e1
+color0                  #0f172a
+color8                  #475569
+color1                  #b91c1c
+color9                  #dc2626
+color2                  #15803d
+color10                 #16a34a
+color3                  #a16207
+color11                 #ca8a04
+color4                  #1d4ed8
+color12                 #2563eb
+color5                  #7e22ce
+color13                 #9333ea
+color6                  #0e7490
+color14                 #0891b2
+color7                  #1e293b
+color15                 #0f172a
+EOF
+else
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' >/dev/null 2>&1 || true
+    GTK_DARK="1"
+    cat > "$KITTY_THEME_FILE" <<'EOF'
+# Managed by ~/.local/bin/system-theme (dark)
+background              #0a0a0d
+foreground              #e4e4e7
+cursor                  #c1db7f
+cursor_text_color       #111111
+selection_background    #9bbf42
+selection_foreground    #ffffff
+url_color               #c1db7f
+background_opacity      0.80
+active_tab_foreground   #ffffff
+active_tab_background   #9bbf42
+inactive_tab_foreground #71717a
+inactive_tab_background #9bbf42
+color0                  #18181b
+color8                  #3f3f46
+color1                  #9bbf42
+color9                  #c1db7f
+color2                  #4ade80
+color10                 #86efac
+color3                  #facc15
+color11                 #fde047
+color4                  #60a5fa
+color12                 #93c5fd
+color5                  #c084fc
+color13                 #d8b4fe
+color6                  #22d3ee
+color14                 #67e8f9
+color7                  #e4e4e7
+color15                 #ffffff
+EOF
+fi
+
+# Update GTK 3 & GTK 4 prefer-dark-theme setting
+for gtk_dir in "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"; do
+    mkdir -p "$gtk_dir"
+    ini="$gtk_dir/settings.ini"
+    if [ -f "$ini" ]; then
+        if grep -q '^gtk-application-prefer-dark-theme=' "$ini"; then
+            sed -i "s/^gtk-application-prefer-dark-theme=.*/gtk-application-prefer-dark-theme=$GTK_DARK/" "$ini"
+        elif grep -q '^\[Settings\]' "$ini"; then
+            sed -i "/^\[Settings\]/a gtk-application-prefer-dark-theme=$GTK_DARK" "$ini"
+        else
+            printf '\n[Settings]\ngtk-application-prefer-dark-theme=%s\n' "$GTK_DARK" >> "$ini"
+        fi
+    else
+        printf '[Settings]\ngtk-application-prefer-dark-theme=%s\n' "$GTK_DARK" > "$ini"
+    fi
+done
+
+# Live-reload all running Kitty terminal instances
+pkill -USR1 -x kitty >/dev/null 2>&1 || true

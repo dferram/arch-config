@@ -7,7 +7,7 @@ import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 216
     implicitHeight: 207
@@ -16,10 +16,10 @@ Rectangle {
     // Glass | Dynamic (Wallpaper Color) | Retro
     color: widgetTheme === "dynamic"
         ? Qt.rgba(Math.min(1, theme.blue.r * 0.50 + 0.10), Math.min(1, theme.blue.g * 0.50 + 0.10), Math.min(1, theme.blue.b * 0.50 + 0.10), 0.58)
-        : (widgetTheme === "retro" ? "#eef2f6" : theme.widgetGlass)
+        : (widgetTheme === "retro" ? (isLight ? "#cfd8e4" : "#1a2636") : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass))
     border.color: widgetTheme === "dynamic"
         ? Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, 0.50)
-        : (widgetTheme === "retro" ? "#64748b" : theme.borderSubtle)
+        : (widgetTheme === "retro" ? (isLight ? "#94a3b8" : "#64748b") : (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle))
     border.width: widgetTheme === "retro" ? 1.5 : 1
     clip: true
 
@@ -28,7 +28,33 @@ Rectangle {
     property int currentMonthCount: 0
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
     property string widgetTheme: "dynamic"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
     property double lastFetchMs: 0
+
+    // 0 = Split, 1 = Spotlight
+    property int remViewMode: 0
+    readonly property var viewNames: ["Split", "Spotlight"]
+    readonly property string viewCachePath: Quickshell.env("HOME") + "/.cache/quickshell-reminders-view"
+
+    Process {
+        id: loadRemViewProc
+        command: ["cat", root.viewCachePath]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let v = parseInt(text.trim(), 10);
+                if (!isNaN(v) && (v === 0 || v === 1)) root.remViewMode = v;
+            }
+        }
+    }
+
+    function cycleViewMode() {
+        root.remViewMode = (root.remViewMode + 1) % 2;
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + root.remViewMode + "' > '" + root.viewCachePath + "'"]);
+        styleBadgeTimer.restart();
+        styleBadge.opacity = 1.0;
+    }
 
     readonly property string shortMonthName: {
         let names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -169,20 +195,68 @@ Rectangle {
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#ffffff" }
-                GradientStop { position: 1.0; color: "#e2e8f0" }
+                GradientStop { position: 0.0; color: root.isLight ? "#e2e8f0" : "#1a2636" }
+                GradientStop { position: 1.0; color: root.isLight ? "#c6d0de" : "#0e151f" }
             }
         }
 
-        // Glossy Retro Amber/Orange Top Accent Bar (clipped smoothly to rounded corners)
+        // Glossy Retro iOS 5/6 Stitched Orange-Leather Header Bar
         Rectangle {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            height: 6
+            height: 22
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#fb923c" }
-                GradientStop { position: 1.0; color: "#ea580c" }
+                GradientStop { position: 0.0; color: root.isLight ? "#fdba74" : "#fb923c" }
+                GradientStop { position: 0.48; color: root.isLight ? "#fb923c" : "#ea580c" }
+                GradientStop { position: 0.50; color: root.isLight ? "#f97316" : "#c2410c" }
+                GradientStop { position: 1.0; color: root.isLight ? "#ea580c" : "#9a3412" }
+            }
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 10
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.48) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.06) }
+                }
+            }
+
+            // Classic stitched thread line near bottom of header
+            Row {
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 3
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                spacing: 4
+                clip: true
+
+                Repeater {
+                    model: 36
+                    delegate: Rectangle {
+                        width: 5
+                        height: 1.2
+                        radius: 0.6
+                        color: Qt.rgba(1, 1, 1, 0.45)
+                    }
+                }
+            }
+        }
+
+        // Drop shadow under stitched header
+        Rectangle {
+            anchors.top: parent.top
+            anchors.topMargin: 22
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 5
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, root.isLight ? 0.14 : 0.36) }
+                GradientStop { position: 1.0; color: "transparent" }
             }
         }
     }
@@ -199,6 +273,7 @@ Rectangle {
     }
 
     RowLayout {
+        visible: root.remViewMode === 0
         anchors.fill: parent
         anchors.margins: 12
         spacing: 10
@@ -259,6 +334,10 @@ Rectangle {
                         root.wrapper.endDrag();
                     }
                 }
+                onClicked: (mouse) => {
+                    if (mouse.button !== Qt.LeftButton || isDragging) return;
+                    root.cycleViewMode();
+                }
             }
 
             // Top: Reminders Icon Badge
@@ -290,7 +369,7 @@ Rectangle {
 
                 Text {
                     text: String(root.currentMonthCount)
-                    color: root.isRetro ? "#0f172a" : "#ffffff"
+                    color: root.isLight ? "#0f172a" : "#ffffff"
                     font.family: theme.fontFamily
                     font.pixelSize: Math.max(22, Math.min(30, Math.round(root.height * 0.14)))
                     font.weight: Font.Bold
@@ -299,7 +378,7 @@ Rectangle {
 
                 Text {
                     text: root.width >= 280 ? root.currentMonthName : root.shortMonthName
-                    color: root.isRetro ? "#ea580c" : root.accentCol
+                    color: root.isRetro ? (root.isLight ? "#ea580c" : "#fb923c") : root.accentCol
                     font.family: theme.fontFamily
                     font.pixelSize: 11
                     font.weight: Font.Bold
@@ -307,7 +386,7 @@ Rectangle {
 
                 Text {
                     text: "Reminders"
-                    color: root.isRetro ? "#64748b" : theme.textDim
+                    color: root.isLight ? "#64748b" : (root.isRetro ? "#94a3b8" : theme.textDim)
                     font.family: theme.fontFamily
                     font.pixelSize: 8
                     font.weight: Font.Medium
@@ -321,7 +400,7 @@ Rectangle {
             Layout.fillHeight: true
             Layout.topMargin: 2
             Layout.bottomMargin: 2
-            color: root.isRetro ? "#cbd5e1" : Qt.rgba(255, 255, 255, 0.08)
+            color: root.isLight ? "#cbd5e1" : Qt.rgba(255, 255, 255, 0.08)
         }
 
         // =====================================================================
@@ -405,7 +484,7 @@ Rectangle {
                                 Layout.alignment: Qt.AlignVCenter
 
                                 Rectangle {
-                                    visible: root.isRetro && parent.iconSource !== ""
+                                    visible: root.isRetro && parent.iconSource !== "" && !(parent.isCP && !root.isLight)
                                     anchors.fill: parent
                                     radius: 9
                                     color: parent.isCP ? "#dc2626" : "#1e293b"
@@ -423,8 +502,8 @@ Rectangle {
                                 Image {
                                     visible: parent.iconSource !== ""
                                     anchors.centerIn: parent
-                                    width: root.isRetro ? 11 : 14
-                                    height: root.isRetro ? 11 : 14
+                                    width: (root.isRetro && !(parent.isCP && !root.isLight)) ? 11 : 14
+                                    height: (root.isRetro && !(parent.isCP && !root.isLight)) ? 11 : 14
                                     source: parent.iconSource
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
@@ -435,7 +514,7 @@ Rectangle {
                             Text {
                                 Layout.fillWidth: true
                                 text: modelData.title || "Reminder"
-                                color: root.isRetro ? "#0f172a" : theme.text
+                                color: root.isLight ? "#0f172a" : (root.isRetro ? "#f8fafc" : theme.text)
                                 font.family: theme.fontFamily
                                 font.pixelSize: 10
                                 font.weight: Font.Medium
@@ -448,7 +527,7 @@ Rectangle {
                                     let d = modelData.date ? modelData.date.split("-") : [];
                                     return d.length === 3 ? String(parseInt(d[2], 10)) : "";
                                 }
-                                color: root.isRetro ? "#64748b" : theme.textDim
+                                color: root.isLight ? "#64748b" : (root.isRetro ? "#94a3b8" : theme.textDim)
                                 font.family: theme.fontFamily
                                 font.pixelSize: 9
                                 font.weight: Font.Medium
@@ -497,6 +576,143 @@ Rectangle {
                     }
                 }
             }
+        }
+    }
+
+    // =========================================================================
+    // VIEW MODE 1: Next Reminder Spotlight (with Large Category Logo)
+    // =========================================================================
+    Item {
+        id: spotlightView
+        visible: root.remViewMode === 1
+        anchors.fill: parent
+        anchors.margins: 14
+
+        readonly property var firstItem: root.monthReminders.length > 0 ? root.monthReminders[0] : null
+        readonly property string firstCat: firstItem ? (firstItem.category || "").toLowerCase().trim() : ""
+        readonly property bool isFirstCP: firstCat === "colgate-palmolive" || firstCat === "colgate"
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.cycleViewMode()
+        }
+
+        Column {
+            anchors.centerIn: parent
+            width: parent.width
+            spacing: 8
+
+            // Large Category Logo Badge (iOS 6 Glossy Squircle in Retro)
+            Item {
+                width: 46
+                height: 46
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: root.isRetro ? 12 : 23
+                    visible: !(spotlightView.isFirstCP && !root.isLight)
+                    color: spotlightView.isFirstCP
+                        ? "#dc2626"
+                        : (root.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.07))
+                    border.width: 1
+                    border.color: spotlightView.isFirstCP
+                        ? Qt.rgba(0, 0, 0, 0.35)
+                        : (root.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.16))
+
+                    Rectangle {
+                        visible: root.isRetro
+                        anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                        anchors.margins: 1.5
+                        height: parent.height * 0.45
+                        radius: 10
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.65 : 0.38) }
+                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                        }
+                    }
+                }
+
+                ReminderCategoryIcon {
+                    anchors.centerIn: parent
+                    boxSize: (spotlightView.isFirstCP && !root.isLight) ? 38 : 30
+                    category: spotlightView.firstItem ? (spotlightView.firstItem.category || "") : ""
+                    title: spotlightView.firstItem ? (spotlightView.firstItem.title || "") : ""
+                    notes: spotlightView.firstItem ? (spotlightView.firstItem.notes || "") : ""
+                    logo: spotlightView.firstItem ? (spotlightView.firstItem.logo || "") : ""
+                }
+            }
+
+            Text {
+                text: "NEXT REMINDER"
+                color: root.isRetro ? (root.isLight ? "#ea580c" : "#fb923c") : root.accentCol
+                font.family: theme.fontFamily
+                font.pixelSize: 9
+                font.weight: Font.Bold
+                font.letterSpacing: 1.0
+            }
+
+            Text {
+                width: parent.width
+                text: spotlightView.firstItem ? (spotlightView.firstItem.title || "Reminder") : "All Caught Up"
+                color: root.isLight ? "#0f172a" : "#ffffff"
+                font.family: theme.fontFamily
+                font.pixelSize: 14
+                font.weight: Font.Bold
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+            }
+
+            Text {
+                width: parent.width
+                text: {
+                    if (!spotlightView.firstItem) return "No reminders remaining in " + root.shortMonthName;
+                    let d = spotlightView.firstItem.date ? spotlightView.firstItem.date.split("-") : [];
+                    let dateStr = d.length === 3 ? (root.shortMonthName + " " + parseInt(d[2], 10)) : root.shortMonthName;
+                    let more = Math.max(0, root.currentMonthCount - 1);
+                    return dateStr + (more > 0 ? (" · +" + more + " more") : "");
+                }
+                color: root.isLight ? "#475569" : "#94a3b8"
+                font.family: theme.fontFamily
+                font.pixelSize: 10
+                font.weight: Font.Medium
+            }
+        }
+    }
+
+    // Brief Style Indicator Pill when cycling modes
+    Rectangle {
+        id: styleBadge
+        z: 20
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 8
+        width: styleBadgeTxt.implicitWidth + 14
+        height: 18
+        radius: 9
+        color: Qt.rgba(0, 0, 0, 0.75)
+        border.color: Qt.rgba(1, 1, 1, 0.18)
+        border.width: 1
+        opacity: 0.0
+        visible: opacity > 0.01
+
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+
+        Text {
+            id: styleBadgeTxt
+            anchors.centerIn: parent
+            text: root.viewNames[root.remViewMode]
+            color: "#ffffff"
+            font.family: theme.fontFamily
+            font.pixelSize: 9
+            font.weight: Font.Bold
+        }
+
+        Timer {
+            id: styleBadgeTimer
+            interval: 1100
+            onTriggered: styleBadge.opacity = 0.0
         }
     }
 }

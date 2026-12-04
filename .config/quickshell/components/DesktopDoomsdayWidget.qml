@@ -7,7 +7,7 @@ import "../theme"
 
 Item {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 448
     implicitHeight: 207
@@ -23,6 +23,10 @@ Item {
     }
     readonly property var wrapper: findWrapper()
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
+    property string widgetTheme: "glass"
+    property string widgetColorMode: "dark"
+    readonly property bool isRetro: widgetTheme === "retro"
+    readonly property bool isLight: widgetColorMode === "light"
     readonly property bool isChristmasSeason: new Date().getMonth() === 11
 
     property color accent: "#10b981" // Refined Doctor Doom Emerald
@@ -444,6 +448,114 @@ Item {
             }
         }
 
+        // Subtle Doomsday floating emerald/cosmic dust motes (shown outside Christmas season)
+        Canvas {
+            id: doomsdayEmbersCanvas
+            anchors.fill: parent
+            visible: !root.isChristmasSeason
+            z: 2
+            property var motes: []
+            property real lastInitW: 0
+            property real lastInitH: 0
+
+            function initMotes() {
+                if (width <= 0 || height <= 0) return;
+                lastInitW = width;
+                lastInitH = height;
+                let count = Math.min(34, Math.max(14, Math.round((width * height) / 6500)));
+                let colors = ["52, 211, 153", "16, 185, 129", "167, 243, 208", "220, 252, 231", "254, 243, 199"];
+                let arr = [];
+                for (let i = 0; i < count; i++) {
+                    arr.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        r: 0.45 + Math.random() * 0.85,
+                        vy: -(0.12 + Math.random() * 0.22),
+                        vx: (Math.random() - 0.5) * 0.12,
+                        phase: Math.random() * Math.PI * 2,
+                        alpha: 0.05 + Math.random() * 0.11,
+                        rgb: colors[Math.floor(Math.random() * colors.length)]
+                    });
+                }
+                motes = arr;
+                requestPaint();
+            }
+
+            onWidthChanged: if (width > 0 && height > 0 && (motes.length === 0 || Math.abs(width - lastInitW) > 12)) initMotes()
+            onHeightChanged: if (width > 0 && height > 0 && (motes.length === 0 || Math.abs(height - lastInitH) > 12)) initMotes()
+
+            onPaint: {
+                let ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                for (let i = 0; i < motes.length; i++) {
+                    let m = motes[i];
+                    let pulse = 0.65 + 0.35 * Math.sin(m.phase);
+                    let a = m.alpha * pulse;
+                    // Soft outer halo
+                    ctx.beginPath();
+                    ctx.arc(m.x, m.y, m.r * 2.0, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(" + m.rgb + ", " + (a * 0.14) + ")";
+                    ctx.fill();
+                    // Crisp mote core
+                    ctx.beginPath();
+                    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(" + m.rgb + ", " + a + ")";
+                    ctx.fill();
+                }
+            }
+
+            Timer {
+                interval: 100
+                repeat: true
+                running: root.isLive && !root.isChristmasSeason && doomsdayEmbersCanvas.visible
+                onTriggered: {
+                    if (doomsdayEmbersCanvas.motes.length === 0) doomsdayEmbersCanvas.initMotes();
+                    let list = doomsdayEmbersCanvas.motes;
+                    for (let i = 0; i < list.length; i++) {
+                        let m = list[i];
+                        m.phase += 0.08;
+                        m.y += m.vy * 2.0;
+                        m.x += m.vx * 2.0 + Math.sin(m.phase * 0.5) * 0.12;
+                        if (m.y < -4) {
+                            m.y = doomsdayEmbersCanvas.height + 4;
+                            m.x = Math.random() * doomsdayEmbersCanvas.width;
+                        }
+                        if (m.x < -4) m.x = doomsdayEmbersCanvas.width + 4;
+                        if (m.x > doomsdayEmbersCanvas.width + 4) m.x = -4;
+                    }
+                    doomsdayEmbersCanvas.requestPaint();
+                }
+            }
+        }
+
+        // iOS 6 glossy bezel & curved top sheen over the whole widget (Retro only)
+        Rectangle {
+            visible: root.isRetro
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: 19
+            color: "transparent"
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.28)
+            z: 4
+        }
+
+        Rectangle {
+            visible: root.isRetro
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 1
+            height: parent.height * 0.44
+            radius: 19
+            z: 4
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.24) }
+                GradientStop { position: 0.55; color: Qt.rgba(1, 1, 1, 0.06) }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+        }
+
         // Top Specular Hairline (Subtle Candlelight Sheen)
         Rectangle {
             anchors.top: parent.top
@@ -512,158 +624,66 @@ Item {
                 font.letterSpacing: 2.2
             }
 
-            // 5-Segment Clean White Countdown Row (NO BOXES / CUADROS)
+            // 5-Segment Countdown Row (Clean Doomsday float; whole widget carries Retro iOS 6 gloss)
             Row {
+                id: countdownRow
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: root.width > 400 ? 14 : 10
 
-                // 1. MONTHS
-                Column {
-                    spacing: 2
-                    FallingDigits {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        value: root.pad2(root.months)
-                        fontFamily: theme.fontFamily
-                        pixelSize: root.width > 400 ? 34 : 28
-                        fontWeight: Font.Bold
-                        textColor: "#ffffff"
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: "MONTHS"
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.weight: Font.Bold
-                        font.letterSpacing: 1.0
-                        color: Qt.rgba(255, 255, 255, 0.75)
-                    }
-                }
+                Repeater {
+                    model: [
+                        { "lbl": "MONTHS", "val": root.pad2(root.months) },
+                        { "lbl": "DAYS",   "val": root.pad2(root.days) },
+                        { "lbl": "HOURS",  "val": root.pad2(root.hours) },
+                        { "lbl": "MIN",    "val": root.pad2(root.minutes) },
+                        { "lbl": "SEC",    "val": root.pad2(root.seconds) }
+                    ]
 
-                Text {
-                    text: ":"
-                    font.family: theme.fontFamily
-                    font.pixelSize: root.width > 400 ? 24 : 20
-                    font.weight: Font.Bold
-                    color: Qt.rgba(255, 255, 255, 0.45)
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.verticalCenterOffset: -7
-                }
+                    delegate: Row {
+                        required property var modelData
+                        required property int index
+                        spacing: root.width > 400 ? 14 : 10
 
-                // 2. DAYS
-                Column {
-                    spacing: 2
-                    FallingDigits {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        value: root.pad2(root.days)
-                        fontFamily: theme.fontFamily
-                        pixelSize: root.width > 400 ? 34 : 28
-                        fontWeight: Font.Bold
-                        textColor: "#ffffff"
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: "DAYS"
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.weight: Font.Bold
-                        font.letterSpacing: 1.0
-                        color: Qt.rgba(255, 255, 255, 0.75)
-                    }
-                }
+                        Column {
+                            spacing: 2
 
-                Text {
-                    text: ":"
-                    font.family: theme.fontFamily
-                    font.pixelSize: root.width > 400 ? 24 : 20
-                    font.weight: Font.Bold
-                    color: Qt.rgba(255, 255, 255, 0.45)
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.verticalCenterOffset: -7
-                }
+                            Item {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: segDigits.implicitWidth
+                                height: segDigits.implicitHeight
 
-                // 3. HOURS
-                Column {
-                    spacing: 2
-                    FallingDigits {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        value: root.pad2(root.hours)
-                        fontFamily: theme.fontFamily
-                        pixelSize: root.width > 400 ? 34 : 28
-                        fontWeight: Font.Bold
-                        textColor: "#ffffff"
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: "HOURS"
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.weight: Font.Bold
-                        font.letterSpacing: 1.0
-                        color: Qt.rgba(255, 255, 255, 0.75)
-                    }
-                }
+                                FallingDigits {
+                                    id: segDigits
+                                    anchors.centerIn: parent
+                                    value: modelData.val
+                                    fontFamily: theme.fontFamily
+                                    pixelSize: root.width > 400 ? 34 : 28
+                                    fontWeight: Font.Bold
+                                    textColor: "#ffffff"
+                                }
+                            }
 
-                Text {
-                    text: ":"
-                    font.family: theme.fontFamily
-                    font.pixelSize: root.width > 400 ? 24 : 20
-                    font.weight: Font.Bold
-                    color: Qt.rgba(255, 255, 255, 0.45)
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.verticalCenterOffset: -7
-                }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: modelData.lbl
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.weight: Font.Bold
+                                font.letterSpacing: 1.0
+                                color: Qt.rgba(255, 255, 255, 0.78)
+                            }
+                        }
 
-                // 4. MINUTES
-                Column {
-                    spacing: 2
-                    FallingDigits {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        value: root.pad2(root.minutes)
-                        fontFamily: theme.fontFamily
-                        pixelSize: root.width > 400 ? 34 : 28
-                        fontWeight: Font.Bold
-                        textColor: "#ffffff"
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: "MIN"
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.weight: Font.Bold
-                        font.letterSpacing: 1.0
-                        color: Qt.rgba(255, 255, 255, 0.75)
-                    }
-                }
-
-                Text {
-                    text: ":"
-                    font.family: theme.fontFamily
-                    font.pixelSize: root.width > 400 ? 24 : 20
-                    font.weight: Font.Bold
-                    color: Qt.rgba(255, 255, 255, 0.45)
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.verticalCenterOffset: -7
-                }
-
-                // 5. SECONDS
-                Column {
-                    spacing: 2
-                    FallingDigits {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        value: root.pad2(root.seconds)
-                        fontFamily: theme.fontFamily
-                        pixelSize: root.width > 400 ? 34 : 28
-                        fontWeight: Font.Bold
-                        textColor: "#ffffff"
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: "SEC"
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.weight: Font.Bold
-                        font.letterSpacing: 1.0
-                        color: Qt.rgba(255, 255, 255, 0.75)
+                        Text {
+                            visible: index < 4
+                            text: ":"
+                            font.family: theme.fontFamily
+                            font.pixelSize: root.width > 400 ? 24 : 20
+                            font.weight: Font.Bold
+                            color: Qt.rgba(255, 255, 255, 0.45)
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: -7
+                        }
                     }
                 }
             }

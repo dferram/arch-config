@@ -44,7 +44,7 @@ Item {
             y: face.lower ? -face.height : 0
             width: face.width
             height: face.height * 2
-            radius: face.width * 46 / 620
+            radius: Math.max(8, face.width * 46 / 620)
             color: "#18191c"
             border.width: face.edgeWidth
             border.color: face.edgeColor
@@ -67,7 +67,7 @@ Item {
     HalfFace {
         width: card.width; height: card.height / 2
         digits: card.currentValue
-        edgeWidth: card.outlined ? 6 : 0
+        edgeWidth: card.outlined ? Math.max(1.2, card.width * 6 / 620) : 0
         edgeColor: card.edgeColor
         shade: card.turning ? 0.18 * (1 - card.progress) : 0
     }
@@ -76,7 +76,7 @@ Item {
         width: card.width; height: card.height / 2
         lower: true
         digits: card.turning ? card.outgoingValue : card.currentValue
-        edgeWidth: card.outlined ? 6 : 0
+        edgeWidth: card.outlined ? Math.max(1.2, card.width * 6 / 620) : 0
         edgeColor: card.edgeColor
     }
 
@@ -86,7 +86,7 @@ Item {
         width: card.width; height: card.height / 2
         digits: card.outgoingValue
         visible: card.turning && card.progress < 0.5
-        edgeWidth: card.outlined ? 6 : 0
+        edgeWidth: card.outlined ? Math.max(1.2, card.width * 6 / 620) : 0
         edgeColor: card.edgeColor
         shade: 0.28 * card.progress * 2
         layer.enabled: visible
@@ -107,7 +107,7 @@ Item {
         lower: true
         digits: card.currentValue
         visible: card.turning && card.progress >= 0.5
-        edgeWidth: card.outlined ? 6 : 0
+        edgeWidth: card.outlined ? Math.max(1.2, card.width * 6 / 620) : 0
         edgeColor: card.edgeColor
         shade: 0.28 * (1 - card.progress) * 2
         layer.enabled: visible
@@ -125,7 +125,7 @@ Item {
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 8 * card.height / 820
+        height: Math.max(1.5, 8 * card.height / 820)
         color: "black"
         z: 2
     }

@@ -8,7 +8,7 @@ import "ReminderUtils.js" as ReminderUtils
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 216
     implicitHeight: 207
@@ -19,10 +19,10 @@ Rectangle {
     // Glass | Dynamic (Wallpaper Color) | Retro
     color: widgetTheme === "dynamic"
         ? Qt.rgba(Math.min(1, theme.blue.r * 0.50 + 0.10), Math.min(1, theme.blue.g * 0.50 + 0.10), Math.min(1, theme.blue.b * 0.50 + 0.10), 0.58)
-        : (widgetTheme === "retro" ? "#eef2f6" : theme.widgetGlass)
+        : (widgetTheme === "retro" ? (isLight ? "#cfd8e4" : "#1a2636") : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass))
     border.color: widgetTheme === "dynamic"
         ? Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, 0.50)
-        : (widgetTheme === "retro" ? "#64748b" : (hoverArea.containsMouse ? theme.border : theme.borderSubtle))
+        : (widgetTheme === "retro" ? (isLight ? "#94a3b8" : "#64748b") : (isLight ? Qt.rgba(1, 1, 1, 0.72) : (hoverArea.containsMouse ? theme.border : theme.borderSubtle)))
     border.width: widgetTheme === "retro" ? 1.5 : 1
     clip: true
 
@@ -40,6 +40,8 @@ Rectangle {
     readonly property var wrapper: findWrapper()
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
     property string widgetTheme: "dynamic"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
     property double lastFetchMs: 0
 
     property var todayEvents: []
@@ -240,7 +242,7 @@ Rectangle {
 
                 Text {
                     text: "Today"
-                    color: "#ffffff"
+                    color: root.isLight ? "#0f172a" : "#ffffff"
                     font.family: theme.fontFamily
                     font.pixelSize: 14
                     font.weight: Font.Bold
@@ -251,7 +253,7 @@ Rectangle {
                     Layout.preferredHeight: 16
                     Layout.preferredWidth: cntPillTxt.implicitWidth + 10
                     radius: 8
-                    color: Qt.rgba(1, 1, 1, 0.10)
+                    color: root.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.10)
 
                     Text {
                         id: cntPillTxt
@@ -397,7 +399,7 @@ Rectangle {
                         Text {
                             Layout.fillWidth: true
                             text: root.nextEvent ? (root.nextEvent.title || "") : ""
-                            color: "#ffffff"
+                            color: root.isLight ? "#0f172a" : "#ffffff"
                             font.family: theme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.Bold
@@ -454,7 +456,7 @@ Rectangle {
                             Text {
                                 Layout.fillWidth: true
                                 text: agRow.modelData.title || ""
-                                color: theme.text
+                                color: root.isLight ? "#0f172a" : theme.text
                                 font.family: theme.fontFamily
                                 font.pixelSize: 10
                                 font.weight: Font.Medium
@@ -463,7 +465,7 @@ Rectangle {
 
                             Text {
                                 text: agRow.modelData.all_day ? "Day" : (agRow.modelData.time || "")
-                                color: theme.textDim
+                                color: root.isLight ? "#475569" : theme.textDim
                                 font.family: theme.fontFamily
                                 font.pixelSize: 9
                                 font.weight: Font.Medium
@@ -478,7 +480,7 @@ Rectangle {
                             anchors.right: parent.right
                             anchors.leftMargin: 26
                             height: 1
-                            color: Qt.rgba(255, 255, 255, 0.08)
+                            color: root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(255, 255, 255, 0.08)
                         }
                     }
                 }
@@ -517,10 +519,10 @@ Rectangle {
             anchors.right: parent.right
             height: 30
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#ef4444" }
-                GradientStop { position: 0.48; color: "#dc2626" }
-                GradientStop { position: 0.50; color: "#b91c1c" }
-                GradientStop { position: 1.0; color: "#991b1b" }
+                GradientStop { position: 0.0; color: root.isLight ? "#fee2e2" : "#ef4444" }
+                GradientStop { position: 0.48; color: root.isLight ? "#fecaca" : "#dc2626" }
+                GradientStop { position: 0.50; color: root.isLight ? "#fca5a5" : "#b91c1c" }
+                GradientStop { position: 1.0; color: root.isLight ? "#fecaca" : "#991b1b" }
             }
 
             RowLayout {
@@ -530,7 +532,7 @@ Rectangle {
 
                 Text {
                     text: "Today · " + Qt.formatDate(new Date(), "ddd, MMM d")
-                    color: "#ffffff"
+                    color: root.isLight ? "#991b1b" : "#ffffff"
                     font.family: theme.fontFamily
                     font.pixelSize: 11
                     font.weight: Font.Bold
@@ -539,7 +541,7 @@ Rectangle {
 
                 Text {
                     text: String(root.upcomingCount)
-                    color: "#fee2e2"
+                    color: root.isLight ? "#b91c1c" : "#fee2e2"
                     font.family: theme.fontFamily
                     font.pixelSize: 11
                     font.weight: Font.Bold
@@ -547,22 +549,22 @@ Rectangle {
             }
         }
 
-        // Classic Ivory Paper Sheet
+        // Classic Ivory Paper Sheet (Light) or Dark Slate (Dark)
         Rectangle {
             anchors.top: retroAgendaHdr.bottom
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#ffffff" }
-                GradientStop { position: 1.0; color: "#eef2f6" }
+                GradientStop { position: 0.0; color: root.isLight ? "#e2e8f0" : "#1a2636" }
+                GradientStop { position: 1.0; color: root.isLight ? "#c6d0de" : "#0e151f" }
             }
 
             Text {
                 anchors.centerIn: parent
                 visible: root.upcomingEvents.length === 0
                 text: "No events remaining today"
-                color: "#64748b"
+                color: root.isLight ? "#64748b" : "#94a3b8"
                 font.family: theme.fontFamily
                 font.pixelSize: 11
                 font.weight: Font.Medium
@@ -580,9 +582,9 @@ Rectangle {
                     Layout.preferredHeight: 44
                     radius: 6
                     visible: !!root.nextEvent
-                    color: "#fef2f2"
+                    color: root.isLight ? "#fef2f2" : Qt.rgba(220/255, 38/255, 38/255, 0.16)
                     border.width: 1
-                    border.color: "#fecaca"
+                    border.color: root.isLight ? "#fecaca" : Qt.rgba(248/255, 113/255, 113/255, 0.45)
                     clip: true
 
                     Rectangle {
@@ -605,7 +607,7 @@ Rectangle {
                             Layout.fillWidth: true
                             Text {
                                 text: root.nextEvent ? (root.nextEvent.all_day ? "ALL DAY" : (root.nextEvent.time || "")) : ""
-                                color: "#b91c1c"
+                                color: root.isLight ? "#b91c1c" : "#fca5a5"
                                 font.family: theme.fontFamily
                                 font.pixelSize: 9
                                 font.weight: Font.Bold
@@ -613,7 +615,7 @@ Rectangle {
                             Item { Layout.fillWidth: true }
                             Text {
                                 text: root.relativeLabel(root.nextEvent)
-                                color: "#dc2626"
+                                color: root.isLight ? "#dc2626" : "#f87171"
                                 font.family: theme.fontFamily
                                 font.pixelSize: 9
                                 font.weight: Font.Bold
@@ -628,7 +630,7 @@ Rectangle {
                                 Layout.preferredHeight: 18
                                 Layout.alignment: Qt.AlignVCenter
                                 radius: 9
-                                color: "#1e293b"
+                                color: root.isLight ? "#e2e8f0" : "#1e293b"
 
                                 ReminderCategoryIcon {
                                     anchors.centerIn: parent
@@ -642,7 +644,7 @@ Rectangle {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.nextEvent ? (root.nextEvent.title || "") : ""
-                                color: "#0f172a"
+                                color: root.isLight ? "#0f172a" : "#f8fafc"
                                 font.family: theme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.Bold
@@ -671,7 +673,7 @@ Rectangle {
                                 Layout.preferredHeight: 17
                                 Layout.alignment: Qt.AlignVCenter
                                 radius: 8.5
-                                color: "#1e293b"
+                                color: root.isLight ? "#e2e8f0" : "#1e293b"
 
                                 ReminderCategoryIcon {
                                     anchors.centerIn: parent
@@ -686,7 +688,7 @@ Rectangle {
                             Text {
                                 Layout.fillWidth: true
                                 text: retroRow.modelData.title || ""
-                                color: "#0f172a"
+                                color: root.isLight ? "#0f172a" : "#f8fafc"
                                 font.family: theme.fontFamily
                                 font.pixelSize: 10
                                 font.weight: Font.Medium
@@ -695,7 +697,7 @@ Rectangle {
 
                             Text {
                                 text: retroRow.modelData.all_day ? "Day" : (retroRow.modelData.time || "")
-                                color: "#475569"
+                                color: root.isLight ? "#475569" : "#94a3b8"
                                 font.family: theme.fontFamily
                                 font.pixelSize: 9
                                 font.weight: Font.Bold
@@ -708,7 +710,7 @@ Rectangle {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             height: 1
-                            color: "#cbd5e1"
+                            color: root.isLight ? "#cbd5e1" : Qt.rgba(1, 1, 1, 0.10)
                         }
                     }
                 }

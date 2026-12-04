@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 import "../theme"
@@ -7,19 +8,21 @@ import "../theme"
 Rectangle {
     id: root
 
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 480
     implicitHeight: 230
 
     radius: 20
     // Glass | Dynamic (Wallpaper Color) | Retro (Mac OS X Dashboard)
-    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
-    border.color: widgetTheme === "glass" ? theme.borderSubtle : "transparent"
+    color: widgetTheme === "glass" ? (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass) : "transparent"
+    border.color: widgetTheme === "glass" ? (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle) : "transparent"
     border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
 
     property string widgetTheme: "dynamic"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
     readonly property bool isRetro: widgetTheme === "retro"
 
     function findWrapper() {
@@ -199,6 +202,7 @@ Rectangle {
 
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
+        widgetColorMode: root.widgetColorMode
         retroHeaderHeight: 62
         retroHeaderTop: root.isChristmasSeason ? "#1e3a2f" : "#3b5978"
         retroHeaderBot: root.isChristmasSeason ? "#10211a" : "#1e324a"
@@ -346,22 +350,61 @@ Rectangle {
             Layout.preferredHeight: 42
             spacing: 10
 
-            // GitHub Icon squircle
+            // GitHub Icon squircle (iOS 6 glossy app icon in Retro)
             Rectangle {
                 Layout.preferredWidth: 40
                 Layout.preferredHeight: 40
                 radius: 10
-                color: root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.10) : Qt.rgba(255, 255, 255, 0.08)
-                border.color: root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.32) : Qt.rgba(255, 255, 255, 0.16)
+                color: root.isRetro
+                    ? "#1e293b"
+                    : (root.isLight
+                        ? (root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.12) : Qt.rgba(0, 0, 0, 0.05))
+                        : (root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.10) : Qt.rgba(255, 255, 255, 0.08)))
+                border.color: root.isRetro
+                    ? Qt.rgba(0, 0, 0, 0.55)
+                    : (root.isLight
+                        ? (root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.32) : Qt.rgba(0, 0, 0, 0.12))
+                        : (root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.32) : Qt.rgba(255, 255, 255, 0.16)))
                 border.width: 1
 
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.fill: parent
+                    radius: parent.radius
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#475569" }
+                        GradientStop { position: 1.0; color: "#0f172a" }
+                    }
+                }
+
                 Image {
+                    id: ghHeaderIcon
                     anchors.centerIn: parent
                     width: 22
                     height: 22
                     source: root.githubSvg
                     fillMode: Image.PreserveAspectFit
                     smooth: true
+                }
+
+                ColorOverlay {
+                    anchors.fill: ghHeaderIcon
+                    source: ghHeaderIcon
+                    color: "#0f172a"
+                    visible: !root.isRetro && root.isLight
+                }
+
+                // iOS 6 glossy top cap in Retro
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    anchors.margins: 1.5
+                    height: parent.height * 0.45
+                    radius: 8.5
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.45) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                    }
                 }
 
                 // Detailed vector Santa hat worn on top of the GitHub logo in December
@@ -455,7 +498,7 @@ Rectangle {
                     spacing: 6
                     Text {
                         text: "@" + root.username
-                        color: "#ffffff"
+                        color: root.isLight ? "#0f172a" : "#ffffff"
                         font.family: "sans-serif"
                         font.pixelSize: 14
                         font.bold: true
@@ -513,10 +556,22 @@ Rectangle {
             Rectangle {
                 Layout.preferredWidth: 74
                 Layout.preferredHeight: 40
-                radius: 9
-                color: Qt.rgba(255, 255, 255, 0.05)
-                border.color: root.isChristmasSeason ? Qt.rgba(239, 68, 68, 0.42) : Qt.rgba(48, 209, 88, 0.35)
-                border.width: 1
+                radius: root.isRetro ? 7 : 9
+                color: root.isRetro ? (root.isLight ? "#e2e8f0" : "#0b111a") : Qt.rgba(255, 255, 255, 0.05)
+                border.color: root.isRetro
+                    ? (root.isLight ? "#94a3b8" : "#475569")
+                    : (root.isChristmasSeason ? Qt.rgba(239, 68, 68, 0.42) : Qt.rgba(48, 209, 88, 0.35))
+                border.width: root.isRetro ? 1.2 : 1
+
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.fill: parent
+                    radius: parent.radius
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: root.isLight ? "#c4cddb" : "#090e15" }
+                        GradientStop { position: 1.0; color: root.isLight ? "#dce3ec" : "#151f2d" }
+                    }
+                }
 
                 Column {
                     anchors.centerIn: parent
@@ -534,7 +589,7 @@ Rectangle {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: root.currentMonthName
-                        color: theme.textDim
+                        color: root.isLight ? "#475569" : (root.isRetro ? "#cbd5e1" : theme.textDim)
                         font.family: "sans-serif"
                         font.pixelSize: 8
                         font.bold: true
@@ -547,7 +602,7 @@ Rectangle {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
-            color: Qt.rgba(255, 255, 255, 0.07)
+            color: root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(255, 255, 255, 0.07)
         }
 
         // =====================================================================
@@ -590,7 +645,7 @@ Rectangle {
                         x: modelData.col * (matrixArea.cellSize + matrixArea.cellGap)
                         y: 0
                         text: modelData.name
-                        color: theme.textDim
+                        color: root.isLight ? "#475569" : theme.textDim
                         font.family: "sans-serif"
                         font.pixelSize: 9
                         font.bold: true
@@ -617,7 +672,7 @@ Rectangle {
                         x: 0
                         y: modelData.row * (matrixArea.cellSize + matrixArea.cellGap) + (matrixArea.cellSize - 8) / 2
                         text: modelData.name
-                        color: theme.textDim
+                        color: root.isLight ? "#475569" : theme.textDim
                         font.family: "sans-serif"
                         font.pixelSize: 8
                         font.bold: true
@@ -682,14 +737,24 @@ Rectangle {
 
                             color: isGoldOrnament ? "#f59e0b" : root.getColorForLevel(cellItem.level, cellItem.isFuture)
                             opacity: isOrnament ? (0.76 + 0.24 * twinkleWave) : 1.0
-                            border.width: (cellMouseArea.containsMouse || cellItem.isToday) ? 1.2 : (square.lightIntensity > 0.25 ? 0.7 : (cellItem.isFuture ? 0.6 : 0))
+                            border.width: (cellMouseArea.containsMouse || cellItem.isToday) ? 1.2 : (square.lightIntensity > 0.25 ? 0.7 : (cellItem.isFuture ? 0.6 : (root.isRetro ? 0.5 : 0)))
                             border.color: cellMouseArea.containsMouse
                                 ? "#ffffff"
                                 : (cellItem.isToday
                                     ? root.accentMain
                                     : (square.lightIntensity > 0.25
                                         ? Qt.rgba(1.0, 0.95, 0.78, square.lightIntensity * 0.85)
-                                        : (cellItem.isFuture ? Qt.rgba(255, 255, 255, 0.05) : "transparent")))
+                                        : (cellItem.isFuture ? Qt.rgba(255, 255, 255, 0.05) : (root.isRetro ? Qt.rgba(0, 0, 0, 0.35) : "transparent"))))
+
+                            // Tactile 3D top bevel highlight on tiles in Retro
+                            Rectangle {
+                                visible: root.isRetro && cellItem.level > 0
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                height: 1.5
+                                color: Qt.rgba(1, 1, 1, 0.32)
+                            }
 
                             // Warm Christmas light filament sparkle on the contribution dot
                             Rectangle {
@@ -773,7 +838,7 @@ Rectangle {
                             }
                             return "";
                         }
-                        color: "#ffffff"
+                        color: root.isLight ? "#0f172a" : "#ffffff"
                         font.family: "sans-serif"
                         font.pixelSize: 10
                         font.bold: true
@@ -788,7 +853,7 @@ Rectangle {
 
                 Text {
                     text: "Less"
-                    color: theme.textDim
+                    color: root.isLight ? "#475569" : theme.textDim
                     font.family: "sans-serif"
                     font.pixelSize: 9
                     anchors.verticalCenter: parent.verticalCenter
@@ -802,14 +867,14 @@ Rectangle {
                         radius: 1.5
                         color: root.getColorForLevel(modelData, false)
                         border.width: modelData === 0 ? 0.6 : 0
-                        border.color: Qt.rgba(255, 255, 255, 0.08)
+                        border.color: root.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(255, 255, 255, 0.08)
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
 
                 Text {
                     text: "More"
-                    color: theme.textDim
+                    color: root.isLight ? "#475569" : theme.textDim
                     font.family: "sans-serif"
                     font.pixelSize: 9
                     anchors.verticalCenter: parent.verticalCenter

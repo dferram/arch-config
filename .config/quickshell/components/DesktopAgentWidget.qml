@@ -1,27 +1,31 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 216
     implicitHeight: 208
 
     radius: 20
-    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
-    border.color: widgetTheme === "glass" ? theme.borderSubtle : "transparent"
+    color: widgetTheme === "glass" ? (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass) : "transparent"
+    border.color: widgetTheme === "glass" ? (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle) : "transparent"
     border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
 
     property string widgetTheme: "dynamic"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
     readonly property bool isRetro: widgetTheme === "retro"
 
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
+        widgetColorMode: root.widgetColorMode
         retroHeaderHeight: 40
         retroHeaderTop: "#3b5978"
         retroHeaderBot: "#1e324a"
@@ -68,6 +72,24 @@ Rectangle {
         if (agent.name === "Devin") return "file:///usr/share/pixmaps/devin-desktop.png";
         if (agent.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + agent.icon;
         return "";
+    }
+
+    function isWhiteIcon(agent) {
+        if (!agent || !agent.icon) return false;
+        let s = agent.icon.toLowerCase();
+        return s.indexOf("codex") !== -1 || s.indexOf("copilot") !== -1 || s.indexOf("ollama") !== -1;
+    }
+
+    function retroBrandColors(agent) {
+        let n = ((agent && agent.name) ? agent.name : "").toLowerCase();
+        if (n.indexOf("antigravity") !== -1) return { "top": "#475569", "bot": "#0f172a" };
+        if (n.indexOf("claude") !== -1) return { "top": "#fb923c", "bot": "#c2410c" };
+        if (n.indexOf("codex") !== -1 || n.indexOf("openai") !== -1) return { "top": "#34d399", "bot": "#047857" };
+        if (n.indexOf("copilot") !== -1) return { "top": "#818cf8", "bot": "#3730a3" };
+        if (n.indexOf("devin") !== -1) return { "top": "#22d3ee", "bot": "#0e7490" };
+        if (n.indexOf("gemini") !== -1) return { "top": "#60a5fa", "bot": "#1e40af" };
+        if (n.indexOf("ollama") !== -1) return { "top": "#64748b", "bot": "#1e293b" };
+        return { "top": "#475569", "bot": "#1e293b" };
     }
 
     function stateColor(stateStr) {
@@ -250,7 +272,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: "Agents"
-                color: theme.text
+                color: root.isLight ? "#0f172a" : (root.isRetro ? "#ffffff" : theme.text)
                 font.family: theme.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.Bold
@@ -342,10 +364,14 @@ Rectangle {
                 required property var modelData
                 width: ListView.view.width
                 height: 44
-                radius: 10
-                color: agentRowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.045)
-                border.width: 1
-                border.color: agentRowMa.containsMouse ? Qt.rgba(stColor.r, stColor.g, stColor.b, 0.45) : Qt.rgba(1, 1, 1, 0.07)
+                radius: root.isRetro ? 8 : 10
+                color: agentRowMa.containsMouse
+                    ? (root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.08))
+                    : (root.isRetro ? (root.isLight ? "#e2e8f0" : "#0a1019") : (root.isLight ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(1, 1, 1, 0.045)))
+                border.width: root.isRetro ? 1.2 : 1
+                border.color: agentRowMa.containsMouse
+                    ? Qt.rgba(stColor.r, stColor.g, stColor.b, 0.45)
+                    : (root.isRetro ? (root.isLight ? "#94a3b8" : "#334155") : (root.isLight ? Qt.rgba(0, 0, 0, 0.09) : Qt.rgba(1, 1, 1, 0.07)))
 
                 readonly property color stColor: root.stateColor(modelData.state)
 
@@ -366,20 +392,66 @@ Rectangle {
                     anchors.rightMargin: 8
                     spacing: 7
 
-                    // Icon + optional terminal badge
+                    // Icon + Retro iOS 6 Glossy App Squircle + optional terminal badge
                     Item {
-                        Layout.preferredWidth: 24
-                        Layout.preferredHeight: 24
+                        Layout.preferredWidth: root.isRetro ? 28 : 24
+                        Layout.preferredHeight: root.isRetro ? 28 : 24
+
+                        Rectangle {
+                            id: agSquircle
+                            visible: root.isRetro
+                            anchors.fill: parent
+                            radius: 7
+                            readonly property var cols: root.retroBrandColors(modelData)
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: agSquircle.cols.top }
+                                GradientStop { position: 1.0; color: agSquircle.cols.bot }
+                            }
+                            border.width: 1
+                            border.color: Qt.rgba(0, 0, 0, 0.35)
+
+                            // iOS 6 inner top specular rim
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 1
+                                radius: 6
+                                color: "transparent"
+                                border.width: 1
+                                border.color: Qt.rgba(1, 1, 1, 0.35)
+                            }
+                        }
 
                         Image {
                             id: agImg
                             anchors.centerIn: parent
-                            width: 20
-                            height: 20
+                            width: root.isRetro ? 18 : 20
+                            height: root.isRetro ? 18 : 20
                             source: root.iconFor(modelData)
                             sourceSize: Qt.size(48, 48)
                             fillMode: Image.PreserveAspectFit
                             smooth: true
+
+                            ColorOverlay {
+                                anchors.fill: parent
+                                source: parent
+                                color: "#0f172a"
+                                visible: !root.isRetro && root.isLight && root.isWhiteIcon(modelData)
+                            }
+                        }
+
+                        // iOS 6 curved top gloss overlay over the icon squircle
+                        Rectangle {
+                            visible: root.isRetro
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.margins: 1
+                            height: parent.height * 0.46
+                            radius: 6
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.45) }
+                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                            }
                         }
 
                         Text {
@@ -423,7 +495,7 @@ Rectangle {
                             Layout.fillWidth: true
                             text: modelData.name + (modelData.count > 1 ? (" ×" + modelData.count) : "")
                             elide: Text.ElideRight
-                            color: theme.text
+                            color: root.isLight ? "#0f172a" : theme.text
                             font.family: theme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
@@ -433,7 +505,7 @@ Rectangle {
                             Layout.fillWidth: true
                             text: modelData.project ? ((modelData.source || "Session") + " · " + modelData.project) : (modelData.source || "Session")
                             elide: Text.ElideRight
-                            color: theme.textDim
+                            color: root.isLight ? "#475569" : theme.textDim
                             font.family: theme.fontFamily
                             font.pixelSize: 9
                         }
@@ -510,6 +582,13 @@ Rectangle {
                     sourceSize: Qt.size(32, 32)
                     fillMode: Image.PreserveAspectFit
                     smooth: true
+
+                    ColorOverlay {
+                        anchors.fill: parent
+                        source: parent
+                        color: "#0f172a"
+                        visible: root.isLight && root.isWhiteIcon(root.selectedAgent)
+                    }
                 }
 
                 Text {

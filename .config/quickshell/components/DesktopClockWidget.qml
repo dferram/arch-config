@@ -6,7 +6,7 @@ import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 165
     implicitHeight: 165
@@ -15,12 +15,18 @@ Rectangle {
 
     radius: 20
     // Glass (Obsidian) | Retro (Mac OS X Tiger Dashboard Clock)
-    color: widgetTheme === "retro" ? "#161a21" : theme.widgetGlass
-    border.color: widgetTheme === "retro" ? "#475569" : theme.borderSubtle
+    color: widgetTheme === "retro"
+        ? (isLight ? "#f1f5f9" : "#1a2636")
+        : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass)
+    border.color: widgetTheme === "retro"
+        ? (isLight ? "#94a3b8" : "#64748b")
+        : (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle)
     border.width: widgetTheme === "retro" ? 1.5 : 1
     clip: true
 
     property string widgetTheme: "glass"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
 
     // Retro Mac OS X Dashboard Dark Brushed Housing + 4 Corner Rivets
     Item {
@@ -32,9 +38,23 @@ Rectangle {
             anchors.fill: parent
             radius: 20
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#2b323d" }
-                GradientStop { position: 0.5; color: "#191e26" }
-                GradientStop { position: 1.0; color: "#101319" }
+                GradientStop { position: 0.0; color: root.isLight ? "#dce3ec" : "#273446" }
+                GradientStop { position: 0.5; color: root.isLight ? "#cfd8e4" : "#182231" }
+                GradientStop { position: 1.0; color: root.isLight ? "#bec9d8" : "#0e151f" }
+            }
+
+            // Glossy curved iOS 6 top reflection
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: 2
+                height: 36
+                radius: 18
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: root.isLight ? Qt.rgba(1, 1, 1, 0.44) : Qt.rgba(1, 1, 1, 0.22) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+                }
             }
         }
 
@@ -53,18 +73,18 @@ Rectangle {
                 x: modelData.ax > 0 ? modelData.ax : (parent.width - 17)
                 y: modelData.ay > 0 ? modelData.ay : (parent.height - 17)
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#94a3b8" }
-                    GradientStop { position: 1.0; color: "#334155" }
+                    GradientStop { position: 0.0; color: root.isLight ? "#f1f5f9" : "#94a3b8" }
+                    GradientStop { position: 1.0; color: root.isLight ? "#cbd5e1" : "#334155" }
                 }
                 border.width: 0.6
-                border.color: "#0f172a"
+                border.color: root.isLight ? "#94a3b8" : "#0f172a"
 
                 Rectangle {
                     anchors.centerIn: parent
                     width: 4
                     height: 0.8
                     rotation: 35
-                    color: "#0f172a"
+                    color: root.isLight ? "#64748b" : "#0f172a"
                 }
             }
         }
@@ -82,9 +102,9 @@ Rectangle {
     readonly property var wrapper: findWrapper()
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
 
-    // 0 = Classic Light, 1 = Minimal City, 2 = Digital Ticks, 3 = World Clock
+    // 0 = Classic Light, 1 = Minimal City, 2 = Digital Ticks, 3 = World Clock, 4 = Flip, 5 = Typographic
     property int clockStyle: 0
-    readonly property var styleNames: ["Classic", "Minimal", "Digital", "World"]
+    readonly property var styleNames: ["Classic", "Minimal", "Digital", "World", "Flip", "Typographic"]
     readonly property string styleCachePath: Quickshell.env("HOME") + "/.cache/quickshell-clock-style"
 
     Process {
@@ -94,13 +114,13 @@ Rectangle {
         stdout: StdioCollector {
             onStreamFinished: {
                 let v = parseInt(text.trim(), 10);
-                if (!isNaN(v) && v >= 0 && v <= 3) root.clockStyle = v;
+                if (!isNaN(v) && v >= 0 && v <= 5) root.clockStyle = v;
             }
         }
     }
 
     function cycleStyle() {
-        root.clockStyle = (root.clockStyle + 1) % 4;
+        root.clockStyle = (root.clockStyle + 1) % 6;
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + root.clockStyle + "' > '" + root.styleCachePath + "'"]);
         styleBadgeTimer.restart();
         styleBadge.opacity = 1.0;
@@ -653,6 +673,145 @@ Rectangle {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // STYLE 4: Flip Clock (Split HH : MM Cards + Date Pill)
+    // =========================================================================
+    Item {
+        id: flipClockView
+        visible: root.clockStyle === 4
+        anchors.fill: parent
+        anchors.margins: 14
+
+        Column {
+            anchors.centerIn: parent
+            width: parent.width
+            spacing: 8
+
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 6
+
+                Repeater {
+                    model: [
+                        String(root.hours24).padStart(2, "0"),
+                        String(root.minutes).padStart(2, "0")
+                    ]
+                    delegate: Item {
+                        required property string modelData
+                        width: Math.max(48, Math.round((flipClockView.width - 10) / 2))
+                        height: Math.max(76, Math.round(flipClockView.height * 0.58))
+
+                        // Real 3D Split-Flap Card in Retro
+                        FlipClockCard {
+                            visible: root.widgetTheme === "retro"
+                            anchors.fill: parent
+                            value: modelData
+                            outlined: true
+                            accent: root.isLight ? "#94a3b8" : "#475569"
+                        }
+
+                        // Flat Translucent Card in Glass
+                        Rectangle {
+                            visible: root.widgetTheme !== "retro"
+                            anchors.fill: parent
+                            radius: 12
+                            color: root.isLight ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(0.08, 0.11, 0.17, 0.88)
+                            border.width: 1
+                            border.color: root.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.12)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData
+                                color: root.isLight ? "#0f172a" : "#f8fafc"
+                                font.family: theme.fontFamily
+                                font.pixelSize: Math.max(40, Math.round(height * 0.72))
+                                font.weight: Font.Black
+                            }
+
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                height: 1.5
+                                color: root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(0, 0, 0, 0.45)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: Qt.formatDate(root.now, "ddd, MMM d")
+                color: root.isLight ? "#475569" : theme.textSub
+                font.family: theme.fontFamily
+                font.pixelSize: 11
+                font.weight: Font.DemiBold
+            }
+        }
+    }
+
+    // =========================================================================
+    // STYLE 5: Typographic Stacked Clock (Bold HH / Accent MM + Seconds Bar)
+    // =========================================================================
+    Item {
+        id: typoClockView
+        visible: root.clockStyle === 5
+        anchors.fill: parent
+        anchors.margins: 14
+
+        Column {
+            anchors.centerIn: parent
+            width: parent.width
+            spacing: 2
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: Qt.formatDate(root.now, "dddd").toUpperCase()
+                color: root.isLight ? "#475569" : theme.textDim
+                font.family: theme.fontFamily
+                font.pixelSize: 9
+                font.weight: Font.Bold
+                font.letterSpacing: 1.4
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: String(root.hours24).padStart(2, "0")
+                color: root.isLight ? "#0f172a" : "#ffffff"
+                font.family: theme.fontFamily
+                font.pixelSize: Math.max(34, Math.round(typoClockView.height * 0.30))
+                font.weight: Font.Black
+                lineHeight: 0.85
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: String(root.minutes).padStart(2, "0")
+                color: root.isLight ? theme.blue : (theme.blueLight != "" ? theme.blueLight : theme.blue)
+                font.family: theme.fontFamily
+                font.pixelSize: Math.max(34, Math.round(typoClockView.height * 0.30))
+                font.weight: Font.Black
+                lineHeight: 0.85
+            }
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(parent.width - 16, 110)
+                height: 3
+                radius: 1.5
+                color: root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.10)
+
+                Rectangle {
+                    height: parent.height
+                    width: Math.max(3, Math.round(parent.width * (root.seconds / 59.0)))
+                    radius: 1.5
+                    color: root.isLight ? theme.blue : (theme.blueLight != "" ? theme.blueLight : theme.blue)
                 }
             }
         }

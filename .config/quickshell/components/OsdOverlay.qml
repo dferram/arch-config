@@ -8,31 +8,40 @@ PanelWindow {
     id: osdWindow
 
     property var osdService: null
+    property string widgetTheme: "glass"
+    property string widgetColorMode: "dark"
+    readonly property bool isRetro: widgetTheme === "retro"
+    readonly property bool isLight: widgetColorMode === "light"
 
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell"
 
     anchors {
-        top: true
+        bottom: true
     }
     margins {
-        top: 52
+        bottom: 110
     }
 
     readonly property bool isBrightness: osdType === "brightness"
     readonly property bool isMic: osdType === "mic"
     readonly property bool isNight: osdType === "nightmode"
     readonly property bool isCaps: osdType === "capslock"
-    readonly property bool isToggle: isMic || isNight || isCaps
+    readonly property bool isDnd: osdType === "dnd"
+    readonly property bool isToggle: isMic || isNight || isCaps || isDnd
     readonly property bool isToggleActive: isToggle && !isMuted
+    readonly property bool isIconOnly: isMic || isDnd
 
-    implicitWidth: isToggle ? 252 : 304
-    implicitHeight: isToggle ? 52 : 56
+    implicitWidth: 184
+    implicitHeight: 184
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     visible: isShowing || pillContainer.opacity > 0
 
-    Theme { id: theme }
+    Theme {
+        id: theme
+        isLight: osdWindow.isLight
+    }
 
     property bool isShowing: false
     property string osdType: osdService ? osdService.osdType : "volume"
@@ -45,6 +54,7 @@ PanelWindow {
         if (isMic) return isMuted ? theme.red : theme.blue;
         if (isNight) return isMuted ? theme.textDim : theme.peach;
         if (isCaps) return isMuted ? theme.textDim : theme.red;
+        if (isDnd) return isMuted ? theme.textDim : "#a855f7";
         if (isMuted) return theme.red;
         if (level > 100) return theme.peach;
         return theme.blue;
@@ -55,6 +65,7 @@ PanelWindow {
         if (isMic) return isMuted ? "#ff6961" : theme.blueLight;
         if (isNight) return isMuted ? theme.textMuted : theme.yellow;
         if (isCaps) return isMuted ? theme.textMuted : "#ff6961";
+        if (isDnd) return isMuted ? theme.textMuted : "#c084fc";
         if (isMuted) return "#ff6961";
         if (level > 100) return theme.yellow;
         return theme.blueLight;
@@ -65,6 +76,7 @@ PanelWindow {
         if (isMic) return "Microphone";
         if (isNight) return "Night Mode";
         if (isCaps) return "Caps Lock";
+        if (isDnd) return "Do Not Disturb";
         return isMuted ? "Volume Muted" : "Volume";
     }
 
@@ -136,28 +148,45 @@ PanelWindow {
                    "</svg>";
         }
 
+        if (isDnd) {
+            if (!isMuted) {
+                var dndOnCol = theme.urlColor("#a855f7");
+                return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + dndOnCol + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
+                       "<path d='M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5'/>" +
+                       "<path d='M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7'/>" +
+                       "<path d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/>" +
+                       "<line x1='2' y1='2' x2='22' y2='22'/>" +
+                       "</svg>";
+            }
+            var dndOffCol = theme.urlColor(theme.text);
+            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + dndOffCol + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
+                   "<path d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/>" +
+                   "<path d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/>" +
+                   "</svg>";
+        }
+
         // Volume Icons
         if (isMuted) {
-            let col = theme.urlColor(theme.red);
-            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
+            var muteCol = theme.urlColor(theme.red);
+            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + muteCol + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
                    "<polygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5'/>" +
                    "<line x1='22' y1='9' x2='16' y2='15'/>" +
                    "<line x1='16' y1='9' x2='22' y2='15'/>" +
                    "</svg>";
         }
 
-        let col = theme.urlColor(theme.text);
+        var volCol = theme.urlColor(theme.text);
         if (level === 0) {
             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + theme.urlColor(theme.textMuted) + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
                    "<polygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5'/>" +
                    "</svg>";
         } else if (level < 35) {
-            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
+            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + volCol + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
                    "<polygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5'/>" +
                    "<path d='M15.54 8.46a5 5 0 0 1 0 7.07'/>" +
                    "</svg>";
         }
-        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
+        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + volCol + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
                "<polygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5'/>" +
                "<path d='M15.54 8.46a5 5 0 0 1 0 7.07'/>" +
                "<path d='M19.07 4.93a10 10 0 0 1 0 14.14'/>" +
@@ -200,28 +229,121 @@ PanelWindow {
             NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
         }
 
-        // Soft ambient drop shadow beneath the floating capsule
+        // Soft ambient drop shadow beneath the square HUD
         Rectangle {
             anchors.fill: parent
             anchors.topMargin: 2
             anchors.bottomMargin: -2
             anchors.leftMargin: 1
             anchors.rightMargin: 1
-            radius: glassPill.radius + 1
+            radius: osdWindow.isRetro ? retroMacOsd.radius + 1 : glassPill.radius + 1
             color: "#000000"
-            opacity: 0.36
+            opacity: osdWindow.isRetro ? 0.28 : (osdWindow.isLight ? 0.14 : 0.34)
             z: -2
         }
 
-        // Smoked Obsidian Capsule (aligned to top bar island geometry)
+        // Classic Mac OS X Square Bezel OSD (Retro mode)
         Rectangle {
-            id: glassPill
+            id: retroMacOsd
+            visible: osdWindow.isRetro
             anchors.fill: parent
-            radius: theme.radius
-            color: theme.popupBg
-            border.color: theme.border
+            radius: 18
+            color: osdWindow.isLight ? Qt.rgba(218/255, 224/255, 232/255, 0.86) : Qt.rgba(68/255, 70/255, 75/255, 0.84)
+            border.color: osdWindow.isLight ? Qt.rgba(1, 1, 1, 0.72) : Qt.rgba(1, 1, 1, 0.16)
             border.width: 1
             clip: true
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: osdWindow.isShowing = false
+            }
+
+            Image {
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: osdWindow.isIconOnly ? 0 : -14
+                width: 78
+                height: 78
+                source: osdWindow.iconDataUri
+                sourceSize: Qt.size(128, 128)
+                fillMode: Image.PreserveAspectFit
+                mipmap: true
+                smooth: true
+            }
+
+            // 16-segment Mac OS X square block meter (Volume & Brightness)
+            Row {
+                visible: !osdWindow.isToggle
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 18
+                spacing: 2.5
+
+                Repeater {
+                    model: 16
+                    delegate: Rectangle {
+                        required property int index
+                        readonly property int filledCount: osdWindow.isMuted ? 0 : Math.round(Math.max(0, Math.min(100, osdWindow.level)) / 100.0 * 16)
+                        width: 7.5
+                        height: 7.5
+                        radius: 1
+                        color: index < filledCount
+                            ? (osdWindow.isLight ? "#0f172a" : "#ffffff")
+                            : (osdWindow.isLight ? Qt.rgba(0, 0, 0, 0.22) : Qt.rgba(0, 0, 0, 0.48))
+                    }
+                }
+            }
+
+            // Toggle label for Night Mode / Caps Lock (Mic & DND use icon only)
+            Text {
+                visible: osdWindow.isToggle && !osdWindow.isIconOnly
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 18
+                text: osdWindow.hudTitle + " · " + (osdWindow.isMic ? (osdWindow.isMuted ? "MUTED" : "ON") : (osdWindow.isToggleActive ? "ON" : "OFF"))
+                color: osdWindow.isLight ? "#0f172a" : "#ffffff"
+                font.family: theme.fontFamily
+                font.pixelSize: 12
+                font.weight: Font.Bold
+            }
+        }
+
+        // Modern Minimalist Liquid Glass Square HUD (Glass mode)
+        Rectangle {
+            id: glassPill
+            visible: !osdWindow.isRetro
+            anchors.fill: parent
+            radius: 28
+            color: osdWindow.isLight ? Qt.rgba(0.96, 0.98, 1.0, 0.42) : Qt.rgba(0.10, 0.12, 0.16, 0.42)
+            border.color: osdWindow.isLight ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(1, 1, 1, 0.28)
+            border.width: 1.2
+            clip: true
+
+            // Liquid Glass inner refraction rim
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1.2
+                radius: Math.max(0, parent.radius - 1.2)
+                color: "transparent"
+                border.width: 1
+                border.color: osdWindow.isLight ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(1, 1, 1, 0.12)
+                z: 0
+            }
+
+            // Liquid Glass curved top specular highlight
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: 1.5
+                height: parent.height * 0.48
+                radius: Math.max(0, parent.radius - 1.5)
+                z: 0
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, osdWindow.isLight ? 0.58 : 0.22) }
+                    GradientStop { position: 0.6; color: Qt.rgba(1, 1, 1, osdWindow.isLight ? 0.16 : 0.05) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
 
             // Interactive dismissal on click
             MouseArea {
@@ -229,184 +351,74 @@ PanelWindow {
                 onClicked: osdWindow.isShowing = false
             }
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 12
-                spacing: 10
+            // Minimalist centered icon
+            Image {
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: osdWindow.isIconOnly ? 0 : -16
+                width: 68
+                height: 68
+                source: osdWindow.iconDataUri
+                sourceSize: Qt.size(128, 128)
+                fillMode: Image.PreserveAspectFit
+                mipmap: true
+                smooth: true
+                z: 1
+            }
 
-                // Squircle icon well
+            // Mode A: Minimalist Continuous Pill Meter (Volume & Brightness)
+            Rectangle {
+                id: sliderTrack
+                visible: !osdWindow.isToggle
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 22
+                width: 132
+                height: 5
+                radius: 2.5
+                color: osdWindow.isLight ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.16)
+                clip: true
+                z: 1
+
                 Rectangle {
-                    Layout.preferredWidth: 32
-                    Layout.preferredHeight: 32
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: 8
-                    color: Qt.rgba(osdWindow.accentColor.r, osdWindow.accentColor.g, osdWindow.accentColor.b, (osdWindow.isToggle && !osdWindow.isToggleActive) ? 0.08 : 0.16)
-                    border.color: Qt.rgba(osdWindow.accentColor.r, osdWindow.accentColor.g, osdWindow.accentColor.b, (osdWindow.isToggle && !osdWindow.isToggleActive) ? 0.18 : 0.36)
-                    border.width: 1
+                    id: sliderFill
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: osdWindow.isMuted ? 0 : Math.round(Math.max(0, Math.min(1, osdWindow.level / 100.0)) * parent.width)
+                    radius: parent.radius
+                    color: osdWindow.accentColor
 
-                    Behavior on color { ColorAnimation { duration: 180 } }
-                    Behavior on border.color { ColorAnimation { duration: 180 } }
-
-                    Image {
-                        anchors.centerIn: parent
-                        width: 17
-                        height: 17
-                        source: osdWindow.iconDataUri
-                        fillMode: Image.PreserveAspectFit
-                        mipmap: true
+                    Behavior on width {
+                        NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
                     }
                 }
+            }
 
-                // Mode A: Continuous Slider (Volume & Brightness)
-                ColumnLayout {
-                    visible: !osdWindow.isToggle
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 5
+            // Mode B: Minimalist Toggle Label (Night Mode / Caps Lock; Mic & DND use icon only)
+            Column {
+                visible: osdWindow.isToggle && !osdWindow.isIconOnly
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 16
+                spacing: 2
+                z: 1
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
-
-                        Text {
-                            text: osdWindow.hudTitle
-                            color: osdWindow.isMuted ? theme.red : theme.text
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                        }
-
-                        Text {
-                            text: osdWindow.isMuted ? "MUTED" : (osdWindow.level + "%")
-                            color: {
-                                if (osdWindow.isMuted) return theme.red;
-                                if (osdWindow.isBrightness) return theme.yellow;
-                                if (osdWindow.level > 100) return theme.peach;
-                                return theme.text;
-                            }
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.Bold
-                        }
-                    }
-
-                    // Clean flat track with solid accent fill
-                    Rectangle {
-                        id: sliderTrack
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 6
-                        radius: 3
-                        color: Qt.rgba(1, 1, 1, 0.12)
-                        clip: true
-
-                        Rectangle {
-                            id: sliderFill
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            width: osdWindow.isMuted ? 0 : Math.round(Math.max(0, Math.min(1, osdWindow.level / 100.0)) * parent.width)
-                            radius: parent.radius
-                            color: osdWindow.accentColor
-
-                            Behavior on width {
-                                NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
-                            }
-                        }
-                    }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: osdWindow.hudTitle
+                    color: theme.text
+                    font.family: theme.fontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
                 }
 
-                // Mode B: Toggle State Capsule (Night Mode, Microphone, Caps Lock)
-                RowLayout {
-                    visible: osdWindow.isToggle
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 8
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-
-                        Text {
-                            text: osdWindow.hudTitle
-                            color: theme.text
-                            font.family: theme.fontFamily
-                            font.pixelSize: 12
-                            font.weight: Font.DemiBold
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                        }
-
-                        Text {
-                            text: osdWindow.toggleSubtitle
-                            color: theme.textDim
-                            font.family: theme.fontFamily
-                            font.pixelSize: 10
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                        }
-                    }
-
-                    // Frosted Status Badge (ON / OFF / ACTIVE / MUTED)
-                    Rectangle {
-                        Layout.alignment: Qt.AlignVCenter
-                        implicitWidth: badgeRow.implicitWidth + 14
-                        implicitHeight: 24
-                        radius: 7
-                        color: {
-                            if (osdWindow.isToggleActive) {
-                                return Qt.rgba(osdWindow.accentColor.r, osdWindow.accentColor.g, osdWindow.accentColor.b, 0.20);
-                            }
-                            if (osdWindow.isMic && osdWindow.isMuted) {
-                                return Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.18);
-                            }
-                            return theme.surface;
-                        }
-                        border.color: {
-                            if (osdWindow.isToggleActive) {
-                                return Qt.rgba(osdWindow.accentColor.r, osdWindow.accentColor.g, osdWindow.accentColor.b, 0.48);
-                            }
-                            if (osdWindow.isMic && osdWindow.isMuted) {
-                                return Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.42);
-                            }
-                            return theme.borderSubtle;
-                        }
-                        border.width: 1
-
-                        Row {
-                            id: badgeRow
-                            anchors.centerIn: parent
-                            spacing: 5
-
-                            Rectangle {
-                                width: 6
-                                height: 6
-                                radius: 3
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: {
-                                    if (osdWindow.isToggleActive) return osdWindow.accentHighlight;
-                                    if (osdWindow.isMic && osdWindow.isMuted) return theme.red;
-                                    return theme.textDim;
-                                }
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: osdWindow.statusText
-                                color: {
-                                    if (osdWindow.isToggleActive) return osdWindow.accentHighlight;
-                                    if (osdWindow.isMic && osdWindow.isMuted) return theme.red;
-                                    return theme.textMuted;
-                                }
-                                font.family: theme.fontFamily
-                                font.pixelSize: 10
-                                font.weight: Font.Bold
-                                font.letterSpacing: 0.4
-                            }
-                        }
-                    }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: osdWindow.isMic ? (osdWindow.isMuted ? "MUTED" : "ACTIVE") : (osdWindow.isToggleActive ? "ON" : "OFF")
+                    color: (osdWindow.isMic && osdWindow.isMuted) ? theme.red : (osdWindow.isToggleActive ? osdWindow.accentColor : theme.textDim)
+                    font.family: theme.fontFamily
+                    font.pixelSize: 10
+                    font.weight: Font.Bold
                 }
             }
         }

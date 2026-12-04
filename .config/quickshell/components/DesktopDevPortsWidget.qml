@@ -1,27 +1,31 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 216
     implicitHeight: 208
 
     radius: 20
-    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
-    border.color: widgetTheme === "glass" ? theme.borderSubtle : "transparent"
+    color: widgetTheme === "glass" ? (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass) : "transparent"
+    border.color: widgetTheme === "glass" ? (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle) : "transparent"
     border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
 
     property string widgetTheme: "dynamic"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
     readonly property bool isRetro: widgetTheme === "retro"
 
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
+        widgetColorMode: root.widgetColorMode
         retroHeaderHeight: 40
         retroHeaderTop: "#334155"
         retroHeaderBot: "#1e293b"
@@ -287,7 +291,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: "Dev Ports"
-                color: theme.text
+                color: root.isLight ? "#0f172a" : (root.isRetro ? "#ffffff" : theme.text)
                 font.family: theme.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.Bold
@@ -367,9 +371,13 @@ Rectangle {
                 width: ListView.view.width
                 height: 36
                 radius: 9
-                color: rowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.045)
+                color: rowMa.containsMouse
+                    ? (root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.08))
+                    : (root.isLight ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(1, 1, 1, 0.045))
                 border.width: 1
-                border.color: rowMa.containsMouse ? Qt.rgba(48/255, 209/255, 88/255, 0.40) : Qt.rgba(1, 1, 1, 0.07)
+                border.color: rowMa.containsMouse
+                    ? Qt.rgba(48/255, 209/255, 88/255, 0.40)
+                    : (root.isLight ? Qt.rgba(0, 0, 0, 0.09) : Qt.rgba(1, 1, 1, 0.07))
 
                 MouseArea {
                     id: rowMa
@@ -388,18 +396,56 @@ Rectangle {
                     anchors.rightMargin: 9
                     spacing: 6
 
-                    Image {
-                        Layout.preferredWidth: 16
-                        Layout.preferredHeight: 16
-                        sourceSize: Qt.size(32, 32)
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        source: root.iconForKey(itemRow.modelData.icon, itemRow.modelData.kind === "docker")
+                    Item {
+                        Layout.preferredWidth: root.isRetro ? 24 : 16
+                        Layout.preferredHeight: root.isRetro ? 24 : 16
+
+                        Rectangle {
+                            visible: root.isRetro
+                            anchors.fill: parent
+                            radius: 6
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "#475569" }
+                                GradientStop { position: 1.0; color: "#1e293b" }
+                            }
+                            border.width: 1
+                            border.color: Qt.rgba(0, 0, 0, 0.45)
+                        }
+
+                        Image {
+                            id: portItemIcon
+                            anchors.centerIn: parent
+                            width: root.isRetro ? 15 : 16
+                            height: root.isRetro ? 15 : 16
+                            sourceSize: Qt.size(32, 32)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            source: root.iconForKey(itemRow.modelData.icon, itemRow.modelData.kind === "docker")
+
+                            ColorOverlay {
+                                anchors.fill: parent
+                                source: parent
+                                color: "#0f172a"
+                                visible: !root.isRetro && root.isLight && itemRow.modelData.icon === "ollama"
+                            }
+                        }
+
+                        Rectangle {
+                            visible: root.isRetro
+                            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                            anchors.margins: 1
+                            height: parent.height * 0.45
+                            radius: 5
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.40) }
+                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                            }
+                        }
                     }
 
                     Text {
                         text: itemRow.modelData.title
-                        color: theme.text
+                        color: root.isLight ? "#0f172a" : theme.text
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 11
                         font.weight: Font.Bold
@@ -409,7 +455,7 @@ Rectangle {
                         Layout.fillWidth: true
                         text: itemRow.modelData.subtitle
                         elide: Text.ElideRight
-                        color: theme.textDim
+                        color: root.isLight ? "#475569" : theme.textDim
                         font.family: theme.fontFamily
                         font.pixelSize: 9
                     }
@@ -445,14 +491,16 @@ Rectangle {
                     Layout.preferredWidth: 22
                     Layout.preferredHeight: 22
                     radius: 7
-                    color: backMa.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                    color: backMa.containsMouse
+                        ? (root.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.12))
+                        : (root.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.05))
 
                     Text {
                         anchors.centerIn: parent
                         text: "󰁍"
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 11
-                        color: theme.text
+                        color: root.isLight ? "#0f172a" : theme.text
                     }
 
                     MouseArea {
@@ -468,19 +516,27 @@ Rectangle {
                 }
 
                 Image {
+                    id: selPortIcon
                     Layout.preferredWidth: 15
                     Layout.preferredHeight: 15
                     sourceSize: Qt.size(30, 30)
                     fillMode: Image.PreserveAspectFit
                     smooth: true
                     source: root.selectedItem ? root.iconForKey(root.selectedItem.icon, root.selectedItem.kind === "docker") : ""
+
+                    ColorOverlay {
+                        anchors.fill: parent
+                        source: parent
+                        color: "#0f172a"
+                        visible: root.isLight && root.selectedItem && root.selectedItem.icon === "ollama"
+                    }
                 }
 
                 Text {
                     Layout.fillWidth: true
                     text: root.selectedItem ? root.selectedItem.title : ""
                     elide: Text.ElideRight
-                    color: theme.text
+                    color: root.isLight ? "#0f172a" : theme.text
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 11
                     font.weight: Font.Bold

@@ -7,7 +7,7 @@ import "../theme"
 Rectangle {
     id: root
 
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 224
     implicitHeight: 208
@@ -15,16 +15,19 @@ Rectangle {
     height: implicitHeight
 
     radius: 20
-    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
-    border.color: widgetTheme === "glass" ? (hoverArea.containsMouse ? theme.border : theme.borderSubtle) : "transparent"
+    color: widgetTheme === "glass" ? (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass) : "transparent"
+    border.color: widgetTheme === "glass" ? (isLight ? Qt.rgba(1, 1, 1, 0.72) : (hoverArea.containsMouse ? theme.border : theme.borderSubtle)) : "transparent"
     border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
 
     property string widgetTheme: "dynamic"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
     readonly property bool isRetro: widgetTheme === "retro"
 
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
+        widgetColorMode: root.widgetColorMode
         retroHeaderHeight: 56
         retroHeaderTop: root.isChristmasSeason ? "#3d2028" : "#4a3621"
         retroHeaderBot: root.isChristmasSeason ? "#221116" : "#291d11"
@@ -264,18 +267,42 @@ Rectangle {
             Layout.preferredHeight: 38
             spacing: 9
 
-            // LeetCode Icon squircle (click opens profile)
+            // LeetCode Icon squircle (iOS 6 glossy app icon in Retro)
             Rectangle {
                 Layout.preferredWidth: 38
                 Layout.preferredHeight: 38
                 radius: 10
-                color: iconMa.containsMouse
-                    ? (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.20) : Qt.rgba(255, 161, 22, 0.18))
-                    : (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.10) : Qt.rgba(255, 255, 255, 0.08))
+                color: root.isRetro
+                    ? "#78350f"
+                    : (iconMa.containsMouse
+                        ? (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.20) : Qt.rgba(255, 161, 22, 0.18))
+                        : (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.10) : Qt.rgba(255, 255, 255, 0.08)))
                 border.color: iconMa.containsMouse
                     ? root.lcAmber
-                    : (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.34) : Qt.rgba(255, 255, 255, 0.16))
+                    : (root.isRetro ? Qt.rgba(0, 0, 0, 0.55) : (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.34) : Qt.rgba(255, 255, 255, 0.16)))
                 border.width: 1
+
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.fill: parent
+                    radius: parent.radius
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#78350f" }
+                        GradientStop { position: 1.0; color: "#291507" }
+                    }
+                }
+
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    anchors.margins: 1.5
+                    height: parent.height * 0.45
+                    radius: 8.5
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                    }
+                }
 
                 Behavior on color { ColorAnimation { duration: 140 } }
                 Behavior on border.color { ColorAnimation { duration: 140 } }
@@ -387,7 +414,7 @@ Rectangle {
                     spacing: 5
                     Text {
                         text: "@" + root.username
-                        color: "#ffffff"
+                        color: root.isLight ? "#0f172a" : "#ffffff"
                         font.family: "sans-serif"
                         font.pixelSize: 12
                         font.bold: true
@@ -437,7 +464,7 @@ Rectangle {
 
             Text {
                 text: String(root.totalSolved)
-                color: "#ffffff"
+                color: root.isLight ? "#0f172a" : "#ffffff"
                 font.family: "sans-serif"
                 font.pixelSize: 24
                 font.bold: true
@@ -457,7 +484,7 @@ Rectangle {
 
             Text {
                 text: "LeetCode"
-                color: theme.textDim
+                color: root.isLight ? "#475569" : theme.textDim
                 font.family: "sans-serif"
                 font.pixelSize: 9
                 font.bold: true
@@ -485,10 +512,35 @@ Rectangle {
                     required property var modelData
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 8
-                    color: Qt.rgba(255, 255, 255, 0.04)
-                    border.color: Qt.rgba(255, 255, 255, 0.08)
-                    border.width: 1
+                    radius: root.isRetro ? 6 : 8
+                    color: root.isRetro
+                        ? (root.isLight ? "#e2e8f0" : "#0b111a")
+                        : (root.isLight ? Qt.rgba(0, 0, 0, 0.05) : Qt.rgba(255, 255, 255, 0.04))
+                    border.color: root.isRetro
+                        ? (root.isLight ? "#94a3b8" : "#334155")
+                        : (root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(255, 255, 255, 0.08))
+                    border.width: root.isRetro ? 1.2 : 1
+
+                    Rectangle {
+                        visible: root.isRetro
+                        anchors.fill: parent
+                        radius: parent.radius
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: root.isLight ? "#c4cddb" : "#090e15" }
+                            GradientStop { position: 1.0; color: root.isLight ? "#dce3ec" : "#151f2d" }
+                        }
+                    }
+
+                    // Bottom bevel highlight on recessed well (Retro)
+                    Rectangle {
+                        visible: root.isRetro
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottomMargin: -1
+                        height: 1
+                        color: root.isLight ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(1, 1, 1, 0.12)
+                    }
 
                     Column {
                         anchors.centerIn: parent
@@ -506,7 +558,7 @@ Rectangle {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: modelData.label
-                            color: theme.textDim
+                            color: root.isLight ? "#475569" : theme.textDim
                             font.family: "sans-serif"
                             font.pixelSize: 8
                             font.bold: true
@@ -523,10 +575,22 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumHeight: 40
-            radius: 9
-            color: dailyMa.containsMouse ? Qt.rgba(255, 161, 22, 0.14) : Qt.rgba(255, 255, 255, 0.04)
-            border.color: dailyMa.containsMouse ? root.lcAmber : Qt.rgba(255, 161, 22, 0.25)
-            border.width: 1
+            radius: root.isRetro ? 7 : 9
+            color: dailyMa.containsMouse
+                ? Qt.rgba(255, 161, 22, 0.14)
+                : (root.isRetro ? (root.isLight ? "#e2e8f0" : "#0b111a") : (root.isLight ? Qt.rgba(0, 0, 0, 0.05) : Qt.rgba(255, 255, 255, 0.04)))
+            border.color: dailyMa.containsMouse ? root.lcAmber : (root.isRetro ? (root.isLight ? "#94a3b8" : "#475569") : Qt.rgba(255, 161, 22, 0.25))
+            border.width: root.isRetro ? 1.2 : 1
+
+            Rectangle {
+                visible: root.isRetro && !dailyMa.containsMouse
+                anchors.fill: parent
+                radius: parent.radius
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: root.isLight ? "#c4cddb" : "#090e15" }
+                    GradientStop { position: 1.0; color: root.isLight ? "#dce3ec" : "#151f2d" }
+                }
+            }
 
             Behavior on color { ColorAnimation { duration: 140 } }
             Behavior on border.color { ColorAnimation { duration: 140 } }
@@ -551,7 +615,7 @@ Rectangle {
                 Text {
                     Layout.fillWidth: true
                     text: root.dailyTitle
-                    color: "#ffffff"
+                    color: root.isLight ? "#0f172a" : "#ffffff"
                     font.family: "sans-serif"
                     font.pixelSize: 10
                     font.weight: Font.DemiBold

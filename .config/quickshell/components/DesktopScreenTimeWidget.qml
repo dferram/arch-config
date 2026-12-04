@@ -6,7 +6,7 @@ import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 216
     implicitHeight: 207
@@ -15,15 +15,18 @@ Rectangle {
 
     radius: 20
     // Glass | Dynamic (Wallpaper Color) | Retro (Mac OS X Activity Monitor)
-    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
-    border.color: widgetTheme === "glass" ? (hoverArea.containsMouse ? theme.border : theme.borderSubtle) : "transparent"
+    color: widgetTheme === "glass" ? (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass) : "transparent"
+    border.color: widgetTheme === "glass" ? (isLight ? Qt.rgba(1, 1, 1, 0.72) : (hoverArea.containsMouse ? theme.border : theme.borderSubtle)) : "transparent"
     border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
 
     property string widgetTheme: "dynamic"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
 
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
+        widgetColorMode: root.widgetColorMode
         retroHeaderHeight: 38
         retroHeaderTop: "#3b5978"
         retroHeaderBot: "#1e324a"
@@ -184,7 +187,7 @@ Rectangle {
                 font.family: theme.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
-                color: theme.textSub
+                color: root.isLight ? "#0f172a" : (root.widgetTheme === "retro" ? "#ffffff" : theme.textSub)
                 Layout.fillWidth: true
             }
 
@@ -223,7 +226,7 @@ Rectangle {
                     font.family: theme.fontFamily
                     font.pixelSize: 27
                     font.weight: Font.Bold
-                    color: theme.text
+                    color: root.isLight ? "#0f172a" : theme.text
                 }
 
                 Text {
@@ -231,7 +234,7 @@ Rectangle {
                     font.family: theme.fontFamily
                     font.pixelSize: 11
                     font.weight: Font.Medium
-                    color: theme.textDim
+                    color: root.isLight ? "#475569" : theme.textDim
                 }
             }
 
@@ -333,7 +336,7 @@ Rectangle {
                             font.family: theme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.Medium
-                            color: theme.textSub
+                            color: root.isLight ? "#0f172a" : theme.textSub
                         }
                     }
                     Text {
@@ -349,7 +352,7 @@ Rectangle {
                     width: parent.width
                     height: 6
                     radius: 3
-                    color: Qt.rgba(1, 1, 1, 0.08)
+                    color: root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.08)
                     Rectangle {
                         height: parent.height
                         width: Math.max(0, Math.round(parent.width * root.workRatio))
@@ -381,7 +384,7 @@ Rectangle {
                             font.family: theme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.Medium
-                            color: theme.textSub
+                            color: root.isLight ? "#0f172a" : theme.textSub
                         }
                     }
                     Text {
@@ -397,7 +400,7 @@ Rectangle {
                     width: parent.width
                     height: 6
                     radius: 3
-                    color: Qt.rgba(1, 1, 1, 0.08)
+                    color: root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.08)
                     Rectangle {
                         height: parent.height
                         width: Math.max(0, Math.round(parent.width * root.slackingRatio))

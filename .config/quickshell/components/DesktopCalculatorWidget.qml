@@ -6,7 +6,7 @@ import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 216
     implicitHeight: 207
@@ -15,16 +15,18 @@ Rectangle {
 
     radius: 20
     color: widgetTheme === "retro"
-        ? "#b45309"
-        : (widgetTheme === "dynamic" ? Qt.rgba(theme.blueDeep.r, theme.blueDeep.g, theme.blueDeep.b, 0.74) : theme.widgetGlass)
+        ? (isLight ? "#cbd5e1" : "#1a2636")
+        : (widgetTheme === "dynamic" ? Qt.rgba(theme.blueDeep.r, theme.blueDeep.g, theme.blueDeep.b, 0.74) : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass))
     border.color: widgetTheme === "retro"
-        ? "#451a03"
-        : (widgetTheme === "dynamic" ? Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, 0.44) : theme.borderSubtle)
+        ? (isLight ? "#94a3b8" : "#64748b")
+        : (widgetTheme === "dynamic" ? Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, 0.44) : (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle))
     border.width: widgetTheme === "retro" ? 1.5 : 1
     clip: true
 
     // Global theme: "dynamic" -> 0 (Dynamic Glass), "retro" -> 1 (Retro Mac Dashboard)
     property string widgetTheme: "dynamic"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
     readonly property int calcStyle: widgetTheme === "retro" ? 1 : 0
 
     function findWrapper() {
@@ -129,19 +131,19 @@ Rectangle {
         }
     }
 
-    // Retro Mac Metallic Background (Mac OS X Tiger Copper/Tangerine Housing)
+    // Retro Mac Metallic Background (Dark Slate / Light Brushed Aluminum)
     Rectangle {
         visible: root.calcStyle === 1
         anchors.fill: parent
         radius: 20
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#f59e0b" }
-            GradientStop { position: 0.12; color: "#d97706" }
-            GradientStop { position: 0.65; color: "#b45309" }
-            GradientStop { position: 1.0; color: "#78350f" }
+            GradientStop { position: 0.0; color: root.isLight ? "#e5e7eb" : "#1e293b" }
+            GradientStop { position: 0.35; color: root.isLight ? "#cbd5e1" : "#1a2636" }
+            GradientStop { position: 0.75; color: root.isLight ? "#b6c0ce" : "#131c28" }
+            GradientStop { position: 1.0; color: root.isLight ? "#94a3b8" : "#0e151f" }
         }
         border.width: 1.5
-        border.color: "#451a03"
+        border.color: root.isLight ? "#94a3b8" : "#64748b"
     }
 
     // Dynamic Wallpaper Accent Tint
@@ -230,12 +232,12 @@ Rectangle {
                 height: 16
                 radius: 8
                 z: 5
-                color: root.calcStyle === 1 ? Qt.rgba(0, 0, 0, 0.16) : Qt.rgba(1, 1, 1, 0.14)
+                color: root.calcStyle === 1 ? Qt.rgba(0, 0, 0, 0.16) : (root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.14))
 
                 Text {
                     anchors.centerIn: parent
                     text: "C"
-                    color: root.calcStyle === 1 ? "#1e293b" : "#ffffff"
+                    color: root.calcStyle === 1 ? "#1e293b" : (root.isLight ? "#0f172a" : "#ffffff")
                     font.family: theme.fontFamily
                     font.pixelSize: 9
                     font.weight: Font.Bold
@@ -260,7 +262,7 @@ Rectangle {
                 Text {
                     width: parent.width - 18
                     text: root.expression === "" ? " " : root.expression
-                    color: root.calcStyle === 1 ? "#334155" : theme.textDim
+                    color: root.calcStyle === 1 ? "#334155" : (root.isLight ? "#475569" : theme.textDim)
                     font.family: root.calcStyle === 1 ? "JetBrainsMono Nerd Font" : theme.fontFamily
                     font.pixelSize: 10
                     elide: Text.ElideLeft
@@ -270,7 +272,7 @@ Rectangle {
                     width: parent.width
                     horizontalAlignment: Text.AlignRight
                     text: root.displayValue
-                    color: root.calcStyle === 1 ? "#0f172a" : "#ffffff"
+                    color: root.calcStyle === 1 ? "#0f172a" : (root.isLight ? "#0f172a" : "#ffffff")
                     font.family: root.calcStyle === 1 ? "JetBrainsMono Nerd Font" : theme.fontFamily
                     font.pixelSize: Math.max(22, Math.min(30, Math.round(root.height * 0.13)))
                     font.weight: root.calcStyle === 1 ? Font.Bold : Font.Light
@@ -311,6 +313,11 @@ Rectangle {
                     color: {
                         if (root.calcStyle === 1) {
                             if (btnMa.pressed) return "#cbd5e1";
+                            if (root.isLight) {
+                                if (isEq) return "#93c5fd";
+                                if (isOp) return "#cbd5e1";
+                                return "#f8fafc";
+                            }
                             if (isEq) return "#1e293b";
                             if (isOp) return "#334155";
                             return "#f1f5f9";
@@ -318,6 +325,7 @@ Rectangle {
                             if (btnMa.pressed) return Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.45);
                             if (isEq) return Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.55);
                             if (isOp) return Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28);
+                            if (root.isLight) return btnMa.containsMouse ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(0, 0, 0, 0.06);
                             return btnMa.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08);
                         }
                     }
@@ -347,8 +355,10 @@ Rectangle {
                         text: btn.modelData.t
                         color: {
                             if (root.calcStyle === 1) {
+                                if (root.isLight) return "#0f172a";
                                 return (btn.isOp || btn.isEq) ? "#f8fafc" : "#0f172a";
                             }
+                            if (root.isLight && !btn.isOp && !btn.isEq) return "#0f172a";
                             return "#ffffff";
                         }
                         font.family: theme.fontFamily

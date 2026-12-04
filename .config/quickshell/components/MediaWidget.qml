@@ -10,7 +10,10 @@ import "../theme"
 Item {
     id: root
 
-    Theme { id: theme }
+    Theme {
+        id: theme
+        isLight: (root.parentWindow && root.parentWindow.isLight) ? true : false
+    }
 
     required property var parentWindow
     // Reuse the exact same media card inside the session-lock surface.
@@ -820,10 +823,16 @@ Item {
             parent: root.embedded ? root : popup.contentItem
             anchors.fill: parent
             anchors.topMargin: root.embedded ? 0 : 10
-            color: root.embedded ? Qt.rgba(0.04, 0.04, 0.06, 0.88) : theme.popupBg
+            color: root.embedded ? Qt.rgba(0.04, 0.04, 0.06, 0.88) : ((root.parentWindow && root.parentWindow.isRetro) ? "transparent" : theme.popupBg)
             border.color: root.embedded ? Qt.rgba(255, 255, 255, 0.10) : theme.border
-            border.width: 1
+            border.width: (!root.embedded && root.parentWindow && root.parentWindow.isRetro) ? 0 : 1
             radius: 16
+
+            PopupThemeBackdrop {
+                isRetro: (!root.embedded && root.parentWindow && root.parentWindow.isRetro) ? true : false
+                isLight: theme.isLight
+                cardRadius: parent.radius
+            }
             clip: true
 
             opacity: root.cardOpen ? 1.0 : 0.0

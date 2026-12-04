@@ -1,27 +1,31 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 448
     implicitHeight: 208
 
     radius: 20
-    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
-    border.color: widgetTheme === "glass" ? theme.borderSubtle : "transparent"
+    color: widgetTheme === "glass" ? (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass) : "transparent"
+    border.color: widgetTheme === "glass" ? (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle) : "transparent"
     border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
 
     property string widgetTheme: "dynamic"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
     readonly property bool isRetro: widgetTheme === "retro"
 
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
+        widgetColorMode: root.widgetColorMode
         retroHeaderHeight: 48
         retroHeaderTop: "#3b5978"
         retroHeaderBot: "#1e324a"
@@ -174,17 +178,47 @@ Rectangle {
                 Layout.preferredWidth: 26
                 Layout.preferredHeight: 26
                 radius: 7
-                color: Qt.rgba(1, 1, 1, 0.08)
-                border.color: Qt.rgba(1, 1, 1, 0.14)
+                color: root.isRetro ? "#1e293b" : (root.isLight ? Qt.rgba(0, 0, 0, 0.05) : Qt.rgba(1, 1, 1, 0.08))
+                border.color: root.isRetro ? Qt.rgba(0, 0, 0, 0.55) : (root.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.14))
                 border.width: 1
 
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.fill: parent
+                    radius: parent.radius
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#475569" }
+                        GradientStop { position: 1.0; color: "#0f172a" }
+                    }
+                }
+
                 Image {
+                    id: ghPrHeaderIcon
                     anchors.centerIn: parent
                     width: 15
                     height: 15
                     source: root.githubSvg
                     fillMode: Image.PreserveAspectFit
                     smooth: true
+                }
+
+                ColorOverlay {
+                    anchors.fill: ghPrHeaderIcon
+                    source: ghPrHeaderIcon
+                    color: "#0f172a"
+                    visible: !root.isRetro && root.isLight
+                }
+
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    anchors.margins: 1
+                    height: parent.height * 0.45
+                    radius: 6
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.45) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                    }
                 }
 
                 MouseArea {
@@ -200,7 +234,7 @@ Rectangle {
 
                 Text {
                     text: "GitHub Inbox"
-                    color: theme.text
+                    color: root.isLight ? "#0f172a" : (root.isRetro ? "#ffffff" : theme.text)
                     font.family: theme.fontFamily
                     font.pixelSize: 12
                     font.weight: Font.Bold
@@ -208,7 +242,7 @@ Rectangle {
 
                 Text {
                     text: "@" + root.username + (root.isLoading ? " • syncing..." : "")
-                    color: theme.textDim
+                    color: root.isLight ? "#475569" : (root.isRetro ? "#cbd5e1" : theme.textDim)
                     font.family: theme.fontFamily
                     font.pixelSize: 9
                 }
@@ -218,16 +252,31 @@ Rectangle {
             Rectangle {
                 Layout.preferredHeight: 24
                 Layout.preferredWidth: prTabTxt.implicitWidth + 16
-                radius: 8
-                color: root.activeTab === 0 ? Qt.rgba(48/255, 209/255, 88/255, 0.18) : Qt.rgba(1, 1, 1, 0.05)
+                radius: root.isRetro ? 12 : 8
+                color: root.activeTab === 0
+                    ? Qt.rgba(48/255, 209/255, 88/255, 0.18)
+                    : (root.isLight ? Qt.rgba(0, 0, 0, 0.05) : Qt.rgba(1, 1, 1, 0.05))
                 border.width: 1
-                border.color: root.activeTab === 0 ? Qt.rgba(48/255, 209/255, 88/255, 0.50) : Qt.rgba(1, 1, 1, 0.08)
+                border.color: root.activeTab === 0
+                    ? Qt.rgba(48/255, 209/255, 88/255, 0.50)
+                    : (root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.08))
+
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    anchors.topMargin: 1.5; anchors.leftMargin: 4; anchors.rightMargin: 4
+                    height: parent.height * 0.44; radius: height / 2
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.65 : 0.32) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.03) }
+                    }
+                }
 
                 Text {
                     id: prTabTxt
                     anchors.centerIn: parent
                     text: "PRs (" + root.prsList.length + ")"
-                    color: root.activeTab === 0 ? "#30d158" : theme.textSub
+                    color: root.activeTab === 0 ? "#16a34a" : (root.isLight ? "#475569" : (root.isRetro ? "#e2e8f0" : theme.textSub))
                     font.family: theme.fontFamily
                     font.pixelSize: 10
                     font.weight: Font.DemiBold
@@ -244,10 +293,25 @@ Rectangle {
             Rectangle {
                 Layout.preferredHeight: 24
                 Layout.preferredWidth: notifTabTxt.implicitWidth + 16
-                radius: 8
-                color: root.activeTab === 1 ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.20) : Qt.rgba(1, 1, 1, 0.05)
+                radius: root.isRetro ? 12 : 8
+                color: root.activeTab === 1
+                    ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.20)
+                    : (root.isLight ? Qt.rgba(0, 0, 0, 0.05) : Qt.rgba(1, 1, 1, 0.05))
                 border.width: 1
-                border.color: root.activeTab === 1 ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.55) : Qt.rgba(1, 1, 1, 0.08)
+                border.color: root.activeTab === 1
+                    ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.55)
+                    : (root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.08))
+
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    anchors.topMargin: 1.5; anchors.leftMargin: 4; anchors.rightMargin: 4
+                    height: parent.height * 0.44; radius: height / 2
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.65 : 0.32) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.03) }
+                    }
+                }
 
                 Text {
                     id: notifTabTxt
@@ -255,7 +319,7 @@ Rectangle {
                     text: root.hasToken
                         ? ("Alerts (" + root.unreadCount + ")")
                         : ("Activity (" + root.notifsList.length + ")")
-                    color: root.activeTab === 1 ? theme.blueLight : theme.textSub
+                    color: root.activeTab === 1 ? (root.isLight ? "#0f172a" : theme.blueLight) : (root.isLight ? "#475569" : (root.isRetro ? "#e2e8f0" : theme.textSub))
                     font.family: theme.fontFamily
                     font.pixelSize: 10
                     font.weight: Font.DemiBold
@@ -288,10 +352,14 @@ Rectangle {
                     required property var modelData
                     width: ListView.view.width
                     height: 40
-                    radius: 9
-                    color: prRowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
-                    border.width: 1
-                    border.color: prRowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.07)
+                    radius: root.isRetro ? 7 : 9
+                    color: prRowMa.containsMouse
+                        ? (root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.08))
+                        : (root.isRetro ? (root.isLight ? "#e2e8f0" : "#0a1019") : (root.isLight ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(1, 1, 1, 0.04)))
+                    border.width: root.isRetro ? 1.2 : 1
+                    border.color: prRowMa.containsMouse
+                        ? (root.isLight ? Qt.rgba(0, 0, 0, 0.16) : Qt.rgba(1, 1, 1, 0.16))
+                        : (root.isRetro ? (root.isLight ? "#94a3b8" : "#334155") : (root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.07)))
 
                     readonly property color badgeCol: root.stateColor(prRow.modelData.state)
 
@@ -328,7 +396,7 @@ Rectangle {
                                 Layout.fillWidth: true
                                 text: prRow.modelData.title || "Pull Request"
                                 elide: Text.ElideRight
-                                color: theme.text
+                                color: root.isLight ? "#0f172a" : theme.text
                                 font.family: theme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.DemiBold
@@ -338,7 +406,7 @@ Rectangle {
                                 Layout.fillWidth: true
                                 text: (prRow.modelData.repo || "") + " #" + (prRow.modelData.number || 0)
                                 elide: Text.ElideRight
-                                color: theme.textDim
+                                color: root.isLight ? "#475569" : theme.textDim
                                 font.family: theme.fontFamily
                                 font.pixelSize: 9
                             }
@@ -346,7 +414,7 @@ Rectangle {
 
                         Text {
                             text: prRow.modelData.ago || ""
-                            color: theme.textMuted
+                            color: root.isLight ? "#64748b" : theme.textMuted
                             font.family: theme.fontFamily
                             font.pixelSize: 9
                             font.weight: Font.DemiBold
@@ -401,10 +469,14 @@ Rectangle {
                     required property var modelData
                     width: ListView.view.width
                     height: 40
-                    radius: 9
-                    color: nfRowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
-                    border.width: 1
-                    border.color: nfRowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.07)
+                    radius: root.isRetro ? 7 : 9
+                    color: nfRowMa.containsMouse
+                        ? (root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.08))
+                        : (root.isRetro ? (root.isLight ? "#e2e8f0" : "#0a1019") : (root.isLight ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(1, 1, 1, 0.04)))
+                    border.width: root.isRetro ? 1.2 : 1
+                    border.color: nfRowMa.containsMouse
+                        ? (root.isLight ? Qt.rgba(0, 0, 0, 0.16) : Qt.rgba(1, 1, 1, 0.16))
+                        : (root.isRetro ? (root.isLight ? "#94a3b8" : "#334155") : (root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.07)))
 
                     RowLayout {
                         anchors.fill: parent
@@ -427,7 +499,7 @@ Rectangle {
                                 Layout.fillWidth: true
                                 text: nfRow.modelData.title || ""
                                 elide: Text.ElideRight
-                                color: theme.text
+                                color: root.isLight ? "#0f172a" : theme.text
                                 font.family: theme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.DemiBold
@@ -437,7 +509,7 @@ Rectangle {
                                 Layout.fillWidth: true
                                 text: (nfRow.modelData.repo || "") + " • " + (nfRow.modelData.kind || "Event")
                                 elide: Text.ElideRight
-                                color: theme.textDim
+                                color: root.isLight ? "#475569" : theme.textDim
                                 font.family: theme.fontFamily
                                 font.pixelSize: 9
                             }
@@ -445,7 +517,7 @@ Rectangle {
 
                         Text {
                             text: nfRow.modelData.ago || ""
-                            color: theme.textMuted
+                            color: root.isLight ? "#64748b" : theme.textMuted
                             font.family: theme.fontFamily
                             font.pixelSize: 9
                             font.weight: Font.DemiBold

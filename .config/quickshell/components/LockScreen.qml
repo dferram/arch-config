@@ -25,6 +25,10 @@ Scope {
         WlSessionLockSurface {
             id: lockSurfaceWindow
             color: "black"
+            IdleInhibitor {
+                enabled: sessionLock.locked && lockContext.revealed && lockContext.focusedCountdown === "doomsday"
+                window: lockSurfaceWindow
+            }
             LockSurface {
                 anchors.fill: parent
                 ctx: lockContext
@@ -37,6 +41,9 @@ Scope {
         target: "lock"
         function lock() { sessionLock.locked = true; }
         function isLocked(): bool { return sessionLock.locked; }
+        function isDoomsdayActive(): bool {
+            return sessionLock.locked && lockContext.revealed && lockContext.focusedCountdown === "doomsday";
+        }
         function agentStatus(): string {
             return JSON.stringify({available: lockContext.agentsAvailable, agents: lockContext.agents});
         }

@@ -74,6 +74,8 @@ PanelWindow {
 
     // Global unified widget aesthetic: "glass" (Obsidian) or "retro" (Mac OS X Dashboard)
     property string widgetTheme: "glass"
+    // Global unified widget color mode: "dark" or "light" (applies to both Glass and Retro)
+    property string widgetColorMode: "dark"
 
     function setWidgetTheme(mode) {
         if (mode !== "glass" && mode !== "retro") return;
@@ -82,6 +84,16 @@ PanelWindow {
         } else {
             desktopWindow.widgetTheme = mode;
             Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + mode + "' > '" + Quickshell.env("HOME") + "/.cache/quickshell-widget-theme'"]);
+        }
+    }
+
+    function setWidgetColorMode(mode) {
+        if (mode !== "dark" && mode !== "light") return;
+        if (shell && shell.setWidgetColorMode !== undefined) {
+            shell.setWidgetColorMode(mode);
+        } else {
+            desktopWindow.widgetColorMode = mode;
+            Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + mode + "' > '" + Quickshell.env("HOME") + "/.cache/quickshell-widget-color-mode'"]);
         }
     }
     onShowGridGuideChanged: {
@@ -411,6 +423,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemClock.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -429,6 +442,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemBattery.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -446,6 +460,7 @@ PanelWindow {
                     DesktopCalendarWidget {
                         anchors.fill: parent
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -464,23 +479,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemWeather.isLive
                         widgetTheme: desktopWindow.widgetTheme
-                    }
-                }
-            }
-        }
-
-        // 5. System Resources Monitor (CPU, RAM, Temp)
-        GridWidgetWrapper {
-            id: itemResources
-            overlay: desktopWindow
-            widgetKey: "resources"
-            Loader {
-                anchors.fill: parent
-                active: itemResources.opacity > 0.001
-                sourceComponent: Component {
-                    DesktopResourcesWidget {
-                        anchors.fill: parent
-                        isLive: itemResources.isLive
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -499,6 +498,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemScreenTime.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -533,6 +533,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemReminders.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -550,6 +551,7 @@ PanelWindow {
                     DesktopCalculatorWidget {
                         anchors.fill: parent
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -567,6 +569,7 @@ PanelWindow {
                     DesktopNotesWidget {
                         anchors.fill: parent
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -586,6 +589,8 @@ PanelWindow {
                             anchors.fill: parent
                             widgetId: desktopWindow.photoWidgetId(itemPhotoDyn.widgetKey)
                             isLive: itemPhotoDyn.isLive
+                            widgetTheme: desktopWindow.widgetTheme
+                            widgetColorMode: desktopWindow.widgetColorMode
                         }
                     }
                 }
@@ -605,6 +610,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemF1.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -623,6 +629,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemNba.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -641,6 +648,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemGithub.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -659,6 +667,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemLeetcode.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -677,6 +686,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemAgenda.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -696,6 +706,7 @@ PanelWindow {
                         timerService: desktopWindow.timerService
                         isLive: itemFocus.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -713,6 +724,8 @@ PanelWindow {
                     DesktopDoomsdayWidget {
                         anchors.fill: parent
                         isLive: itemDoomsday.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -782,6 +795,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemAgents.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -800,6 +814,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemGithubPrs.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -818,6 +833,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemDevPorts.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -836,6 +852,7 @@ PanelWindow {
                         anchors.fill: parent
                         isLive: itemGitRepos.isLive
                         widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -853,6 +870,8 @@ PanelWindow {
                     DesktopSetupWidget {
                         anchors.fill: parent
                         isLive: itemSetup.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
                     }
                 }
             }
@@ -960,6 +979,56 @@ PanelWindow {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: desktopWindow.setWidgetTheme(modelData.id)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Global Color Mode Switcher (Dark vs Light for both Glass & Retro)
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: 28
+                        width: colorModeRow.implicitWidth + 6
+                        radius: 14
+                        color: Qt.rgba(255, 255, 255, 0.06)
+                        border.width: 1
+                        border.color: Qt.rgba(255, 255, 255, 0.08)
+
+                        Row {
+                            id: colorModeRow
+                            anchors.centerIn: parent
+                            spacing: 2
+
+                            Repeater {
+                                model: [
+                                    { "id": "dark", "label": "Dark" },
+                                    { "id": "light", "label": "Light" }
+                                ]
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    readonly property bool isSel: desktopWindow.widgetColorMode === modelData.id
+                                    width: cmLbl.implicitWidth + 16
+                                    height: 22
+                                    radius: 11
+                                    color: isSel ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.34) : "transparent"
+                                    border.width: isSel ? 1 : 0
+                                    border.color: isSel ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : "transparent"
+
+                                    Text {
+                                        id: cmLbl
+                                        anchors.centerIn: parent
+                                        text: modelData.label
+                                        color: isSel ? "#ffffff" : theme.textMuted
+                                        font.family: theme.fontFamily
+                                        font.pixelSize: 10
+                                        font.weight: isSel ? Font.Bold : Font.Medium
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: desktopWindow.setWidgetColorMode(modelData.id)
                                     }
                                 }
                             }
@@ -1127,7 +1196,6 @@ PanelWindow {
                                 { "key": "battery",   "name": "Battery",      "icon": "󱐋", "span": "1x1", "c": 1, "r": 1 },
                                 { "key": "calendar",  "name": "Calendar",     "icon": "󰸗", "span": "1x1", "c": 1, "r": 1 },
                                 { "key": "weather",   "name": "Weather",      "icon": "󰖐", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "resources", "name": "Resources",    "icon": "󰘚", "span": "1x1", "c": 1, "r": 1 },
                                 { "key": "screentime", "name": "Screen Time",  "icon": "󱑎", "span": "1x1", "c": 1, "r": 1 },
                                 { "key": "media",     "name": "Now Playing",  "icon": "󰎈", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "reminders",  "name": "Reminders",    "icon": "󰄟", "span": "1x1", "c": 1, "r": 1 },

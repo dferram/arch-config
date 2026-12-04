@@ -5,7 +5,7 @@ import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 216
     implicitHeight: 207
@@ -14,15 +14,18 @@ Rectangle {
 
     radius: 20
     // Glass | Dynamic (Wallpaper Color) | Retro (Mac OS X Dashboard)
-    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
-    border.color: widgetTheme === "glass" ? (hoverArea.containsMouse ? theme.border : theme.borderSubtle) : "transparent"
+    color: widgetTheme === "glass" ? (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass) : "transparent"
+    border.color: widgetTheme === "glass" ? (isLight ? Qt.rgba(1, 1, 1, 0.72) : (hoverArea.containsMouse ? theme.border : theme.borderSubtle)) : "transparent"
     border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
 
     property string widgetTheme: "dynamic"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
 
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
+        widgetColorMode: root.widgetColorMode
         retroHeaderHeight: 38
         retroHeaderTop: "#334155"
         retroHeaderBot: "#1e293b"
@@ -170,7 +173,7 @@ Rectangle {
 
             Text {
                 text: root.activeTimer ? (root.activeTimer.label || "Focus") : root.selectedLabel
-                color: "#ffffff"
+                color: root.isLight ? "#0f172a" : "#ffffff"
                 font.family: theme.fontFamily
                 font.pixelSize: 13
                 font.bold: true
@@ -206,7 +209,7 @@ Rectangle {
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: root.timeText
-                color: root.isFinished ? "#ff453a" : "#ffffff"
+                color: root.isFinished ? "#ff453a" : (root.isLight ? "#0f172a" : "#ffffff")
                 font.family: theme.fontFamily
                 font.pixelSize: 32
                 font.bold: true
@@ -216,7 +219,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 5
                 radius: 2.5
-                color: Qt.rgba(1, 1, 1, 0.08)
+                color: root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.08)
 
                 Rectangle {
                     height: parent.height
@@ -245,15 +248,32 @@ Rectangle {
                     readonly property bool isSel: !root.isRunning && (Math.round(root.totalSeconds / 60) === modelData.m)
                     Layout.fillWidth: true
                     Layout.preferredHeight: 22
-                    radius: 6
-                    color: isSel ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.25) : (preMa.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05))
-                    border.color: isSel ? root.accentColor : Qt.rgba(255, 255, 255, 0.08)
+                    radius: root.widgetTheme === "retro" ? 11 : 6
+                    color: isSel ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.25) : (preMa.containsMouse ? (root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.12)) : (root.isLight ? Qt.rgba(0, 0, 0, 0.05) : Qt.rgba(1, 1, 1, 0.05)))
+                    border.color: isSel ? root.accentColor : (root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(255, 255, 255, 0.08))
                     border.width: 1
+
+                    // Aqua Top Gloss Cap in Retro
+                    Rectangle {
+                        visible: root.widgetTheme === "retro"
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.topMargin: 1.5
+                        anchors.leftMargin: 3
+                        anchors.rightMargin: 3
+                        height: parent.height * 0.44
+                        radius: height / 2
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.72 : 0.34) }
+                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                        }
+                    }
 
                     Text {
                         anchors.centerIn: parent
                         text: modelData.txt
-                        color: isSel ? "#ffffff" : theme.textSub
+                        color: isSel ? (root.isLight ? "#0f172a" : "#ffffff") : (root.isLight ? "#475569" : theme.textSub)
                         font.family: theme.fontFamily
                         font.pixelSize: 9
                         font.bold: isSel
@@ -280,10 +300,27 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 28
-                radius: 8
+                radius: root.widgetTheme === "retro" ? 14 : 8
                 color: startMa.containsMouse ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.36) : Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.24)
                 border.color: root.accentColor
                 border.width: 1
+
+                // Aqua Gel Top Specular Cap in Retro
+                Rectangle {
+                    visible: root.widgetTheme === "retro"
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.topMargin: 1.5
+                    anchors.leftMargin: 5
+                    anchors.rightMargin: 5
+                    height: parent.height * 0.45
+                    radius: height / 2
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.06) }
+                    }
+                }
 
                 Row {
                     anchors.centerIn: parent
@@ -292,12 +329,12 @@ Rectangle {
                         text: root.isRunning ? "󰏤" : "󰐊"
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 11
-                        color: "#ffffff"
+                        color: root.isLight ? "#0f172a" : "#ffffff"
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
                         text: root.isFinished ? "Restart" : (root.isRunning ? "Pause" : "Start")
-                        color: "#ffffff"
+                        color: root.isLight ? "#0f172a" : "#ffffff"
                         font.family: theme.fontFamily
                         font.pixelSize: 10
                         font.bold: true
@@ -317,9 +354,9 @@ Rectangle {
             Rectangle {
                 Layout.preferredWidth: 28
                 Layout.preferredHeight: 28
-                radius: 8
-                color: rstMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06)
-                border.color: Qt.rgba(255, 255, 255, 0.10)
+                radius: root.widgetTheme === "retro" ? 14 : 8
+                color: rstMa.containsMouse ? (root.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.14)) : (root.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.06))
+                border.color: root.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(255, 255, 255, 0.10)
                 border.width: 1
 
                 Text {
@@ -327,7 +364,7 @@ Rectangle {
                     text: "󰑙"
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 12
-                    color: theme.textSub
+                    color: root.isLight ? "#475569" : theme.textSub
                 }
 
                 MouseArea {
@@ -342,15 +379,15 @@ Rectangle {
             Rectangle {
                 Layout.preferredWidth: 34
                 Layout.preferredHeight: 28
-                radius: 8
-                color: plusMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06)
-                border.color: Qt.rgba(255, 255, 255, 0.10)
+                radius: root.widgetTheme === "retro" ? 14 : 8
+                color: plusMa.containsMouse ? (root.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.14)) : (root.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.06))
+                border.color: root.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(255, 255, 255, 0.10)
                 border.width: 1
 
                 Text {
                     anchors.centerIn: parent
                     text: "+5m"
-                    color: theme.textSub
+                    color: root.isLight ? "#475569" : theme.textSub
                     font.family: theme.fontFamily
                     font.pixelSize: 9
                     font.bold: true

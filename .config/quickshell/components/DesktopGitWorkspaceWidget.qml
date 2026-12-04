@@ -6,22 +6,25 @@ import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 216
     implicitHeight: 208
 
     radius: 20
-    color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
-    border.color: widgetTheme === "glass" ? theme.borderSubtle : "transparent"
+    color: widgetTheme === "glass" ? (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass) : "transparent"
+    border.color: widgetTheme === "glass" ? (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle) : "transparent"
     border.width: widgetTheme === "glass" ? 1 : 0
     clip: true
 
     property string widgetTheme: "glass"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
     readonly property bool isRetro: widgetTheme === "retro"
 
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
+        widgetColorMode: root.widgetColorMode
         retroHeaderHeight: 38
         retroHeaderTop: "#334155"
         retroHeaderBot: "#1e293b"
@@ -164,7 +167,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: "Git Repos"
-                color: theme.text
+                color: root.isLight ? "#0f172a" : (root.isRetro ? "#ffffff" : theme.text)
                 font.family: theme.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.Bold
@@ -175,15 +178,15 @@ Rectangle {
                 Layout.preferredHeight: 16
                 Layout.preferredWidth: repoCntTxt.implicitWidth + 10
                 radius: 8
-                color: root.isRetro ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                color: root.isRetro ? (root.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.12)) : "transparent"
                 border.width: root.isRetro ? 1 : 0
-                border.color: root.isRetro ? Qt.rgba(1, 1, 1, 0.18) : "transparent"
+                border.color: root.isRetro ? (root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.18)) : "transparent"
 
                 Text {
                     id: repoCntTxt
                     anchors.centerIn: parent
                     text: root.totalCount > 0 ? (root.totalCount + " repos") : ""
-                    color: root.isRetro ? "#e2e8f0" : theme.textDim
+                    color: root.isLight ? "#475569" : (root.isRetro ? "#e2e8f0" : theme.textDim)
                     font.family: theme.fontFamily
                     font.pixelSize: 9
                     font.weight: Font.Medium
@@ -247,12 +250,12 @@ Rectangle {
                 readonly property bool isAhead: aheadVal > 0
 
                 color: repoRowMa.containsMouse
-                    ? Qt.rgba(1, 1, 1, 0.09)
-                    : (isBehind ? Qt.rgba(163/255, 113/255, 247/255, 0.08) : Qt.rgba(1, 1, 1, 0.045))
-                border.width: 1
+                    ? (root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.09))
+                    : (isBehind ? Qt.rgba(163/255, 113/255, 247/255, 0.08) : (root.isRetro ? (root.isLight ? "#e2e8f0" : "#0a1019") : (root.isLight ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(1, 1, 1, 0.045))))
+                border.width: root.isRetro ? 1.2 : 1
                 border.color: repoRowMa.containsMouse
                     ? Qt.rgba(88/255, 166/255, 255/255, 0.45)
-                    : (isBehind ? Qt.rgba(163/255, 113/255, 247/255, 0.35) : Qt.rgba(1, 1, 1, 0.07))
+                    : (isBehind ? Qt.rgba(163/255, 113/255, 247/255, 0.35) : (root.isRetro ? (root.isLight ? "#94a3b8" : "#334155") : (root.isLight ? Qt.rgba(0, 0, 0, 0.09) : Qt.rgba(1, 1, 1, 0.07))))
 
                 RowLayout {
                     anchors.fill: parent
@@ -268,7 +271,7 @@ Rectangle {
                             Layout.fillWidth: true
                             text: repoRow.modelData.name || "repo"
                             elide: Text.ElideRight
-                            color: theme.text
+                            color: root.isLight ? "#0f172a" : theme.text
                             font.family: theme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
@@ -278,7 +281,7 @@ Rectangle {
                             Layout.fillWidth: true
                             text: repoRow.modelData.branch || "main"
                             elide: Text.ElideRight
-                            color: theme.textDim
+                            color: root.isLight ? "#475569" : theme.textDim
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 8
                         }

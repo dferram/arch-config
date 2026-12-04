@@ -462,6 +462,87 @@ Item {
             }
         }
 
+        // Subtle Doomsday floating emerald/cosmic dust motes when non-Christmas poster is active
+        Canvas {
+            id: lockDoomEmbersCanvas
+            anchors.fill: parent
+            visible: !root.isChristmasPoster
+            z: 2
+            property var motes: []
+            property real lastInitW: 0
+            property real lastInitH: 0
+
+            function initMotes() {
+                if (width <= 0 || height <= 0) return;
+                lastInitW = width;
+                lastInitH = height;
+                let count = Math.min(75, Math.max(22, Math.round((width * height) / 5200)));
+                let sizeBoost = root.fullscreen ? 1.45 : 1.0;
+                let colors = ["52, 211, 153", "16, 185, 129", "167, 243, 208", "220, 252, 231", "254, 243, 199"];
+                let arr = [];
+                for (let i = 0; i < count; i++) {
+                    arr.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        r: (0.65 + Math.random() * 1.1) * sizeBoost,
+                        vy: -(0.14 + Math.random() * 0.24) * (root.fullscreen ? 1.4 : 1.0),
+                        vx: (Math.random() - 0.5) * 0.14,
+                        phase: Math.random() * Math.PI * 2,
+                        alpha: 0.12 + Math.random() * 0.18,
+                        rgb: colors[Math.floor(Math.random() * colors.length)]
+                    });
+                }
+                motes = arr;
+                requestPaint();
+            }
+
+            Component.onCompleted: if (visible && width > 0 && height > 0) initMotes()
+            onVisibleChanged: if (visible && width > 0 && height > 0 && motes.length === 0) initMotes()
+            onWidthChanged: if (width > 0 && height > 0 && (motes.length === 0 || Math.abs(width - lastInitW) > 20)) initMotes()
+            onHeightChanged: if (width > 0 && height > 0 && (motes.length === 0 || Math.abs(height - lastInitH) > 20)) initMotes()
+
+            onPaint: {
+                let ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                for (let i = 0; i < motes.length; i++) {
+                    let m = motes[i];
+                    let pulse = 0.65 + 0.35 * Math.sin(m.phase);
+                    let a = m.alpha * pulse;
+                    ctx.beginPath();
+                    ctx.arc(m.x, m.y, m.r * 2.1, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(" + m.rgb + ", " + (a * 0.18) + ")";
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(" + m.rgb + ", " + a + ")";
+                    ctx.fill();
+                }
+            }
+
+            Timer {
+                interval: 50
+                repeat: true
+                running: (root.active || root.fullscreen) && !root.isChristmasPoster && lockDoomEmbersCanvas.visible
+                onTriggered: {
+                    if (lockDoomEmbersCanvas.motes.length === 0) lockDoomEmbersCanvas.initMotes();
+                    let list = lockDoomEmbersCanvas.motes;
+                    for (let i = 0; i < list.length; i++) {
+                        let m = list[i];
+                        m.phase += 0.05;
+                        m.y += m.vy;
+                        m.x += m.vx + Math.sin(m.phase * 0.5) * 0.08;
+                        if (m.y < -4) {
+                            m.y = lockDoomEmbersCanvas.height + 4;
+                            m.x = Math.random() * lockDoomEmbersCanvas.width;
+                        }
+                        if (m.x < -4) m.x = lockDoomEmbersCanvas.width + 4;
+                        if (m.x > lockDoomEmbersCanvas.width + 4) m.x = -4;
+                    }
+                    lockDoomEmbersCanvas.requestPaint();
+                }
+            }
+        }
+
         // Top Specular Hairline (Subtle Candlelight Sheen)
         Rectangle {
             visible: !root.fullscreen

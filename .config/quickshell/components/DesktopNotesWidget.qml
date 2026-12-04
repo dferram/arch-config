@@ -8,7 +8,7 @@ import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 345
     implicitHeight: 165
@@ -17,12 +17,14 @@ Rectangle {
 
     radius: 20
     // Apple Sonoma Translucent Obsidian Glass (or Retro Mac OS X Leather-Header Legal Pad)
-    color: isRetro ? "#fef08a" : theme.widgetGlass
-    border.color: isRetro ? "#78350f" : theme.borderSubtle
+    color: isRetro ? (isLight ? "#fef08a" : "#1a2636") : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass)
+    border.color: isRetro ? (isLight ? "#78350f" : "#64748b") : (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle)
     border.width: isRetro ? 1.5 : 1
     clip: true
 
     property string widgetTheme: "glass"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
     readonly property bool isRetro: widgetTheme === "retro"
 
     // Classic Mac OS X Dashboard Brown Leather Header + Cream-Yellow Legal Pad (Masked cleanly)
@@ -40,12 +42,12 @@ Rectangle {
             }
         }
 
-        // Cream-yellow sticky note paper
+        // Cream-yellow sticky note paper (Light) or Dark Slate (Dark)
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#fef9c3" }
-                GradientStop { position: 1.0; color: "#fef08a" }
+                GradientStop { position: 0.0; color: root.isLight ? "#fef9c3" : "#1a2636" }
+                GradientStop { position: 1.0; color: root.isLight ? "#fef08a" : "#0e151f" }
             }
         }
 
@@ -62,32 +64,32 @@ Rectangle {
                 delegate: Rectangle {
                     width: parent.width
                     height: 1
-                    color: Qt.rgba(146/255, 64/255, 14/255, 0.13)
+                    color: root.isLight ? Qt.rgba(146/255, 64/255, 14/255, 0.13) : Qt.rgba(1, 1, 1, 0.06)
                 }
             }
         }
 
-        // Rich Glossy Brown Leather Top Header Bar
+        // Rich Glossy Brown Leather (Dark) or Soft Warm Cream (Light) Top Header Bar
         Rectangle {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
             height: 44
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#78350f" }
-                GradientStop { position: 0.48; color: "#5c280b" }
-                GradientStop { position: 1.0; color: "#451a03" }
+                GradientStop { position: 0.0; color: root.isLight ? "#fde68a" : "#78350f" }
+                GradientStop { position: 0.48; color: root.isLight ? "#fcd34d" : "#5c280b" }
+                GradientStop { position: 1.0; color: root.isLight ? "#fbbf24" : "#451a03" }
             }
         }
 
-        // Subtle stitched accent line under brown header
+        // Subtle stitched accent line under header
         Rectangle {
             anchors.top: parent.top
             anchors.topMargin: 44
             anchors.left: parent.left
             anchors.right: parent.right
             height: 2
-            color: "#92400e"
+            color: root.isLight ? "#f59e0b" : "#92400e"
         }
     }
 
@@ -245,7 +247,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: root.width - 150
                     text: root.noteTitle
-                    color: root.isRetro ? "#fef3c7" : theme.text
+                    color: root.isRetro ? (root.isLight ? "#78350f" : "#fef3c7") : (root.isLight ? "#0f172a" : theme.text)
                     font.family: theme.fontFamily
                     font.pixelSize: 13
                     font.weight: Font.Bold
@@ -338,8 +340,8 @@ Rectangle {
             width: parent.width
             height: parent.height - 54
             radius: 8
-            color: root.isRetro ? "transparent" : Qt.rgba(1, 1, 1, 0.04)
-            border.color: root.isRetro ? "transparent" : Qt.rgba(255, 255, 255, 0.06)
+            color: root.isRetro ? "transparent" : (root.isLight ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(1, 1, 1, 0.04))
+            border.color: root.isRetro ? "transparent" : (root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(255, 255, 255, 0.06))
             border.width: root.isRetro ? 0 : 1
             clip: true
 
@@ -355,7 +357,7 @@ Rectangle {
                     id: contentArea
                     width: flick.width
                     wrapMode: TextEdit.Wrap
-                    color: root.isRetro ? "#292524" : theme.textSub
+                    color: root.isRetro ? (root.isLight ? "#292524" : "#f8fafc") : (root.isLight ? "#0f172a" : theme.textSub)
                     font.family: theme.fontFamily
                     font.pixelSize: 12
                     font.weight: Font.Normal
@@ -363,7 +365,7 @@ Rectangle {
                     selectByMouse: true
                     activeFocusOnPress: true
                     placeholderText: "Type a quick note here..."
-                    placeholderTextColor: root.isRetro ? "#92400e" : theme.textDim
+                    placeholderTextColor: root.isRetro ? (root.isLight ? "#92400e" : "#94a3b8") : (root.isLight ? "#64748b" : theme.textDim)
                     background: null
 
                     onTextChanged: {
@@ -391,7 +393,7 @@ Rectangle {
 
             Text {
                 text: "󰄟 " + (root.lastUpdated || "Saved automatically")
-                color: root.isRetro ? "#713f12" : theme.textDim
+                color: root.isRetro ? (root.isLight ? "#713f12" : "#94a3b8") : (root.isLight ? "#64748b" : theme.textDim)
                 font.family: theme.fontFamily
                 font.pixelSize: 9
                 font.weight: Font.Medium

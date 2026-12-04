@@ -9,7 +9,10 @@ import "../theme"
 Item {
     id: root
 
-    Theme { id: theme }
+    Theme {
+        id: theme
+        isLight: (root.parentWindow && root.parentWindow.isLight) ? true : false
+    }
 
     required property var parentWindow
     property string activePopupId: ""
@@ -868,10 +871,16 @@ Item {
         Rectangle {
             anchors.fill: parent
             anchors.topMargin: 10
-            color: theme.popupBg
+            color: (root.parentWindow && root.parentWindow.isRetro) ? "transparent" : theme.popupBg
             border.color: theme.border
-            border.width: 1
+            border.width: (root.parentWindow && root.parentWindow.isRetro) ? 0 : 1
             radius: theme.radiusLarge
+
+            PopupThemeBackdrop {
+                isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+                isLight: theme.isLight
+                cardRadius: parent.radius
+            }
 
             opacity: popup.visible ? 1.0 : 0.0
             scale: popup.visible ? 1.0 : 0.95
@@ -898,40 +907,63 @@ Item {
                     width: parent.width
                     spacing: 12
 
-                    // 1. Clock Header Display
-                    Column {
+                    // 1. Clock Header Display (Recessed Glossy LCD Well in Retro)
+                    Rectangle {
                         width: parent.width
-                        spacing: 2
+                        height: (root.parentWindow && root.parentWindow.isRetro) ? 62 : clockHdrCol.implicitHeight
+                        radius: (root.parentWindow && root.parentWindow.isRetro) ? 10 : 0
+                        color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#c4cddb" : "#090e15") : "transparent"
+                        border.width: (root.parentWindow && root.parentWindow.isRetro) ? 1.2 : 0
+                        border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#334155") : "transparent"
 
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 4
-
-                            Text {
-                                text: root.timeStr
-                                color: theme.text
-                                font.family: theme.fontFamily
-                                font.pixelSize: 28
-                                font.weight: Font.Bold
-                            }
-
-                            Text {
-                                text: ":" + root.secondsStr
-                                color: theme.frost
-                                font.family: theme.fontFamily
-                                font.pixelSize: 18
-                                font.weight: Font.DemiBold
-                                anchors.baseline: parent.children[0].baseline
+                        Rectangle {
+                            visible: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+                            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                            anchors.margins: 1.5
+                            height: parent.height * 0.45
+                            radius: 8.5
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, theme.isLight ? 0.35 : 0.14) }
+                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
                             }
                         }
 
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.dateFullStr
-                            color: theme.textSub
-                            font.family: theme.fontFamily
-                            font.pixelSize: 12
-                            font.weight: Font.Medium
+                        Column {
+                            id: clockHdrCol
+                            anchors.centerIn: parent
+                            width: parent.width
+                            spacing: 2
+
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: 4
+
+                                Text {
+                                    text: root.timeStr
+                                    color: theme.text
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 28
+                                    font.weight: Font.Bold
+                                }
+
+                                Text {
+                                    text: ":" + root.secondsStr
+                                    color: theme.frost
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 18
+                                    font.weight: Font.DemiBold
+                                    anchors.baseline: parent.children[0].baseline
+                                }
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: root.dateFullStr
+                                color: theme.textSub
+                                font.family: theme.fontFamily
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                            }
                         }
                     }
 
@@ -1026,10 +1058,10 @@ Item {
                     Rectangle {
                         width: parent.width
                         implicitHeight: calCol.implicitHeight + 18
-                        color: theme.surface
-                        radius: theme.radiusSmall
-                        border.color: theme.borderSubtle
-                        border.width: 1
+                        color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#c6d0de" : "#0b111a") : theme.surface
+                        radius: (root.parentWindow && root.parentWindow.isRetro) ? 8 : theme.radiusSmall
+                        border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#334155") : theme.borderSubtle
+                        border.width: (root.parentWindow && root.parentWindow.isRetro) ? 1.2 : 1
 
                         Column {
                             id: calCol
@@ -1080,8 +1112,20 @@ Item {
                                         radius: 12
                                         property bool isCurMonth: root.navYear === clock.date.getFullYear() && root.navMonth === clock.date.getMonth()
                                         color: todayMa.containsMouse ? theme.surfaceHover : (isCurMonth ? theme.surface : Qt.rgba(255, 255, 255, 0.12))
-                                        border.color: todayMa.containsMouse ? theme.borderGlow : theme.borderSubtle
+                                        border.color: todayMa.containsMouse ? theme.borderGlow : ((root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#475569") : theme.borderSubtle)
                                         border.width: 1
+
+                                        Rectangle {
+                                            visible: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+                                            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                                            anchors.margins: 1.5
+                                            height: parent.height * 0.44
+                                            radius: height / 2
+                                            gradient: Gradient {
+                                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, theme.isLight ? 0.55 : 0.28) }
+                                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.03) }
+                                            }
+                                        }
 
                                         scale: todayMa.pressed ? 0.94 : (todayMa.containsMouse ? 1.04 : 1.0)
                                         Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
@@ -1378,10 +1422,10 @@ Item {
                     Rectangle {
                         width: parent.width
                         implicitHeight: dayDetailCol.implicitHeight + 20
-                        color: theme.surface
-                        radius: theme.radiusSmall
-                        border.color: theme.borderSubtle
-                        border.width: 1
+                        color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#c6d0de" : "#0b111a") : theme.surface
+                        radius: (root.parentWindow && root.parentWindow.isRetro) ? 8 : theme.radiusSmall
+                        border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#334155") : theme.borderSubtle
+                        border.width: (root.parentWindow && root.parentWindow.isRetro) ? 1.2 : 1
 
                         Column {
                             id: dayDetailCol
@@ -1436,8 +1480,20 @@ Item {
                                         : (addBtnMa.containsMouse ? Qt.rgba(255, 255, 255, 0.2) : Qt.rgba(255, 255, 255, 0.1))
                                     border.color: root.showAddForm
                                         ? theme.red
-                                        : (addBtnMa.containsMouse ? theme.borderGlow : theme.borderSubtle)
+                                        : (addBtnMa.containsMouse ? theme.borderGlow : ((root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#475569") : theme.borderSubtle))
                                     border.width: 1
+
+                                    Rectangle {
+                                        visible: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+                                        anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                                        anchors.margins: 1.5
+                                        height: parent.height * 0.44
+                                        radius: height / 2
+                                        gradient: Gradient {
+                                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, theme.isLight ? 0.55 : 0.28) }
+                                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.03) }
+                                        }
+                                    }
 
                                     Row {
                                         id: addBtnRow

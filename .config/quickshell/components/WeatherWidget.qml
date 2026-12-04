@@ -7,7 +7,10 @@ import "../theme"
 Item {
     id: root
 
-    Theme { id: theme }
+    Theme {
+        id: theme
+        isLight: (root.parentWindow && root.parentWindow.isLight) ? true : false
+    }
 
     required property var parentWindow
     property string activePopupId: ""
@@ -330,10 +333,16 @@ Item {
             id: cardContainer
             anchors.fill: parent
             anchors.topMargin: 10
-            color: theme.popupBg
+            color: (root.parentWindow && root.parentWindow.isRetro) ? "transparent" : theme.popupBg
             border.color: theme.border
-            border.width: 1
+            border.width: (root.parentWindow && root.parentWindow.isRetro) ? 0 : 1
             radius: theme.radiusLarge
+
+            PopupThemeBackdrop {
+                isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+                isLight: theme.isLight
+                cardRadius: parent.radius
+            }
             clip: true
 
             opacity: popup.visible ? 1.0 : 0.0
@@ -347,8 +356,33 @@ Item {
             Behavior on opacity { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
             Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
 
-            // Subtle atmospheric glow at top
+            // Classic Aqua Sky-Blue Header Bar in Retro
             Rectangle {
+                visible: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 44
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: theme.isLight ? "#bfdbfe" : "#3b82f6" }
+                    GradientStop { position: 0.48; color: theme.isLight ? "#93c5fd" : "#2563eb" }
+                    GradientStop { position: 0.50; color: theme.isLight ? "#7db7fb" : "#1d4ed8" }
+                    GradientStop { position: 1.0; color: theme.isLight ? "#93c5fd" : "#1e40af" }
+                }
+
+                Rectangle {
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    height: parent.height * 0.48
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, theme.isLight ? 0.55 : 0.36) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                    }
+                }
+            }
+
+            // Subtle atmospheric glow at top (Glass only)
+            Rectangle {
+                visible: !(root.parentWindow && root.parentWindow.isRetro)
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -461,10 +495,10 @@ Item {
                         Rectangle {
                             width: (parent.width - 24) / 4
                             height: 52
-                            radius: 10
-                            color: theme.surface
-                            border.color: theme.borderSubtle
-                            border.width: 1
+                            radius: (root.parentWindow && root.parentWindow.isRetro) ? 8 : 10
+                            color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#c6d0de" : "#090e15") : theme.surface
+                            border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#334155") : theme.borderSubtle
+                            border.width: (root.parentWindow && root.parentWindow.isRetro) ? 1.2 : 1
 
                             Column {
                                 anchors.centerIn: parent
@@ -511,10 +545,10 @@ Item {
                 Rectangle {
                     width: parent.width
                     height: 124
-                    radius: 10
-                    color: theme.surface
-                    border.color: theme.borderSubtle
-                    border.width: 1
+                    radius: (root.parentWindow && root.parentWindow.isRetro) ? 8 : 10
+                    color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#c6d0de" : "#090e15") : theme.surface
+                    border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#334155") : theme.borderSubtle
+                    border.width: (root.parentWindow && root.parentWindow.isRetro) ? 1.2 : 1
 
                     Canvas {
                         id: graphCanvas
@@ -657,10 +691,10 @@ Item {
                     visible: root.dailyForecast.length > 0
                     width: parent.width
                     implicitHeight: forecastCol.implicitHeight + 12
-                    radius: 10
-                    color: theme.surface
-                    border.color: theme.borderSubtle
-                    border.width: 1
+                    radius: (root.parentWindow && root.parentWindow.isRetro) ? 8 : 10
+                    color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#c6d0de" : "#090e15") : theme.surface
+                    border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#334155") : theme.borderSubtle
+                    border.width: (root.parentWindow && root.parentWindow.isRetro) ? 1.2 : 1
 
                     Column {
                         id: forecastCol

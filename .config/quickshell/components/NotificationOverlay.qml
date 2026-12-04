@@ -28,7 +28,15 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     visible: notifModel.count > 0
 
-    Theme { id: theme }
+    property string widgetTheme: "glass"
+    property string widgetColorMode: "dark"
+    readonly property bool isRetro: widgetTheme === "retro"
+    readonly property bool isLight: widgetColorMode === "light"
+
+    Theme {
+        id: theme
+        isLight: notifWindow.isLight
+    }
 
     ListModel {
         id: notifModel
@@ -193,7 +201,7 @@ PanelWindow {
                 return;
             }
 
-            // Sync DND state directly if notification comes from hypr-dnd
+            // Sync DND state directly if notification comes from hypr-dnd & show OSD instead of notification
             let isDndFeedback = incomingApp.includes("disturb") || incomingApp.includes("molestar") ||
                                 incomingSum.includes("disturb") || incomingSum.includes("molestar") ||
                                 incomingApp.includes("dnd");
@@ -201,6 +209,11 @@ PanelWindow {
                 let isAct = incomingSum.includes("enable") || incomingSum.includes("activad") || (notif.hints && (notif.hints.active === true || notif.hints.active === "true"));
                 if (incomingSum.includes("disable") || incomingSum.includes("desactivad")) isAct = false;
                 notifWindow.isDndOn = isAct;
+                if (notifWindow.osdService) {
+                    notifWindow.osdService.show("dnd", isAct ? 100 : 0, !isAct, isAct ? "ON" : "OFF");
+                }
+                try { notif.dismiss(); } catch(e) {}
+                return;
             }
 
             let notifBody = (notif.body || "").toLowerCase();
@@ -972,7 +985,7 @@ PanelWindow {
                     }
 
                     if (palette.isAntigravity) {
-                        return "/usr/share/pixmaps/antigravity.png";
+                        return "file://" + Quickshell.env("HOME") + "/.local/share/icons/antigravity.png";
                     }
 
                     // Devin official desktop logo
@@ -1266,23 +1279,37 @@ PanelWindow {
                     }
                 }
 
-                // 3. Inner Card Surface (Smoked Obsidian Liquid Glass matching top bar & desktop widgets)
+                // 3. Inner Card Surface (Smoked Obsidian Liquid Glass or Retro Aqua Brushed Metal)
                 Rectangle {
                     id: cardInner
                     anchors.fill: parent
                     anchors.margins: 1.5
-                    radius: Math.max(0, theme.windowRadius - 1)
-                    color: theme.popupBg
+                    radius: notifWindow.isRetro ? 9 : Math.max(0, theme.windowRadius - 1)
+                    color: notifWindow.isRetro ? (notifWindow.isLight ? "#cfd8e4" : "#1a2636") : theme.popupBg
                     clip: true
 
-                    // Liquid Glass 3-stop specular sheen
+                    // Retro Brushed Metal Gradient Base
                     Rectangle {
+                        visible: notifWindow.isRetro
                         anchors.fill: parent
                         radius: parent.radius
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.09) }
-                            GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.015) }
-                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                            GradientStop { position: 0.0; color: notifWindow.isLight ? "#dce3ec" : "#273446" }
+                            GradientStop { position: 1.0; color: notifWindow.isLight ? "#c1cbd9" : "#0e151f" }
+                        }
+                    }
+
+                    // Liquid Glass 3-stop specular sheen / Retro Aqua Curved Top Gloss
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: notifWindow.isRetro ? parent.height * 0.44 : parent.height
+                        radius: parent.radius
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: notifWindow.isRetro ? Qt.rgba(1, 1, 1, notifWindow.isLight ? 0.44 : 0.24) : Qt.rgba(1, 1, 1, 0.09) }
+                            GradientStop { position: 0.45; color: notifWindow.isRetro ? Qt.rgba(1, 1, 1, notifWindow.isLight ? 0.22 : 0.06) : Qt.rgba(1, 1, 1, 0.015) }
+                            GradientStop { position: 1.0; color: notifWindow.isRetro ? Qt.rgba(1, 1, 1, 0.0) : Qt.rgba(1, 1, 1, 0.04) }
                         }
                     }
 
@@ -1311,13 +1338,17 @@ PanelWindow {
                         anchors.margins: 10
                         spacing: 10
 
-                        // App Icon / Logo Container
+                        // App Icon / Logo Container (iOS 6 Glossy Squircle in Retro)
                         Rectangle {
                             Layout.preferredWidth: 34
                             Layout.preferredHeight: 34
                             radius: 8
-                            color: (card.palette && card.palette.isF1) ? Qt.rgba(225/255, 6/255, 0/255, 0.20) : theme.surface
-                            border.color: (card.palette && card.palette.isF1) ? "#E10600" : theme.borderSubtle
+                            color: (card.palette && card.palette.isF1)
+                                ? Qt.rgba(225/255, 6/255, 0/255, 0.20)
+                                : (notifWindow.isRetro ? (notifWindow.isLight ? "#cbd5e1" : "#1e293b") : theme.surface)
+                            border.color: (card.palette && card.palette.isF1)
+                                ? "#E10600"
+                                : (notifWindow.isRetro ? (notifWindow.isLight ? "#94a3b8" : "#475569") : theme.borderSubtle)
                             border.width: 1
 
                             Image {

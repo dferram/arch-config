@@ -1,10 +1,16 @@
 import QtQuick
+import Qt5Compat.GraphicalEffects
 import "../theme"
 
 Rectangle {
     id: root
 
-    Theme { id: theme }
+    readonly property bool isLight: (root.parent && root.parent.parentWindow && root.parent.parentWindow.isLight) ? true : false
+    readonly property bool isRetro: (root.parent && root.parent.parentWindow && root.parent.parentWindow.isRetro) ? true : false
+    Theme {
+        id: theme
+        isLight: root.isLight
+    }
 
     property string iconSource: ""
     property color iconColor: theme.text
@@ -27,9 +33,10 @@ Rectangle {
         let w = contentRow.implicitWidth + (customPadding * 2);
         return Math.max(28, w);
     }
-    radius: theme.radiusSmall
+    radius: root.isRetro ? 8 : theme.radiusSmall
 
     color: {
+        if (root.isRetro) return "transparent";
         if (root.active) return Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.22);
         if (mouseArea.containsMouse) return theme.surfaceHover;
         return theme.surface;
@@ -38,9 +45,54 @@ Rectangle {
     border.color: {
         if (root.active) return root.accentColor;
         if (mouseArea.containsMouse) return theme.border;
-        return theme.borderSubtle;
+        return root.isRetro ? (root.isLight ? "#64748b" : "#475569") : theme.borderSubtle;
     }
     border.width: 1
+
+    // Retro 3D Aqua / iOS 6 Bevelled Pill Base
+    Rectangle {
+        visible: root.isRetro
+        anchors.fill: parent
+        radius: root.radius
+        z: 0
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: root.active ? Qt.lighter(root.accentColor, 1.35) : (root.isLight ? "#ffffff" : "#525d6e") }
+            GradientStop { position: 0.49; color: root.active ? root.accentColor : (root.isLight ? "#dde4ee" : "#2f3846") }
+            GradientStop { position: 0.50; color: root.active ? Qt.darker(root.accentColor, 1.25) : (root.isLight ? "#c3cedc" : "#121720") }
+            GradientStop { position: 1.0; color: root.active ? Qt.darker(root.accentColor, 1.1) : (root.isLight ? "#d7e0ec" : "#232b38") }
+        }
+
+        // Crisp 1px iOS 6 inner top specular rim
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.topMargin: 1
+            anchors.leftMargin: 3
+            anchors.rightMargin: 3
+            height: 1
+            radius: 0.5
+            color: Qt.rgba(1, 1, 1, root.isLight ? 0.85 : 0.42)
+        }
+    }
+
+    // Retro Aqua Glossy Top Cap on BarPills
+    Rectangle {
+        visible: root.isRetro
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.topMargin: 1
+        anchors.leftMargin: 1.5
+        anchors.rightMargin: 1.5
+        height: parent.height * 0.49
+        radius: 6.5
+        z: 0
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.65 : 0.36) }
+            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.18 : 0.08) }
+        }
+    }
 
     Behavior on color { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
     Behavior on border.color { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
@@ -50,6 +102,7 @@ Rectangle {
 
     Row {
         id: contentRow
+        z: 1
         anchors.centerIn: parent
         height: parent.height
         spacing: 6
@@ -87,6 +140,7 @@ Rectangle {
             }
 
             Image {
+                id: pillImg
                 anchors.centerIn: parent
                 width: 16
                 height: 16
@@ -95,6 +149,13 @@ Rectangle {
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 mipmap: true
+            }
+
+            ColorOverlay {
+                anchors.fill: pillImg
+                source: pillImg
+                color: "#0f172a"
+                visible: root.isLight && root.iconSource.toString().indexOf("arch.svg") !== -1
             }
         }
 

@@ -7,7 +7,7 @@ import "../theme"
 
 Item {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     required property string widgetId
 
@@ -39,6 +39,11 @@ Item {
     property bool isHovered: false
     property bool selectorOpen: false
     property var availableAlbums: []
+
+    property string widgetTheme: "glass"
+    property string widgetColorMode: "dark"
+    readonly property bool isRetro: widgetTheme === "retro"
+    readonly property bool isLight: widgetColorMode === "light"
 
     // Customization & Usability Options
     property bool recursive: true
@@ -465,16 +470,44 @@ Item {
         id: photoContainer
         anchors.fill: parent
 
+        // Authentic Polaroid Instant Film Frame (always warm-white paper in Retro)
+        Rectangle {
+            visible: root.isRetro
+            anchors.fill: parent
+            radius: 6
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#faf8f3" }
+                GradientStop { position: 0.65; color: "#f4f0e6" }
+                GradientStop { position: 1.0; color: "#e8e2d5" }
+            }
+            border.width: 1
+            border.color: "#cdc6b6"
+
+            // Subtle top-left paper highlight
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: 5
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.75)
+            }
+        }
+
         // Main photo display container with clean rounded corner layer mask
         Item {
             id: photoSourceItem
             anchors.fill: parent
+            anchors.topMargin: root.isRetro ? 11 : 0
+            anchors.leftMargin: root.isRetro ? 11 : 0
+            anchors.rightMargin: root.isRetro ? 11 : 0
+            anchors.bottomMargin: root.isRetro ? 38 : 0
             layer.enabled: true
             layer.effect: OpacityMask {
                 maskSource: Rectangle {
                     width: photoSourceItem.width
                     height: photoSourceItem.height
-                    radius: root.radius
+                    radius: root.isRetro ? 2 : root.radius
                 }
             }
 
@@ -521,13 +554,30 @@ Item {
                 }
             }
 
-            // Optional Apple Photos Memory Caption Overlay (bottom-left)
+            // Vintage Film Warm Wash + Inset Print Shadow (Retro only)
+            Rectangle {
+                visible: root.isRetro
+                anchors.fill: parent
+                color: Qt.rgba(0.96, 0.78, 0.48, 0.09)
+                z: 3
+            }
+
+            Rectangle {
+                visible: root.isRetro
+                anchors.fill: parent
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.rgba(0, 0, 0, 0.22)
+                z: 3
+            }
+
+            // Optional Apple Photos Memory Caption Overlay (Glass mode bottom-left)
             Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: Math.min(parent.height * 0.48, 88)
-                visible: root.showCaption && (root.captionTitle.trim() !== "" || root.captionSubtitle.trim() !== "")
+                visible: !root.isRetro && root.showCaption && (root.captionTitle.trim() !== "" || root.captionSubtitle.trim() !== "")
                 z: 4
 
                 Rectangle {
@@ -572,8 +622,29 @@ Item {
             }
         }
 
-        // Apple Liquid Glass Border Overlay
+        // Retro Polaroid Bottom Chin Caption (always dark ink on white Polaroid paper)
+        Text {
+            visible: root.isRetro
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
+            height: 38
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+            text: (root.showCaption && root.captionTitle.trim() !== "") ? root.captionTitle : root.albumName
+            color: "#1c1917"
+            font.family: theme.fontFamily
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
+            font.italic: true
+            elide: Text.ElideRight
+        }
+
+        // Apple Liquid Glass Border Overlay (Glass only)
         Rectangle {
+            visible: !root.isRetro
             anchors.fill: parent
             radius: root.radius
             color: "transparent"

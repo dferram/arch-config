@@ -332,11 +332,15 @@ ShellRoot {
     // Desktop Notification Daemon with Dynamic App Colors & Moving LED Border
     NotificationOverlay {
         osdService: osdService
+        widgetTheme: shell.widgetTheme
+        widgetColorMode: shell.widgetColorMode
     }
 
     // Top-Center Dynamic Island Liquid Glass OSD for Volume & Brightness
     OsdOverlay {
         osdService: osdService
+        widgetTheme: shell.widgetTheme
+        widgetColorMode: shell.widgetColorMode
     }
 
     // Lock screen: OLED flip clock -> control panel on click / typing (Super+L)
@@ -405,6 +409,8 @@ ShellRoot {
     property int gridReloadTick: 0
     property string widgetTheme: "glass"
     readonly property string widgetThemeCachePath: Quickshell.env("HOME") + "/.cache/quickshell-widget-theme"
+    property string widgetColorMode: "dark"
+    readonly property string widgetColorModeCachePath: Quickshell.env("HOME") + "/.cache/quickshell-widget-color-mode"
 
     Process {
         id: loadWidgetThemeProc
@@ -422,10 +428,32 @@ ShellRoot {
         }
     }
 
+    Process {
+        id: loadWidgetColorModeProc
+        command: ["cat", shell.widgetColorModeCachePath]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let v = text.trim();
+                if (v === "dark" || v === "light") {
+                    shell.widgetColorMode = v;
+                } else {
+                    shell.widgetColorMode = "dark";
+                }
+            }
+        }
+    }
+
     function setWidgetTheme(mode) {
         if (mode !== "glass" && mode !== "retro") return;
         shell.widgetTheme = mode;
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + mode + "' > '" + shell.widgetThemeCachePath + "'"]);
+    }
+
+    function setWidgetColorMode(mode) {
+        if (mode !== "dark" && mode !== "light") return;
+        shell.widgetColorMode = mode;
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + mode + "' > '" + shell.widgetColorModeCachePath + "' && ST=\"$HOME/.local/bin/system-theme\"; [ -x \"$ST\" ] || ST=\"$HOME/Personal/dotfiles/.local/bin/system-theme\"; [ -x \"$ST\" ] && \"$ST\" '" + mode + "' || true"]);
     }
 
     // Full-screen freeze overlay during area/edit screenshot selection or screen freeze
@@ -486,6 +514,7 @@ ShellRoot {
                 enabled: shell.widgetsVisible
                 showGridGuide: shell.showGridGuide
                 widgetTheme: shell.widgetTheme
+                widgetColorMode: shell.widgetColorMode
                 timerService: sharedTimerService
             }
         }
@@ -529,8 +558,10 @@ ShellRoot {
                 // Accept keyboard focus when popups with text input are open
                 focusable: currentPopup === "clock" || currentPopup === "wifi"
 
-                // Shared active popup state for this bar
+                // Shared active popup state + color/theme mode for this bar
                 property string currentPopup: ""
+                readonly property bool isLight: shell.widgetColorMode === "light"
+                readonly property bool isRetro: shell.widgetTheme === "retro"
 
                 function togglePopup(id) {
                     if (currentPopup === id) {
@@ -540,7 +571,10 @@ ShellRoot {
                     }
                 }
 
-                Theme { id: theme }
+                Theme {
+                    id: theme
+                    isLight: barWindow.isLight
+                }
 
                 // Background click area to dismiss active popups
                 MouseArea {
@@ -556,27 +590,46 @@ ShellRoot {
                     anchors.verticalCenter: parent.verticalCenter
                     height: parent.height
                     width: leftSection.implicitWidth + 16
-                    radius: theme.radius
-                    color: theme.bgGlass
-                    border.color: theme.border
-                    border.width: 1
+                    radius: barWindow.isRetro ? 11 : theme.radius
+                    color: barWindow.isRetro ? "transparent" : theme.bgGlass
+                    border.color: barWindow.isRetro ? (barWindow.isLight ? "#94a3b8" : "#475569") : theme.border
+                    border.width: barWindow.isRetro ? 1.5 : 1
+                    clip: true
 
                     Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
 
-                    // Specular Liquid Glass inner sheen
+                    // Retro Aqua Brushed Metal Base + Top Specular Sheen
                     Rectangle {
+                        visible: barWindow.isRetro
                         anchors.fill: parent
                         radius: parent.radius
-                        z: -1
+                        z: 0
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.09) }
-                            GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.015) }
-                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                            GradientStop { position: 0.0; color: barWindow.isLight ? "#f1f5f9" : "#424c5c" }
+                            GradientStop { position: 0.49; color: barWindow.isLight ? "#d4dde9" : "#242c38" }
+                            GradientStop { position: 0.50; color: barWindow.isLight ? "#b9c6d7" : "#0e131b" }
+                            GradientStop { position: 1.0; color: barWindow.isLight ? "#cfd9e6" : "#1c232e" }
+                        }
+                    }
+
+                    // Specular Liquid Glass inner sheen (Glass) / Curved Aqua Gloss (Retro)
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: barWindow.isRetro ? parent.height * 0.48 : parent.height
+                        radius: parent.radius
+                        z: 0
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, barWindow.isLight ? 0.46 : 0.34) : Qt.rgba(1, 1, 1, 0.09) }
+                            GradientStop { position: 0.45; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, barWindow.isLight ? 0.25 : 0.10) : Qt.rgba(1, 1, 1, 0.015) }
+                            GradientStop { position: 1.0; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, 0.02) : Qt.rgba(1, 1, 1, 0.04) }
                         }
                     }
 
                     Row {
                         id: leftSection
+                        z: 1
                         anchors.centerIn: parent
                         spacing: 10
 
@@ -597,6 +650,7 @@ ShellRoot {
                         WorkspacesWidget {
                             anchors.verticalCenter: parent.verticalCenter
                             targetScreen: barWindow.screen ? barWindow.screen : modelData
+                            isLight: barWindow.isLight
                         }
 
                         MediaWidget {
@@ -614,24 +668,42 @@ ShellRoot {
                     anchors.verticalCenter: parent.verticalCenter
                     height: parent.height
                     width: centerSection.implicitWidth + 24
-                    radius: theme.radius
-                    color: theme.bgGlass
-                    border.color: theme.border
-                    border.width: 1
+                    radius: barWindow.isRetro ? 11 : theme.radius
+                    color: barWindow.isRetro ? "transparent" : theme.bgGlass
+                    border.color: barWindow.isRetro ? (barWindow.isLight ? "#94a3b8" : "#475569") : theme.border
+                    border.width: barWindow.isRetro ? 1.5 : 1
+                    clip: true
 
                     Rectangle {
+                        visible: barWindow.isRetro
                         anchors.fill: parent
                         radius: parent.radius
-                        z: -1
+                        z: 0
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.09) }
-                            GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.015) }
-                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                            GradientStop { position: 0.0; color: barWindow.isLight ? "#f1f5f9" : "#424c5c" }
+                            GradientStop { position: 0.49; color: barWindow.isLight ? "#d4dde9" : "#242c38" }
+                            GradientStop { position: 0.50; color: barWindow.isLight ? "#b9c6d7" : "#0e131b" }
+                            GradientStop { position: 1.0; color: barWindow.isLight ? "#cfd9e6" : "#1c232e" }
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: barWindow.isRetro ? parent.height * 0.48 : parent.height
+                        radius: parent.radius
+                        z: 0
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, barWindow.isLight ? 0.46 : 0.34) : Qt.rgba(1, 1, 1, 0.09) }
+                            GradientStop { position: 0.45; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, barWindow.isLight ? 0.25 : 0.10) : Qt.rgba(1, 1, 1, 0.015) }
+                            GradientStop { position: 1.0; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, 0.02) : Qt.rgba(1, 1, 1, 0.04) }
                         }
                     }
 
                     Row {
                         id: centerSection
+                        z: 1
                         anchors.centerIn: parent
                         spacing: 14
 
@@ -656,27 +728,45 @@ ShellRoot {
                     anchors.verticalCenter: parent.verticalCenter
                     height: parent.height
                     width: rightSection.implicitWidth + 24
-                    radius: theme.radius
-                    color: theme.bgGlass
-                    border.color: theme.border
-                    border.width: 1
+                    radius: barWindow.isRetro ? 11 : theme.radius
+                    color: barWindow.isRetro ? "transparent" : theme.bgGlass
+                    border.color: barWindow.isRetro ? (barWindow.isLight ? "#94a3b8" : "#475569") : theme.border
+                    border.width: barWindow.isRetro ? 1.5 : 1
+                    clip: true
 
                     Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
 
-                    // Specular Liquid Glass inner sheen
                     Rectangle {
+                        visible: barWindow.isRetro
                         anchors.fill: parent
                         radius: parent.radius
-                        z: -1
+                        z: 0
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.09) }
-                            GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.015) }
-                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                            GradientStop { position: 0.0; color: barWindow.isLight ? "#f1f5f9" : "#424c5c" }
+                            GradientStop { position: 0.49; color: barWindow.isLight ? "#d4dde9" : "#242c38" }
+                            GradientStop { position: 0.50; color: barWindow.isLight ? "#b9c6d7" : "#0e131b" }
+                            GradientStop { position: 1.0; color: barWindow.isLight ? "#cfd9e6" : "#1c232e" }
+                        }
+                    }
+
+                    // Specular Liquid Glass inner sheen (Glass) / Curved Aqua Gloss (Retro)
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: barWindow.isRetro ? parent.height * 0.48 : parent.height
+                        radius: parent.radius
+                        z: 0
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, barWindow.isLight ? 0.46 : 0.34) : Qt.rgba(1, 1, 1, 0.09) }
+                            GradientStop { position: 0.45; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, barWindow.isLight ? 0.25 : 0.10) : Qt.rgba(1, 1, 1, 0.015) }
+                            GradientStop { position: 1.0; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, 0.02) : Qt.rgba(1, 1, 1, 0.04) }
                         }
                     }
 
                     Row {
                         id: rightSection
+                        z: 1
                         anchors.centerIn: parent
                         spacing: 14
 

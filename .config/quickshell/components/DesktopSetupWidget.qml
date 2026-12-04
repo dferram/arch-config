@@ -1,20 +1,37 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme {
+        id: theme
+        isLight: root.isLight
+    }
 
     implicitWidth: 448
     implicitHeight: 210
 
     radius: 20
-    color: theme.widgetGlass
+    color: isRetro ? "transparent" : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass)
     border.color: hoverArea.containsMouse ? theme.border : theme.borderSubtle
-    border.width: 1
+    border.width: isRetro ? 0 : 1
     clip: true
+
+    property string widgetTheme: "glass"
+    property string widgetColorMode: "dark"
+    readonly property bool isRetro: widgetTheme === "retro"
+    readonly property bool isLight: widgetColorMode === "light"
+
+    WidgetThemeBackdrop {
+        widgetTheme: root.widgetTheme
+        widgetColorMode: root.widgetColorMode
+        retroHeaderHeight: 34
+        retroHeaderTop: "#334155"
+        retroHeaderBot: "#1e293b"
+    }
 
     Behavior on border.color { ColorAnimation { duration: 180 } }
 
@@ -137,11 +154,33 @@ Rectangle {
         }
     }
 
+    // Retro Aqua Header Title
+    RowLayout {
+        visible: root.isRetro
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
+        height: 34
+        z: 2
+
+        Text {
+            text: "⌨ Terport TR69N"
+            color: root.isLight ? "#0f172a" : "#ffffff"
+            font.family: theme.fontFamily
+            font.pixelSize: 12
+            font.weight: Font.Bold
+            Layout.fillWidth: true
+        }
+    }
+
     // Full-widget 3D Stage (Terport TR69N Keyboard only)
     TerportTR69N3D {
         id: kb3d
         anchors.fill: parent
         anchors.margins: 6
+        anchors.topMargin: root.isRetro ? 36 : 6
         z: 1
         ledOn: root.keyboardConnected && root.ledOn
         ledMode: root.keyboardConnected ? root.ledMode : "off"

@@ -7,7 +7,11 @@ import "../theme"
 Item {
     id: root
 
-    Theme { id: theme }
+    property bool isLight: false
+    Theme {
+        id: theme
+        isLight: root.isLight
+    }
 
     implicitHeight: 28
     implicitWidth: dockFrame.implicitWidth
@@ -903,7 +907,7 @@ Item {
                         text: wsPill.wsId
                         visible: !appIconImg.visible
                         color: {
-                            if (wsPill.isFocused) return "#ffffff";
+                            if (wsPill.isFocused) return theme.text;
                             if (wsPill.isCurrent) return theme.blueLight;
                             if (wsMouse.containsMouse) return theme.text;
                             if (wsPill.hasClients) return theme.textSub;

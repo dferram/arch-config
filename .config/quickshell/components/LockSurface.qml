@@ -1681,6 +1681,10 @@ Item {
         readOnly: root.ctx.authBusy
         cursorVisible: false
         onTextChanged: {
+            if (text.indexOf(" ") !== -1) {
+                text = text.replace(/ /g, "");
+                return;
+            }
             if (text.length > 0 && root.ctx.focusedCountdown !== "") root.ctx.clearFocusedCountdown();
             if (text.length > 0) root.ctx.resetQuickUnlock();
             if (root.ctx.password !== text) root.ctx.password = text;
@@ -1722,6 +1726,12 @@ Item {
             if (event.key === Qt.Key_Escape) {
                 if (root.ctx.focusedCountdown !== "") root.ctx.clearFocusedCountdown();
                 else root.ctx.hide();
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_Space) {
+                if (!root.ctx.revealed) root.ctx.reveal();
+                root.ctx.poke();
                 event.accepted = true;
                 return;
             }

@@ -6,7 +6,7 @@ import "../theme"
 
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
 
     implicitWidth: 165
     implicitHeight: 165
@@ -17,10 +17,10 @@ Rectangle {
     // Glass (Obsidian) | Dynamic (Wallpaper Color) | Retro (Mac OS X iCal Paper)
     color: widgetTheme === "dynamic"
         ? Qt.rgba(Math.min(1, theme.blue.r * 0.50 + 0.10), Math.min(1, theme.blue.g * 0.50 + 0.10), Math.min(1, theme.blue.b * 0.50 + 0.10), 0.58)
-        : (widgetTheme === "retro" ? "#eef2f6" : theme.widgetGlass)
+        : (widgetTheme === "retro" ? (isLight ? "#cfd8e4" : "#1a2636") : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass))
     border.color: widgetTheme === "dynamic"
         ? Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, 0.50)
-        : (widgetTheme === "retro" ? "#64748b" : theme.borderSubtle)
+        : (widgetTheme === "retro" ? (isLight ? "#94a3b8" : "#64748b") : (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle))
     border.width: widgetTheme === "retro" ? 1.5 : 1
     clip: true
 
@@ -36,8 +36,10 @@ Rectangle {
     readonly property int currentDow: now.getDay()
     readonly property bool isDecember: currentMonth === 11
 
-    // Global theme ("dynamic" | "retro") + click-to-toggle view (0 = Month, 1 = Day)
+    // Global theme ("dynamic" | "retro") + color mode ("dark" | "light") + click-to-toggle view (0 = Month, 1 = Day)
     property string widgetTheme: "dynamic"
+    property string widgetColorMode: "dark"
+    readonly property bool isLight: widgetColorMode === "light"
     property int calViewMode: 0
     readonly property var viewNames: ["Month", "Day"]
     readonly property string viewCachePath: Quickshell.env("HOME") + "/.cache/quickshell-calendar-view"
@@ -186,8 +188,8 @@ Rectangle {
             Rectangle {
                 anchors.fill: parent
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#ffffff" }
-                    GradientStop { position: 1.0; color: "#e2e8f0" }
+                    GradientStop { position: 0.0; color: root.isLight ? "#e2e8f0" : "#1a2636" }
+                    GradientStop { position: 1.0; color: root.isLight ? "#c6d0de" : "#0e151f" }
                 }
             }
 
@@ -197,10 +199,10 @@ Rectangle {
                 anchors.right: parent.right
                 height: 36
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#ef4444" }
-                    GradientStop { position: 0.48; color: "#dc2626" }
-                    GradientStop { position: 0.50; color: "#b91c1c" }
-                    GradientStop { position: 1.0; color: "#991b1b" }
+                    GradientStop { position: 0.0; color: root.isLight ? "#fee2e2" : "#ef4444" }
+                    GradientStop { position: 0.48; color: root.isLight ? "#fecaca" : "#dc2626" }
+                    GradientStop { position: 0.50; color: root.isLight ? "#fca5a5" : "#b91c1c" }
+                    GradientStop { position: 1.0; color: root.isLight ? "#fecaca" : "#991b1b" }
                 }
             }
         }
@@ -224,7 +226,7 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.monthNames[root.currentMonth]
-                color: root.widgetTheme === "retro" ? "#ffffff" : (root.widgetTheme === "dynamic" ? "#ffffff" : (theme.blueLight != "" ? theme.blueLight : theme.blue))
+                color: root.widgetTheme === "retro" ? (root.isLight ? "#991b1b" : "#ffffff") : (root.widgetTheme === "dynamic" ? "#ffffff" : (root.isLight ? "#0f172a" : (theme.blueLight != "" ? theme.blueLight : theme.blue)))
                 font.family: theme.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.Bold
@@ -235,7 +237,7 @@ Rectangle {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.currentYear.toString()
-                color: root.widgetTheme === "retro" ? "#fee2e2" : (root.widgetTheme === "dynamic" ? Qt.rgba(1, 1, 1, 0.78) : theme.textDim)
+                color: root.widgetTheme === "retro" ? (root.isLight ? "#b91c1c" : "#fee2e2") : (root.widgetTheme === "dynamic" ? Qt.rgba(1, 1, 1, 0.78) : (root.isLight ? "#475569" : theme.textDim))
                 font.family: theme.fontFamily
                 font.pixelSize: 12
                 font.weight: Font.Medium
@@ -261,7 +263,9 @@ Rectangle {
                     Text {
                         anchors.centerIn: parent
                         text: modelData
-                        color: root.widgetTheme === "retro" ? "#475569" : (root.widgetTheme === "dynamic" ? Qt.rgba(1, 1, 1, 0.72) : theme.textDim)
+                        color: root.widgetTheme === "retro"
+                            ? (root.isLight ? "#475569" : "#94a3b8")
+                            : (root.widgetTheme === "dynamic" ? Qt.rgba(1, 1, 1, 0.72) : (root.isLight ? "#475569" : theme.textDim))
                         font.family: theme.fontFamily
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
@@ -373,10 +377,10 @@ Rectangle {
                             : (cell.isChristmasDay
                                 ? "#ffffff"
                                 : (cell.isChristmasEve
-                                    ? (root.widgetTheme === "retro" ? "#b45309" : "#fcd34d")
+                                    ? (root.widgetTheme === "retro" ? (root.isLight ? "#b45309" : "#fcd34d") : (root.isLight ? "#b45309" : "#fcd34d"))
                                     : (root.widgetTheme === "retro"
-                                        ? (cell.isCurrentMonth ? "#0f172a" : "#94a3b8")
-                                        : (cell.isCurrentMonth ? theme.text : theme.textDim))))
+                                        ? (root.isLight ? (cell.isCurrentMonth ? "#0f172a" : "#94a3b8") : (cell.isCurrentMonth ? "#f8fafc" : "#64748b"))
+                                        : (root.isLight ? (cell.isCurrentMonth ? "#0f172a" : "#64748b") : (cell.isCurrentMonth ? theme.text : theme.textDim)))))
                         opacity: cell.isToday ? 1.0 : (cell.isCurrentMonth ? 0.95 : (root.widgetTheme === "retro" ? 0.55 : 0.30))
                         font.family: theme.fontFamily
                         font.pixelSize: 11
@@ -415,7 +419,7 @@ Rectangle {
 
                 Text {
                     text: root.shortMonthNames[root.currentMonth]
-                    color: theme.textMuted
+                    color: root.isLight ? "#475569" : theme.textMuted
                     font.family: theme.fontFamily
                     font.pixelSize: Math.max(16, Math.round(Math.min(root.width, root.height) * 0.12))
                     font.weight: Font.DemiBold
@@ -425,7 +429,7 @@ Rectangle {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: String(root.currentDay)
-                color: "#ffffff"
+                color: root.isLight ? "#0f172a" : "#ffffff"
                 font.family: theme.fontFamily
                 font.pixelSize: Math.max(54, Math.round(Math.min(root.width, root.height) * 0.44))
                 font.weight: Font.Bold
@@ -479,30 +483,30 @@ Rectangle {
             anchors.right: parent.right
             height: Math.max(34, Math.round(root.height * 0.23))
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#2c313a" }
-                GradientStop { position: 0.5; color: "#1d2128" }
-                GradientStop { position: 1.0; color: "#14171c" }
+                GradientStop { position: 0.0; color: root.isLight ? "#f1f5f9" : "#2c313a" }
+                GradientStop { position: 0.5; color: root.isLight ? "#e2e8f0" : "#1d2128" }
+                GradientStop { position: 1.0; color: root.isLight ? "#cbd5e1" : "#14171c" }
             }
 
             Text {
                 anchors.centerIn: parent
                 text: root.fullDayNames[root.currentDow]
-                color: "#f8fafc"
+                color: root.isLight ? "#0f172a" : "#f8fafc"
                 font.family: theme.fontFamily
                 font.pixelSize: Math.max(13, Math.round(Math.min(root.width, root.height) * 0.085))
                 font.weight: Font.Bold
             }
         }
 
-        // Classic Ivory Paper Body
+        // Classic Ivory Paper (Light) or Dark Slate (Dark) Body
         Rectangle {
             anchors.top: retroHeader.bottom
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#f8fafc" }
-                GradientStop { position: 1.0; color: "#e2e8f0" }
+                GradientStop { position: 0.0; color: root.isLight ? "#e2e8f0" : "#1a2636" }
+                GradientStop { position: 1.0; color: root.isLight ? "#c6d0de" : "#0e151f" }
             }
 
             // Subtle flip-clock horizontal crease
@@ -513,7 +517,7 @@ Rectangle {
                 anchors.leftMargin: 12
                 anchors.rightMargin: 12
                 height: 1
-                color: Qt.rgba(0, 0, 0, 0.09)
+                color: root.isLight ? Qt.rgba(0, 0, 0, 0.09) : Qt.rgba(1, 1, 1, 0.08)
             }
 
             Column {
@@ -523,7 +527,7 @@ Rectangle {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: String(root.currentDay)
-                    color: "#0f172a"
+                    color: root.isLight ? "#0f172a" : "#f8fafc"
                     font.family: theme.fontFamily
                     font.pixelSize: Math.max(58, Math.round(Math.min(root.width, root.height) * 0.45))
                     font.weight: Font.Black

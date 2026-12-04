@@ -23,7 +23,6 @@ AVAILABLE_WIDGETS = {
     "calendar":  {"type": "calendar",  "defaultSpan": (1, 1), "desc": "Monthly Calendar with Today Badge"},
     "reminders": {"type": "reminders", "defaultSpan": (1, 1), "desc": "Upcoming Reminders Checklist"},
     "weather":   {"type": "weather",   "defaultSpan": (1, 1), "desc": "Live Weather, Temp & Forecast"},
-    "resources": {"type": "resources", "defaultSpan": (1, 1), "desc": "Live CPU, RAM & Temp Monitor"},
     "media":     {"type": "media",     "defaultSpan": (2, 1), "desc": "Now Playing Media Player with Artwork & Controls"},
     "notes":     {"type": "notes",     "defaultSpan": (2, 1), "desc": "Quick Notes with Autosave"},
     "photo1":    {"type": "photo1",    "defaultSpan": (2, 2), "desc": "Photos Showcase (Frame 1)"},
