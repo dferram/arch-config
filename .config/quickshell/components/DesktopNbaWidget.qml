@@ -885,7 +885,7 @@ Rectangle {
         z: 50
         anchors.centerIn: parent
         width: Math.hypot(root.width, root.height) + 60
-        height: 44
+        height: 36
         rotation: -Math.atan2(root.height, root.width) * 180 / Math.PI
         antialiasing: true
         gradient: Gradient {
@@ -901,9 +901,9 @@ Rectangle {
             anchors.centerIn: parent
             text: "OFF SEASON"
             font.family: theme.fontFamily
-            font.pixelSize: 19
+            font.pixelSize: 16
             font.weight: Font.Black
-            font.letterSpacing: 6
+            font.letterSpacing: 5
             color: "#FFFFFF"
         }
     }

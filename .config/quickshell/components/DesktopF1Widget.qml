@@ -23,6 +23,7 @@ Rectangle {
     readonly property bool isLight: widgetColorMode === "light"
     readonly property bool isRetro: widgetTheme === "retro"
     readonly property string f1RetroSvg: Quickshell.shellPath("icons/f1-retro.svg")
+    readonly property string f1RetroWhiteSvg: Quickshell.shellPath("icons/f1-retro-white.svg")
 
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
@@ -240,7 +241,7 @@ Rectangle {
                         root.countdownStr = d.nextRace.countdown || root.countdownStr;
                         root.remainingSecs = d.nextRace.secondsRemaining !== undefined ? d.nextRace.secondsRemaining : root.remainingSecs;
                         root.circuitLength = d.nextRace.circuitLength || root.circuitLength;
-                        root.laps = d.nextRace.laps || root.laps;
+                        root.laps = (d.nextRace.laps !== undefined) ? d.nextRace.laps : root.laps;
                         root.currentLap = d.nextRace.currentLap !== undefined ? d.nextRace.currentLap : root.currentLap;
                         root.isRaceLive = !!d.nextRace.isRaceLive;
                         root.raceGp = d.nextRace.raceGp || "";
@@ -660,24 +661,16 @@ Rectangle {
                 spacing: 12
                 visible: root.countdownStr === "OFF-SEASON"
 
-                Rectangle {
-                    width: root.isRetro ? 54 : 44
-                    height: root.isRetro ? 28 : 22
-                    radius: 6
-                    color: root.isRetro ? "#f8fafc" : "transparent"
-                    border.width: root.isRetro ? 1 : 0
-                    border.color: root.isRetro ? "#94a3b8" : "transparent"
-
-                    Image {
-                        anchors.centerIn: parent
-                        width: root.isRetro ? 46 : 44
-                        height: root.isRetro ? 20 : 22
-                        sourceSize: Qt.size(96, 48)
-                        source: (root.isRetro || root.isLight) ? root.f1RetroSvg : root.f1WhiteSvg
-                        fillMode: Image.PreserveAspectFit
-                        mipmap: true
-                        opacity: root.isRetro ? 1.0 : 0.85
-                    }
+                Image {
+                    width: root.isRetro ? 52 : 44
+                    height: root.isRetro ? 24 : 22
+                    sourceSize: Qt.size(104, 48)
+                    source: root.isRetro
+                        ? (root.isLight ? root.f1RetroSvg : root.f1RetroWhiteSvg)
+                        : (root.isLight ? root.f1RetroSvg : root.f1WhiteSvg)
+                    fillMode: Image.PreserveAspectFit
+                    mipmap: true
+                    opacity: 0.88
                 }
 
                 ColumnLayout {
@@ -1095,7 +1088,7 @@ Rectangle {
         z: 50
         anchors.centerIn: parent
         width: Math.hypot(root.width, root.height) + 60
-        height: 44
+        height: 36
         rotation: -Math.atan2(root.height, root.width) * 180 / Math.PI
         antialiasing: true
         gradient: Gradient {
@@ -1111,9 +1104,9 @@ Rectangle {
             anchors.centerIn: parent
             text: "OFF SEASON"
             font.family: theme.fontFamily
-            font.pixelSize: 19
+            font.pixelSize: 16
             font.weight: Font.Black
-            font.letterSpacing: 6
+            font.letterSpacing: 5
             color: "#FFFFFF"
         }
     }
