@@ -41,10 +41,45 @@ PanelWindow {
     property var hyprMonitor: modelData ? Hyprland.monitorFor(modelData) : null
     property var monitorActiveWorkspace: hyprMonitor ? hyprMonitor.activeWorkspace : null
     property int currentWorkspaceId: monitorActiveWorkspace ? monitorActiveWorkspace.id : (screenName.indexOf("eDP") !== -1 ? 1 : 6)
-    
+    property int prevWorkspaceId: currentWorkspaceId
+    property int wsSlideDir: 1
+    onCurrentWorkspaceIdChanged: {
+        if (currentWorkspaceId !== prevWorkspaceId) {
+            wsSlideDir = (currentWorkspaceId > prevWorkspaceId) ? 1 : -1;
+            prevWorkspaceId = currentWorkspaceId;
+        }
+    }
+
     property bool enabled: true
     property var timerService: null
     readonly property bool shouldBeVisible: enabled
+
+    // Pause widget live timers/processes when an opaque non-terminal window covers this workspace
+    readonly property bool isOccludedByOpaque: {
+        if (showGridGuide || isDraggingAny || showAddGallery) return false;
+        try {
+            if (typeof Hyprland !== "undefined" && Hyprland.toplevels && Hyprland.toplevels.values) {
+                let toplevels = Hyprland.toplevels.values;
+                const transparentApps = ["kitty", "alacritty", "foot", "wezterm", "org.wezfurlong.wezterm", "com.mitchellh.ghostty"];
+                for (let i = 0; i < toplevels.length; i++) {
+                    let tl = toplevels[i];
+                    if (!tl || !tl.workspace || tl.workspace.id !== currentWorkspaceId) continue;
+                    let ipc = tl.lastIpcObject;
+                    if (!ipc) continue;
+                    if (ipc.mapped === false || ipc.hidden === true) continue;
+                    let isFullscreen = (ipc.fullscreen && ipc.fullscreen > 0) || (ipc.fullscreenClient && ipc.fullscreenClient > 0);
+                    let isTiled = !ipc.floating;
+                    if (!isFullscreen && !isTiled) continue;
+                    let cls = (ipc["class"] || ipc.initialClass || "").toLowerCase();
+                    if (transparentApps.indexOf(cls) === -1) {
+                        return true;
+                    }
+                }
+            }
+        } catch (e) {}
+        return false;
+    }
+    readonly property bool shouldBeLive: enabled && !isOccludedByOpaque
 
     visible: shouldBeVisible || canvasItem.opacity > 0.01
 

@@ -172,37 +172,18 @@ Rectangle {
                 font.pixelSize: 13
                 font.weight: Font.Bold
             }
-
-            Rectangle {
-                visible: root.totalCount > 0
-                Layout.preferredHeight: 16
-                Layout.preferredWidth: repoCntTxt.implicitWidth + 10
-                radius: 8
-                color: root.isRetro ? (root.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.12)) : "transparent"
-                border.width: root.isRetro ? 1 : 0
-                border.color: root.isRetro ? (root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.18)) : "transparent"
-
-                Text {
-                    id: repoCntTxt
-                    anchors.centerIn: parent
-                    text: root.totalCount > 0 ? (root.totalCount + " repos") : ""
-                    color: root.isLight ? "#475569" : (root.isRetro ? "#e2e8f0" : theme.textDim)
-                    font.family: theme.fontFamily
-                    font.pixelSize: 9
-                    font.weight: Font.Medium
-                }
-            }
         }
 
         // Subtle column labels aligned with the 3 status boxes
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: 12
+            Layout.preferredHeight: root.isRetro ? 16 : 12
 
             Row {
                 anchors.right: parent.right
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: root.isRetro ? 3 : 0
                 spacing: 4
 
                 Repeater {

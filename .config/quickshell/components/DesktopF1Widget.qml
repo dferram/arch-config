@@ -228,10 +228,8 @@ Rectangle {
                     if (d.nextRace) {
                         root.raceName = d.nextRace.name || root.raceName;
                         root.shortName = d.nextRace.shortName || root.shortName;
-                        root.circuitId = d.nextRace.circuitId || root.circuitId;
-                        if (d.nextRace.trackPoints && d.nextRace.trackPoints.length > 0) {
-                            root.trackPoints = d.nextRace.trackPoints;
-                        }
+                        root.circuitId = d.nextRace.circuitId || "";
+                        root.trackPoints = d.nextRace.trackPoints || [];
                         root.circuitName = d.nextRace.circuit || root.circuitName;
                         root.location = d.nextRace.location || root.location;
                         root.raceDate = d.nextRace.date || root.raceDate;
@@ -383,7 +381,9 @@ Rectangle {
 
                 // Telemetry line (distance, laps, start time — crisp tabular numbers)
                 Text {
-                    text: root.circuitLength + " • " + root.laps + " Laps • " + root.raceTime
+                    text: root.laps > 0
+                        ? (root.circuitLength + " • " + root.laps + " Laps • " + root.raceTime)
+                        : (root.circuitLength + " • " + root.raceTime)
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 9
                     font.weight: Font.Medium
@@ -551,7 +551,7 @@ Rectangle {
                     Text {
                         text: (root.isRaceLive || root.countdownStr === "LIVE NOW")
                             ? ("LIVE • " + (root.countdownStr === "LIVE NOW" ? "NOW" : root.countdownStr))
-                            : ((root.sessionLabel ? root.sessionLabel + " • " : "") + root.countdownStr)
+                            : (root.countdownStr === "OFF-SEASON" ? "OFF-SEASON" : ((root.sessionLabel ? root.sessionLabel + " • " : "") + root.countdownStr))
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 10
                         font.weight: Font.Bold
@@ -654,8 +654,53 @@ Rectangle {
             border.width: root.isRetro ? 1.2 : 1
             clip: true
 
+            // Empty / Off-Season placeholder inside Timing Tower
+            RowLayout {
+                anchors.centerIn: parent
+                spacing: 12
+                visible: root.countdownStr === "OFF-SEASON"
+
+                Rectangle {
+                    width: root.isRetro ? 54 : 44
+                    height: root.isRetro ? 28 : 22
+                    radius: 6
+                    color: root.isRetro ? "#f8fafc" : "transparent"
+                    border.width: root.isRetro ? 1 : 0
+                    border.color: root.isRetro ? "#94a3b8" : "transparent"
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: root.isRetro ? 46 : 44
+                        height: root.isRetro ? 20 : 22
+                        sourceSize: Qt.size(96, 48)
+                        source: (root.isRetro || root.isLight) ? root.f1RetroSvg : root.f1WhiteSvg
+                        fillMode: Image.PreserveAspectFit
+                        mipmap: true
+                        opacity: root.isRetro ? 1.0 : 0.85
+                    }
+                }
+
+                ColumnLayout {
+                    spacing: 2
+                    Text {
+                        text: "No F1 Races Scheduled"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 13
+                        font.weight: Font.Bold
+                        color: root.isLight ? "#0f172a" : "#FFFFFF"
+                    }
+                    Text {
+                        text: "Off-season break • Season complete"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 10
+                        color: root.isLight ? "#475569" : theme.textDim
+                    }
+                }
+            }
+
             Item {
                 id: towerSlideContainer
+                visible: root.countdownStr !== "OFF-SEASON"
                 anchors.fill: parent
                 property real xOffset: 0
                 property real slideOpacity: 1.0
@@ -1041,6 +1086,35 @@ Rectangle {
                 let w = root.wrapper || root.findWrapper();
                 if (w) w.endDrag();
             }
+        }
+    }
+
+    // Diagonal Corner-to-Corner Off-Season Banner (bottom-left to top-right)
+    Rectangle {
+        visible: root.countdownStr === "OFF-SEASON"
+        z: 50
+        anchors.centerIn: parent
+        width: Math.hypot(root.width, root.height) + 60
+        height: 44
+        rotation: -Math.atan2(root.height, root.width) * 180 / Math.PI
+        antialiasing: true
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "#b91c1c" }
+            GradientStop { position: 0.5; color: "#dc2626" }
+            GradientStop { position: 1.0; color: "#b91c1c" }
+        }
+        border.color: Qt.rgba(1, 1, 1, 0.35)
+        border.width: 1
+
+        Text {
+            anchors.centerIn: parent
+            text: "OFF SEASON"
+            font.family: theme.fontFamily
+            font.pixelSize: 19
+            font.weight: Font.Black
+            font.letterSpacing: 6
+            color: "#FFFFFF"
         }
     }
 }

@@ -470,18 +470,18 @@ Item {
         id: photoContainer
         anchors.fill: parent
 
-        // Authentic Polaroid Instant Film Frame (always warm-white paper in Retro)
+        // Muted Warm Vintage Polaroid Frame (softer contrast on dark desktop, not black)
         Rectangle {
             visible: root.isRetro
             anchors.fill: parent
             radius: 6
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#faf8f3" }
-                GradientStop { position: 0.65; color: "#f4f0e6" }
-                GradientStop { position: 1.0; color: "#e8e2d5" }
+                GradientStop { position: 0.0; color: "#4a4640" }
+                GradientStop { position: 0.65; color: "#3f3b36" }
+                GradientStop { position: 1.0; color: "#33302b" }
             }
             border.width: 1
-            border.color: "#cdc6b6"
+            border.color: "#5c574f"
 
             // Subtle top-left paper highlight
             Rectangle {
@@ -490,7 +490,7 @@ Item {
                 radius: 5
                 color: "transparent"
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.75)
+                border.color: Qt.rgba(1, 1, 1, 0.14)
             }
         }
 
@@ -634,7 +634,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignHCenter
             text: (root.showCaption && root.captionTitle.trim() !== "") ? root.captionTitle : root.albumName
-            color: "#1c1917"
+            color: "#e6e1d6"
             font.family: theme.fontFamily
             font.pixelSize: 13
             font.weight: Font.DemiBold

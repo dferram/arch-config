@@ -15,7 +15,12 @@ import "../theme"
 PanelWindow {
     id: launcherWindow
 
-    Theme { id: theme }
+    property string widgetTheme: "glass"
+    property string widgetColorMode: "dark"
+    readonly property bool isRetro: widgetTheme === "retro"
+    readonly property bool isLight: widgetColorMode === "light"
+
+    Theme { id: theme; isLight: launcherWindow.isLight }
 
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell:launcher"
@@ -97,6 +102,69 @@ PanelWindow {
         }
     }
 
+    // Web search prefix state (yt:, g:, gh:, arch:, so:)
+    readonly property var activeWebSearch: {
+        let raw = searchInput ? searchInput.text : "";
+        let m = raw.match(/^\s*(yt|g|gh|arch|so):(.*)$/i);
+        if (!m) return null;
+        let key = m[1].toLowerCase();
+        let q = m[2].trim();
+        let retro = launcherWindow.isRetro;
+
+        let retroYt = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23ff5a5a'/><stop offset='0.5' stop-color='%23dc2626'/><stop offset='1' stop-color='%237f1d1d'/></linearGradient></defs><rect x='1' y='3' width='22' height='18' rx='5' fill='url(%23g)' stroke='%23ffffff' stroke-opacity='0.35'/><path d='M1 8c0-2.8 2.2-5 5-5h12c2.8 0 5 2.2 5 5v2c-7 2-15 2-22 0V8z' fill='%23ffffff' fill-opacity='0.28'/><polygon points='10,8.5 16.5,12 10,15.5' fill='%23ffffff'/></svg>";
+        let retroGoogle = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%2360a5fa'/><stop offset='0.55' stop-color='%232563eb'/><stop offset='1' stop-color='%231e3a8a'/></linearGradient></defs><rect x='1' y='1' width='22' height='22' rx='5' fill='url(%23g)' stroke='%23ffffff' stroke-opacity='0.35'/><path d='M1 6c0-2.8 2.2-5 5-5h12c2.8 0 5 2.2 5 5v4c-7 2-15 2-22 0V6z' fill='%23ffffff' fill-opacity='0.28'/><text x='12' y='17' text-anchor='middle' font-family='Georgia,serif' font-size='16' font-weight='bold' fill='%23ffffff'>g</text></svg>";
+        let retroGithub = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23475569'/><stop offset='0.55' stop-color='%231e293b'/><stop offset='1' stop-color='%23090d14'/></linearGradient></defs><rect x='1' y='1' width='22' height='22' rx='5' fill='url(%23g)' stroke='%23ffffff' stroke-opacity='0.35'/><path d='M1 6c0-2.8 2.2-5 5-5h12c2.8 0 5 2.2 5 5v4c-7 2-15 2-22 0V6z' fill='%23ffffff' fill-opacity='0.24'/><path d='M12 5.2a6.8 6.8 0 0 0-2.15 13.25c.34.06.46-.15.46-.33v-1.16c-1.88.41-2.28-.9-2.28-.9-.31-.78-.75-.99-.75-.99-.62-.42.05-.41.05-.41.68.05 1.04.7 1.04.7.61 1.04 1.6.74 1.99.57.06-.44.24-.74.43-.91-1.5-.17-3.08-.75-3.08-3.34 0-.74.26-1.34.7-1.82-.07-.17-.3-.86.07-1.8 0 0 .57-.18 1.87.7a6.5 6.5 0 0 1 3.4 0c1.3-.88 1.87-.7 1.87-.7.37.94.14 1.63.07 1.8.44.48.7 1.08.7 1.82 0 2.6-1.58 3.17-3.09 3.33.24.21.46.62.46 1.25v1.85c0 .18.12.4.47.33A6.8 6.8 0 0 0 12 5.2z' fill='%23ffffff'/></svg>";
+        let retroSo = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fb923c'/><stop offset='0.55' stop-color='%23ea580c'/><stop offset='1' stop-color='%239a3412'/></linearGradient></defs><rect x='1' y='1' width='22' height='22' rx='5' fill='url(%23g)' stroke='%23ffffff' stroke-opacity='0.35'/><path d='M1 6c0-2.8 2.2-5 5-5h12c2.8 0 5 2.2 5 5v4c-7 2-15 2-22 0V6z' fill='%23ffffff' fill-opacity='0.26'/><path d='M16.5 18.2v-3.8h1.3V19.5H6.2v-5.1h1.3v3.8h9zM8.8 16.9h6.4v-1.3H8.8v1.3zm.2-2.9l6.3 1.3.3-1.2-6.3-1.3-.3 1.2zm.8-3l5.8 2.7.5-1.2-5.8-2.7-.5 1.2zm1.6-2.9l4.9 4.1.8-1-4.9-4.1-.8 1zM14.6 5l-1 .8 3.8 5.1 1-.8L14.6 5z' fill='%23ffffff'/></svg>";
+
+        const engines = {
+            "yt": {
+                name: "YouTube",
+                color: "#ef4444",
+                icon: retro ? retroYt : "file:///home/ferram/.local/share/icons/youtube.svg",
+                home: "https://www.youtube.com",
+                url: "https://www.youtube.com/results?search_query="
+            },
+            "g": {
+                name: "Google",
+                color: "#3b82f6",
+                icon: retro ? retroGoogle : "file:///home/ferram/.local/share/icons/google.svg",
+                home: "https://www.google.com",
+                url: "https://www.google.com/search?q="
+            },
+            "gh": {
+                name: "GitHub",
+                color: "#a855f7",
+                icon: retro ? retroGithub : "file:///home/ferram/.local/share/icons/github.svg",
+                home: "https://github.com",
+                url: "https://github.com/search?q="
+            },
+            "arch": {
+                name: "ArchWiki",
+                color: "#1793d1",
+                icon: "file:///home/ferram/.local/share/icons/arch.svg",
+                home: "https://wiki.archlinux.org",
+                url: "https://wiki.archlinux.org/index.php?search="
+            },
+            "so": {
+                name: "Stack Overflow",
+                color: "#f48024",
+                icon: retro ? retroSo : "file:///home/ferram/.local/share/icons/stackoverflow.svg",
+                home: "https://stackoverflow.com",
+                url: "https://stackoverflow.com/search?q="
+            }
+        };
+        let e = engines[key];
+        if (!e) return null;
+        return {
+            key: key,
+            name: e.name,
+            color: e.color,
+            icon: e.icon,
+            query: q,
+            targetUrl: q.length > 0 ? (e.url + encodeURIComponent(q)) : e.home
+        };
+    }
+
     // Process to launch application
     Process {
         id: launchProc
@@ -105,6 +173,12 @@ PanelWindow {
     function launchSelected() {
         if (launchProc.running) {
             launchProc.running = false;
+        }
+
+        if (activeWebSearch) {
+            Quickshell.execDetached(["/usr/bin/chromium", activeWebSearch.targetUrl]);
+            close();
+            return;
         }
 
         if (calcResult !== "") {
@@ -178,18 +252,17 @@ PanelWindow {
         let q = query.trim().toLowerCase();
         selectedIndex = 0;
 
+        if (/^\s*(yt|g|gh|arch|so):/i.test(query)) {
+            calcResult = "";
+            filteredApps = [];
+            return;
+        }
+
         // Check math
         calcResult = evaluateMath(query);
 
         if (q === "") {
-            let recent = [];
-            for (let i = 0; i < allApps.length; i++) {
-                if ((allApps[i].lastUsed || 0) > 0) {
-                    recent.push(allApps[i]);
-                }
-            }
-            recent.sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
-            filteredApps = recent.slice(0, 6);
+            filteredApps = [];
             return;
         }
 
@@ -240,7 +313,9 @@ PanelWindow {
         let lower = raw.toLowerCase();
 
         // Custom high quality icons in ~/.local/share/icons
-        if (lower.indexOf("spotify") !== -1) return "file:///home/ferram/.local/share/icons/spotify.svg";
+        if (lower.indexOf("spotify") !== -1) {
+            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><circle cx='12' cy='12' r='11.2' fill='%23ffffff'/><path fill-rule='evenodd' clip-rule='evenodd' d='M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z' fill='%231db954'/></svg>";
+        }
         if (lower.indexOf("chrome") !== -1 || lower.indexOf("chromium") !== -1) return "file:///home/ferram/.local/share/icons/chromium.svg";
         if (lower.indexOf("discord") !== -1 || lower.indexOf("vesktop") !== -1) return "file:///home/ferram/.local/share/icons/discord.svg";
         if (lower.indexOf("kitty") !== -1) return "file:///home/ferram/.local/share/icons/kitty.svg";
@@ -257,6 +332,29 @@ PanelWindow {
         if (qPath) return qPath;
 
         return "file:///home/ferram/.local/share/icons/arch.svg";
+    }
+
+    function resolveAppAccent(app) {
+        if (!app) return theme.blue;
+        let hay = ((app.name || "") + " " + (app.icon || "") + " " + (app.exec || "")).toLowerCase();
+        if (hay.indexOf("stremio") !== -1) return "#7b5bf5";
+        if (hay.indexOf("spotify") !== -1) return "#1db954";
+        if (hay.indexOf("youtube") !== -1) return "#ef4444";
+        if (hay.indexOf("steam") !== -1) return "#3b82f6";
+        if (hay.indexOf("marvel") !== -1 || hay.indexOf("rivals") !== -1) return "#eab308";
+        if (hay.indexOf("vlc") !== -1 || hay.indexOf("blender") !== -1) return "#f97316";
+        if (hay.indexOf("discord") !== -1 || hay.indexOf("vesktop") !== -1) return "#5865f2";
+        if (hay.indexOf("code") !== -1 || hay.indexOf("vscode") !== -1) return "#007acc";
+        if (hay.indexOf("kitty") !== -1 || hay.indexOf("alacritty") !== -1 || hay.indexOf("terminal") !== -1) return "#22d3ee";
+        if (hay.indexOf("chromium") !== -1 || hay.indexOf("chrome") !== -1) return "#4285f4";
+        if (hay.indexOf("whatsapp") !== -1) return "#25d366";
+        if (hay.indexOf("instagram") !== -1) return "#e1306c";
+        if (hay.indexOf("github") !== -1) return "#a855f7";
+        if (hay.indexOf("antigravity") !== -1) return "#6366f1";
+        if (hay.indexOf("devin") !== -1) return "#10b981";
+        if (hay.indexOf("dolphin") !== -1) return "#38bdf8";
+        if (hay.indexOf("obs") !== -1) return "#64748b";
+        return theme.blue;
     }
 
     // 1. Fullscreen Backdrop (Click outside to close)
@@ -281,11 +379,43 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round(parent.height * 0.22)
 
-        color: Qt.rgba(14 / 255, 16 / 255, 24 / 255, 0.90)
-        border.color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.42)
-        border.width: 1
-        radius: 14
+        color: launcherWindow.isRetro
+            ? "transparent"
+            : (launcherWindow.isLight ? Qt.rgba(245/255, 248/255, 255/255, 0.62) : Qt.rgba(12/255, 15/255, 22/255, 0.56))
+        border.color: launcherWindow.activeWebSearch
+            ? launcherWindow.activeWebSearch.color
+            : (launcherWindow.isRetro
+                ? "transparent"
+                : Qt.rgba(255, 255, 255, launcherWindow.isLight ? 0.55 : 0.18))
+        Behavior on border.color { ColorAnimation { duration: 150 } }
+        border.width: launcherWindow.isRetro ? 0 : 1
+        radius: launcherWindow.isRetro ? 18 : 16
         clip: true
+
+        // Mac OS X Aqua / Brushed Metal backdrop in Retro mode
+        WidgetThemeBackdrop {
+            widgetTheme: launcherWindow.widgetTheme
+            widgetColorMode: launcherWindow.widgetColorMode
+            retroHeaderHeight: 54
+            retroHeaderTop: launcherWindow.activeWebSearch
+                ? Qt.darker(launcherWindow.activeWebSearch.color, 1.25)
+                : (launcherWindow.isLight ? "#5b9bf2" : "#3b5978")
+            retroHeaderBot: launcherWindow.activeWebSearch
+                ? Qt.darker(launcherWindow.activeWebSearch.color, 1.85)
+                : (launcherWindow.isLight ? "#2a69c7" : "#1e324a")
+        }
+
+        // Liquid Glass specular sheen in Glass mode
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            visible: !launcherWindow.isRetro
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(255, 255, 255, launcherWindow.isLight ? 0.32 : 0.12) }
+                GradientStop { position: 0.35; color: Qt.rgba(255, 255, 255, 0.02) }
+                GradientStop { position: 1.0; color: Qt.rgba(255, 255, 255, 0.04) }
+            }
+        }
 
         opacity: launcherWindow.isOpen ? 1.0 : 0.0
         scale: launcherWindow.isOpen ? 1.0 : 0.96
@@ -306,19 +436,55 @@ PanelWindow {
                 width: parent.width
                 height: 54
 
+                // Subtle platform accent wash when a web search prefix (yt:, g:, gh:, ...) is active
+                Rectangle {
+                    anchors.fill: parent
+                    visible: launcherWindow.activeWebSearch !== null
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop {
+                            position: 0.0
+                            color: launcherWindow.activeWebSearch
+                                ? Qt.rgba(Qt.color(launcherWindow.activeWebSearch.color).r, Qt.color(launcherWindow.activeWebSearch.color).g, Qt.color(launcherWindow.activeWebSearch.color).b, 0.22)
+                                : "transparent"
+                        }
+                        GradientStop { position: 0.55; color: "transparent" }
+                    }
+                }
+
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 18
                     anchors.rightMargin: 18
                     spacing: 12
 
-                    // Magnifying glass icon (dynamic wallpaper accent)
-                    Text {
+                    // Magnifying glass OR active web-search platform logo
+                    Item {
                         Layout.alignment: Qt.AlignVCenter
-                        text: "󰍉"
-                        font.family: "GeistMono Nerd Font Propo"
-                        font.pixelSize: 17
-                        color: searchInput.text.length > 0 ? theme.blueLight : theme.blue
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: launcherWindow.activeWebSearch === null
+                            text: "󰍉"
+                            font.family: "GeistMono Nerd Font Propo"
+                            font.pixelSize: 17
+                            color: launcherWindow.isRetro ? "#ffffff" : (searchInput.text.length > 0 ? theme.blueLight : theme.blue)
+                        }
+
+                        Image {
+                            anchors.centerIn: parent
+                            visible: launcherWindow.activeWebSearch !== null
+                            width: 22
+                            height: 22
+                            source: launcherWindow.activeWebSearch ? launcherWindow.activeWebSearch.icon : ""
+                            sourceSize.width: 44
+                            sourceSize.height: 44
+                            fillMode: Image.PreserveAspectFit
+                            mipmap: true
+                            smooth: true
+                        }
                     }
 
                     // Search input
@@ -326,7 +492,7 @@ PanelWindow {
                         id: searchInput
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
-                        color: theme.text
+                        color: launcherWindow.isRetro ? "#ffffff" : theme.text
                         font.family: theme.fontFamily
                         font.pixelSize: 15
                         font.weight: Font.Medium
@@ -338,7 +504,7 @@ PanelWindow {
                             anchors.fill: parent
                             visible: searchInput.text.length === 0
                             text: "Search apps or calculate…"
-                            color: theme.textDim
+                            color: launcherWindow.isRetro ? Qt.rgba(1, 1, 1, 0.72) : theme.textDim
                             font.family: theme.fontFamily
                             font.pixelSize: 15
                         }
@@ -387,7 +553,77 @@ PanelWindow {
                 width: parent.width
                 height: 1
                 color: Qt.rgba(1, 1, 1, 0.08)
-                visible: (appListView.height > 0) || (mathCard.visible)
+                visible: (appListView.height > 0) || (mathCard.visible) || (webSearchCard.visible)
+            }
+
+            // --- B0. Direct Web Search Card (yt:, g:, gh:, arch:, rd:, wk:) ---
+            Item {
+                id: webSearchCard
+                visible: launcherWindow.activeWebSearch !== null
+                width: parent.width
+                height: 58
+
+                readonly property color accentCol: launcherWindow.activeWebSearch ? Qt.color(launcherWindow.activeWebSearch.color) : theme.blue
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    radius: 10
+                    color: Qt.rgba(webSearchCard.accentCol.r, webSearchCard.accentCol.g, webSearchCard.accentCol.b, 0.16)
+                    border.color: Qt.rgba(webSearchCard.accentCol.r, webSearchCard.accentCol.g, webSearchCard.accentCol.b, 0.55)
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 12
+
+                        Image {
+                            Layout.alignment: Qt.AlignVCenter
+                            width: 20
+                            height: 20
+                            source: launcherWindow.activeWebSearch ? launcherWindow.activeWebSearch.icon : ""
+                            sourceSize.width: 40
+                            sourceSize.height: 40
+                            fillMode: Image.PreserveAspectFit
+                            mipmap: true
+                            smooth: true
+                        }
+
+                        Column {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 1
+
+                            Text {
+                                width: parent.width
+                                elide: Text.ElideRight
+                                text: launcherWindow.activeWebSearch
+                                    ? (launcherWindow.activeWebSearch.query.length > 0
+                                        ? ("Search " + launcherWindow.activeWebSearch.name + ": \"" + launcherWindow.activeWebSearch.query + "\"")
+                                        : ("Open " + launcherWindow.activeWebSearch.name))
+                                    : ""
+                                color: theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: 13
+                                font.weight: Font.Bold
+                            }
+                            Text {
+                                text: "Press Enter to open in Chromium"
+                                color: Qt.lighter(webSearchCard.accentCol, 1.3)
+                                font.family: theme.fontFamily
+                                font.pixelSize: 10
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: launcherWindow.launchSelected()
+                    }
+                }
             }
 
             // --- B. Live Math / Calculation Result Card ---
@@ -456,6 +692,7 @@ PanelWindow {
                     if (searchInput.text.trim().length === 0) {
                         return launcherWindow.filteredApps.length > 0 ? Math.min(312, count * 50 + 12) : 0;
                     }
+                    if (launcherWindow.activeWebSearch !== null) return 0;
                     if (launcherWindow.filteredApps.length === 0 && launcherWindow.calcResult === "") return 108;
                     return Math.min(362, count * 50 + 12);
                 }
@@ -474,6 +711,7 @@ PanelWindow {
                     width: appListView.width
                     height: 50
                     readonly property bool isSelected: index === launcherWindow.selectedIndex
+                    readonly property color appAccent: launcherWindow.resolveAppAccent(modelData)
 
                     Rectangle {
                         anchors.fill: parent
@@ -483,10 +721,10 @@ PanelWindow {
                         anchors.bottomMargin: 1
                         radius: 10
 
-                        color: itemDelegate.isSelected ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.20)
+                        color: itemDelegate.isSelected ? Qt.rgba(itemDelegate.appAccent.r, itemDelegate.appAccent.g, itemDelegate.appAccent.b, 0.20)
                              : itemMouse.containsMouse ? theme.surfaceHover
                              : "transparent"
-                        border.color: itemDelegate.isSelected ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.55) : "transparent"
+                        border.color: itemDelegate.isSelected ? Qt.rgba(itemDelegate.appAccent.r, itemDelegate.appAccent.g, itemDelegate.appAccent.b, 0.55) : "transparent"
                         border.width: 1
 
                         Behavior on color { ColorAnimation { duration: 100 } }
@@ -498,19 +736,37 @@ PanelWindow {
                             anchors.rightMargin: 12
                             spacing: 12
 
-                            // Clean Icon Container
+                            // Clean Icon Container (iOS 6 Glossy Squircle in Retro)
                             Rectangle {
                                 Layout.alignment: Qt.AlignVCenter
-                                Layout.preferredWidth: 32
-                                Layout.preferredHeight: 32
-                                radius: 8
+                                Layout.preferredWidth: 34
+                                Layout.preferredHeight: 34
+                                radius: launcherWindow.isRetro ? 9 : 8
+                                clip: true
                                 color: itemDelegate.isSelected
-                                    ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.20)
-                                    : Qt.rgba(1, 1, 1, 0.06)
+                                    ? Qt.rgba(itemDelegate.appAccent.r, itemDelegate.appAccent.g, itemDelegate.appAccent.b, 0.22)
+                                    : (launcherWindow.isRetro ? (launcherWindow.isLight ? "#cbd5e1" : "#1a2434") : Qt.rgba(1, 1, 1, 0.06))
+                                gradient: launcherWindow.isRetro ? appIconGrad : null
                                 border.color: itemDelegate.isSelected
-                                    ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.45)
-                                    : "transparent"
+                                    ? Qt.rgba(itemDelegate.appAccent.r, itemDelegate.appAccent.g, itemDelegate.appAccent.b, 0.65)
+                                    : (launcherWindow.isRetro ? Qt.rgba(255, 255, 255, launcherWindow.isLight ? 0.55 : 0.25) : "transparent")
                                 border.width: 1
+
+                                Gradient {
+                                    id: appIconGrad
+                                    GradientStop {
+                                        position: 0.0
+                                        color: itemDelegate.isSelected
+                                            ? Qt.darker(itemDelegate.appAccent, 2.35)
+                                            : (launcherWindow.isLight ? "#e2e8f0" : "#253145")
+                                    }
+                                    GradientStop {
+                                        position: 1.0
+                                        color: itemDelegate.isSelected
+                                            ? Qt.darker(itemDelegate.appAccent, 3.60)
+                                            : (launcherWindow.isLight ? "#94a3b8" : "#0e141e")
+                                    }
+                                }
 
                                 Image {
                                     anchors.centerIn: parent
@@ -521,6 +777,21 @@ PanelWindow {
                                     sourceSize.width: 40
                                     sourceSize.height: 40
                                     mipmap: true
+                                    smooth: true
+                                }
+
+                                // iOS 6 glossy top glass highlight
+                                Rectangle {
+                                    anchors.top: parent.top
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    height: parent.height * 0.46
+                                    radius: parent.radius
+                                    visible: launcherWindow.isRetro
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: Qt.rgba(255, 255, 255, 0.30) }
+                                        GradientStop { position: 1.0; color: Qt.rgba(255, 255, 255, 0.04) }
+                                    }
                                 }
                             }
 
@@ -543,7 +814,7 @@ PanelWindow {
                                 Text {
                                     Layout.fillWidth: true
                                     text: modelData.comment ? modelData.comment : (modelData.exec || "")
-                                    color: itemDelegate.isSelected ? theme.blueLight : theme.textDim
+                                    color: itemDelegate.isSelected ? Qt.lighter(itemDelegate.appAccent, 1.35) : theme.textDim
                                     font.family: theme.fontFamily
                                     font.pixelSize: 11
                                     elide: Text.ElideRight
@@ -568,7 +839,7 @@ PanelWindow {
                 // Empty state
                 Item {
                     anchors.fill: parent
-                    visible: searchInput.text.trim().length > 0 && launcherWindow.filteredApps.length === 0 && launcherWindow.calcResult === ""
+                    visible: searchInput.text.trim().length > 0 && launcherWindow.filteredApps.length === 0 && launcherWindow.calcResult === "" && launcherWindow.activeWebSearch === null
 
                     Column {
                         anchors.centerIn: parent

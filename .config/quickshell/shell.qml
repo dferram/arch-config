@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
 import "components"
 import "theme"
 
@@ -347,7 +349,95 @@ ShellRoot {
     LockScreen {}
 
     // Spotlight / Raycast-style Liquid Obsidian App Launcher (Super+R)
-    AppLauncher {}
+    AppLauncher {
+        widgetTheme: shell.widgetTheme
+        widgetColorMode: shell.widgetColorMode
+    }
+
+    // Red "Blocked" corner badge while Kitty terminal_opacity submap is active
+    PanelWindow {
+        id: opacityLockOverlay
+        property bool active: false
+        property real badgeX: -1
+        property real badgeY: 48
+
+        visible: active
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "quickshell:opacityLock"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        mask: Region {}
+
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+
+        function updatePosition() {
+            let x = -1;
+            let y = 48;
+            try {
+                if (typeof Hyprland !== "undefined" && Hyprland.activeToplevel && Hyprland.activeToplevel.lastIpcObject) {
+                    let ipc = Hyprland.activeToplevel.lastIpcObject;
+                    if (ipc.at && ipc.size && ipc.size[0] > 0) {
+                        x = ipc.at[0] + ipc.size[0] - blockedPill.width - 14;
+                        y = ipc.at[1] + 12;
+                    }
+                }
+            } catch (e) {}
+            badgeX = x;
+            badgeY = y;
+        }
+
+        Rectangle {
+            id: blockedPill
+            x: opacityLockOverlay.badgeX >= 0 ? opacityLockOverlay.badgeX : (parent.width - width - 20)
+            y: opacityLockOverlay.badgeY
+            width: blockedRow.implicitWidth + 18
+            height: 26
+            radius: 8
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#ef4444" }
+                GradientStop { position: 1.0; color: "#991b1b" }
+            }
+            border.color: "#fca5a5"
+            border.width: 1
+
+            Row {
+                id: blockedRow
+                anchors.centerIn: parent
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Blocked"
+                    color: "#ffffff"
+                    font.family: "Inter"
+                    font.pixelSize: 11
+                    font.weight: Font.Bold
+                }
+            }
+        }
+
+        IpcHandler {
+            target: "opacityLock"
+            function open() {
+                opacityLockOverlay.updatePosition();
+                opacityLockOverlay.active = true;
+            }
+            function close() {
+                opacityLockOverlay.active = false;
+            }
+        }
+    }
+
+    IpcHandler {
+        target: "osd"
+        function trigger(type: string, level: int, muted: bool, text: string) {
+            osdService.show(type, level, muted, text);
+        }
+    }
 
     // Dynamic Top Bar visibility state and IPC controller
     property bool barVisible: true

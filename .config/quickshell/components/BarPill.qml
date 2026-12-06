@@ -61,19 +61,6 @@ Rectangle {
             GradientStop { position: 0.50; color: root.active ? Qt.darker(root.accentColor, 1.25) : (root.isLight ? "#c3cedc" : "#121720") }
             GradientStop { position: 1.0; color: root.active ? Qt.darker(root.accentColor, 1.1) : (root.isLight ? "#d7e0ec" : "#232b38") }
         }
-
-        // Crisp 1px iOS 6 inner top specular rim
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.topMargin: 1
-            anchors.leftMargin: 3
-            anchors.rightMargin: 3
-            height: 1
-            radius: 0.5
-            color: Qt.rgba(1, 1, 1, root.isLight ? 0.85 : 0.42)
-        }
     }
 
     // Retro Aqua Glossy Top Cap on BarPills

@@ -210,7 +210,7 @@ Item {
             id: lockDoomBehindEdgeCanvas
             visible: !root.fullscreen
             anchors.fill: parent
-            anchors.margins: -28
+            anchors.margins: -56
             property var plumes: []
             property var specks: []
 
@@ -239,17 +239,21 @@ Item {
             }
 
             function spawnSpeck(randomLife) {
-                let palette = ["#ecfccb", "#bef264", "#4ade80", "#22c55e", "#15803d", "#052e16", "#030704"];
+                let palette = ["#020604", "#020604", "#020604", "#052e16", "#ffffff", "#a5f3fc", "#4ade80"];
+                let isDark = palette[Math.floor(Math.random() * palette.length)];
+                let dark = (isDark === "#020604" || isDark === "#052e16");
                 return {
                     theta: Math.random() * Math.PI * 2,
                     life: randomLife ? Math.random() : 0.0,
-                    speed: 0.008 + Math.random() * 0.014,
-                    maxOut: 7.0 + Math.pow(Math.random(), 1.15) * 13.0,
-                    tangDrift: (Math.random() - 0.5) * 8.0,
-                    r: 0.7 + Math.pow(Math.random(), 1.6) * 1.4,
-                    color: palette[Math.floor(Math.random() * palette.length)]
+                    speed: 0.010 + Math.random() * 0.016,
+                    maxOut: 6.0 + Math.pow(Math.random(), 1.15) * 18.0,
+                    tangDrift: (Math.random() - 0.5) * 9.0,
+                    r: dark ? (1.5 + Math.random() * 2.1) : (0.9 + Math.pow(Math.random(), 1.5) * 1.6),
+                    color: isDark
                 };
             }
+
+            property real ringPhase: 0.0
 
             Component.onCompleted: {
                 let pArr = [];
@@ -264,7 +268,7 @@ Item {
             onPaint: {
                 let ctx = getContext("2d");
                 ctx.clearRect(0, 0, width, height);
-                let pad = 28;
+                let pad = 56;
                 let cw = width - pad * 2;
                 let ch = height - pad * 2;
                 let intensity = root.eventPassed ? 1.0 : (0.35 + root.auraIntensity * 0.65);
@@ -282,14 +286,39 @@ Item {
                     let r = p.rad * (0.78 + 0.32 * env);
 
                     let g = ctx.createRadialGradient(gx, gy, 1, gx, gy, r);
-                    g.addColorStop(0.0, "rgba(236, 252, 203, " + (0.20 * env * intensity).toFixed(3) + ")");
-                    g.addColorStop(0.35, "rgba(74, 222, 128, " + (0.18 * env * intensity).toFixed(3) + ")");
-                    g.addColorStop(0.70, "rgba(5, 150, 105, " + (0.11 * env * intensity).toFixed(3) + ")");
+                    g.addColorStop(0.0, "rgba(255, 255, 255, " + (0.34 * env * intensity).toFixed(3) + ")");
+                    g.addColorStop(0.28, "rgba(103, 232, 249, " + (0.30 * env * intensity).toFixed(3) + ")");
+                    g.addColorStop(0.62, "rgba(34, 197, 94, " + (0.22 * env * intensity).toFixed(3) + ")");
                     g.addColorStop(1.0, "rgba(2, 44, 34, 0)");
                     ctx.fillStyle = g;
                     ctx.beginPath();
                     ctx.arc(gx, gy, r, 0, Math.PI * 2);
                     ctx.fill();
+                }
+
+                // Rotating Doom mystic/tech emerald rings near corners
+                let ringCount = 2 + Math.round(root.auraIntensity * 2);
+                for (let rc = 0; rc < ringCount; rc++) {
+                    let rx = (rc % 2 === 0) ? (pad + 14) : (width - pad - 14);
+                    let ry = (rc < 2) ? (pad + 14) : (height - pad - 14);
+                    let rr = 14 + (rc % 2) * 5 + root.auraIntensity * 6;
+                    ctx.save();
+                    ctx.translate(rx, ry);
+                    ctx.rotate(ringPhase * (rc % 2 === 0 ? 1 : -1.3) + rc * 1.1);
+                    ctx.strokeStyle = "rgba(74, 222, 128, " + (0.28 * intensity).toFixed(3) + ")";
+                    ctx.lineWidth = 1.6;
+                    for (let seg = 0; seg < 3; seg++) {
+                        let a0 = seg * (Math.PI * 2 / 3);
+                        ctx.beginPath();
+                        ctx.arc(0, 0, rr, a0, a0 + 1.15);
+                        ctx.stroke();
+                    }
+                    ctx.strokeStyle = "rgba(165, 243, 252, " + (0.36 * intensity).toFixed(3) + ")";
+                    ctx.lineWidth = 1.0;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, rr * 0.66, 0.3, 2.2);
+                    ctx.stroke();
+                    ctx.restore();
                 }
 
                 for (let j = 0; j < specks.length; j++) {
@@ -302,17 +331,17 @@ Item {
                     let out = -1.5 + easeOut * s.maxOut;
                     let sx = ray.x + ray.dx * out - ray.dy * (s.tangDrift * easeOut);
                     let sy = ray.y + ray.dy * out + ray.dx * (s.tangDrift * easeOut);
-                    let sr = s.r * (0.55 + 0.45 * env);
+                    let sr = s.r * (0.55 + 0.55 * env);
 
-                    if (s.color === "#ecfccb" || s.color === "#bef264") {
-                        ctx.globalAlpha = env * 0.55 * intensity;
-                        ctx.fillStyle = "#052e16";
+                    if (s.color === "#ffffff" || s.color === "#a5f3fc") {
+                        ctx.globalAlpha = env * 0.60 * intensity;
+                        ctx.fillStyle = "#22c55e";
                         ctx.beginPath();
-                        ctx.arc(sx, sy, sr + 0.55, 0, Math.PI * 2);
+                        ctx.arc(sx, sy, sr + 0.8, 0, Math.PI * 2);
                         ctx.fill();
                     }
 
-                    ctx.globalAlpha = env * 0.88 * intensity;
+                    ctx.globalAlpha = (s.color === "#020604" || s.color === "#052e16") ? (env * 0.95) : (env * 0.92 * intensity);
                     ctx.fillStyle = s.color;
                     ctx.beginPath();
                     ctx.arc(sx, sy, sr, 0, Math.PI * 2);
@@ -327,9 +356,10 @@ Item {
             running: !root.fullscreen && root.visible
             repeat: true
             onTriggered: {
-                let base = 0.12 + root.auraIntensity * 0.12;
-                lockDoomGlowState.alpha = base + (Math.random() - 0.45) * 0.06;
-                lockDoomGlowState.rad = 15 + Math.round(root.auraIntensity * 8) + Math.round((Math.random() - 0.5) * 4);
+                let base = 0.18 + root.auraIntensity * 0.28;
+                lockDoomGlowState.alpha = base + (Math.random() - 0.45) * 0.08;
+                lockDoomGlowState.rad = 16 + Math.round(root.auraIntensity * 14) + Math.round((Math.random() - 0.5) * 4);
+                lockDoomBehindEdgeCanvas.ringPhase += 0.04 + root.auraIntensity * 0.05;
 
                 for (let i = 0; i < lockDoomBehindEdgeCanvas.plumes.length; i++) {
                     let p = lockDoomBehindEdgeCanvas.plumes[i];

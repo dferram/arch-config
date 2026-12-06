@@ -222,6 +222,7 @@ Rectangle {
 
                     // Clean Game Index Counter
                     Rectangle {
+                        visible: root.games && root.games.length > 0
                         height: 17
                         width: counterText.implicitWidth + 12
                         radius: 5
@@ -291,7 +292,7 @@ Rectangle {
 
                     Text {
                         text: {
-                            if (!root.activeGame) return "SCHEDULED";
+                            if (!root.activeGame) return "NO GAMES";
                             if (root.activeGame.state === "in") return "LIVE • " + root.activeGame.status;
                             if (root.activeGame.state === "post") return "FINAL";
                             return "SCHEDULED";
@@ -333,9 +334,44 @@ Rectangle {
                 }
             }
 
+            // Empty / Off-Season state when no games are scheduled
+            RowLayout {
+                anchors.centerIn: parent
+                spacing: 10
+                visible: !root.activeGame
+
+                Image {
+                    width: 28
+                    height: 28
+                    sourceSize: Qt.size(56, 56)
+                    source: root.isRetro ? root.nbaRetroSvg : root.nbaSvg
+                    fillMode: Image.PreserveAspectFit
+                    mipmap: true
+                    opacity: 0.85
+                }
+
+                ColumnLayout {
+                    spacing: 1
+                    Text {
+                        text: "No NBA Games Scheduled"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
+                        color: root.isLight ? "#0f172a" : "#FFFFFF"
+                    }
+                    Text {
+                        text: "Off-season or off-day • Standings live"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 10
+                        color: root.isLight ? "#475569" : theme.textDim
+                    }
+                }
+            }
+
             // Sliding matchup content
             Item {
                 id: matchupSlideContainer
+                visible: !!root.activeGame
                 width: parent.width
                 height: parent.height
                 property real xOffset: 0
@@ -840,6 +876,35 @@ Rectangle {
                 let w = root.wrapper || root.findWrapper();
                 if (w) w.endDrag();
             }
+        }
+    }
+
+    // Diagonal Corner-to-Corner Off-Season Banner (bottom-left to top-right)
+    Rectangle {
+        visible: !root.activeGame
+        z: 50
+        anchors.centerIn: parent
+        width: Math.hypot(root.width, root.height) + 60
+        height: 44
+        rotation: -Math.atan2(root.height, root.width) * 180 / Math.PI
+        antialiasing: true
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "#b91c1c" }
+            GradientStop { position: 0.5; color: "#dc2626" }
+            GradientStop { position: 1.0; color: "#b91c1c" }
+        }
+        border.color: Qt.rgba(1, 1, 1, 0.35)
+        border.width: 1
+
+        Text {
+            anchors.centerIn: parent
+            text: "OFF SEASON"
+            font.family: theme.fontFamily
+            font.pixelSize: 19
+            font.weight: Font.Black
+            font.letterSpacing: 6
+            color: "#FFFFFF"
         }
     }
 }

@@ -666,6 +666,21 @@ def check_grid_collision(grid, key, col, row, col_span, row_span):
             return True
     return False
 
+def _fetch_json(url, timeout=8):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode())
+    except Exception:
+        out = subprocess.check_output(
+            ["curl", "-fsSL", "--max-time", str(timeout), url],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=timeout + 2,
+        )
+        return json.loads(out)
+
 def get_f1_data():
     cache_file = DATA_DIR / "f1_live_cache.json"
     cached_data = None
@@ -761,12 +776,7 @@ def get_f1_data():
         standings = []
         team_drivers_map = {}
         try:
-            req_st = urllib.request.Request(
-                "https://api.jolpi.ca/ergast/f1/current/driverStandings.json",
-                headers={"User-Agent": "Mozilla/5.0"}
-            )
-            with urllib.request.urlopen(req_st, timeout=4) as r:
-                st_data = json.loads(r.read().decode())
+            st_data = _fetch_json("https://api.jolpi.ca/ergast/f1/current/driverStandings.json", timeout=6)
             st_list = st_data.get("MRData", {}).get("StandingsTable", {}).get("StandingsLists", [{}])[0].get("DriverStandings", [])
             for item in st_list:
                 drv = item.get("Driver", {})
@@ -811,12 +821,7 @@ def get_f1_data():
         # 1b. Fetch Official Live Constructor Standings from Jolpica / Ergast API
         constructor_standings = []
         try:
-            req_cs = urllib.request.Request(
-                "https://api.jolpi.ca/ergast/f1/current/constructorStandings.json",
-                headers={"User-Agent": "Mozilla/5.0"}
-            )
-            with urllib.request.urlopen(req_cs, timeout=4) as rcs:
-                cs_data = json.loads(rcs.read().decode())
+            cs_data = _fetch_json("https://api.jolpi.ca/ergast/f1/current/constructorStandings.json", timeout=6)
             cs_list = cs_data.get("MRData", {}).get("StandingsTable", {}).get("StandingsLists", [{}])[0].get("ConstructorStandings", [])
             for item in cs_list:
                 ctor = item.get("Constructor", {})
@@ -884,13 +889,16 @@ def get_f1_data():
 
         # 2. Fetch Official Live Race Schedule and Sessions from Jolpica / Ergast
         now_utc = datetime.now(timezone.utc)
+        got_live_schedule = False
         clean_name = "Mexico City Grand Prix"
         short_name = "Mexico City GP"
-        circuit_id = "vegas"
+        circuit_id = "rodriguez"
         circuit_full = "Autodromo Hermanos Rodriguez"
         location_str = "Mexico City, Mexico"
         round_no = 20
-        total_rounds = 24
+        total_rounds = 23
+        round_str = ""
+        is_off_season = False
         session_label = "RACE"
         session_full = "Grand Prix Race"
         session_date = "Sunday, Nov 01"
@@ -899,14 +907,54 @@ def get_f1_data():
         session_countdown = "02d 10h 30m"
 
         try:
-            req_jp = urllib.request.Request(
-                "https://api.jolpi.ca/ergast/f1/current/next.json",
-                headers={"User-Agent": "Mozilla/5.0"}
-            )
-            with urllib.request.urlopen(req_jp, timeout=4) as rjp:
-                jp_data = json.loads(rjp.read().decode())
-            r_info = jp_data.get("MRData", {}).get("RaceTable", {}).get("Races", [{}])[0]
+            jp_data = _fetch_json("https://api.jolpi.ca/ergast/f1/current/next.json", timeout=8)
+            mr_data = jp_data.get("MRData", {})
+            race_table = mr_data.get("RaceTable", {})
+            season_str = str(race_table.get("season", now_utc.year))
+            races_list = race_table.get("Races", [])
+
+            # Fetch actual total rounds for the current season from API
+            try:
+                cal_data = _fetch_json("https://api.jolpi.ca/ergast/f1/current.json", timeout=6)
+                cal_races = cal_data.get("MRData", {}).get("RaceTable", {}).get("Races", [])
+                if cal_races:
+                    total_rounds = len(cal_races)
+            except Exception:
+                pass
+
+            r_info = races_list[0] if races_list else None
+            if not r_info and "RaceTable" in mr_data:
+                # Season has ended: check if next season's calendar is already published
+                try:
+                    next_season = int(season_str) + 1
+                    ns_data = _fetch_json(f"https://api.jolpi.ca/ergast/f1/{next_season}.json", timeout=6)
+                    ns_races = ns_data.get("MRData", {}).get("RaceTable", {}).get("Races", [])
+                    if ns_races:
+                        r_info = ns_races[0]
+                        total_rounds = len(ns_races)
+                        season_str = str(next_season)
+                except Exception:
+                    pass
+
+            if not r_info and "RaceTable" in mr_data:
+                # True off-season (no upcoming race published yet)
+                got_live_schedule = True
+                is_off_season = True
+                clean_name = f"F1 {season_str} Off-Season"
+                short_name = "Off-Season"
+                circuit_id = ""
+                circuit_full = f"{season_str} Season Complete"
+                location_str = f"{total_rounds} Rounds Completed"
+                round_str = f"{season_str} Final"
+                session_label = "SEASON"
+                session_full = "Off-Season Break"
+                session_date = f"{season_str} Complete"
+                session_time = "Off-Season"
+                session_seconds = 0
+                session_countdown = "OFF-SEASON"
+
             if r_info:
+                got_live_schedule = True
                 clean_name = r_info.get("raceName", clean_name)
                 short_name = clean_name.replace("Grand Prix", "GP").strip()
                 c_obj = r_info.get("Circuit", {})
@@ -917,6 +965,7 @@ def get_f1_data():
                 country = loc_obj.get("country", "Mexico")
                 location_str = f"{city}, {country}"
                 round_no = int(r_info.get("round", 20))
+                round_str = f"Round {round_no} / {total_rounds}"
 
                 sess_candidates = [
                     ("FirstPractice", "FP1", "Practice 1"),
@@ -976,7 +1025,7 @@ def get_f1_data():
             pass
 
         # 3. Current GP Qualifying & Live Race Positions / Lap Count
-        c_length, total_laps = CIRCUIT_SPECS.get(circuit_id, ("5.4 km", 55))
+        c_length, total_laps = (f"{total_rounds} Races", 0) if is_off_season else CIRCUIT_SPECS.get(circuit_id, ("5.4 km", 55))
         current_lap = 0
         is_race_live = False
 
@@ -1042,9 +1091,7 @@ def get_f1_data():
             "https://api.jolpi.ca/ergast/f1/current/last/qualifying.json",
         ):
             try:
-                req_q = urllib.request.Request(q_url, headers={"User-Agent": "Mozilla/5.0"})
-                with urllib.request.urlopen(req_q, timeout=4) as rq:
-                    q_data = json.loads(rq.read().decode())
+                q_data = _fetch_json(q_url, timeout=6)
                 q_races = q_data.get("MRData", {}).get("RaceTable", {}).get("Races", [])
                 if q_races and q_races[0].get("QualifyingResults"):
                     quali_gp_name = _short_gp(q_races[0].get("raceName", ""))
@@ -1120,12 +1167,7 @@ def get_f1_data():
                     if r_state == "post":
                         # Use Jolpica official race results for finished races (P1 total time + exact gaps)
                         try:
-                            req_res = urllib.request.Request(
-                                "https://api.jolpi.ca/ergast/f1/current/last/results.json",
-                                headers={"User-Agent": "Mozilla/5.0"}
-                            )
-                            with urllib.request.urlopen(req_res, timeout=4) as r_res:
-                                res_data = json.loads(r_res.read().decode())
+                            res_data = _fetch_json("https://api.jolpi.ca/ergast/f1/current/last/results.json", timeout=6)
                             res_races = res_data.get("MRData", {}).get("RaceTable", {}).get("Races", [])
                             if res_races:
                                 race_gp_name = _short_gp(res_races[0].get("raceName", "")) or race_gp_name
@@ -1290,7 +1332,7 @@ def get_f1_data():
                 "sessionFullLabel": session_full,
                 "sessionDate": session_date,
                 "sessionTime": session_time,
-                "round": f"Round {round_no} / {total_rounds}",
+                "round": round_str or f"Round {round_no} / {total_rounds}",
                 "laps": total_laps,
                 "currentLap": current_lap,
                 "isRaceLive": is_race_live,
@@ -1310,11 +1352,14 @@ def get_f1_data():
             "raceStandings": race_standings,
             "qualifying": qualifying
         }
-        try:
-            with open(cache_file, "w", encoding="utf-8") as f:
-                json.dump({"_timestamp": datetime.now().timestamp(), "payload": payload}, f)
-        except Exception:
-            pass
+        if not got_live_schedule and cached_data and cached_data.get("payload", {}).get("nextRace"):
+            payload["nextRace"] = cached_data["payload"]["nextRace"]
+        if got_live_schedule:
+            try:
+                with open(cache_file, "w", encoding="utf-8") as f:
+                    json.dump({"_timestamp": datetime.now().timestamp(), "payload": payload}, f)
+            except Exception:
+                pass
         return payload
 
     except Exception:
@@ -1366,9 +1411,7 @@ def get_f1_calendar():
 
     events = {}
     try:
-        req = urllib.request.Request("https://api.jolpi.ca/ergast/f1/current.json", headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            data = json.loads(resp.read().decode())
+        data = _fetch_json("https://api.jolpi.ca/ergast/f1/current.json", timeout=6)
         races = data.get("MRData", {}).get("RaceTable", {}).get("Races", [])
         total_rounds = len(races)
         for r in races:
@@ -1456,15 +1499,12 @@ def get_nba_data():
             pass
 
     try:
-        import urllib.request
         # 1. Fetch live scoreboard games from ESPN API
-        req_sb = urllib.request.Request(
-            "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
-            headers={"User-Agent": "Mozilla/5.0"}
-        )
-        with urllib.request.urlopen(req_sb, timeout=5) as res:
-            raw = json.loads(res.read().decode())
-            games = []
+        got_scoreboard = False
+        games = []
+        raw = _fetch_json("https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard", timeout=8)
+        if isinstance(raw, dict) and "events" in raw:
+            got_scoreboard = True
             events = raw.get("events", [])
             for ev in events:
                 comp = ev.get("competitions", [{}])[0]
@@ -1497,42 +1537,37 @@ def get_nba_data():
                     })
 
         # 2. Fetch live standings / conference leaders from ESPN API
-        req_st = urllib.request.Request(
-            "https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings",
-            headers={"User-Agent": "Mozilla/5.0"}
-        )
         east_top = {"team": "DET", "name": "Pistons", "record": "3-0"}
         west_top = {"team": "MIN", "name": "Timberwolves", "record": "3-0"}
         try:
-            with urllib.request.urlopen(req_st, timeout=5) as r:
-                st_data = json.loads(r.read().decode())
-                for conf in st_data.get("children", []):
-                    cname = conf.get("name", "").lower()
-                    entries = conf.get("standings", {}).get("entries", [])
-                    def get_seed(e):
-                        for s in e.get("stats", []):
-                            if s.get("name") == "playoffSeed":
-                                try: return int(s.get("value", 99))
-                                except: pass
-                        return 99
-                    sorted_entries = sorted(entries, key=get_seed)
-                    if sorted_entries:
-                        top = sorted_entries[0]
-                        t = top.get("team", {})
-                        stats = {s.get("name"): s.get("displayValue") for s in top.get("stats", [])}
-                        info = {
-                            "team": t.get("abbreviation", "TOP"),
-                            "name": t.get("shortDisplayName", t.get("displayName", "Leader")),
-                            "record": stats.get("overall", stats.get("record", "")) or (stats.get("wins", "") + "-" + stats.get("losses", ""))
-                        }
-                        if "east" in cname:
-                            east_top = info
-                        elif "west" in cname:
-                            west_top = info
+            st_data = _fetch_json("https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings", timeout=8)
+            for conf in st_data.get("children", []):
+                cname = conf.get("name", "").lower()
+                entries = conf.get("standings", {}).get("entries", [])
+                def get_seed(e):
+                    for s in e.get("stats", []):
+                        if s.get("name") == "playoffSeed":
+                            try: return int(s.get("value", 99))
+                            except: pass
+                    return 99
+                sorted_entries = sorted(entries, key=get_seed)
+                if sorted_entries:
+                    top = sorted_entries[0]
+                    t = top.get("team", {})
+                    stats = {s.get("name"): s.get("displayValue") for s in top.get("stats", [])}
+                    info = {
+                        "team": t.get("abbreviation", "TOP"),
+                        "name": t.get("shortDisplayName", t.get("displayName", "Leader")),
+                        "record": stats.get("overall", stats.get("record", "")) or (stats.get("wins", "") + "-" + stats.get("losses", ""))
+                    }
+                    if "east" in cname:
+                        east_top = info
+                    elif "west" in cname:
+                        west_top = info
         except Exception:
             pass
 
-        if games:
+        if got_scoreboard:
             payload = {
                 "status": "ok",
                 "sport": "nba",

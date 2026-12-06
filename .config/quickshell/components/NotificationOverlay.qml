@@ -505,6 +505,18 @@ PanelWindow {
                         };
                     }
 
+                    // Bluetooth Devices & Speakers
+                    if (lowerApp.includes("bluetooth") || lowerSum.includes("bluetooth")) {
+                        return {
+                            primary: "#0082fc",    // Official Bluetooth Blue
+                            secondary: "#0055cc",  // Deep Bluetooth Blue
+                            accent: "#60a5fa",     // Bright Blue Glow
+                            label: "BLUETOOTH",
+                            isAntigravity: false,
+                            isNightLight: false
+                        };
+                    }
+
                     // Power / AC Charging
                     if ((lowerApp.includes("power") || lowerApp.includes("bater") || lowerApp.includes("battery")) &&
                         (lowerSum.includes("ac power") || lowerSum.includes("charging") || lowerSum.includes("cargando") || lowerIcon.includes("charging"))) {
@@ -702,12 +714,12 @@ PanelWindow {
                         };
                     }
 
-                    // Antigravity IDE & CLI (Cosmic Cyan / Electric Blue / Cosmic Indigo)
+                    // Antigravity IDE & CLI (Logo Rainbow: Google Blue / Emerald Green / Coral Red)
                     if (lowerApp.includes("antigravity") || (ctx.includes("antigravity") && !lowerApp.includes("disturb") && !lowerSum.includes("disturb") && !lowerApp.includes("molestar"))) {
                         return {
-                            primary: "#38bdf8",    // Electric Cyan
-                            secondary: "#3b82f6",  // Antigravity Blue
-                            accent: "#818cf8",     // Cosmic Indigo
+                            primary: "#4285f4",    // Antigravity Blue
+                            secondary: "#34a853",  // Antigravity Green
+                            accent: "#ea4335",     // Antigravity Coral Red
                             label: "ANTIGRAVITY",
                             isAntigravity: true,
                             isNightLight: false
@@ -958,6 +970,11 @@ PanelWindow {
                     let lowerBody = (card.bodyText || "").toLowerCase();
                     let ctx = (card.metaContext || "").toLowerCase();
                     let desktopEntry = (card.desktopEntry || "").toLowerCase();
+
+                    // Bluetooth official SVG icon
+                    if (lowerApp.includes("bluetooth") || lowerSum.includes("bluetooth") || lowerIcon.includes("bluetooth")) {
+                        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%233b82f6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='m7 7 10 10-5 5V2l5 5L7 17'/></svg>";
+                    }
 
                     // Do Not Disturb / No Molestar official SVG icons
                     if (lowerApp.includes("disturb") || lowerApp.includes("molestar") || lowerApp.includes("dnd") ||
@@ -1270,9 +1287,11 @@ PanelWindow {
                 // 2. Base Subtle Border (Specular Liquid Glass hairline)
                 Rectangle {
                     anchors.fill: parent
-                    radius: theme.windowRadius
+                    radius: notifWindow.isRetro ? 10 : theme.windowRadius
                     color: "transparent"
-                    border.color: theme.border
+                    border.color: notifWindow.isRetro
+                        ? (notifWindow.isLight ? Qt.rgba(0, 0, 0, 0.22) : Qt.rgba(255, 255, 255, 0.16))
+                        : theme.border
                     border.width: 1
                 }
 
@@ -1353,8 +1372,9 @@ PanelWindow {
                         anchors.margins: 10
                         spacing: 10
 
-                        // App Icon / Logo Container (iOS 6 Glossy Squircle in Retro)
+                        // App Icon / Logo Container
                         Rectangle {
+                            id: notifIconBox
                             Layout.preferredWidth: 34
                             Layout.preferredHeight: 34
                             radius: 8

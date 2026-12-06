@@ -630,36 +630,36 @@ Item {
             Text {
                 anchors.centerIn: parent
                 x: root.glitchActive ? root.glitchX : 2
-                text: "BEYOND IS HERE"
+                text: "IT'S A LEAP OF FAITH"
                 color: "#00e5ff"
                 opacity: 0.75
                 font.family: theme.fontFamily
-                font.pixelSize: root.width > 400 ? 24 : 19
+                font.pixelSize: root.width > 400 ? 21 : 17
                 font.weight: Font.Black
-                font.letterSpacing: 3.2
+                font.letterSpacing: 2.6
             }
 
             Text {
                 anchors.centerIn: parent
                 x: root.glitchActive ? -root.glitchX : -2
-                text: "BEYOND IS HERE"
+                text: "IT'S A LEAP OF FAITH"
                 color: "#ff2d55"
                 opacity: 0.75
                 font.family: theme.fontFamily
-                font.pixelSize: root.width > 400 ? 24 : 19
+                font.pixelSize: root.width > 400 ? 21 : 17
                 font.weight: Font.Black
-                font.letterSpacing: 3.2
+                font.letterSpacing: 2.6
             }
 
             Text {
                 id: arrivedMain
                 anchors.centerIn: parent
-                text: "BEYOND IS HERE"
+                text: "IT'S A LEAP OF FAITH"
                 color: "#ffffff"
                 font.family: theme.fontFamily
-                font.pixelSize: root.width > 400 ? 24 : 19
+                font.pixelSize: root.width > 400 ? 21 : 17
                 font.weight: Font.Black
-                font.letterSpacing: 3.2
+                font.letterSpacing: 2.6
             }
         }
 

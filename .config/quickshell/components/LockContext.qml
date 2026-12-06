@@ -398,7 +398,8 @@ Scope {
                             mn = parseInt(tparts[1], 10) || 0;
                         }
                         const candidate = new Date(y, m, d, hr, mn, 0);
-                        if (candidate.getTime() > nowMs) return candidate.getTime();
+                        const endOfDay = new Date(y, m, d + 1, 0, 0, 0).getTime();
+                        if (nowMs < endOfDay) return candidate.getTime();
                     }
                 }
             }
@@ -415,10 +416,14 @@ Scope {
         let bestId = "doomsday";
         let bestDiff = Infinity;
         for (let i = 0; i < candidates.length; i++) {
-            const diff = candidates[i].ts - nowMs;
-            if (diff > 0 && diff < bestDiff) {
-                bestDiff = diff;
-                bestId = candidates[i].id;
+            const dt = new Date(candidates[i].ts);
+            const endOfDayMs = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 1, 0, 0, 0).getTime();
+            if (nowMs < endOfDayMs) {
+                const diff = Math.max(0, candidates[i].ts - nowMs);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    bestId = candidates[i].id;
+                }
             }
         }
         return bestId;

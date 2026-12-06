@@ -265,39 +265,6 @@ Rectangle {
                 font.pixelSize: 13
                 font.weight: Font.Bold
             }
-
-            Rectangle {
-                visible: root.hasAttention
-                Layout.preferredHeight: 18
-                Layout.preferredWidth: attnRow.implicitWidth + 10
-                radius: 6
-                color: Qt.rgba(255/255, 159/255, 10/255, 0.16)
-                border.width: 1
-                border.color: Qt.rgba(255/255, 159/255, 10/255, 0.38)
-
-                Row {
-                    id: attnRow
-                    anchors.centerIn: parent
-                    spacing: 4
-
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 5
-                        height: 5
-                        radius: 2.5
-                        color: "#ff9f0a"
-                    }
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Input"
-                        color: "#ff9f0a"
-                        font.family: theme.fontFamily
-                        font.pixelSize: 8
-                        font.weight: Font.Bold
-                    }
-                }
-            }
         }
 
         // Empty State

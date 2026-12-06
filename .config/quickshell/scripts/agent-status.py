@@ -27,6 +27,7 @@ PACKAGES = (
 # session files instead of processes. domain -> (name, icon)
 BROWSER_AGENTS = {
     'muse.ai': ('Muse', 'muse.png'),
+    'meta.ai': ('Meta AI', 'meta-ai.svg'),
 }
 BROWSER_EXES = {'chromium', 'chrome', 'google-chrome', 'brave', 'brave-browser',
                 'vivaldi', 'vivaldi-bin', 'msedge', 'microsoft-edge', 'firefox', 'floorp', 'zen'}
@@ -132,10 +133,23 @@ def read_processes(proc_root=Path('/proc')):
 
 
 def _browser_running(processes):
-    for p in processes.values():
-        if Path(p['exe']).name.lower() in BROWSER_EXES:
-            return True
-    return False
+    has_proc = any(Path(p['exe']).name.lower() in BROWSER_EXES for p in processes.values())
+    if not has_proc:
+        return False
+    # Require at least one mapped browser window in Hyprland so background helpers
+    # or closed-browser sessions don't keep showing stale browser agents.
+    try:
+        raw = subprocess.check_output(['hyprctl', 'clients', '-j'], text=True, timeout=1.5)
+        clients = json.loads(raw)
+        for c in clients:
+            if c.get('mapped') is False or c.get('hidden') is True:
+                continue
+            cls = (c.get('class') or c.get('initialClass') or '').lower()
+            if any(b in cls for b in BROWSER_EXES):
+                return True
+        return False
+    except Exception:
+        return has_proc
 
 
 def _strings_in(data):
@@ -146,40 +160,38 @@ def _strings_in(data):
 
 
 def browser_agent_tabs(processes):
-    """Detect open tabs of browser-based agents from Chromium session saves."""
+    """Detect currently open browser-based agent windows/tabs from Hyprland."""
     if not _browser_running(processes):
         return []
-    now = time.time()
+    try:
+        raw = subprocess.check_output(['hyprctl', 'clients', '-j'], text=True, timeout=1.5)
+        clients = json.loads(raw)
+    except Exception:
+        return []
+
     found = {}
-    for pat in SESSION_DIR_GLOBS:
-        for sdir in Path.home().glob(pat):
-            try:
-                files = [f for f in sdir.iterdir()
-                         if f.name.startswith(('Session_', 'Tabs_'))
-                         and now - f.stat().st_mtime < SESSION_FILE_MAX_AGE]
-            except OSError:
-                continue
-            # Config dir name doubles as the WM_CLASS hint for focus (e.g. "chromium").
-            browser_key = sdir.parent.parent.name.lower()
-            for f in files:
-                try:
-                    data = f.read_bytes()
-                except OSError:
-                    continue
-                for s in _strings_in(data):
-                    for m in URL_RE.finditer(s):
-                        host = m.group(1).lower().split(':')[0]
-                        path = (m.group(2) or '/').rstrip('/')
-                        for domain, agent in BROWSER_AGENTS.items():
-                            if host == domain or host.endswith('.' + domain):
-                                entry = found.setdefault(agent[0], {'name': agent[0], 'icon': agent[1],
-                                                                    'locs': set(), 'browser': browser_key})
-                                entry['locs'].add(host + path)
+    for c in clients:
+        if c.get('mapped') is False or c.get('hidden') is True:
+            continue
+        cls = (c.get('class') or c.get('initialClass') or '').lower()
+        if not any(b in cls for b in BROWSER_EXES):
+            continue
+        title = (c.get('title') or '').lower()
+        if not title:
+            continue
+
+        if 'muse.ai' in title or 'agent.meta.ai' in title or re.search(r'(?:^|[^a-z0-9])muse(?:$|[^a-z0-9])', title):
+            entry = found.setdefault('Muse', {'name': 'Muse', 'icon': 'muse.png', 'count': 0, 'browser': cls})
+            entry['count'] += 1
+        elif 'meta ai' in title or 'meta.ai' in title:
+            entry = found.setdefault('Meta AI', {'name': 'Meta AI', 'icon': 'meta-ai.svg', 'count': 0, 'browser': cls})
+            entry['count'] += 1
+
     rows = []
     for name, info in sorted(found.items()):
         rows.append({
             'name': name, 'icon': info['icon'], 'source': 'Browser',
-            'state': 'Open', 'count': max(1, len(info['locs'])), 'pid': None, 'pids': [],
+            'state': 'Running', 'count': info['count'], 'pid': None, 'pids': [],
             'cwd': '', 'project': '', 'uptime': '', 'memMb': 0.0,
             'browser': info['browser'],
         })

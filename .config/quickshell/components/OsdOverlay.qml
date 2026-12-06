@@ -25,6 +25,7 @@ PanelWindow {
 
     readonly property bool isBrightness: osdType === "brightness"
     readonly property bool isKbdBrightness: osdType === "kbdbrightness"
+    readonly property bool isOpacity: osdType === "opacity"
     readonly property bool isMic: osdType === "mic"
     readonly property bool isNight: osdType === "nightmode"
     readonly property bool isCaps: osdType === "capslock"
@@ -80,6 +81,7 @@ PanelWindow {
         if (isNight) return "Night Mode";
         if (isCaps) return "Caps Lock";
         if (isDnd) return "Do Not Disturb";
+        if (isOpacity) return "Terminal Opacity";
         return isMuted ? "Volume Muted" : "Volume";
     }
 
@@ -98,6 +100,9 @@ PanelWindow {
 
     // Lucide SVG vector icons (Volume, Brightness, Keyboard Backlight, Mic, Night Light, Caps Lock)
     property string iconDataUri: {
+        if (isOpacity) {
+            return "file:///home/ferram/.local/share/icons/kitty.svg";
+        }
         if (isKbdBrightness) {
             var kbdCol = theme.urlColor(isMuted ? theme.textMuted : theme.yellow);
             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + kbdCol + "' stroke-width='2.0' stroke-linecap='round' stroke-linejoin='round'>" +

@@ -10,7 +10,7 @@ Item {
     required property string widgetKey
     default property alias content: innerContainer.children
 
-    readonly property bool isLive: wrapper.visible && !!(overlay && overlay.shouldBeVisible)
+    readonly property bool isLive: wrapper.visible && !!(overlay && overlay.shouldBeLive)
 
     readonly property var pos: (overlay && overlay.gridMap && overlay.gridMap[widgetKey]) ? overlay.gridMap[widgetKey] : { "col": 0, "row": 0, "colSpan": 1, "rowSpan": 1 }
     property int targetCol: (pos && pos.col !== undefined) ? pos.col : 0
@@ -101,16 +101,23 @@ Item {
         NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
     }
 
-    // Elevation, scale and subtle opacity feedback when dragging
-    scale: dragging ? 1.04 : 1.0
+    // Elevation, scale, directional slide and opacity feedback
+    readonly property real wsSlideOffset: shouldBeActive ? 0 : (overlay ? -16 * overlay.wsSlideDir : 0)
+    transform: Translate {
+        x: wrapper.wsSlideOffset
+        Behavior on x {
+            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+        }
+    }
+    scale: dragging ? 1.04 : (shouldBeActive ? 1.0 : 0.96)
     opacity: dragging ? 0.90 : (shouldBeActive ? 1.0 : 0.0)
     z: (dragging || resizing) ? 200 : 1
 
     Behavior on scale {
-        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
     }
     Behavior on opacity {
-        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
     }
 
     // Hover handler for mouse detection across child items

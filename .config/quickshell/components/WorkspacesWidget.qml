@@ -176,8 +176,9 @@ Item {
     property string f1SvgUri: "file:///home/ferram/.local/share/icons/f1.png"
     property string nbaSvgUri: "file:///home/ferram/.local/share/icons/nba.png"
 
-    // Official Muse AI (Meta) Avatar PNG and NASA Meatball PNG
+    // Official Muse AI (Meta) Avatar PNG, Meta AI Ring SVG and NASA Meatball PNG
     property string museSvgUri: "file:///home/ferram/.local/share/icons/muse.png"
+    property string metaAiSvgUri: "file:///home/ferram/.local/share/icons/meta-ai.svg"
     property string nasaSvgUri: "file:///home/ferram/.local/share/icons/nasa.png"
 
     // Rules to dynamically detect active browser tabs by window title
@@ -199,11 +200,13 @@ Item {
         { keywords: ["claude", "anthropic"], icon: "file:///home/ferram/.local/share/icons/claude.svg" },
         { keywords: ["gemini", "bard.google"], icon: "file:///home/ferram/.local/share/icons/gemini.svg" },
         { keywords: ["muse.ai", "agent.meta.ai"], pattern: /(?:^|[^a-z0-9])muse(?:$|[^a-z0-9])/, icon: root.museSvgUri },
+        { keywords: ["meta ai", "meta.ai"], icon: root.metaAiSvgUri },
         { keywords: ["spotify"], icon: root.spotifySvgUri },
         { keywords: ["pgadmin", "postgresql", "postgres", "psql", "5050", "localhost:5050", "localhost:5432", "5432", "dbeaver", "datagrip", "postico", "tableplus"], icon: "file:///home/ferram/.local/share/icons/postgresql.svg" },
         { keywords: ["docker", "lazydocker", "portainer", "hub.docker"], icon: "file:///home/ferram/.local/share/icons/docker.svg" },
         { keywords: ["linkedin", "linked in"], icon: "file:///home/ferram/.local/share/icons/linkedin.svg" },
         { keywords: ["leetcode"], icon: "file:///home/ferram/.local/share/icons/leetcode.svg" },
+        { keywords: ["stack overflow", "stackoverflow"], icon: "file:///home/ferram/.local/share/icons/stackoverflow.svg" },
         { keywords: ["reddit"], icon: "file:///home/ferram/.local/share/icons/reddit.svg" },
         { keywords: ["twitter", "x.com", " x - "], icon: "file:///home/ferram/.local/share/icons/x.svg" },
         { keywords: ["twitch"], icon: "file:///home/ferram/.local/share/icons/twitch.svg" },
@@ -279,10 +282,16 @@ Item {
             u.indexOf("chrome-extension://jnakhhjmpmoohbjgfccbccfoifnmbdjd") !== -1) {
             return root.museSvgUri;
         }
+        if (h === "meta.ai" || h.endsWith(".meta.ai")) {
+            return root.metaAiSvgUri;
+        }
         if (h === "nasa.gov" || h.endsWith(".nasa.gov") ||
             h === "spaceappschallenge.org" || h.endsWith(".spaceappschallenge.org") ||
             h === "heimdall.earth" || h.endsWith(".heimdall.earth")) {
             return root.nasaSvgUri;
+        }
+        if (h === "stackoverflow.com" || h.endsWith(".stackoverflow.com")) {
+            return "file:///home/ferram/.local/share/icons/stackoverflow.svg";
         }
         return "";
     }
@@ -607,6 +616,11 @@ Item {
             return { icon: root.spotifySvgUri, isTerminal: false, isAi: false };
         }
 
+        // Stremio
+        if (lower.indexOf("stremio") !== -1 || titleLower.indexOf("stremio") !== -1) {
+            return { icon: "file:///home/ferram/.local/share/icons/stremio.svg", isTerminal: false, isAi: false };
+        }
+
         // GitHub (fallback for non-browser windows or PWAs)
         if (root.isGitHubTitle(titleLower)) {
             return { icon: root.githubSvgUri, isTerminal: false, isAi: false };
@@ -643,6 +657,9 @@ Item {
         }
         if (lower.indexOf("muse") !== -1 || root.isMuseTitle(titleLower)) {
             return { icon: root.museSvgUri, isTerminal: false, isAi: false };
+        }
+        if (lower.indexOf("meta ai") !== -1 || titleLower.indexOf("meta ai") !== -1) {
+            return { icon: root.metaAiSvgUri, isTerminal: false, isAi: true };
         }
 
         // Known desktop applications
@@ -762,8 +779,8 @@ Item {
         command: ["/home/ferram/.local/bin/hypr-clients"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
-                let txt = text.trim();
+            function handleOutput(raw) {
+                let txt = (raw || "").trim();
                 if (!txt) return;
                 try {
                     let data = JSON.parse(txt);
@@ -772,8 +789,12 @@ Item {
                     // Ignore transient parsing issues
                 }
             }
+            onTextChanged: handleOutput(text)
+            onStreamFinished: handleOutput(text)
         }
     }
+
+    Component.onCompleted: refreshClients()
 
     // React in real time to Hyprland window and workspace events
     Connections {

@@ -300,6 +300,16 @@ hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr
 hl.define_submap("frozen", function()
   hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-freeze off"))
 end)
+
+-- Terminal opacity interactive submap (Super + Shift + O)
+hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("/home/ferram/.local/bin/kitty-opacity enter"))
+hl.define_submap("terminal_opacity", function()
+  hl.bind("Up",     hl.dsp.exec_cmd("/home/ferram/.local/bin/kitty-opacity up"),   { repeating = true })
+  hl.bind("Down",   hl.dsp.exec_cmd("/home/ferram/.local/bin/kitty-opacity down"), { repeating = true })
+  hl.bind("Escape", hl.dsp.exec_cmd("/home/ferram/.local/bin/kitty-opacity exit"))
+  hl.bind("Return", hl.dsp.exec_cmd("/home/ferram/.local/bin/kitty-opacity exit"))
+  hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("/home/ferram/.local/bin/kitty-opacity exit"))
+end)
 local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
 -- (Super + M poweroff/exit removed as requested)
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
@@ -488,15 +498,10 @@ hl.bind("switch:on:Lid Switch",  hl.dsp.exec_cmd("/home/ferram/.local/bin/lid-wo
 hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("/home/ferram/.local/bin/lid-workspace open"),  { locked = true })
 
 -- Safety net: if the external monitor is unplugged while the lid is shut,
--- never leave the session with zero active outputs.
+-- never leave the session with zero active outputs. Run asynchronously so
+-- Hyprland's main loop never blocks waiting on its own IPC socket.
 pcall(hl.on, "monitor.removed", function()
-    local h = io.popen("hyprctl monitors -j 2>/dev/null")
-    if not h then return end
-    local t = h:read("a") or ""
-    h:close()
-    if not t:find('"name"') then
-        os.execute('hyprctl eval \'hl.monitor({ output = "eDP-1", disabled = false })\'')
-    end
+    os.execute("(sleep 0.3; hyprctl monitors -j 2>/dev/null | grep -q '\"name\"' || hyprctl eval 'hl.monitor({ output = \"eDP-1\", disabled = false })') >/dev/null 2>&1 &")
 end)
 
 -- Toggle Do Not Disturb (DND focus mode) - bound to SUPER + F9 and SUPER + D
