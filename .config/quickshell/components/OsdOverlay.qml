@@ -11,7 +11,7 @@ PanelWindow {
     property string widgetTheme: "glass"
     property string widgetColorMode: "dark"
     readonly property bool isRetro: widgetTheme === "retro"
-    readonly property bool isLight: widgetColorMode === "light"
+    readonly property bool isLight: false
 
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell"

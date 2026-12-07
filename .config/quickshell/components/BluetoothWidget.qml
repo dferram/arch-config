@@ -133,7 +133,7 @@ Item {
 
     // Lucide Bluetooth vector icon
     property string iconDataUri: {
-        let col = theme.urlColor(root.isPowered ? theme.blueLight : theme.textSub);
+        let col = theme.urlColor(root.activePopupId === "bluetooth" ? "#ffffff" : (root.isPowered ? theme.blueLight : theme.textSub));
         let op = !root.isPowered ? "0.55" : "1.0";
         let dot = root.isConnected ? "<circle cx='18.5' cy='12' r='1.7' fill='" + col + "' stroke='none'/>" : "";
         return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'>" +
@@ -189,7 +189,7 @@ Item {
 
     // Refresh periodically
     Timer {
-        interval: root.activePopupId === "bluetooth" ? 5000 : 8000
+        interval: root.activePopupId === "bluetooth" ? 5000 : 15000
         running: true
         repeat: true
         onTriggered: root.refreshStatus()
@@ -381,6 +381,7 @@ Item {
                 isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
                 isLight: theme.isLight
                 cardRadius: parent.radius
+                retroHeaderHeight: 44
             }
 
             opacity: popup.visible ? 1.0 : 0.0
@@ -399,11 +400,94 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 14
-                spacing: 11
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                anchors.topMargin: root.isRetro ? 0 : 14
+                anchors.bottomMargin: 14
+                spacing: 10
 
-                // 1. Header (matches WifiWidget & BatteryWidget)
+                // 0. Retro iOS 6 Navigation Bar
+                Item {
+                    visible: root.isRetro
+                    width: parent.width
+                    height: 44
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Bluetooth"
+                        color: "#ffffff"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 16
+                        font.weight: Font.Bold
+                    }
+
+                    RetroMetalButton {
+                        visible: root.isPowered
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 54
+                        height: 26
+                        isRetro: true
+                        isLight: theme.isLight
+                        hovered: retroBtScanMa.containsMouse
+                        pressed: retroBtScanMa.pressed
+                        retroRadius: 6
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.isScanning ? "..." : "Scan"
+                            color: "#ffffff"
+                            font.family: theme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+
+                        MouseArea {
+                            id: retroBtScanMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: !root.busy
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.startScan()
+                        }
+                    }
+                }
+
+                // 0b. Retro iOS 6 Grouped Bluetooth Toggle Row
+                Rectangle {
+                    visible: root.isRetro
+                    width: parent.width
+                    height: 40
+                    radius: 10
+                    color: theme.isLight ? "#ffffff" : "#151e2b"
+                    border.color: theme.isLight ? "#b9c2ce" : "#243244"
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 10
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Bluetooth"
+                            color: theme.text
+                            font.family: theme.fontFamily
+                            font.pixelSize: 13
+                            font.weight: Font.Bold
+                        }
+
+                        RetroSwitch {
+                            checked: root.isPowered
+                            busy: root.busy
+                            onToggled: root.startToggle()
+                        }
+                    }
+                }
+
+                // 1. Glass Header (matches WifiWidget & BatteryWidget)
                 RowLayout {
+                    visible: !root.isRetro
                     width: parent.width
                     spacing: 10
 
@@ -425,10 +509,10 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.isConnected && root.connectedName !== "" ? root.connectedName : "Bluetooth"
-                                color: theme.text
+                                color: root.isRetro ? "#ffffff" : theme.text
                                 font.family: theme.fontFamily
                                 font.pixelSize: 14
-                                font.weight: Font.DemiBold
+                                font.weight: Font.Bold
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
                             }
@@ -673,27 +757,6 @@ Item {
                                 }
                             }
                         }
-
-                        RowLayout {
-                            visible: root.adapterName !== ""
-                            width: parent.width
-                            spacing: 8
-                            Text {
-                                text: "Adapter:"
-                                color: theme.textSub
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignRight
-                                elide: Text.ElideRight
-                                text: root.adapterName
-                                color: theme.textDim
-                                font.family: theme.fontFamily
-                                font.pixelSize: 10
-                            }
-                        }
                     }
                 }
 
@@ -761,13 +824,14 @@ Item {
                         width: parent.width
                         Text {
                             Layout.fillWidth: true
-                            text: root.hasScanned ? "Paired & Nearby Devices" : "Paired Devices"
-                            color: theme.textDim
+                            text: root.isRetro ? "Devices" : (root.hasScanned ? "Paired & Nearby Devices" : "Paired Devices")
+                            color: root.isRetro ? (theme.isLight ? "#4c566c" : "#8fa1b5") : theme.textDim
                             font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
+                            font.pixelSize: root.isRetro ? 12 : 11
+                            font.weight: root.isRetro ? Font.Bold : Font.DemiBold
                         }
                         Text {
+                            visible: !root.isRetro
                             text: root.visibleDevices.length
                             color: theme.textMuted
                             font.family: theme.fontFamily
@@ -775,22 +839,20 @@ Item {
                         }
                     }
 
-                    RetroWell {
+                    Rectangle {
                         width: parent.width
-                        implicitHeight: deviceScroll.height + (root.isRetro ? 8 : 0)
-                        isRetro: root.isRetro
-                        isLight: theme.isLight
-                        flatColor: "transparent"
-                        flatBorder: "transparent"
-                        flatRadius: 8
-                        flatBorderWidth: 0
+                        implicitHeight: deviceScroll.height
+                        radius: root.isRetro ? 10 : 8
+                        color: root.isRetro ? (theme.isLight ? "#ffffff" : "#151e2b") : "transparent"
+                        border.color: root.isRetro ? (theme.isLight ? "#b9c2ce" : "#243244") : "transparent"
+                        border.width: root.isRetro ? 1 : 0
+                        clip: true
 
                         ScrollView {
                             id: deviceScroll
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.top: parent.top
-                            anchors.margins: root.isRetro ? 4 : 0
                             height: Math.min(deviceList.implicitHeight, 210)
                             contentWidth: availableWidth
                             clip: true
@@ -799,22 +861,32 @@ Item {
                         Column {
                             id: deviceList
                             width: parent.width
-                            spacing: 4
+                            spacing: root.isRetro ? 0 : 4
 
                             Repeater {
                                 model: root.visibleDevices
                                 delegate: Rectangle {
                                     id: deviceRow
                                     required property var modelData
+                                    required property int index
                                     readonly property bool pending: root.isConnecting && root.connectingMac === modelData.mac
                                     width: deviceList.width
-                                    height: 40
-                                    radius: 7
+                                    height: root.isRetro ? 42 : 40
+                                    radius: root.isRetro ? 0 : 7
                                     color: rowHover.containsMouse
-                                           ? theme.surfaceHover
-                                           : (modelData.connected ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.12) : "transparent")
-                                    border.color: (modelData.connected || pending) ? theme.blueDeep : "transparent"
-                                    border.width: 1
+                                           ? (root.isRetro ? (theme.isLight ? "#eef2f8" : "#1d293a") : theme.surfaceHover)
+                                           : (modelData.connected && !root.isRetro ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.12) : "transparent")
+                                    border.color: (!root.isRetro && (modelData.connected || pending)) ? theme.blueDeep : "transparent"
+                                    border.width: root.isRetro ? 0 : 1
+
+                                    Rectangle {
+                                        visible: root.isRetro && deviceRow.index > 0
+                                        anchors.top: parent.top
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        height: 1
+                                        color: theme.isLight ? "#e2e6ec" : "#233042"
+                                    }
 
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -834,15 +906,26 @@ Item {
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 8
+                                        anchors.leftMargin: root.isRetro ? 10 : 8
+                                        anchors.rightMargin: root.isRetro ? 10 : 8
                                         spacing: 8
+
+                                        Text {
+                                            visible: root.isRetro && deviceRow.modelData.connected
+                                            text: "✓"
+                                            color: theme.isLight ? "#324f85" : "#60a5fa"
+                                            font.family: theme.fontFamily
+                                            font.pixelSize: 13
+                                            font.weight: Font.Bold
+                                        }
 
                                         Text {
                                             text: root.deviceIcon(deviceRow.modelData.type)
                                             font.family: "GeistMono Nerd Font Propo"
                                             font.pixelSize: 14
-                                            color: deviceRow.modelData.connected ? theme.blueLight : theme.textMuted
+                                            color: deviceRow.modelData.connected
+                                                   ? (root.isRetro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.blueLight)
+                                                   : theme.textMuted
                                         }
 
                                         ColumnLayout {
@@ -853,10 +936,12 @@ Item {
                                                 Layout.fillWidth: true
                                                 text: deviceRow.modelData.name
                                                 elide: Text.ElideRight
-                                                color: deviceRow.modelData.connected ? theme.blueLight : theme.text
+                                                color: deviceRow.modelData.connected
+                                                       ? (root.isRetro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.blueLight)
+                                                       : theme.text
                                                 font.family: theme.fontFamily
-                                                font.pixelSize: 11
-                                                font.weight: deviceRow.modelData.connected ? Font.DemiBold : Font.Normal
+                                                font.pixelSize: root.isRetro ? 12 : 11
+                                                font.weight: deviceRow.modelData.connected ? Font.Bold : Font.Medium
                                             }
 
                                             Text {
@@ -869,7 +954,7 @@ Item {
                                                       ? "Nearby · Click to pair"
                                                       : "Paired"
                                                 elide: Text.ElideRight
-                                                color: deviceRow.pending ? theme.blueLight : theme.textDim
+                                                color: deviceRow.pending ? (root.isRetro ? theme.textSub : theme.blueLight) : theme.textDim
                                                 font.family: theme.fontFamily
                                                 font.pixelSize: 9
                                             }
@@ -877,7 +962,7 @@ Item {
 
                                         // Quick action badge
                                         Text {
-                                            visible: !deviceRow.pending
+                                            visible: !deviceRow.pending && !root.isRetro
                                             text: deviceRow.modelData.discovered
                                                   ? "Pair"
                                                   : (deviceRow.modelData.connected ? "Disconnect" : "Connect")
@@ -916,6 +1001,15 @@ Item {
                                                     root.startDeviceAction("remove", deviceRow.modelData.mac, deviceRow.modelData.name);
                                                 }
                                             }
+                                        }
+
+                                        Text {
+                                            visible: root.isRetro && !deviceRow.pending
+                                            text: ">"
+                                            color: theme.isLight ? "#9aa5b4" : "#64748b"
+                                            font.family: theme.fontFamily
+                                            font.pixelSize: 12
+                                            font.weight: Font.Bold
                                         }
                                     }
                                 }
@@ -968,44 +1062,9 @@ Item {
                     width: parent.width
                     spacing: 8
 
-                    // Turn Bluetooth On / Off
+                    // Manage Bluetooth (Full Width)
                     RetroMetalButton {
-                        width: (parent.width - 8) / 2
-                        height: 28
-                        isRetro: root.isRetro
-                        isLight: theme.isLight
-                        hovered: toggleMouse.containsMouse
-                        pressed: toggleMouse.pressed
-                        opacity: root.busy ? 0.5 : 1.0
-                        flatColor: toggleMouse.containsMouse ? theme.surfaceHover : theme.surface
-                        flatBorder: root.isPowered ? theme.blue : theme.borderSubtle
-                        flatRadius: theme.radiusSmall
-                        accentEdge: root.isPowered ? theme.blue : "#00000000"
-
-                        Behavior on color { ColorAnimation { duration: 140 } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: toggleProc.running ? "Please wait…" : (root.isPowered ? "Turn BT Off" : "Turn BT On")
-                            color: root.isPowered ? theme.text : theme.blueLight
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.Medium
-                        }
-
-                        MouseArea {
-                            id: toggleMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            enabled: !root.busy
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.startToggle()
-                        }
-                    }
-
-                    // Manage Bluetooth (detached so it never blocks widget actions)
-                    RetroMetalButton {
-                        width: (parent.width - 8) / 2
+                        width: parent.width
                         height: 28
                         isRetro: root.isRetro
                         isLight: theme.isLight
@@ -1014,14 +1073,13 @@ Item {
                         flatColor: manageMouse.containsMouse ? theme.surfaceHover : theme.surface
                         flatBorder: manageMouse.containsMouse ? theme.blue : theme.blueDeep
                         flatRadius: theme.radiusSmall
-                        accentEdge: theme.blueDeep
 
                         Behavior on color { ColorAnimation { duration: 140 } }
 
                         Text {
                             anchors.centerIn: parent
                             text: "Manage BT"
-                            color: theme.blueLight
+                            color: root.isRetro ? theme.text : theme.blueLight
                             font.family: theme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.Medium

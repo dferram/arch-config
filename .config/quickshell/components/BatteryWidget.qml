@@ -88,7 +88,7 @@ Item {
 
     // Periodic fallback update
     Timer {
-        interval: 10000
+        interval: root.activePopupId === "battery" ? 5000 : 30000
         running: true
         repeat: true
         onTriggered: sysfsProc.running = true
@@ -145,7 +145,7 @@ Item {
 
     // Lucide horizontal battery icon (matching Night Mode aesthetic)
     property string iconDataUri: {
-        let col = theme.urlColor(root.batteryColor);
+        let col = theme.urlColor(root.activePopupId === "battery" ? "#ffffff" : root.batteryColor);
         let fillW = Math.max(1.8, Math.min(12.0, (currentPercent / 100.0) * 12.0));
         let nub = "<path d='M19 10.2 h1.2 c0.6 0 1.0 0.4 1.0 1.0 v1.6 c0 0.6 -0.4 1.0 -1.0 1.0 H19' fill='" + col + "'/>";
         if (isCharging) {
@@ -203,6 +203,7 @@ Item {
                 isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
                 isLight: theme.isLight
                 cardRadius: parent.radius
+                retroHeaderHeight: 44
             }
 
             opacity: popup.visible ? 1.0 : 0.0
@@ -221,43 +222,82 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 14
-                spacing: 12
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                anchors.topMargin: root.isRetro ? 0 : 12
+                anchors.bottomMargin: 12
+                spacing: 10
 
-                // Header
-                Row {
+                // 0. Retro iOS 6 Navigation Bar
+                Item {
+                    visible: root.isRetro
                     width: parent.width
+                    height: 44
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Battery"
+                        color: "#ffffff"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 16
+                        font.weight: Font.Bold
+                    }
+                }
+
+                // 0b. Retro iOS 6 Battery Level Summary Row
+                Rectangle {
+                    visible: root.isRetro
+                    width: parent.width
+                    height: 40
+                    radius: 10
+                    color: theme.isLight ? "#ffffff" : "#151e2b"
+                    border.color: theme.isLight ? "#b9c2ce" : "#243244"
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.isCharging ? "Charging" : "Battery Level"
+                            color: theme.text
+                            font.family: theme.fontFamily
+                            font.pixelSize: 13
+                            font.weight: Font.Bold
+                        }
+
+                        Text {
+                            text: root.currentPercent + "%"
+                            color: root.batteryColor
+                            font.family: theme.fontFamily
+                            font.pixelSize: 13
+                            font.weight: Font.Bold
+                        }
+                    }
+                }
+
+                // Glass Header
+                RowLayout {
+                    visible: !root.isRetro
+                    width: parent.width
+                    height: 32
                     spacing: 8
                     Image {
                         source: root.iconDataUri
-                        width: 24
-                        height: 24
-                        anchors.verticalCenter: parent.verticalCenter
+                        Layout.preferredWidth: 22
+                        Layout.preferredHeight: 22
+                        Layout.alignment: Qt.AlignVCenter
                     }
-                    Column {
-                        anchors.verticalCenter: parent.verticalCenter
-                        Text {
-                            text: "Battery " + root.currentPercent + "%"
-                            color: theme.text
-                            font.family: theme.fontFamily
-                            font.pixelSize: 14
-                            font.weight: Font.DemiBold
-                        }
-                        Text {
-                            text: root.getStateText()
-                            color: !root.isCharging && root.currentPercent <= 10 ? root.batteryColor : theme.blueLight
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.Medium
-                        }
-                        Text {
-                            visible: !root.isCharging && root.currentPercent <= 10
-                            text: root.currentPercent <= 5 ? "Critical Battery: Connect charger" : "Low Battery: Connect charger"
-                            color: root.batteryColor
-                            font.family: theme.fontFamily
-                            font.pixelSize: 10
-                            font.weight: Font.DemiBold
-                        }
+                    Text {
+                        text: "Battery " + root.currentPercent + "%"
+                        color: root.isRetro ? "#ffffff" : theme.text
+                        font.family: theme.fontFamily
+                        font.pixelSize: 14
+                        font.weight: Font.Bold
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
                     }
                 }
 
@@ -281,27 +321,32 @@ Item {
                     }
                 }
 
-                // Detail entries
-                RetroWell {
+                // Grouped iOS 6 / Glass Table Card
+                Rectangle {
                     width: parent.width
-                    height: detailsCol.implicitHeight + 16
-                    isRetro: root.isRetro
-                    isLight: theme.isLight
-                    flatColor: theme.surface
-                    flatBorder: theme.borderSubtle
-                    flatRadius: theme.radiusSmall
+                    height: detailsCol.implicitHeight + 4
+                    radius: root.isRetro ? 10 : theme.radiusSmall
+                    color: root.isRetro ? (theme.isLight ? "#ffffff" : "#131c28") : theme.surface
+                    border.color: root.isRetro ? (theme.isLight ? "#cbd5e1" : "#2c3b4f") : theme.borderSubtle
+                    border.width: 1
 
-                    Column {
+                    readonly property color divCol: root.isRetro ? (theme.isLight ? "#e2e8f0" : "#1e293b") : Qt.rgba(1, 1, 1, 0.08)
+
+                    ColumnLayout {
                         id: detailsCol
-                        anchors.fill: parent
-                        anchors.margins: 8
-                        spacing: 6
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 2
+                        spacing: 0
 
                         // Time Remaining
-                        Row {
-                            width: parent.width
-                            Text { text: "Time Remaining:"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily }
-                            Item { Layout.fillWidth: true; width: parent.width - 200 }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 30
+                            Layout.leftMargin: 10; Layout.rightMargin: 10
+                            Text { text: "Time Remaining"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily; font.weight: Font.Medium }
+                            Item { Layout.fillWidth: true }
                             Text {
                                 text: {
                                     if (root.calcTimeStr !== "") return root.calcTimeStr;
@@ -312,98 +357,53 @@ Item {
                                     }
                                 }
                                 color: theme.text
-                                font.pixelSize: 11
-                                font.family: theme.fontFamily
-                                font.weight: Font.Medium
+                                font.pixelSize: 11; font.family: theme.fontFamily; font.weight: Font.DemiBold
                             }
                         }
+                        Rectangle { Layout.fillWidth: true; height: 1; color: parent.parent.divCol }
 
                         // Power Rate
-                        Row {
-                            width: parent.width
-                            Text { text: "Power Rate:"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily }
-                            Item { Layout.fillWidth: true; width: parent.width - 200 }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 30
+                            Layout.leftMargin: 10; Layout.rightMargin: 10
+                            Text { text: "Power Rate"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily; font.weight: Font.Medium }
+                            Item { Layout.fillWidth: true }
                             Text {
                                 text: root.powerNow > 0 ? (root.powerNow + " W") : ((UPower.displayDevice && UPower.displayDevice.changeRate > 0) ? (UPower.displayDevice.changeRate.toFixed(1) + " W") : "Adaptive")
                                 color: theme.text
-                                font.pixelSize: 11
-                                font.family: theme.fontFamily
-                                font.weight: Font.Medium
+                                font.pixelSize: 11; font.family: theme.fontFamily; font.weight: Font.DemiBold
                             }
                         }
+                        Rectangle { Layout.fillWidth: true; height: 1; color: parent.parent.divCol }
 
-                        // Health & Capacity
-                        Row {
-                            width: parent.width
-                            Text { text: "Health & Capacity:"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily }
-                            Item { Layout.fillWidth: true; width: parent.width - 200 }
+                        // Health & Cycles
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 30
+                            Layout.leftMargin: 10; Layout.rightMargin: 10
+                            Text { text: "Health"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily; font.weight: Font.Medium }
+                            Item { Layout.fillWidth: true }
                             Text {
-                                text: root.healthPct > 0 ? (root.healthPct + "% (" + root.energyFull + " / " + root.energyDesign + " Wh)") : ((UPower.displayDevice && UPower.displayDevice.healthSupported) ? (Math.round(UPower.displayDevice.healthPercentage) + "%") : "Normal")
+                                text: (root.healthPct > 0 ? (root.healthPct + "% (" + root.energyFull + "/" + root.energyDesign + " Wh)") : "Normal") + (root.cycleCount > 0 ? (" · " + root.cycleCount + " cycles") : "")
                                 color: theme.blueLight
-                                font.pixelSize: 11
-                                font.family: theme.fontFamily
-                                font.weight: Font.Medium
+                                font.pixelSize: 11; font.family: theme.fontFamily; font.weight: Font.DemiBold
                             }
                         }
-
-                        // Charge Cycles
-                        Row {
-                            width: parent.width
-                            visible: root.cycleCount > 0
-                            Text { text: "Charge Cycles:"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily }
-                            Item { Layout.fillWidth: true; width: parent.width - 200 }
-                            Text {
-                                text: root.cycleCount + " cycles"
-                                color: theme.text
-                                font.pixelSize: 11
-                                font.family: theme.fontFamily
-                                font.weight: Font.Medium
-                            }
-                        }
-
-                        // Voltage
-                        Row {
-                            width: parent.width
-                            visible: root.voltageNow > 0
-                            Text { text: "Voltage:"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily }
-                            Item { Layout.fillWidth: true; width: parent.width - 200 }
-                            Text {
-                                text: root.voltageNow + " V"
-                                color: theme.text
-                                font.pixelSize: 11
-                                font.family: theme.fontFamily
-                                font.weight: Font.Medium
-                            }
-                        }
+                        Rectangle { Layout.fillWidth: true; height: 1; color: parent.parent.divCol; visible: root.thresholds !== "" }
 
                         // Thresholds
-                        Row {
-                            width: parent.width
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 30
+                            Layout.leftMargin: 10; Layout.rightMargin: 10
                             visible: root.thresholds !== ""
-                            Text { text: "Charge Thresholds:"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily }
-                            Item { Layout.fillWidth: true; width: parent.width - 200 }
+                            Text { text: "Charge Limit"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily; font.weight: Font.Medium }
+                            Item { Layout.fillWidth: true }
                             Text {
                                 text: root.thresholds + " (Protected)"
                                 color: theme.green
-                                font.pixelSize: 11
-                                font.family: theme.fontFamily
-                                font.weight: Font.Medium
-                            }
-                        }
-
-                        // Hardware / Model
-                        Row {
-                            width: parent.width
-                            visible: root.modelName !== ""
-                            Text { text: "Hardware:"; color: theme.textSub; font.pixelSize: 11; font.family: theme.fontFamily }
-                            Item { Layout.fillWidth: true; width: parent.width - 200 }
-                            Text {
-                                text: (root.manufacturer !== "" ? (root.manufacturer + " ") : "") + root.modelName + " (" + root.tech + ")"
-                                color: theme.textDim
-                                font.pixelSize: 10
-                                font.family: theme.fontFamily
-                                font.weight: Font.Normal
-                                elide: Text.ElideLeft
+                                font.pixelSize: 11; font.family: theme.fontFamily; font.weight: Font.DemiBold
                             }
                         }
                     }
@@ -438,7 +438,6 @@ Item {
                             retroRadius: 4
                             flatColor: isCurrent ? theme.surfaceActive : (saverMouse.containsMouse ? theme.surfaceHover : theme.surface)
                             flatBorder: isCurrent ? theme.green : theme.borderSubtle
-                            accentEdge: isCurrent ? theme.green : "#00000000"
 
                             scale: saverMouse.pressed ? 0.97 : (saverMouse.containsMouse ? 1.015 : 1.0)
                             Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
@@ -475,7 +474,6 @@ Item {
                             retroRadius: 4
                             flatColor: isCurrent ? theme.surfaceActive : (balMouse.containsMouse ? theme.surfaceHover : theme.surface)
                             flatBorder: isCurrent ? theme.blue : theme.borderSubtle
-                            accentEdge: isCurrent ? theme.blue : "#00000000"
 
                             scale: balMouse.pressed ? 0.97 : (balMouse.containsMouse ? 1.015 : 1.0)
                             Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
@@ -512,7 +510,6 @@ Item {
                             retroRadius: 4
                             flatColor: isCurrent ? theme.surfaceActive : (perfMouse.containsMouse ? theme.surfaceHover : theme.surface)
                             flatBorder: isCurrent ? theme.peach : theme.borderSubtle
-                            accentEdge: isCurrent ? theme.peach : "#00000000"
 
                             scale: perfMouse.pressed ? 0.97 : (perfMouse.containsMouse ? 1.015 : 1.0)
                             Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }

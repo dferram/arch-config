@@ -28,7 +28,7 @@ Rectangle {
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
         widgetColorMode: root.widgetColorMode
-        retroHeaderHeight: 36
+        retroHeaderHeight: 0
         retroHeaderTop: "#1e293b"
         retroHeaderBot: "#0f172a"
     }

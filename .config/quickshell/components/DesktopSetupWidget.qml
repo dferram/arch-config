@@ -167,7 +167,7 @@ Rectangle {
 
         Text {
             text: "⌨ Terport TR69N"
-            color: root.isLight ? "#0f172a" : "#ffffff"
+            color: root.widgetTheme === "retro" ? "#ffffff" : (root.isLight ? "#0f172a" : "#ffffff")
             font.family: theme.fontFamily
             font.pixelSize: 12
             font.weight: Font.Bold

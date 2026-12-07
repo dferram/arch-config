@@ -502,7 +502,7 @@ Rectangle {
                     spacing: 6
                     Text {
                         text: "@" + root.username
-                        color: root.isLight ? "#0f172a" : "#ffffff"
+                        color: root.widgetTheme === "retro" ? "#ffffff" : (root.isLight ? "#0f172a" : "#ffffff")
                         font.family: "sans-serif"
                         font.pixelSize: 14
                         font.bold: true
@@ -512,13 +512,13 @@ Rectangle {
                         Layout.preferredHeight: 16
                         Layout.preferredWidth: yearBadgeText.implicitWidth + 10
                         radius: 4
-                        color: root.isChristmasSeason ? Qt.rgba(239, 68, 68, 0.20) : Qt.rgba(48, 209, 88, 0.18)
+                        color: root.isRetro ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(48, 209, 88, 0.18)
 
                         Text {
                             id: yearBadgeText
                             anchors.centerIn: parent
                             text: String(root.currentYear)
-                            color: root.isChristmasSeason ? root.accentFestiveRedSoft : "#30d158"
+                            color: root.isRetro ? "#ffffff" : "#30d158"
                             font.family: "sans-serif"
                             font.pixelSize: 10
                             font.bold: true
@@ -544,7 +544,7 @@ Rectangle {
 
                 Text {
                     text: root.totalContributions.toLocaleString() + " contributions"
-                    color: root.accentMain
+                    color: root.widgetTheme === "retro" ? Qt.rgba(1, 1, 1, 0.90) : root.accentMain
                     font.family: "sans-serif"
                     font.pixelSize: 12
                     font.bold: true
@@ -584,7 +584,7 @@ Rectangle {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: String(root.currentMonthCount)
-                        color: root.isChristmasSeason ? root.accentFestiveRedSoft : "#30d158"
+                        color: root.isRetro ? (root.isLight ? "#0f172a" : "#ffffff") : "#30d158"
                         font.family: "sans-serif"
                         font.pixelSize: 15
                         font.bold: true

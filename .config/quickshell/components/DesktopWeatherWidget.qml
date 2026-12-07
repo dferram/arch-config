@@ -171,7 +171,7 @@ Rectangle {
 
                 Text {
                     text: root.currentCity
-                    color: root.isLight ? "#0f172a" : (root.widgetTheme === "retro" ? "#ffffff" : theme.textSub)
+                    color: root.widgetTheme === "retro" ? "#ffffff" : (root.isLight ? "#0f172a" : theme.textSub)
                     font.family: theme.fontFamily
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
@@ -194,7 +194,7 @@ Rectangle {
                     text: "󰑐"
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 11
-                    color: weatherProc.running ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : (root.isLight ? "#475569" : (root.widgetTheme === "retro" ? "#e2e8f0" : theme.textDim))
+                    color: weatherProc.running ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : (root.widgetTheme === "retro" ? "#ffffff" : (root.isLight ? "#475569" : theme.textDim))
                     rotation: weatherProc.running ? 180 : 0
                     Behavior on rotation { NumberAnimation { duration: 400 } }
                 }

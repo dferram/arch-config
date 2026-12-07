@@ -414,7 +414,7 @@ Rectangle {
                     spacing: 5
                     Text {
                         text: "@" + root.username
-                        color: root.isLight ? "#0f172a" : "#ffffff"
+                        color: root.widgetTheme === "retro" ? "#ffffff" : (root.isLight ? "#0f172a" : "#ffffff")
                         font.family: "sans-serif"
                         font.pixelSize: 12
                         font.bold: true
@@ -439,7 +439,7 @@ Rectangle {
 
                 Text {
                     text: root.streak > 0 ? (root.streak + "d streak") : (root.bestStreak > 0 ? ("0d · best " + root.bestStreak + "d") : "0d streak")
-                    color: root.streak > 0 ? root.lcAmber : theme.textDim
+                    color: root.widgetTheme === "retro" ? Qt.rgba(1, 1, 1, 0.88) : (root.streak > 0 ? root.lcAmber : theme.textDim)
                     font.family: "sans-serif"
                     font.pixelSize: 10
                     font.bold: true

@@ -234,7 +234,7 @@ Rectangle {
 
                 Text {
                     text: "GitHub Inbox"
-                    color: root.isLight ? "#0f172a" : (root.isRetro ? "#ffffff" : theme.text)
+                    color: root.isRetro ? "#ffffff" : (root.isLight ? "#0f172a" : theme.text)
                     font.family: theme.fontFamily
                     font.pixelSize: 12
                     font.weight: Font.Bold
@@ -242,7 +242,7 @@ Rectangle {
 
                 Text {
                     text: "@" + root.username + (root.isLoading ? " • syncing..." : "")
-                    color: root.isLight ? "#475569" : (root.isRetro ? "#cbd5e1" : theme.textDim)
+                    color: root.isRetro ? Qt.rgba(1, 1, 1, 0.85) : (root.isLight ? "#475569" : theme.textDim)
                     font.family: theme.fontFamily
                     font.pixelSize: 9
                 }

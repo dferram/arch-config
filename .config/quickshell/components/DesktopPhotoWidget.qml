@@ -476,12 +476,12 @@ Item {
             anchors.fill: parent
             radius: 6
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#4a4640" }
-                GradientStop { position: 0.65; color: "#3f3b36" }
-                GradientStop { position: 1.0; color: "#33302b" }
+                GradientStop { position: 0.0; color: root.isLight ? "#faf7f0" : "#4a4640" }
+                GradientStop { position: 0.65; color: root.isLight ? "#f2ede2" : "#3f3b36" }
+                GradientStop { position: 1.0; color: root.isLight ? "#e8e1d3" : "#33302b" }
             }
             border.width: 1
-            border.color: "#5c574f"
+            border.color: root.isLight ? "#cfc6b4" : "#5c574f"
 
             // Subtle top-left paper highlight
             Rectangle {
@@ -490,7 +490,7 @@ Item {
                 radius: 5
                 color: "transparent"
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.14)
+                border.color: root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.14)
             }
         }
 
@@ -634,7 +634,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignHCenter
             text: (root.showCaption && root.captionTitle.trim() !== "") ? root.captionTitle : root.albumName
-            color: "#e6e1d6"
+            color: root.isLight ? "#1e293b" : "#e6e1d6"
             font.family: theme.fontFamily
             font.pixelSize: 13
             font.weight: Font.DemiBold

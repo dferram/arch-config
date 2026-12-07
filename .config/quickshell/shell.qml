@@ -52,14 +52,22 @@ ShellRoot {
             return "Alarm";
         }
 
+        property string customTimerSoundPath: ""
+        property bool hasCustomTimerSound: false
+
         function playSound(soundId) {
             let k = (soundId || "alarm").toLowerCase();
             if (k === "silent") return;
             let p = "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga";
-            for (let i = 0; i < soundOptions.length; i++) {
-                if (soundOptions[i].id === k) {
-                    p = soundOptions[i].path;
-                    break;
+            if (hasCustomTimerSound) {
+                if (!customTimerSoundPath || customTimerSoundPath === "none") return;
+                p = customTimerSoundPath;
+            } else {
+                for (let i = 0; i < soundOptions.length; i++) {
+                    if (soundOptions[i].id === k) {
+                        p = soundOptions[i].path;
+                        break;
+                    }
                 }
             }
             if (!p) return;
@@ -289,6 +297,30 @@ ShellRoot {
         repeat: true
         running: sharedTimerService.runningCount > 0
         onTriggered: sharedTimerService.tick()
+    }
+
+    Process {
+        id: timerSoundCfgProc
+        command: ["cat", Quickshell.env("HOME") + "/.config/hypr/notification-sounds.json"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    let d = JSON.parse(text);
+                    if (d && ("timer" in d)) {
+                        sharedTimerService.hasCustomTimerSound = true;
+                        sharedTimerService.customTimerSoundPath = d["timer"] || "";
+                    }
+                } catch(e) {}
+            }
+        }
+    }
+
+    Timer {
+        interval: 4000
+        running: true
+        repeat: true
+        onTriggered: if (!timerSoundCfgProc.running) timerSoundCfgProc.running = true
     }
 
     Process {
@@ -682,7 +714,7 @@ ShellRoot {
                     width: leftSection.implicitWidth + 16
                     radius: barWindow.isRetro ? 11 : theme.radius
                     color: barWindow.isRetro ? "transparent" : theme.bgGlass
-                    border.color: barWindow.isRetro ? (barWindow.isLight ? "#94a3b8" : "#475569") : theme.border
+                    border.color: barWindow.isRetro ? (barWindow.isLight ? "#43648f" : "#475569") : theme.border
                     border.width: barWindow.isRetro ? 1.5 : 1
                     clip: true
 
@@ -695,10 +727,10 @@ ShellRoot {
                         radius: parent.radius
                         z: 0
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: barWindow.isLight ? "#f1f5f9" : "#424c5c" }
-                            GradientStop { position: 0.49; color: barWindow.isLight ? "#d4dde9" : "#242c38" }
-                            GradientStop { position: 0.50; color: barWindow.isLight ? "#b9c6d7" : "#0e131b" }
-                            GradientStop { position: 1.0; color: barWindow.isLight ? "#cfd9e6" : "#1c232e" }
+                            GradientStop { position: 0.0; color: barWindow.isLight ? "#9ebae0" : "#424c5c" }
+                            GradientStop { position: 0.49; color: barWindow.isLight ? "#6e93c2" : "#242c38" }
+                            GradientStop { position: 0.50; color: barWindow.isLight ? "#5b81b3" : "#0e131b" }
+                            GradientStop { position: 1.0; color: barWindow.isLight ? "#4c70a1" : "#1c232e" }
                         }
                     }
 
@@ -761,7 +793,7 @@ ShellRoot {
                     width: centerSection.implicitWidth + 24
                     radius: barWindow.isRetro ? 11 : theme.radius
                     color: barWindow.isRetro ? "transparent" : theme.bgGlass
-                    border.color: barWindow.isRetro ? (barWindow.isLight ? "#94a3b8" : "#475569") : theme.border
+                    border.color: barWindow.isRetro ? (barWindow.isLight ? "#43648f" : "#475569") : theme.border
                     border.width: barWindow.isRetro ? 1.5 : 1
                     clip: true
 
@@ -771,10 +803,10 @@ ShellRoot {
                         radius: parent.radius
                         z: 0
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: barWindow.isLight ? "#f1f5f9" : "#424c5c" }
-                            GradientStop { position: 0.49; color: barWindow.isLight ? "#d4dde9" : "#242c38" }
-                            GradientStop { position: 0.50; color: barWindow.isLight ? "#b9c6d7" : "#0e131b" }
-                            GradientStop { position: 1.0; color: barWindow.isLight ? "#cfd9e6" : "#1c232e" }
+                            GradientStop { position: 0.0; color: barWindow.isLight ? "#9ebae0" : "#424c5c" }
+                            GradientStop { position: 0.49; color: barWindow.isLight ? "#6e93c2" : "#242c38" }
+                            GradientStop { position: 0.50; color: barWindow.isLight ? "#5b81b3" : "#0e131b" }
+                            GradientStop { position: 1.0; color: barWindow.isLight ? "#4c70a1" : "#1c232e" }
                         }
                     }
 
@@ -821,7 +853,7 @@ ShellRoot {
                     width: rightSection.implicitWidth + 24
                     radius: barWindow.isRetro ? 11 : theme.radius
                     color: barWindow.isRetro ? "transparent" : theme.bgGlass
-                    border.color: barWindow.isRetro ? (barWindow.isLight ? "#94a3b8" : "#475569") : theme.border
+                    border.color: barWindow.isRetro ? (barWindow.isLight ? "#43648f" : "#475569") : theme.border
                     border.width: barWindow.isRetro ? 1.5 : 1
                     clip: true
 
@@ -833,10 +865,10 @@ ShellRoot {
                         radius: parent.radius
                         z: 0
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: barWindow.isLight ? "#f1f5f9" : "#424c5c" }
-                            GradientStop { position: 0.49; color: barWindow.isLight ? "#d4dde9" : "#242c38" }
-                            GradientStop { position: 0.50; color: barWindow.isLight ? "#b9c6d7" : "#0e131b" }
-                            GradientStop { position: 1.0; color: barWindow.isLight ? "#cfd9e6" : "#1c232e" }
+                            GradientStop { position: 0.0; color: barWindow.isLight ? "#9ebae0" : "#424c5c" }
+                            GradientStop { position: 0.49; color: barWindow.isLight ? "#6e93c2" : "#242c38" }
+                            GradientStop { position: 0.50; color: barWindow.isLight ? "#5b81b3" : "#0e131b" }
+                            GradientStop { position: 1.0; color: barWindow.isLight ? "#4c70a1" : "#1c232e" }
                         }
                     }
 
@@ -880,12 +912,6 @@ ShellRoot {
                         }
 
                         WifiWidget {
-                            parentWindow: barWindow
-                            activePopupId: barWindow.currentPopup
-                            onTogglePopup: (id) => barWindow.togglePopup(id)
-                        }
-
-                        DisplayWidget {
                             parentWindow: barWindow
                             activePopupId: barWindow.currentPopup
                             onTogglePopup: (id) => barWindow.togglePopup(id)

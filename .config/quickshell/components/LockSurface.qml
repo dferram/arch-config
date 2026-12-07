@@ -18,7 +18,27 @@ Item {
     required property LockContext ctx
     property string screenName: ""
 
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
+
+    property string widgetTheme: "glass"
+    property string widgetColorMode: "dark"
+    readonly property bool isRetro: widgetTheme === "retro"
+    readonly property bool isLight: widgetColorMode === "light"
+
+    Process {
+        id: lockThemeProc
+        command: ["sh", "-c", "printf '%s|%s' \"$(cat ~/.cache/quickshell-widget-theme 2>/dev/null || echo glass)\" \"$(cat ~/.cache/quickshell-widget-color-mode 2>/dev/null || echo dark)\""]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let parts = text.trim().split("|");
+                if (parts.length >= 1 && (parts[0] === "retro" || parts[0] === "glass" || parts[0] === "dynamic")) root.widgetTheme = parts[0];
+                if (parts.length >= 2 && (parts[1] === "light" || parts[1] === "dark")) root.widgetColorMode = parts[1];
+            }
+        }
+    }
+
+    onRevealedChanged: if (revealed && !lockThemeProc.running) lockThemeProc.running = true
 
     readonly property string iconFont: "GeistMono Nerd Font Propo"
     readonly property color glass: "#d90f0f14"
@@ -289,13 +309,26 @@ Item {
         anchors.rightMargin: Math.max(20, Math.round(root.width * 0.020))
         height: 38
         width: statusRow.implicitWidth + 12
-        radius: theme.radius
+        radius: root.isRetro ? 11 : theme.radius
         clip: true
-        color: statusPillMa.containsMouse ? Qt.rgba(0.06, 0.07, 0.10, 0.92) : Qt.rgba(0.04, 0.045, 0.07, 0.86)
-        border.width: 1
-        border.color: statusPillMa.containsMouse
-            ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.45)
-            : Qt.rgba(255, 255, 255, 0.10)
+        color: root.isRetro ? "transparent" : (statusPillMa.containsMouse ? Qt.rgba(0.06, 0.07, 0.10, 0.92) : Qt.rgba(0.04, 0.045, 0.07, 0.86))
+        border.width: root.isRetro ? 1.5 : 1
+        border.color: root.isRetro
+            ? (root.isLight ? "#43648f" : "#475569")
+            : (statusPillMa.containsMouse ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.45) : Qt.rgba(255, 255, 255, 0.10))
+
+        Rectangle {
+            visible: root.isRetro
+            anchors.fill: parent
+            radius: parent.radius
+            z: 0
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: root.isLight ? "#9ebae0" : "#424c5c" }
+                GradientStop { position: 0.49; color: root.isLight ? "#6e93c2" : "#242c38" }
+                GradientStop { position: 0.50; color: root.isLight ? "#5b81b3" : "#0e131b" }
+                GradientStop { position: 1.0; color: root.isLight ? "#4c70a1" : "#1c232e" }
+            }
+        }
         z: 30
 
         opacity: root.showControlPanel ? 1.0 : 0.0
@@ -836,7 +869,7 @@ Item {
         radius: 25
         color: Qt.rgba(0.04, 0.04, 0.06, 0.88)
         border.width: 1
-        border.color: Qt.rgba(255, 255, 255, 0.10)
+        border.color: lockMedia.isDoomsday ? Qt.rgba(16/255, 185/255, 129/255, 0.48) : Qt.rgba(255, 255, 255, 0.10)
 
         opacity: (!root.showControlPanel && !root.showFocusedCountdown && lockMedia.hasTrack) ? 1.0 : 0.0
         visible: opacity > 0.01
@@ -1350,17 +1383,29 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 344
                 height: 46
-                radius: theme.radius
+                radius: root.isRetro ? 12 : theme.radius
                 clip: true
-                color: root.ctx.authFailed
-                    ? Qt.rgba(0.14, 0.04, 0.05, 0.90)
-                    : Qt.rgba(0.04, 0.045, 0.07, 0.88)
-                border.width: 1
+                color: root.isRetro
+                    ? (root.ctx.authFailed ? Qt.rgba(0.28, 0.06, 0.08, 0.94) : (root.isLight ? "#eef4fa" : "#151e2b"))
+                    : (root.ctx.authFailed ? Qt.rgba(0.14, 0.04, 0.05, 0.90) : Qt.rgba(0.04, 0.045, 0.07, 0.88))
+                border.width: root.isRetro ? 1.5 : 1
                 border.color: root.ctx.authFailed
                     ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.85)
-                    : (root.ctx.authBusy || input.text.length > 0)
-                        ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.65)
-                        : Qt.rgba(255, 255, 255, 0.14)
+                    : (root.isRetro
+                        ? (root.isLight ? "#43648f" : "#475569")
+                        : ((root.ctx.authBusy || input.text.length > 0) ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.65) : Qt.rgba(255, 255, 255, 0.14)))
+
+                Rectangle {
+                    visible: root.isRetro && !root.ctx.authFailed
+                    anchors.fill: parent
+                    radius: parent.radius
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: root.isLight ? "#ffffff" : "#253042" }
+                        GradientStop { position: 0.48; color: root.isLight ? "#eef4fa" : "#161e2b" }
+                        GradientStop { position: 0.50; color: root.isLight ? "#d8e3f0" : "#0b1018" }
+                        GradientStop { position: 1.0; color: root.isLight ? "#e6eef7" : "#141c28" }
+                    }
+                }
                 Behavior on color { ColorAnimation { duration: 180 } }
                 Behavior on border.color { ColorAnimation { duration: 180 } }
 

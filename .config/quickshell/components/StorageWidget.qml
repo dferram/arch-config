@@ -100,7 +100,7 @@ Item {
 
     // Refresh every 15 seconds
     Timer {
-        interval: 15000
+        interval: root.activePopupId === "storage" ? 10000 : 60000
         running: true
         repeat: true
         onTriggered: root.refreshStorage()
@@ -120,7 +120,7 @@ Item {
 
     // Lucide Hard Drive SVG Icon
     property string iconDataUri: {
-        let col = theme.urlColor(root.statusColor);
+        let col = theme.urlColor(root.activePopupId === "storage" ? "#ffffff" : root.statusColor);
         return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2.0' stroke-linecap='round' stroke-linejoin='round'>" +
                "<line x1='22' y1='12' x2='2' y2='12'/>" +
                "<path d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/>" +
@@ -167,6 +167,7 @@ Item {
                 isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
                 isLight: theme.isLight
                 cardRadius: parent.radius
+                retroHeaderHeight: 44
             }
 
             opacity: popup.visible ? 1.0 : 0.0
@@ -185,11 +186,101 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 14
-                spacing: 11
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                anchors.topMargin: root.isRetro ? 0 : 14
+                anchors.bottomMargin: 14
+                spacing: 10
 
-                // 1. Header (matches WifiWidget & BatteryWidget)
+                // 0. Retro iOS 6 Navigation Bar
+                Item {
+                    visible: root.isRetro
+                    width: parent.width
+                    height: 44
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Storage"
+                        color: "#ffffff"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 16
+                        font.weight: Font.Bold
+                    }
+
+                    RetroMetalButton {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 56
+                        height: 26
+                        isRetro: true
+                        isLight: theme.isLight
+                        hovered: retroRefMa.containsMouse
+                        pressed: retroRefMa.pressed
+                        retroRadius: 6
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.isRefreshing ? "..." : "Refresh"
+                            color: "#ffffff"
+                            font.family: theme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+
+                        MouseArea {
+                            id: retroRefMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.isRefreshing = true;
+                                root.refreshStorage();
+                            }
+                        }
+                    }
+                }
+
+                // 0b. Retro iOS 6 Summary Row
+                Rectangle {
+                    visible: root.isRetro
+                    width: parent.width
+                    height: 42
+                    radius: 10
+                    color: theme.isLight ? "#ffffff" : "#151e2b"
+                    border.color: theme.isLight ? "#b9c2ce" : "#243244"
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 8
+
+                        Text {
+                            text: root.driveType !== "" ? root.driveType : "Root Disk"
+                            color: theme.text
+                            font.family: theme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.Bold
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Text {
+                            text: root.rootTotalGb > 0
+                                  ? (root.rootFreeGb + " GB free · " + root.rootPct + "%")
+                                  : (root.totalDiskGb > 0 ? (root.totalDiskGb + " GB total") : "Reading disks…")
+                            color: root.rootPct >= 75 ? root.statusColor : theme.textSub
+                            font.family: theme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                        }
+                    }
+                }
+
+                // 1. Glass Header (matches WifiWidget & BatteryWidget)
                 RowLayout {
+                    visible: !root.isRetro
                     width: parent.width
                     spacing: 10
 
@@ -211,10 +302,10 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: "Storage"
-                                color: theme.text
+                                color: root.isRetro ? "#ffffff" : theme.text
                                 font.family: theme.fontFamily
                                 font.pixelSize: 14
-                                font.weight: Font.DemiBold
+                                font.weight: Font.Bold
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
                             }
@@ -347,106 +438,67 @@ Item {
                     }
                 }
 
-                // 4. Drive Hardware & Summary Card
-                RetroWell {
+                // 4. Grouped iOS 6 / Glass Summary Card (Capacity & SSD Temp)
+                Rectangle {
                     width: parent.width
-                    height: summaryCol.implicitHeight + 18
-                    isRetro: root.isRetro
-                    isLight: theme.isLight
-                    flatColor: theme.surface
-                    flatBorder: theme.borderSubtle
-                    flatRadius: theme.radiusSmall
+                    height: summaryCol.implicitHeight + 4
+                    radius: root.isRetro ? 10 : theme.radiusSmall
+                    color: root.isRetro ? (theme.isLight ? "#ffffff" : "#131c28") : theme.surface
+                    border.color: root.isRetro ? (theme.isLight ? "#cbd5e1" : "#2c3b4f") : theme.borderSubtle
+                    border.width: 1
 
-                    Column {
+                    readonly property color divCol: root.isRetro ? (theme.isLight ? "#e2e8f0" : "#1e293b") : Qt.rgba(1, 1, 1, 0.08)
+
+                    ColumnLayout {
                         id: summaryCol
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.margins: 10
-                        spacing: 6
-
-                        RowLayout {
-                            visible: root.driveModel !== ""
-                            width: parent.width
-                            spacing: 8
-                            Text {
-                                text: "Drive:"
-                                color: theme.textSub
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignRight
-                                elide: Text.ElideRight
-                                text: root.driveModel
-                                color: theme.text
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
-                            }
-                        }
+                        anchors.margins: 2
+                        spacing: 0
 
                         RowLayout {
                             visible: root.totalDiskGb > 0
-                            width: parent.width
-                            spacing: 8
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 30
+                            Layout.leftMargin: 10; Layout.rightMargin: 10
                             Text {
-                                text: "Total Capacity:"
+                                text: "Total Capacity"
                                 color: theme.textSub
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignRight
-                                text: root.totalDiskGb + " GB  (" + root.mountedPartitions.length + " mounted)"
-                                color: theme.text
                                 font.family: theme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.Medium
                             }
-                        }
-
-                        RowLayout {
-                            visible: root.driveTempC > 0
-                            width: parent.width
-                            spacing: 8
+                            Item { Layout.fillWidth: true }
                             Text {
-                                text: "SSD Temp:"
-                                color: theme.textSub
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignRight
-                                text: root.driveTempC + "°C"
-                                color: root.tempColor
+                                text: root.totalDiskGb + " GB (" + root.mountedPartitions.length + " mounted)"
+                                color: theme.text
                                 font.family: theme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.DemiBold
                             }
                         }
+                        Rectangle { Layout.fillWidth: true; height: 1; color: summaryCol.parent.divCol; visible: root.totalDiskGb > 0 && root.driveTempC > 0 }
 
                         RowLayout {
-                            visible: root.swapTotalGb > 0
-                            width: parent.width
-                            spacing: 8
+                            visible: root.driveTempC > 0
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 30
+                            Layout.leftMargin: 10; Layout.rightMargin: 10
                             Text {
-                                text: "Swap:"
+                                text: "SSD Temp"
                                 color: theme.textSub
                                 font.family: theme.fontFamily
                                 font.pixelSize: 11
+                                font.weight: Font.Medium
                             }
+                            Item { Layout.fillWidth: true }
                             Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignRight
-                                text: root.swapUsedGb + " / " + root.swapTotalGb + " GB (" + root.swapPct + "%)"
-                                color: root.swapPct >= 60 ? theme.peach : theme.blueLight
+                                text: root.driveTempC + "°C"
+                                color: root.tempColor
                                 font.family: theme.fontFamily
                                 font.pixelSize: 11
-                                font.weight: Font.Medium
+                                font.weight: Font.Bold
                             }
                         }
                     }
@@ -476,22 +528,20 @@ Item {
                         }
                     }
 
-                    RetroWell {
+                    Rectangle {
                         width: parent.width
-                        implicitHeight: mountedScroll.height + (root.isRetro ? 8 : 0)
-                        isRetro: root.isRetro
-                        isLight: theme.isLight
-                        flatColor: "transparent"
-                        flatBorder: "transparent"
-                        flatRadius: 8
-                        flatBorderWidth: 0
+                        implicitHeight: mountedScroll.height + (root.isRetro ? 0 : 0)
+                        radius: root.isRetro ? 10 : 8
+                        color: root.isRetro ? (theme.isLight ? "#ffffff" : "#151e2b") : "transparent"
+                        border.color: root.isRetro ? (theme.isLight ? "#b9c2ce" : "#243244") : "transparent"
+                        border.width: root.isRetro ? 1 : 0
+                        clip: true
 
                         ScrollView {
                             id: mountedScroll
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.top: parent.top
-                            anchors.margins: root.isRetro ? 4 : 0
                             height: Math.min(mountedList.implicitHeight, 196)
                             contentWidth: availableWidth
                             clip: true
@@ -500,22 +550,32 @@ Item {
                         Column {
                             id: mountedList
                             width: parent.width
-                            spacing: 6
+                            spacing: root.isRetro ? 0 : 6
 
                             Repeater {
                                 model: root.mountedPartitions
-                                delegate: RetroWell {
+                                delegate: Rectangle {
                                     id: partCard
                                     required property var modelData
+                                    required property int index
                                     readonly property color partColor: modelData.pct >= 88 ? theme.red : (modelData.pct >= 75 ? theme.peach : theme.blue)
                                     width: mountedList.width
                                     height: partCol.implicitHeight + 14
-                                    isRetro: root.isRetro
-                                    isLight: theme.isLight
-                                    hovered: partMa.containsMouse
-                                    flatColor: partMa.containsMouse ? theme.surfaceHover : theme.surface
-                                    flatBorder: partMa.containsMouse ? theme.blueDeep : theme.borderSubtle
-                                    flatRadius: 8
+                                    radius: root.isRetro ? 0 : 8
+                                    color: partMa.containsMouse
+                                           ? (root.isRetro ? (theme.isLight ? "#eef2f8" : "#1d293a") : theme.surfaceHover)
+                                           : (root.isRetro ? "transparent" : theme.surface)
+                                    border.color: root.isRetro ? "transparent" : (partMa.containsMouse ? theme.blueDeep : theme.borderSubtle)
+                                    border.width: root.isRetro ? 0 : 1
+
+                                    Rectangle {
+                                        visible: root.isRetro && partCard.index > 0
+                                        anchors.top: parent.top
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        height: 1
+                                        color: theme.isLight ? "#e2e6ec" : "#233042"
+                                    }
 
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -524,7 +584,7 @@ Item {
                                         anchors.left: parent.left
                                         anchors.right: parent.right
                                         anchors.top: parent.top
-                                        anchors.margins: 7
+                                        anchors.margins: root.isRetro ? 9 : 7
                                         spacing: 5
 
                                         RowLayout {
@@ -535,8 +595,8 @@ Item {
                                                 text: partCard.modelData.label
                                                 color: theme.text
                                                 font.family: theme.fontFamily
-                                                font.pixelSize: 11
-                                                font.weight: Font.DemiBold
+                                                font.pixelSize: root.isRetro ? 12 : 11
+                                                font.weight: Font.Bold
                                                 elide: Text.ElideRight
                                                 Layout.maximumWidth: 145
                                             }
@@ -546,15 +606,19 @@ Item {
                                                 Layout.preferredWidth: fsLbl.implicitWidth + 8
                                                 Layout.preferredHeight: 15
                                                 radius: 4
-                                                color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.14)
-                                                border.color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.35)
+                                                color: root.isRetro
+                                                       ? (theme.isLight ? "#e5eaf2" : "#1e293b")
+                                                       : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.14)
+                                                border.color: root.isRetro
+                                                              ? (theme.isLight ? "#cbd5e1" : "#334155")
+                                                              : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.35)
                                                 border.width: 1
 
                                                 Text {
                                                     id: fsLbl
                                                     anchors.centerIn: parent
                                                     text: partCard.modelData.fstype
-                                                    color: theme.blueLight
+                                                    color: root.isRetro ? theme.textSub : theme.blueLight
                                                     font.family: theme.fontFamily
                                                     font.pixelSize: 8
                                                     font.weight: Font.Bold
@@ -565,10 +629,21 @@ Item {
 
                                             Text {
                                                 text: partCard.modelData.free_gb + " GB free"
-                                                color: partCard.modelData.pct >= 75 ? partCard.partColor : theme.blueLight
+                                                color: partCard.modelData.pct >= 75
+                                                       ? partCard.partColor
+                                                       : (root.isRetro ? theme.textSub : theme.blueLight)
                                                 font.family: theme.fontFamily
                                                 font.pixelSize: 10
                                                 font.weight: Font.DemiBold
+                                            }
+
+                                            Text {
+                                                visible: root.isRetro
+                                                text: ">"
+                                                color: theme.isLight ? "#9aa5b4" : "#64748b"
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 11
+                                                font.weight: Font.Bold
                                             }
                                         }
 
@@ -576,7 +651,7 @@ Item {
                                             width: parent.width
                                             height: 5
                                             radius: 2.5
-                                            color: Qt.rgba(1, 1, 1, 0.08)
+                                            color: root.isRetro ? (theme.isLight ? "#e2e8f0" : "#0f172a") : Qt.rgba(1, 1, 1, 0.08)
 
                                             Rectangle {
                                                 width: Math.max(3, parent.width * (Math.min(100, partCard.modelData.pct) / 100.0))
@@ -734,7 +809,6 @@ Item {
                         flatColor: dolphinMa.containsMouse ? theme.surfaceHover : theme.surface
                         flatBorder: dolphinMa.containsMouse ? theme.blue : theme.blueDeep
                         flatRadius: theme.radiusSmall
-                        accentEdge: theme.blueDeep
 
                         Behavior on color { ColorAnimation { duration: 140 } }
                         Behavior on border.color { ColorAnimation { duration: 140 } }
@@ -742,7 +816,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: "File Manager"
-                            color: theme.blueLight
+                            color: root.isRetro ? theme.text : theme.blueLight
                             font.family: theme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.Medium

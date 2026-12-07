@@ -322,16 +322,17 @@ Rectangle {
             Layout.minimumWidth: 0
             spacing: 8
 
-            // Large Official F1 Crest Badge (Classic 1994-2017 Black/Red on White in Retro; Modern Red in Glass)
+            // Large Official F1 Crest Badge (iOS 6 Glossy Squircle in Retro; Modern Red in Glass)
             Rectangle {
                 Layout.preferredWidth: root.isRetro ? 66 : 58
                 Layout.preferredHeight: 28
-                radius: 6
+                radius: root.isRetro ? 8 : 6
                 color: root.isRetro ? "#f8fafc" : "#E10600"
                 border.width: root.isRetro ? 1 : 0
                 border.color: root.isRetro ? "#94a3b8" : "transparent"
                 Layout.alignment: root.isRetro ? Qt.AlignTop : Qt.AlignVCenter
                 Layout.topMargin: root.isRetro ? -2 : 0
+                clip: true
 
                 Image {
                     anchors.centerIn: parent
@@ -343,6 +344,16 @@ Rectangle {
                     mipmap: true
                     smooth: true
                     asynchronous: true
+                }
+
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    height: parent.height * 0.46
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.48) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.05) }
+                    }
                 }
             }
 
@@ -372,7 +383,7 @@ Rectangle {
                         font.family: theme.fontFamily
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
-                        color: root.isLight ? "#475569" : theme.textDim
+                        color: root.isRetro ? Qt.rgba(1, 1, 1, 0.88) : (root.isLight ? "#475569" : theme.textDim)
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         elide: Text.ElideRight
@@ -388,7 +399,7 @@ Rectangle {
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 9
                     font.weight: Font.Medium
-                    color: root.isLight ? "#475569" : theme.textMuted
+                    color: root.isRetro ? Qt.rgba(1, 1, 1, 0.88) : (root.isLight ? "#475569" : theme.textMuted)
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
@@ -805,8 +816,8 @@ Rectangle {
                                     Layout.preferredHeight: 24
                                     Layout.alignment: Qt.AlignVCenter
                                     radius: 5
-                                    color: root.isLight ? "#1e293b" : Qt.rgba(timingRow.teamCol.r, timingRow.teamCol.g, timingRow.teamCol.b, 0.12)
-                                    border.color: root.isLight ? Qt.rgba(timingRow.teamCol.r, timingRow.teamCol.g, timingRow.teamCol.b, 0.65) : Qt.rgba(timingRow.teamCol.r, timingRow.teamCol.g, timingRow.teamCol.b, 0.30)
+                                    color: root.isLight ? "#4c70a1" : Qt.rgba(timingRow.teamCol.r, timingRow.teamCol.g, timingRow.teamCol.b, 0.12)
+                                    border.color: root.isLight ? "#32527e" : Qt.rgba(timingRow.teamCol.r, timingRow.teamCol.g, timingRow.teamCol.b, 0.30)
                                     border.width: 1
 
                                     Image {

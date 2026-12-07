@@ -13,6 +13,7 @@ Rectangle {
     }
 
     property string iconSource: ""
+    property bool preserveIconColor: false
     property color iconColor: theme.text
     property string text: ""
     property string subText: ""
@@ -43,9 +44,9 @@ Rectangle {
     }
 
     border.color: {
-        if (root.active) return root.accentColor;
+        if (root.active) return (root.isRetro && root.isLight) ? "#1e3759" : root.accentColor;
         if (mouseArea.containsMouse) return theme.border;
-        return root.isRetro ? (root.isLight ? "#64748b" : "#475569") : theme.borderSubtle;
+        return root.isRetro ? (root.isLight ? "#32527e" : "#475569") : theme.borderSubtle;
     }
     border.width: 1
 
@@ -56,10 +57,10 @@ Rectangle {
         radius: root.radius
         z: 0
         gradient: Gradient {
-            GradientStop { position: 0.0; color: root.active ? Qt.lighter(root.accentColor, 1.35) : (root.isLight ? "#ffffff" : "#525d6e") }
-            GradientStop { position: 0.49; color: root.active ? root.accentColor : (root.isLight ? "#dde4ee" : "#2f3846") }
-            GradientStop { position: 0.50; color: root.active ? Qt.darker(root.accentColor, 1.25) : (root.isLight ? "#c3cedc" : "#121720") }
-            GradientStop { position: 1.0; color: root.active ? Qt.darker(root.accentColor, 1.1) : (root.isLight ? "#d7e0ec" : "#232b38") }
+            GradientStop { position: 0.0; color: root.active ? ((root.isRetro && root.isLight) ? "#4a73a8" : Qt.lighter(root.accentColor, 1.35)) : (root.isLight ? "#84a6d1" : "#525d6e") }
+            GradientStop { position: 0.49; color: root.active ? ((root.isRetro && root.isLight) ? "#355a8c" : root.accentColor) : (root.isLight ? "#5b83b6" : "#2f3846") }
+            GradientStop { position: 0.50; color: root.active ? ((root.isRetro && root.isLight) ? "#294975" : Qt.darker(root.accentColor, 1.25)) : (root.isLight ? "#4870a6" : "#121720") }
+            GradientStop { position: 1.0; color: root.active ? ((root.isRetro && root.isLight) ? "#325585" : Qt.darker(root.accentColor, 1.1)) : (root.isLight ? "#3f6599" : "#232b38") }
         }
     }
 
@@ -141,8 +142,8 @@ Rectangle {
             ColorOverlay {
                 anchors.fill: pillImg
                 source: pillImg
-                color: "#0f172a"
-                visible: root.isLight && root.iconSource.toString().indexOf("arch.svg") !== -1
+                color: (root.isRetro && root.isLight) ? "#ffffff" : "#0f172a"
+                visible: !root.preserveIconColor && ((root.isRetro && root.isLight) || (root.isLight && root.iconSource.toString().indexOf("arch.svg") !== -1))
             }
         }
 
@@ -163,7 +164,7 @@ Rectangle {
             id: label
             visible: root.showText && root.text !== ""
             text: root.text
-            color: root.active ? "#ffffff" : theme.text
+            color: (root.active || (root.isRetro && root.isLight)) ? "#ffffff" : theme.text
             font.family: theme.fontFamily
             font.pixelSize: 12
             font.weight: Font.DemiBold
@@ -178,7 +179,7 @@ Rectangle {
         Text {
             visible: root.showText && root.subText !== ""
             text: root.subText
-            color: root.active ? Qt.rgba(1, 1, 1, 0.88) : theme.textSub
+            color: (root.active || (root.isRetro && root.isLight)) ? Qt.rgba(1, 1, 1, 0.88) : theme.textSub
             font.family: theme.fontFamily
             font.pixelSize: 11
             font.weight: Font.Medium

@@ -1,4 +1,5 @@
 import QtQuick
+import Qt5Compat.GraphicalEffects
 
 // Shared Retro Mac OS X / iOS 6 glossy brushed-metal backdrop for top-bar popups.
 Item {
@@ -10,40 +11,87 @@ Item {
     property bool isRetro: false
     property bool isLight: false
     property real cardRadius: 12
+    property real retroHeaderHeight: 42
 
-    Rectangle {
+    Item {
         anchors.fill: parent
-        radius: backdrop.cardRadius
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: backdrop.isLight ? "#dce3ec" : "#273446" }
-            GradientStop { position: 0.25; color: backdrop.isLight ? "#cfd8e4" : "#1a2636" }
-            GradientStop { position: 1.0; color: backdrop.isLight ? "#bec9d8" : "#0e151f" }
-        }
-        border.width: 1.5
-        border.color: backdrop.isLight ? "#94a3b8" : "#475569"
-
-        // Classic Aqua / iOS 6 curved top specular highlight
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 2
-            height: Math.min(44, parent.height * 0.32)
-            radius: Math.max(0, backdrop.cardRadius - 2)
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: backdrop.isLight ? Qt.rgba(1, 1, 1, 0.46) : Qt.rgba(1, 1, 1, 0.22) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+        layer.enabled: backdrop.isRetro
+        layer.effect: OpacityMask {
+            maskSource: Rectangle {
+                width: backdrop.width
+                height: backdrop.height
+                radius: backdrop.cardRadius
             }
         }
 
-        // Crisp inner bevel
         Rectangle {
             anchors.fill: parent
-            anchors.margins: 1.5
-            radius: Math.max(0, backdrop.cardRadius - 1.5)
+            radius: backdrop.cardRadius
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: backdrop.isLight ? "#dce4ee" : "#151e2a" }
+                GradientStop { position: 1.0; color: backdrop.isLight ? "#cbd5e2" : "#0b1018" }
+            }
+
+            // Subtle iOS 6 vertical pinstripe texture in body
+            Row {
+                anchors.fill: parent
+                anchors.topMargin: backdrop.retroHeaderHeight
+                spacing: 3
+                opacity: backdrop.isLight ? 0.38 : 0.14
+                Repeater {
+                    model: 90
+                    Rectangle {
+                        width: 1
+                        height: parent.height
+                        color: backdrop.isLight ? "#ffffff" : "#334155"
+                    }
+                }
+            }
+
+            // Classic iOS 6 / Mac OS X Aqua top navigation header bar
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: backdrop.retroHeaderHeight
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: backdrop.isLight ? "#9ebae0" : "#334357" }
+                    GradientStop { position: 0.49; color: backdrop.isLight ? "#6e93c2" : "#222f40" }
+                    GradientStop { position: 0.50; color: backdrop.isLight ? "#5b81b3" : "#1a2533" }
+                    GradientStop { position: 1.0; color: backdrop.isLight ? "#4c70a1" : "#131c27" }
+                }
+
+                // Top specular highlight
+                Rectangle {
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    height: 1
+                    color: backdrop.isLight ? Qt.rgba(1, 1, 1, 0.72) : Qt.rgba(1, 1, 1, 0.24)
+                }
+                // Bottom separator shadow
+                Rectangle {
+                    anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right
+                    height: 1
+                    color: backdrop.isLight ? "#43648f" : "#090d14"
+                }
+            }
+        }
+    }
+
+    // Crisp outer border & inner bevel drawn cleanly on top of the masked backdrop
+    Rectangle {
+        anchors.fill: parent
+        radius: backdrop.cardRadius
+        color: "transparent"
+        border.width: 1.5
+        border.color: backdrop.isLight ? "#8a9bb0" : "#3b4c63"
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: Math.max(0, backdrop.cardRadius - 1)
             color: "transparent"
             border.width: 1
-            border.color: backdrop.isLight ? Qt.rgba(1, 1, 1, 0.80) : Qt.rgba(1, 1, 1, 0.16)
+            border.color: backdrop.isLight ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(1, 1, 1, 0.12)
         }
     }
 }

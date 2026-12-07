@@ -342,6 +342,7 @@ Item {
                 isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
                 isLight: theme.isLight
                 cardRadius: parent.radius
+                retroHeaderHeight: 44
             }
             clip: true
 
@@ -355,30 +356,6 @@ Item {
 
             Behavior on opacity { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
             Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
-
-            // Classic Aqua Sky-Blue Header Bar in Retro
-            Rectangle {
-                visible: (root.parentWindow && root.parentWindow.isRetro) ? true : false
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: 44
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: theme.isLight ? "#bfdbfe" : "#3b82f6" }
-                    GradientStop { position: 0.48; color: theme.isLight ? "#93c5fd" : "#2563eb" }
-                    GradientStop { position: 0.50; color: theme.isLight ? "#7db7fb" : "#1d4ed8" }
-                    GradientStop { position: 1.0; color: theme.isLight ? "#93c5fd" : "#1e40af" }
-                }
-
-                Rectangle {
-                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                    height: parent.height * 0.48
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, theme.isLight ? 0.55 : 0.36) }
-                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
-                    }
-                }
-            }
 
             // Subtle atmospheric glow at top (Glass only)
             Rectangle {
@@ -398,11 +375,32 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 16
-                spacing: 14
+                anchors.leftMargin: (root.parentWindow && root.parentWindow.isRetro) ? 14 : 16
+                anchors.rightMargin: (root.parentWindow && root.parentWindow.isRetro) ? 14 : 16
+                anchors.topMargin: (root.parentWindow && root.parentWindow.isRetro) ? 0 : 16
+                anchors.bottomMargin: 16
+                spacing: 12
 
-                // 1. Top Location Row
+                // 0. Retro iOS 6 Navigation Bar
                 Item {
+                    visible: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+                    width: parent.width
+                    height: 44
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: root.currentCity
+                        color: "#ffffff"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 15
+                        font.weight: Font.Bold
+                        elide: Text.ElideRight
+                    }
+                }
+
+                // 1. Top Location Row (Glass only)
+                Item {
+                    visible: !(root.parentWindow && root.parentWindow.isRetro)
                     width: parent.width
                     height: 22
 
@@ -495,10 +493,10 @@ Item {
                         Rectangle {
                             width: (parent.width - 24) / 4
                             height: 52
-                            radius: (root.parentWindow && root.parentWindow.isRetro) ? 8 : 10
-                            color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#c6d0de" : "#090e15") : theme.surface
-                            border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#334155") : theme.borderSubtle
-                            border.width: (root.parentWindow && root.parentWindow.isRetro) ? 1.2 : 1
+                            radius: 10
+                            color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
+                            border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
+                            border.width: 1
 
                             Column {
                                 anchors.centerIn: parent
@@ -545,10 +543,10 @@ Item {
                 Rectangle {
                     width: parent.width
                     height: 124
-                    radius: (root.parentWindow && root.parentWindow.isRetro) ? 8 : 10
-                    color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#c6d0de" : "#090e15") : theme.surface
-                    border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#334155") : theme.borderSubtle
-                    border.width: (root.parentWindow && root.parentWindow.isRetro) ? 1.2 : 1
+                    radius: 10
+                    color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
+                    border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
+                    border.width: 1
 
                     Canvas {
                         id: graphCanvas
@@ -691,10 +689,10 @@ Item {
                     visible: root.dailyForecast.length > 0
                     width: parent.width
                     implicitHeight: forecastCol.implicitHeight + 12
-                    radius: (root.parentWindow && root.parentWindow.isRetro) ? 8 : 10
-                    color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#c6d0de" : "#090e15") : theme.surface
-                    border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#334155") : theme.borderSubtle
-                    border.width: (root.parentWindow && root.parentWindow.isRetro) ? 1.2 : 1
+                    radius: 10
+                    color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
+                    border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
+                    border.width: 1
 
                     Column {
                         id: forecastCol

@@ -187,28 +187,8 @@ Rectangle {
                 font.family: theme.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
-                color: root.isLight ? "#0f172a" : (root.widgetTheme === "retro" ? "#ffffff" : theme.textSub)
+                color: root.widgetTheme === "retro" ? "#ffffff" : (root.isLight ? "#0f172a" : theme.textSub)
                 Layout.fillWidth: true
-            }
-
-            // Productivity Pill
-            Rectangle {
-                implicitHeight: 20
-                implicitWidth: scoreText.implicitWidth + 12
-                radius: 10
-                color: root.productivityScore >= 70 ? Qt.rgba(0.19, 0.82, 0.35, 0.16) : Qt.rgba(1.0, 0.27, 0.23, 0.16)
-                border.color: root.productivityScore >= 70 ? "#30d158" : "#ff453a"
-                border.width: 1
-
-                Text {
-                    id: scoreText
-                    anchors.centerIn: parent
-                    text: root.productivityScore + "%"
-                    font.family: theme.fontFamily
-                    font.pixelSize: 9
-                    font.weight: Font.Bold
-                    color: root.productivityScore >= 70 ? "#30d158" : "#ff453a"
-                }
             }
         }
 

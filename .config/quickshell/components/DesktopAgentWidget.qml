@@ -260,7 +260,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: "Agents"
-                color: root.isLight ? "#0f172a" : (root.isRetro ? "#ffffff" : theme.text)
+                color: root.isRetro ? "#ffffff" : (root.isLight ? "#0f172a" : theme.text)
                 font.family: theme.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.Bold

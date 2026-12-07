@@ -192,17 +192,37 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 11
 
-            Image {
-                Layout.preferredWidth: 21
-                Layout.preferredHeight: 42
-                Layout.alignment: root.isRetro ? Qt.AlignTop : Qt.AlignVCenter
-                Layout.topMargin: root.isRetro ? -7 : 0
-                source: root.isRetro ? root.nbaRetroSvg : root.nbaSvg
-                sourceSize: Qt.size(42, 84)
-                fillMode: Image.PreserveAspectFit
-                mipmap: true
-                smooth: true
-                asynchronous: true
+            Rectangle {
+                Layout.preferredWidth: root.isRetro ? 30 : 20
+                Layout.preferredHeight: root.isRetro ? 30 : 32
+                Layout.alignment: Qt.AlignVCenter
+                radius: root.isRetro ? 7 : 0
+                color: root.isRetro ? "#f8fafc" : "transparent"
+                border.width: root.isRetro ? 1 : 0
+                border.color: root.isRetro ? Qt.rgba(1, 1, 1, 0.55) : "transparent"
+                clip: true
+
+                Image {
+                    anchors.centerIn: parent
+                    width: root.isRetro ? 14 : 16
+                    height: root.isRetro ? 24 : 32
+                    source: root.isRetro ? root.nbaRetroSvg : root.nbaSvg
+                    sourceSize: Qt.size(32, 64)
+                    fillMode: Image.PreserveAspectFit
+                    mipmap: true
+                    smooth: true
+                    asynchronous: true
+                }
+
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    height: parent.height * 0.46
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.45) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                    }
+                }
             }
 
             ColumnLayout {
@@ -217,7 +237,7 @@ Rectangle {
                         font.family: theme.fontFamily
                         font.pixelSize: 15
                         font.weight: Font.Black
-                        color: root.isLight ? "#0f172a" : "#FFFFFF"
+                        color: root.widgetTheme === "retro" ? "#ffffff" : (root.isLight ? "#0f172a" : "#FFFFFF")
                     }
 
                     // Clean Game Index Counter
@@ -226,8 +246,8 @@ Rectangle {
                         height: 17
                         width: counterText.implicitWidth + 12
                         radius: 5
-                        color: root.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.08)
-                        border.color: root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.12)
+                        color: root.widgetTheme === "retro" ? Qt.rgba(1, 1, 1, 0.18) : (root.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.08))
+                        border.color: root.widgetTheme === "retro" ? Qt.rgba(1, 1, 1, 0.30) : (root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.12))
                         border.width: 1
                         Layout.alignment: Qt.AlignVCenter
 
@@ -238,7 +258,7 @@ Rectangle {
                             font.family: theme.fontFamily
                             font.pixelSize: 9
                             font.weight: Font.Bold
-                            color: root.isLight ? "#475569" : theme.textMuted
+                            color: root.widgetTheme === "retro" ? "#ffffff" : (root.isLight ? "#475569" : theme.textMuted)
                         }
                     }
                 }
@@ -247,7 +267,7 @@ Rectangle {
                     text: root.activeGame ? (root.activeGame.name || "Matchup") : "No games scheduled"
                     font.family: theme.fontFamily
                     font.pixelSize: 10
-                    color: root.isLight ? "#475569" : theme.textDim
+                    color: root.widgetTheme === "retro" ? Qt.rgba(1, 1, 1, 0.88) : (root.isLight ? "#475569" : theme.textDim)
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -363,7 +383,7 @@ Rectangle {
                         text: "Off-season or off-day • Standings live"
                         font.family: theme.fontFamily
                         font.pixelSize: 10
-                        color: root.isLight ? "#475569" : theme.textDim
+                        color: root.widgetTheme === "retro" ? Qt.rgba(1, 1, 1, 0.88) : (root.isLight ? "#475569" : theme.textDim)
                     }
                 }
             }
@@ -429,7 +449,7 @@ Rectangle {
                                 font.family: theme.fontFamily
                                 font.pixelSize: 9
                                 font.weight: Font.DemiBold
-                                color: root.isLight ? "#475569" : theme.textDim
+                                color: root.widgetTheme === "retro" ? Qt.rgba(1, 1, 1, 0.88) : (root.isLight ? "#475569" : theme.textDim)
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
@@ -453,7 +473,7 @@ Rectangle {
                                 font.family: theme.fontFamily
                                 font.pixelSize: 12
                                 font.weight: Font.Black
-                                color: root.isLight ? "#475569" : theme.textDim
+                                color: root.widgetTheme === "retro" ? Qt.rgba(1, 1, 1, 0.88) : (root.isLight ? "#475569" : theme.textDim)
                             }
 
                             Rectangle {
@@ -502,7 +522,7 @@ Rectangle {
                                 font.family: theme.fontFamily
                                 font.pixelSize: 16
                                 font.weight: Font.Bold
-                                color: root.isLight ? "#475569" : theme.textDim
+                                color: root.widgetTheme === "retro" ? Qt.rgba(1, 1, 1, 0.88) : (root.isLight ? "#475569" : theme.textDim)
                             }
 
                             Text {
@@ -543,7 +563,7 @@ Rectangle {
                                 font.family: theme.fontFamily
                                 font.pixelSize: 9
                                 font.weight: Font.DemiBold
-                                color: root.isLight ? "#475569" : theme.textDim
+                                color: root.widgetTheme === "retro" ? Qt.rgba(1, 1, 1, 0.88) : (root.isLight ? "#475569" : theme.textDim)
                                 horizontalAlignment: Text.AlignRight
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight

@@ -818,6 +818,23 @@ Item {
         onTriggered: root.refreshClients()
     }
 
+    function wsAccentColor(wsData) {
+        if (!wsData) return theme.blue;
+        let hay = ((wsData.icon || "") + " " + (wsData.title || "") + " " + (wsData.appClass || "")).toLowerCase();
+        if (hay.indexOf("stremio") !== -1) return "#7b5bf5";
+        if (hay.indexOf("spotify") !== -1) return "#1db954";
+        if (hay.indexOf("youtube") !== -1) return "#ef4444";
+        if (hay.indexOf("steam") !== -1) return "#3b82f6";
+        if (hay.indexOf("discord") !== -1 || hay.indexOf("vesktop") !== -1) return "#5865f2";
+        if (hay.indexOf("code") !== -1 || hay.indexOf("vscode") !== -1) return "#007acc";
+        if (hay.indexOf("kitty") !== -1 || hay.indexOf("alacritty") !== -1 || hay.indexOf("terminal") !== -1) return "#22d3ee";
+        if (hay.indexOf("chromium") !== -1 || hay.indexOf("chrome") !== -1) return "#4285f4";
+        if (hay.indexOf("antigravity") !== -1 || hay.indexOf("agy") !== -1) return "#6366f1";
+        if (hay.indexOf("dolphin") !== -1) return "#38bdf8";
+        if (hay.indexOf("github") !== -1) return "#a855f7";
+        return theme.blue;
+    }
+
     // Unified Frosted Glass Workspaces Island (beveled Aqua metal in retro)
     Rectangle {
         id: dockFrame
@@ -826,7 +843,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         radius: root.isRetro ? 8 : theme.radiusSmall
         color: root.isRetro ? "transparent" : Qt.rgba(255, 255, 255, 0.04)
-        border.color: root.isRetro ? (root.isLight ? "#64748b" : "#475569") : theme.borderSubtle
+        border.color: root.isRetro ? (root.isLight ? "#32527e" : "#475569") : theme.borderSubtle
         border.width: 1
         clip: true
 
@@ -837,23 +854,10 @@ Item {
             radius: parent.radius
             z: 0
             gradient: Gradient {
-                GradientStop { position: 0.0; color: root.isLight ? "#ffffff" : "#525d6e" }
-                GradientStop { position: 0.49; color: root.isLight ? "#dde4ee" : "#2f3846" }
-                GradientStop { position: 0.50; color: root.isLight ? "#c3cedc" : "#121720" }
-                GradientStop { position: 1.0; color: root.isLight ? "#d7e0ec" : "#232b38" }
-            }
-
-            // Crisp 1px inner top specular rim
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.topMargin: 1
-                anchors.leftMargin: 3
-                anchors.rightMargin: 3
-                height: 1
-                radius: 0.5
-                color: Qt.rgba(1, 1, 1, root.isLight ? 0.85 : 0.42)
+                GradientStop { position: 0.0; color: root.isLight ? "#84a6d1" : "#525d6e" }
+                GradientStop { position: 0.49; color: root.isLight ? "#5b83b6" : "#2f3846" }
+                GradientStop { position: 0.50; color: root.isLight ? "#4870a6" : "#121720" }
+                GradientStop { position: 1.0; color: root.isLight ? "#3f6599" : "#232b38" }
             }
         }
 
@@ -863,15 +867,12 @@ Item {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.topMargin: 1
-            anchors.leftMargin: 1.5
-            anchors.rightMargin: 1.5
-            height: parent.height * 0.49
-            radius: 6.5
+            height: parent.height * 0.48
+            radius: parent.radius
             z: 0
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.65 : 0.36) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.18 : 0.08) }
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.36 : 0.28) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
             }
         }
 
@@ -903,6 +904,7 @@ Item {
                     property bool isAiClient: hasClients && !!wsData.isAi
                     property int clientCount: hasClients ? wsData.count : 0
                     property bool imageError: false
+                    property color wsAccent: hasClients ? root.wsAccentColor(wsData) : theme.blue
 
                     // Dynamic width for fluid modern feel
                     width: isFocused ? 38 : (isCurrent ? 34 : (hasClients ? (isTerminalClient ? 32 : 30) : 26))
@@ -915,7 +917,21 @@ Item {
                     }
 
                     // Frosted glass background: obsidian glass with blue ambient glow
+                    // App-tinted dark backdrop (same logic as AppLauncher) when workspace has an app icon
+                    gradient: (wsPill.hasClients && appIconImg.visible) ? wsIconGrad : null
+                    Gradient {
+                        id: wsIconGrad
+                        GradientStop { position: 0.0; color: Qt.darker(wsPill.wsAccent, 2.35) }
+                        GradientStop { position: 1.0; color: Qt.darker(wsPill.wsAccent, 3.60) }
+                    }
+
                     color: {
+                        if (root.isRetro && root.isLight) {
+                            if (isFocused) return Qt.rgba(1, 1, 1, 0.24);
+                            if (isCurrent) return Qt.rgba(1, 1, 1, 0.14);
+                            if (wsMouse.containsMouse) return Qt.rgba(1, 1, 1, 0.16);
+                            return Qt.rgba(1, 1, 1, 0.05);
+                        }
                         if (isFocused) return Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28);
                         if (isCurrent) return Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.16);
                         if (wsMouse.containsMouse) return theme.surfaceHover;
@@ -924,6 +940,11 @@ Item {
                     }
 
                     border.color: {
+                        if (root.isRetro && root.isLight) {
+                            if (isFocused) return "#ffffff";
+                            if (isCurrent) return Qt.rgba(1, 1, 1, 0.65);
+                            return Qt.rgba(1, 1, 1, 0.22);
+                        }
                         if (isFocused) return theme.blueLight;
                         if (isCurrent) return Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.55);
                         if (wsMouse.containsMouse) return theme.border;
@@ -947,7 +968,7 @@ Item {
                         width: wsPill.isFocused ? 14 : 7
                         height: 2
                         radius: 1
-                        color: wsPill.isFocused ? theme.blueLight : theme.blue
+                        color: (root.isRetro && root.isLight) ? "#ffffff" : (wsPill.isFocused ? theme.blueLight : theme.blue)
 
                         Behavior on width {
                             NumberAnimation { duration: 750; easing.type: Easing.InOutQuart }
@@ -987,6 +1008,10 @@ Item {
                         text: wsPill.wsId
                         visible: !appIconImg.visible
                         color: {
+                            if (root.isRetro && root.isLight) {
+                                if (wsPill.isFocused || wsPill.isCurrent || wsMouse.containsMouse || wsPill.hasClients) return "#ffffff";
+                                return Qt.rgba(1, 1, 1, 0.72);
+                            }
                             if (wsPill.isFocused) return theme.text;
                             if (wsPill.isCurrent) return theme.blueLight;
                             if (wsMouse.containsMouse) return theme.text;
@@ -1016,7 +1041,7 @@ Item {
                         width: 9
                         height: 9
                         radius: 4.5
-                        color: wsPill.isFocused ? theme.blueLight : theme.blue
+                        color: (root.isRetro && root.isLight) ? "#ffffff" : (wsPill.isFocused ? theme.blueLight : theme.blue)
                         border.color: theme.bgDark
                         border.width: 1
 

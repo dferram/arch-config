@@ -74,6 +74,7 @@ Item {
 
             // Classic Glossy Aqua Header Bar (100% clipped inside card corners)
             Rectangle {
+                visible: backdrop.retroHeaderHeight > 0
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -81,27 +82,19 @@ Item {
                 gradient: Gradient {
                     GradientStop {
                         position: 0.0
-                        color: backdrop.isLight
-                            ? Qt.rgba(backdrop.retroHeaderTop.r * 0.16 + 0.72, backdrop.retroHeaderTop.g * 0.16 + 0.72, backdrop.retroHeaderTop.b * 0.16 + 0.72, 1.0)
-                            : Qt.lighter(backdrop.retroHeaderTop, 1.15)
+                        color: backdrop.isLight ? "#9ebae0" : Qt.lighter(backdrop.retroHeaderTop, 1.15)
                     }
                     GradientStop {
                         position: 0.48
-                        color: backdrop.isLight
-                            ? Qt.rgba(backdrop.retroHeaderTop.r * 0.22 + 0.65, backdrop.retroHeaderTop.g * 0.22 + 0.65, backdrop.retroHeaderTop.b * 0.22 + 0.65, 1.0)
-                            : backdrop.retroHeaderTop
+                        color: backdrop.isLight ? "#6e93c2" : backdrop.retroHeaderTop
                     }
                     GradientStop {
                         position: 0.50
-                        color: backdrop.isLight
-                            ? Qt.rgba(backdrop.retroHeaderBot.r * 0.24 + 0.61, backdrop.retroHeaderBot.g * 0.24 + 0.61, backdrop.retroHeaderBot.b * 0.24 + 0.61, 1.0)
-                            : backdrop.retroHeaderBot
+                        color: backdrop.isLight ? "#5b81b3" : backdrop.retroHeaderBot
                     }
                     GradientStop {
                         position: 1.0
-                        color: backdrop.isLight
-                            ? Qt.rgba(backdrop.retroHeaderBot.r * 0.20 + 0.64, backdrop.retroHeaderBot.g * 0.20 + 0.64, backdrop.retroHeaderBot.b * 0.20 + 0.64, 1.0)
-                            : Qt.darker(backdrop.retroHeaderBot, 1.15)
+                        color: backdrop.isLight ? "#4c70a1" : Qt.darker(backdrop.retroHeaderBot, 1.15)
                     }
                 }
 
@@ -120,6 +113,7 @@ Item {
 
             // Classic Mac OS X Etched Groove Divider + Drop Shadow below Header
             Rectangle {
+                visible: backdrop.retroHeaderHeight > 0
                 anchors.top: parent.top
                 anchors.topMargin: backdrop.retroHeaderHeight
                 anchors.left: parent.left
@@ -128,6 +122,7 @@ Item {
                 color: backdrop.isLight ? Qt.rgba(0, 0, 0, 0.26) : Qt.rgba(0, 0, 0, 0.65)
             }
             Rectangle {
+                visible: backdrop.retroHeaderHeight > 0
                 anchors.top: parent.top
                 anchors.topMargin: backdrop.retroHeaderHeight + 1
                 anchors.left: parent.left

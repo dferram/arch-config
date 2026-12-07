@@ -90,7 +90,7 @@ Item {
 
     // Lucide Wi-Fi vector icon
     property string iconDataUri: {
-        let col = theme.urlColor(root.isConnected ? theme.blueLight : theme.textSub);
+        let col = theme.urlColor(root.activePopupId === "wifi" ? "#ffffff" : (root.isConnected ? theme.blueLight : theme.textSub));
         if (!wifiRadioOn || (!isConnected && !isConnecting && !isSystemConnecting)) {
             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2.0' stroke-linecap='round' stroke-linejoin='round'>" +
                    "<line x1='2' y1='2' x2='22' y2='22'/>" +
@@ -151,7 +151,7 @@ Item {
 
     // Refresh every 5 seconds
     Timer {
-        interval: 5000
+        interval: root.activePopupId === "wifi" ? 4000 : 15000
         running: true
         repeat: true
         onTriggered: root.refreshTelemetry()
@@ -267,11 +267,7 @@ Item {
         id: pill
         iconSource: root.iconDataUri
         text: root.isConnecting && root.connectingSsid !== "" ? root.connectingSsid : root.currentSsid
-        subText: root.isConnecting || root.isSystemConnecting
-                 ? "…"
-                 : (root.isConnected && root.signalPercent > 0
-                    ? (root.signalPercent + "%" + (root.band === "5 GHz" ? " 5G" : (root.band === "6 GHz" ? " 6G" : "")))
-                    : "")
+        subText: (root.isConnecting || root.isSystemConnecting) ? "…" : ""
         pulsingIcon: root.isConnecting || root.isSystemConnecting
         accentColor: theme.blue
         active: root.activePopupId === "wifi"
@@ -308,6 +304,7 @@ Item {
                 isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
                 isLight: theme.isLight
                 cardRadius: parent.radius
+                retroHeaderHeight: 44
             }
 
             opacity: popup.visible ? 1.0 : 0.0
@@ -326,11 +323,102 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 14
-                spacing: 11
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                anchors.topMargin: root.isRetro ? 0 : 14
+                anchors.bottomMargin: 14
+                spacing: 10
 
-                // 1. Header with SSID, Status, Disconnect and Rescan button
+                // 0. Retro iOS 6 Navigation Bar
+                Item {
+                    visible: root.isRetro
+                    width: parent.width
+                    height: 44
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Wi-Fi"
+                        color: "#ffffff"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 16
+                        font.weight: Font.Bold
+                    }
+
+                    RetroMetalButton {
+                        visible: root.wifiRadioOn
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 54
+                        height: 26
+                        isRetro: true
+                        isLight: theme.isLight
+                        hovered: retroScanMa.containsMouse
+                        pressed: retroScanMa.pressed
+                        retroRadius: 6
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.isScanning ? "..." : "Scan"
+                            color: "#ffffff"
+                            font.family: theme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+
+                        MouseArea {
+                            id: retroScanMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.actionError = "";
+                                root.isScanning = true;
+                                if (!scanProc.running) scanProc.running = true;
+                            }
+                        }
+                    }
+                }
+
+                // 0b. Retro iOS 6 Grouped Wi-Fi Toggle Row
+                Rectangle {
+                    visible: root.isRetro
+                    width: parent.width
+                    height: 40
+                    radius: 10
+                    color: theme.isLight ? "#ffffff" : "#151e2b"
+                    border.color: theme.isLight ? "#b9c2ce" : "#243244"
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 10
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Wi-Fi"
+                            color: theme.text
+                            font.family: theme.fontFamily
+                            font.pixelSize: 13
+                            font.weight: Font.Bold
+                        }
+
+                        RetroSwitch {
+                            checked: root.wifiRadioOn
+                            busy: root.busy
+                            onToggled: {
+                                if (!toggleProc.running) {
+                                    toggleProc.command = ["nmcli", "radio", "wifi", root.wifiRadioOn ? "off" : "on"];
+                                    toggleProc.running = true;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 1. Glass Header with SSID, Status, Disconnect and Rescan button
                 RowLayout {
+                    visible: !root.isRetro
                     width: parent.width
                     spacing: 10
 
@@ -352,27 +440,27 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.isConnected ? root.currentSsid : "Wi-Fi Network"
-                                color: theme.text
+                                color: root.isRetro ? "#ffffff" : theme.text
                                 font.family: theme.fontFamily
                                 font.pixelSize: 14
-                                font.weight: Font.DemiBold
+                                font.weight: Font.Bold
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
                             }
 
                             Rectangle {
                                 visible: root.isConnected && root.band !== ""
-                                Layout.preferredWidth: bandTxt.implicitWidth + 8
+                                Layout.preferredWidth: bandTxt.implicitWidth + 10
                                 Layout.preferredHeight: 16
-                                radius: 4
-                                color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.20)
-                                border.color: theme.blue
+                                radius: 8
+                                color: root.isRetro ? Qt.rgba(0, 0, 0, 0.25) : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.20)
+                                border.color: root.isRetro ? Qt.rgba(1, 1, 1, 0.35) : theme.blue
                                 border.width: 1
                                 Text {
                                     id: bandTxt
                                     anchors.centerIn: parent
                                     text: root.band
-                                    color: theme.blueLight
+                                    color: root.isRetro ? "#ffffff" : theme.blueLight
                                     font.family: theme.fontFamily
                                     font.pixelSize: 9
                                     font.weight: Font.Bold
@@ -389,7 +477,7 @@ Item {
                                   : root.isConnected
                                   ? ("Connected  ·  " + root.signalPercent + "%" + (root.linkRate !== "" ? "  ·  " + root.linkRate : ""))
                                   : (root.wifiRadioOn ? "Not connected" : "Radio Disabled")
-                            color: (root.isConnected || root.isConnecting || root.isSystemConnecting) ? theme.blueLight : theme.textMuted
+                            color: root.isRetro ? "#e2e8f0" : ((root.isConnected || root.isConnecting || root.isSystemConnecting) ? theme.blueLight : theme.textMuted)
                             font.family: theme.fontFamily
                             font.pixelSize: 11
                             elide: Text.ElideRight
@@ -582,29 +670,6 @@ Item {
                             }
                         }
 
-                        // Frequency & Channel
-                        RowLayout {
-                            visible: root.channel !== ""
-                            width: parent.width
-                            spacing: 8
-                            Text {
-                                text: "Channel / Freq:"
-                                color: theme.textSub
-                                font.pixelSize: 11
-                                font.family: theme.fontFamily
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignRight
-                                elide: Text.ElideRight
-                                text: "Ch " + root.channel + (root.frequency !== "" ? " (" + root.frequency + ")" : "")
-                                color: theme.text
-                                font.pixelSize: 11
-                                font.family: theme.fontFamily
-                                font.weight: Font.Medium
-                            }
-                        }
-
                         // Security & Interface
                         RowLayout {
                             width: parent.width
@@ -761,7 +826,6 @@ Item {
                                 opacity: (passwordInput.text.length > 0 && !root.busy) ? 1.0 : 0.45
                                 flatColor: pwdOkMa.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.30) : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.18)
                                 flatBorder: theme.blue
-                                accentEdge: theme.blue
                                 Text {
                                     anchors.centerIn: parent
                                     text: root.isConnecting ? "Connecting…" : "Connect"
@@ -804,13 +868,14 @@ Item {
                         width: parent.width
                         Text {
                             Layout.fillWidth: true
-                            text: "Nearby Networks"
-                            color: theme.textDim
+                            text: root.isRetro ? "Choose a Network..." : "Nearby Networks"
+                            color: root.isRetro ? (theme.isLight ? "#4c566c" : "#8fa1b5") : theme.textDim
                             font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
+                            font.pixelSize: root.isRetro ? 12 : 11
+                            font.weight: root.isRetro ? Font.Bold : Font.DemiBold
                         }
                         Text {
+                            visible: !root.isRetro
                             text: root.nearbyNetworks.length
                             color: theme.textMuted
                             font.family: theme.fontFamily
@@ -818,23 +883,21 @@ Item {
                         }
                     }
 
-                    RetroWell {
+                    Rectangle {
                         width: parent.width
-                        implicitHeight: nearbyScroll.height + (root.isRetro ? 8 : 0)
-                        isRetro: root.isRetro
-                        isLight: theme.isLight
-                        flatColor: "transparent"
-                        flatBorder: "transparent"
-                        flatRadius: 8
-                        flatBorderWidth: 0
+                        implicitHeight: nearbyScroll.height
+                        radius: root.isRetro ? 10 : 8
+                        color: root.isRetro ? (theme.isLight ? "#ffffff" : "#151e2b") : "transparent"
+                        border.color: root.isRetro ? (theme.isLight ? "#b9c2ce" : "#243244") : "transparent"
+                        border.width: root.isRetro ? 1 : 0
+                        clip: true
 
                         ScrollView {
                             id: nearbyScroll
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.top: parent.top
-                            anchors.margins: root.isRetro ? 4 : 0
-                            height: Math.min(nearbyList.implicitHeight, 180)
+                            height: Math.min(nearbyList.implicitHeight, 190)
                             contentWidth: availableWidth
                             clip: true
                             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
@@ -842,28 +905,50 @@ Item {
                         Column {
                             id: nearbyList
                             width: parent.width
-                            spacing: 4
+                            spacing: root.isRetro ? 0 : 4
 
                             Repeater {
                                 model: root.nearbyNetworks
                                 delegate: Rectangle {
                                     id: netRow
                                     required property var modelData
+                                    required property int index
                                     readonly property bool rowConnecting: root.isConnecting && root.connectingSsid === modelData.ssid
                                     width: nearbyList.width
-                                    height: 30
-                                    radius: 6
-                                    color: netMa.containsMouse ? theme.surfaceHover : (modelData.active ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.12) : "transparent")
-                                    border.color: (modelData.active || rowConnecting) ? theme.blueDeep : "transparent"
-                                    border.width: 1
+                                    height: root.isRetro ? 36 : 30
+                                    radius: root.isRetro ? 0 : 6
+                                    color: netMa.containsMouse
+                                           ? (root.isRetro ? (theme.isLight ? "#eef2f8" : "#1d293a") : theme.surfaceHover)
+                                           : (modelData.active && !root.isRetro ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.12) : "transparent")
+                                    border.color: (!root.isRetro && (modelData.active || rowConnecting)) ? theme.blueDeep : "transparent"
+                                    border.width: root.isRetro ? 0 : 1
+
+                                    Rectangle {
+                                        visible: root.isRetro && netRow.index > 0
+                                        anchors.top: parent.top
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        height: 1
+                                        color: theme.isLight ? "#e2e6ec" : "#233042"
+                                    }
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 8
+                                        anchors.leftMargin: root.isRetro ? 10 : 8
+                                        anchors.rightMargin: root.isRetro ? 10 : 8
                                         spacing: 7
 
                                         Text {
+                                            visible: root.isRetro && netRow.modelData.active
+                                            text: "✓"
+                                            color: theme.isLight ? "#324f85" : "#60a5fa"
+                                            font.family: theme.fontFamily
+                                            font.pixelSize: 13
+                                            font.weight: Font.Bold
+                                        }
+
+                                        Text {
+                                            visible: !root.isRetro
                                             text: netRow.modelData.signal >= 65 ? "󰤨" : netRow.modelData.signal >= 40 ? "󰤥" : "󰤢"
                                             font.family: "GeistMono Nerd Font Propo"
                                             font.pixelSize: 12
@@ -874,10 +959,12 @@ Item {
                                             Layout.fillWidth: true
                                             text: netRow.modelData.ssid
                                             elide: Text.ElideRight
-                                            color: netRow.modelData.active ? theme.blueLight : theme.text
+                                            color: netRow.modelData.active
+                                                   ? (root.isRetro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.blueLight)
+                                                   : theme.text
                                             font.family: theme.fontFamily
-                                            font.pixelSize: 11
-                                            font.weight: netRow.modelData.active ? Font.DemiBold : Font.Normal
+                                            font.pixelSize: root.isRetro ? 12 : 11
+                                            font.weight: netRow.modelData.active ? Font.Bold : Font.Medium
                                         }
 
                                         Text {
@@ -885,19 +972,27 @@ Item {
                                             text: "󰌾"
                                             font.family: "GeistMono Nerd Font Propo"
                                             font.pixelSize: 10
-                                            color: netRow.modelData.saved ? theme.blue : theme.textDim
+                                            color: netRow.modelData.saved ? (root.isRetro ? theme.textSub : theme.blue) : theme.textDim
                                         }
 
                                         Text {
                                             visible: netRow.rowConnecting
                                             text: "Connecting…"
-                                            color: theme.blueLight
+                                            color: root.isRetro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.blueLight
                                             font.family: theme.fontFamily
                                             font.pixelSize: 10
                                         }
 
                                         Text {
-                                            visible: !netRow.rowConnecting
+                                            visible: root.isRetro && !netRow.rowConnecting
+                                            text: netRow.modelData.signal >= 65 ? "󰤨" : netRow.modelData.signal >= 40 ? "󰤥" : "󰤢"
+                                            font.family: "GeistMono Nerd Font Propo"
+                                            font.pixelSize: 12
+                                            color: netRow.modelData.active ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.textMuted
+                                        }
+
+                                        Text {
+                                            visible: !root.isRetro && !netRow.rowConnecting
                                             text: netRow.modelData.band
                                             color: theme.textDim
                                             font.family: theme.fontFamily
@@ -905,11 +1000,20 @@ Item {
                                         }
 
                                         Text {
-                                            visible: !netRow.rowConnecting
+                                            visible: !root.isRetro && !netRow.rowConnecting
                                             text: netRow.modelData.signal + "%"
                                             color: theme.textMuted
                                             font.family: theme.fontFamily
                                             font.pixelSize: 10
+                                        }
+
+                                        Text {
+                                            visible: root.isRetro && !netRow.rowConnecting
+                                            text: ">"
+                                            color: theme.isLight ? "#9aa5b4" : "#64748b"
+                                            font.family: theme.fontFamily
+                                            font.pixelSize: 12
+                                            font.weight: Font.Bold
                                         }
                                     }
 
@@ -940,47 +1044,9 @@ Item {
                     width: parent.width
                     spacing: 8
 
-                    // Toggle Radio Button
+                    // Manage (nmtui) Button (Full Width)
                     RetroMetalButton {
-                        width: (parent.width - 8) / 2
-                        height: 28
-                        isRetro: root.isRetro
-                        isLight: theme.isLight
-                        hovered: toggleMouse.containsMouse
-                        pressed: toggleMouse.pressed
-                        opacity: root.busy ? 0.5 : 1.0
-                        flatColor: toggleMouse.containsMouse ? theme.surfaceHover : theme.surface
-                        flatBorder: root.wifiRadioOn ? theme.blue : theme.borderSubtle
-                        flatRadius: theme.radiusSmall
-                        accentEdge: root.wifiRadioOn ? theme.blue : "#00000000"
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: toggleProc.running ? "Please wait…" : (root.wifiRadioOn ? "Turn Wi-Fi Off" : "Turn Wi-Fi On")
-                            color: root.wifiRadioOn ? theme.text : theme.blue
-                            font.pixelSize: 11
-                            font.family: theme.fontFamily
-                            font.weight: Font.Medium
-                        }
-
-                        MouseArea {
-                            id: toggleMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            enabled: !root.busy
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.actionError = "";
-                                root.passwordPromptSsid = "";
-                                toggleProc.command = ["nmcli", "radio", "wifi", root.wifiRadioOn ? "off" : "on"];
-                                toggleProc.running = true;
-                            }
-                        }
-                    }
-
-                    // Manage (nmtui) Button
-                    RetroMetalButton {
-                        width: (parent.width - 8) / 2
+                        width: parent.width
                         height: 28
                         isRetro: root.isRetro
                         isLight: theme.isLight
@@ -989,12 +1055,11 @@ Item {
                         flatColor: manageMouse.containsMouse ? theme.surfaceHover : theme.surface
                         flatBorder: theme.blueDeep
                         flatRadius: theme.radiusSmall
-                        accentEdge: theme.blueDeep
 
                         Text {
                             anchors.centerIn: parent
                             text: "Manage Wi-Fi"
-                            color: theme.blueLight
+                            color: root.isRetro ? theme.text : theme.blueLight
                             font.pixelSize: 11
                             font.family: theme.fontFamily
                             font.weight: Font.Medium

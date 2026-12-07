@@ -68,7 +68,7 @@ Item {
         badgeText: (root.timerService && root.timerService.barBadgeText) ? root.timerService.barBadgeText : ""
         badgeColor: (root.timerService && root.timerService.finishedCount > 0) ? theme.red : theme.blueLight
         text: root.timeStr
-        subText: root.dateShortStr
+        subText: ""
         accentColor: (root.timerService && root.timerService.finishedCount > 0) ? theme.red : theme.blue
         active: root.activePopupId === "clock"
         customPadding: 12
@@ -880,6 +880,7 @@ Item {
                 isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
                 isLight: theme.isLight
                 cardRadius: parent.radius
+                retroHeaderHeight: 44
             }
 
             opacity: popup.visible ? 1.0 : 0.0
@@ -893,10 +894,32 @@ Item {
             Behavior on opacity { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
             Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
 
+            // 0. Fixed Retro iOS 6 Navigation Bar (stays pinned above scroll area)
+            Item {
+                visible: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 44
+                z: 5
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "Calendar"
+                    color: "#ffffff"
+                    font.family: theme.fontFamily
+                    font.pixelSize: 16
+                    font.weight: Font.Bold
+                }
+            }
+
             Flickable {
                 id: mainScroll
                 anchors.fill: parent
-                anchors.margins: 14
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                anchors.topMargin: (root.parentWindow && root.parentWindow.isRetro) ? 54 : 14
+                anchors.bottomMargin: 14
                 contentWidth: width
                 contentHeight: cardLayout.implicitHeight
                 flickableDirection: Flickable.VerticalFlick
@@ -905,28 +928,16 @@ Item {
                 Column {
                     id: cardLayout
                     width: parent.width
-                    spacing: 12
+                    spacing: 10
 
-                    // 1. Clock Header Display (Recessed Glossy LCD Well in Retro)
+                    // 1. Clock Header Display (Clean iOS 6 Grouped Card in Retro)
                     Rectangle {
                         width: parent.width
                         height: (root.parentWindow && root.parentWindow.isRetro) ? 62 : clockHdrCol.implicitHeight
                         radius: (root.parentWindow && root.parentWindow.isRetro) ? 10 : 0
-                        color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#c4cddb" : "#090e15") : "transparent"
-                        border.width: (root.parentWindow && root.parentWindow.isRetro) ? 1.2 : 0
-                        border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#334155") : "transparent"
-
-                        Rectangle {
-                            visible: (root.parentWindow && root.parentWindow.isRetro) ? true : false
-                            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                            anchors.margins: 1.5
-                            height: parent.height * 0.45
-                            radius: 8.5
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, theme.isLight ? 0.35 : 0.14) }
-                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
-                            }
-                        }
+                        color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#ffffff" : "#151e2b") : "transparent"
+                        border.width: (root.parentWindow && root.parentWindow.isRetro) ? 1 : 0
+                        border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#b9c2ce" : "#243244") : "transparent"
 
                         Column {
                             id: clockHdrCol
@@ -1305,64 +1316,22 @@ Item {
                                                 anchors.fill: parent
                                                 radius: 7
                                                 visible: !dayCell.isSelected
-                                                gradient: dayCell.isChristmasDay ? clockDec25Grad : null
                                                 color: {
                                                     if (dayCellMa.containsMouse) return theme.surfaceHover;
-                                                    if (dayCell.isChristmasDay) return "transparent";
-                                                    if (dayCell.isChristmasEve) return Qt.rgba(245/255, 158/255, 11/255, 0.15);
-                                                    if (dayCell.mexicanHoliday && dayCell.isCurrentMonth) return Qt.rgba(245/255, 158/255, 11/255, 0.15);
-                                                    if (dayCell.isToday) return Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.14);
+                                                    if (dayCell.isToday) return Qt.rgba(76/255, 112/255, 161/255, 0.16);
                                                     return "transparent";
                                                 }
-                                                border.color: dayCell.isChristmasDay
-                                                    ? "#fbbf24"
-                                                    : (dayCell.isChristmasEve
-                                                        ? Qt.rgba(245/255, 158/255, 11/255, 0.65)
-                                                        : (dayCell.isToday ? theme.blue : "transparent"))
+                                                border.color: dayCell.isToday ? "#4c70a1" : "transparent"
                                                 border.width: 1
 
-                                                Gradient {
-                                                    id: clockDec25Grad
-                                                    GradientStop { position: 0.0; color: Qt.rgba(239/255, 68/255, 68/255, 0.72) }
-                                                    GradientStop { position: 1.0; color: Qt.rgba(153/255, 27/255, 27/255, 0.85) }
-                                                }
-
                                                 Behavior on color { ColorAnimation { duration: 150 } }
-                                            }
-
-                                            // Mini gold 4-point star on Dec 25
-                                            Canvas {
-                                                visible: dayCell.isChristmasDay && !dayCell.isSelected
-                                                width: 8
-                                                height: 8
-                                                anchors.top: parent.top
-                                                anchors.right: parent.right
-                                                anchors.topMargin: -1
-                                                anchors.rightMargin: -1
-                                                z: 3
-                                                onPaint: {
-                                                    let ctx = getContext("2d");
-                                                    ctx.clearRect(0, 0, width, height);
-                                                    ctx.beginPath();
-                                                    ctx.moveTo(4, 0);
-                                                    ctx.lineTo(5.1, 2.9);
-                                                    ctx.lineTo(8, 4);
-                                                    ctx.lineTo(5.1, 5.1);
-                                                    ctx.lineTo(4, 8);
-                                                    ctx.lineTo(2.9, 5.1);
-                                                    ctx.lineTo(0, 4);
-                                                    ctx.lineTo(2.9, 2.9);
-                                                    ctx.closePath();
-                                                    ctx.fillStyle = "#fde047";
-                                                    ctx.fill();
-                                                }
                                             }
 
                                             CalendarDayTile {
                                                 id: selectedTile
                                                 anchors.fill: parent
                                                 visible: dayCell.isSelected
-                                                accentColor: theme.blue
+                                                accentColor: (root.parentWindow && root.parentWindow.isRetro) ? "#4c70a1" : theme.blue
                                             }
 
                                             Text {
@@ -1371,16 +1340,13 @@ Item {
                                                 text: dayCell.dayNum
                                                 color: {
                                                     if (!dayCell.isCurrentMonth) return theme.textMuted;
-                                                    if (dayCell.isSelected) return selectedTile.autoTextColor;
-                                                    if (dayCell.isChristmasDay) return "#ffffff";
-                                                    if (dayCell.isChristmasEve) return "#fcd34d";
-                                                    if (dayCell.isToday) return theme.blueLight;
-                                                    if (dayCell.mexicanHoliday) return "#fbbf24";
+                                                    if (dayCell.isSelected) return "#ffffff";
+                                                    if (dayCell.isToday) return "#4c70a1";
                                                     return theme.text;
                                                 }
                                                 font.family: theme.fontFamily
                                                 font.pixelSize: dayCell.isSelected ? 11 : 12
-                                                font.weight: (dayCell.isSelected || dayCell.isToday || dayCell.mexicanHoliday) ? Font.Bold : Font.DemiBold
+                                                font.weight: (dayCell.isSelected || dayCell.isToday) ? Font.Bold : Font.DemiBold
                                             }
 
                                             Row {
@@ -1418,14 +1384,14 @@ Item {
                         }
                     }
 
-                    // 3. Day Detail Card Container
+                    // 3. Day Detail Card Container (iOS 6 Grouped White/Dark Card in Retro)
                     Rectangle {
                         width: parent.width
                         implicitHeight: dayDetailCol.implicitHeight + 20
-                        color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#c6d0de" : "#0b111a") : theme.surface
-                        radius: (root.parentWindow && root.parentWindow.isRetro) ? 8 : theme.radiusSmall
-                        border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#334155") : theme.borderSubtle
-                        border.width: (root.parentWindow && root.parentWindow.isRetro) ? 1.2 : 1
+                        color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
+                        radius: (root.parentWindow && root.parentWindow.isRetro) ? 10 : theme.radiusSmall
+                        border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
+                        border.width: 1
 
                         Column {
                             id: dayDetailCol
@@ -1467,32 +1433,29 @@ Item {
                                     }
                                 }
 
-                                // Add / Close Button
+                                // Add / Close Button (Glossy iOS 6 Blue in Retro)
                                 Rectangle {
                                     id: addBtnRect
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: addBtnRow.implicitWidth + 18
                                     height: 24
-                                    radius: 12
+                                    radius: (root.parentWindow && root.parentWindow.isRetro) ? 6 : 12
                                     color: root.showAddForm
                                         ? (addBtnMa.containsMouse ? Qt.rgba(255, 69, 58, 0.25) : Qt.rgba(255, 69, 58, 0.15))
-                                        : (addBtnMa.containsMouse ? Qt.rgba(255, 255, 255, 0.2) : Qt.rgba(255, 255, 255, 0.1))
+                                        : ((root.parentWindow && root.parentWindow.isRetro) ? "#4c70a1" : (addBtnMa.containsMouse ? Qt.rgba(255, 255, 255, 0.2) : Qt.rgba(255, 255, 255, 0.1)))
+                                    gradient: (!root.showAddForm && root.parentWindow && root.parentWindow.isRetro) ? addBtnGrad : null
                                     border.color: root.showAddForm
                                         ? theme.red
-                                        : (addBtnMa.containsMouse ? theme.borderGlow : ((root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#475569") : theme.borderSubtle))
+                                        : ((root.parentWindow && root.parentWindow.isRetro) ? "#32527e" : (addBtnMa.containsMouse ? theme.borderGlow : theme.borderSubtle))
                                     border.width: 1
 
-                                    Rectangle {
-                                        visible: (root.parentWindow && root.parentWindow.isRetro) ? true : false
-                                        anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                                        anchors.margins: 1.5
-                                        height: parent.height * 0.44
-                                        radius: height / 2
-                                        gradient: Gradient {
-                                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, theme.isLight ? 0.55 : 0.28) }
-                                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.03) }
-                                        }
+                                    Gradient {
+                                        id: addBtnGrad
+                                        GradientStop { position: 0.0; color: "#84a6d1" }
+                                        GradientStop { position: 0.49; color: "#5b83b6" }
+                                        GradientStop { position: 0.50; color: "#4870a6" }
+                                        GradientStop { position: 1.0; color: "#3f6599" }
                                     }
 
                                     Row {
@@ -1502,7 +1465,7 @@ Item {
 
                                         Text {
                                             text: root.showAddForm ? "✕" : "+"
-                                            color: root.showAddForm ? theme.red : theme.frost
+                                            color: root.showAddForm ? theme.red : ((root.parentWindow && root.parentWindow.isRetro) ? "#ffffff" : theme.frost)
                                             font.pixelSize: root.showAddForm ? 10 : 12
                                             font.weight: Font.Bold
                                             anchors.verticalCenter: parent.verticalCenter
@@ -1510,7 +1473,7 @@ Item {
 
                                         Text {
                                             text: root.showAddForm ? "Close" : "New Event"
-                                            color: root.showAddForm ? theme.red : theme.text
+                                            color: root.showAddForm ? theme.red : ((root.parentWindow && root.parentWindow.isRetro) ? "#ffffff" : theme.text)
                                             font.family: theme.fontFamily
                                             font.pixelSize: 10
                                             font.weight: Font.DemiBold
@@ -1555,8 +1518,10 @@ Item {
                                     width: parent.width
                                     height: 30
                                     radius: 7
-                                    color: filterDropMa.containsMouse ? theme.surfaceHover : theme.surface
-                                    border.color: root.filterDropdownOpen ? theme.frost : theme.borderSubtle
+                                    color: (root.parentWindow && root.parentWindow.isRetro)
+                                        ? (filterDropMa.containsMouse ? (theme.isLight ? "#eef2f8" : "#1d293a") : (theme.isLight ? "#f1f5f9" : "#1c2738"))
+                                        : (filterDropMa.containsMouse ? theme.surfaceHover : theme.surface)
+                                    border.color: root.filterDropdownOpen ? theme.frost : ((root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#cbd5e1" : "#2c3b4f") : theme.borderSubtle)
                                     border.width: 1
 
                                     Row {
@@ -3075,7 +3040,7 @@ Item {
 
                                             Text {
                                                 text: root.selectedF1Event ? root.selectedF1Event.raceName : ""
-                                                color: "#ffffff"
+                                                color: theme.text
                                                 font.family: theme.fontFamily
                                                 font.pixelSize: 12
                                                 font.weight: Font.Bold
@@ -3084,18 +3049,13 @@ Item {
                                             }
 
                                             Text {
-                                                text: {
-                                                    if (!root.selectedF1Event) return "";
-                                                    let s = root.selectedF1Event.session || "Grand Prix";
-                                                    if (root.selectedF1Event.circuit) s += " • " + root.selectedF1Event.circuit;
-                                                    if (root.selectedF1Event.location) s += " (" + root.selectedF1Event.location + ")";
-                                                    return s;
-                                                }
-                                                color: Qt.rgba(255, 255, 255, 0.85)
+                                                visible: text !== ""
+                                                text: (root.selectedF1Event && root.selectedF1Event.circuit) ? root.selectedF1Event.circuit : ""
+                                                color: theme.textSub
                                                 font.family: theme.fontFamily
                                                 font.pixelSize: 10
                                                 Layout.fillWidth: true
-                                                wrapMode: Text.WordWrap
+                                                elide: Text.ElideRight
                                             }
                                         }
                                     }
