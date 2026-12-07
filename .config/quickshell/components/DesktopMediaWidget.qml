@@ -651,16 +651,25 @@ Rectangle {
                 Layout.preferredHeight: root.isRetro ? 24 : 18
                 Layout.alignment: Qt.AlignVCenter
                 radius: root.isRetro ? 6 : 0
-                color: root.isRetro ? Qt.rgba(0, 0, 0, 0.28) : "transparent"
+                color: "transparent"
+                gradient: root.isRetro ? platformBadgeGrad : null
                 border.width: root.isRetro ? 1 : 0
-                border.color: root.isRetro ? Qt.rgba(1, 1, 1, 0.28) : "transparent"
+                border.color: Qt.rgba(0, 0, 0, 0.55)
                 clip: true
+
+                Gradient {
+                    id: platformBadgeGrad
+                    GradientStop { position: 0.0; color: "#3d4c68" }
+                    GradientStop { position: 0.49; color: "#28354c" }
+                    GradientStop { position: 0.50; color: "#1c2637" }
+                    GradientStop { position: 1.0; color: "#141b28" }
+                }
 
                 Image {
                     anchors.centerIn: parent
                     source: root.platformIconSource
-                    width: root.isRetro ? 16 : (root.isVideoMode ? 17 : 15)
-                    height: root.isRetro ? 16 : (root.isVideoMode ? 17 : 15)
+                    width: root.isRetro ? 20 : (root.isVideoMode ? 17 : 15)
+                    height: root.isRetro ? 20 : (root.isVideoMode ? 17 : 15)
                     sourceSize.width: 24
                     sourceSize.height: 24
                     fillMode: Image.PreserveAspectFit
@@ -671,9 +680,11 @@ Rectangle {
                 Rectangle {
                     visible: root.isRetro
                     anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                    height: parent.height * 0.48
+                    anchors.margins: 1.5
+                    height: parent.height * 0.45
+                    radius: 5
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.35) }
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
                         GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
                     }
                 }
@@ -697,172 +708,12 @@ Rectangle {
             visible: !root.hasActiveMedia
 
             // Left: Skeuomorphic realistic Vinyl Disc
-            Item {
+            VinylDisc {
                 width: parent.height
                 height: parent.height
                 anchors.verticalCenter: parent.verticalCenter
-
-                Rectangle {
-                    id: vinylHousing
-                    anchors.fill: parent
-                    radius: root.isRetro ? 11 : 14
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: root.isRetro ? (root.isLight ? "#cbd5e1" : "#161e2b") : Qt.rgba(1, 1, 1, 0.06) }
-                        GradientStop { position: 1.0; color: root.isRetro ? (root.isLight ? "#94a3b8" : "#080b10") : Qt.rgba(0, 0, 0, 0.25) }
-                    }
-                    border.color: root.isRetro ? (root.isLight ? "#64748b" : "#334155") : Qt.rgba(255, 255, 255, 0.12)
-                    border.width: root.isRetro ? 1.2 : 1
-                    clip: true
-
-                    // Inner top bevel highlight
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.margins: 1
-                        height: 1
-                        radius: parent.radius
-                        color: Qt.rgba(255, 255, 255, root.isRetro ? 0.22 : 0.14)
-                    }
-
-                    Canvas {
-                        id: vinylCanvas
-                        anchors.fill: parent
-                        antialiasing: true
-                        onWidthChanged: requestPaint()
-                        onHeightChanged: requestPaint()
-                        onPaint: {
-                            let ctx = getContext("2d");
-                            let w = width;
-                            let h = height;
-                            ctx.clearRect(0, 0, w, h);
-                            let cx = w / 2;
-                            let cy = h / 2;
-                            let r = Math.min(w, h) / 2 - 9;
-                            if (r <= 10) return;
-
-                            // 1. Soft 3D drop shadow under the disc
-                            let sh = ctx.createRadialGradient(cx, cy + 3, r * 0.72, cx, cy + 3, r + 5);
-                            sh.addColorStop(0.0, "rgba(0, 0, 0, 0.65)");
-                            sh.addColorStop(1.0, "rgba(0, 0, 0, 0.0)");
-                            ctx.fillStyle = sh;
-                            ctx.beginPath();
-                            ctx.arc(cx, cy + 3, r + 5, 0, Math.PI * 2);
-                            ctx.fill();
-
-                            // 2. Main vinyl body
-                            let bg = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
-                            bg.addColorStop(0.0, "#242933");
-                            bg.addColorStop(0.55, "#11141a");
-                            bg.addColorStop(0.96, "#080a0e");
-                            bg.addColorStop(1.0, "#2b323f");
-                            ctx.fillStyle = bg;
-                            ctx.beginPath();
-                            ctx.arc(cx, cy, r, 0, Math.PI * 2);
-                            ctx.fill();
-
-                            // 3. Anisotropic diagonal light sheen (real vinyl reflection)
-                            ctx.save();
-                            ctx.beginPath();
-                            ctx.arc(cx, cy, r - 1, 0, Math.PI * 2);
-                            ctx.clip();
-
-                            for (let k = 0; k < 2; k++) {
-                                let baseAngle = k === 0 ? -Math.PI * 0.72 : Math.PI * 0.28;
-                                let sheen = ctx.createLinearGradient(
-                                    cx + Math.cos(baseAngle) * r,
-                                    cy + Math.sin(baseAngle) * r,
-                                    cx, cy
-                                );
-                                sheen.addColorStop(0.0, "rgba(255, 255, 255, 0.16)");
-                                sheen.addColorStop(0.6, "rgba(190, 220, 255, 0.05)");
-                                sheen.addColorStop(1.0, "rgba(255, 255, 255, 0.0)");
-                                ctx.fillStyle = sheen;
-                                ctx.beginPath();
-                                ctx.moveTo(cx, cy);
-                                ctx.arc(cx, cy, r, baseAngle - 0.34, baseAngle + 0.34);
-                                ctx.closePath();
-                                ctx.fill();
-                            }
-                            ctx.restore();
-
-                            // 4. Fine concentric vinyl grooves
-                            let innerR = r * 0.40;
-                            for (let gr = innerR + 3; gr < r - 2; gr += 2.6) {
-                                ctx.beginPath();
-                                ctx.arc(cx, cy, gr, 0, Math.PI * 2);
-                                ctx.strokeStyle = ((Math.round(gr) % 2) === 0)
-                                    ? "rgba(255, 255, 255, 0.055)"
-                                    : "rgba(0, 0, 0, 0.38)";
-                                ctx.lineWidth = 0.8;
-                                ctx.stroke();
-                            }
-
-                            // 5. Outer specular rim highlight
-                            ctx.beginPath();
-                            ctx.arc(cx, cy, r - 0.5, 0, Math.PI * 2);
-                            ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
-                            ctx.lineWidth = 1;
-                            ctx.stroke();
-
-                            // 6. Skeuomorphic glossy dark obsidian center label
-                            let lr = r * 0.37;
-                            let lbl = ctx.createLinearGradient(cx, cy - lr, cx, cy + lr);
-                            lbl.addColorStop(0.0, "#334155");
-                            lbl.addColorStop(0.48, "#111827");
-                            lbl.addColorStop(1.0, "#05070a");
-                            ctx.fillStyle = lbl;
-                            ctx.beginPath();
-                            ctx.arc(cx, cy, lr, 0, Math.PI * 2);
-                            ctx.fill();
-
-                            // Label inner ring & border
-                            ctx.beginPath();
-                            ctx.arc(cx, cy, lr, 0, Math.PI * 2);
-                            ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-                            ctx.lineWidth = 1;
-                            ctx.stroke();
-
-                            // Glossy top Aqua highlight on center label
-                            ctx.save();
-                            ctx.beginPath();
-                            ctx.arc(cx, cy, lr - 1, 0, Math.PI * 2);
-                            ctx.clip();
-                            let gloss = ctx.createLinearGradient(cx, cy - lr, cx, cy + 2);
-                            gloss.addColorStop(0.0, "rgba(255, 255, 255, 0.52)");
-                            gloss.addColorStop(1.0, "rgba(255, 255, 255, 0.04)");
-                            ctx.fillStyle = gloss;
-                            ctx.beginPath();
-                            ctx.ellipse(cx, cy - lr * 0.38, lr * 0.92, lr * 0.62, 0, 0, Math.PI * 2);
-                            ctx.fill();
-                            ctx.restore();
-
-                            // 7. Metallic spindle hole
-                            ctx.fillStyle = "#cbd5e1";
-                            ctx.beginPath();
-                            ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
-                            ctx.fill();
-                            ctx.fillStyle = "#090d14";
-                            ctx.beginPath();
-                            ctx.arc(cx, cy, 3.0, 0, Math.PI * 2);
-                            ctx.fill();
-                        }
-                    }
-
-                    // Subtle glossy iOS 6 / Aqua top sheen over the housing
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        height: parent.height * 0.42
-                        radius: parent.radius
-                        visible: root.isRetro
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: Qt.rgba(255, 255, 255, 0.14) }
-                            GradientStop { position: 1.0; color: Qt.rgba(255, 255, 255, 0.0) }
-                        }
-                    }
-                }
+                isRetro: root.isRetro
+                isLight: root.isLight
             }
 
             // Right: Black idle equalizer (no text, no service buttons)
@@ -934,9 +785,23 @@ Rectangle {
             spacing: 14
             visible: root.hasActiveMedia
 
+        // Vinyl disc with the album art as center label (audio sources)
+        VinylDisc {
+            visible: !root.isYouTube && !root.isVideoMode && !root.isStremio && !root.isSpiderMan
+            width: parent.height
+            height: parent.height
+            anchors.verticalCenter: parent.verticalCenter
+            isRetro: root.isRetro
+            isLight: root.isLight
+            artUrl: root.getResolvedArtUrl(root.trackArtUrl)
+            fallbackArtUrl: root.trackArtUrl
+            spinning: root.isPlaying
+        }
+
         // Album / Video Artwork Container
         Item {
             id: artContainer
+            visible: root.isYouTube || root.isVideoMode || root.isStremio || root.isSpiderMan
             width: root.isYouTube ? 174 : parent.height
             height: root.isYouTube ? 98 : parent.height
             anchors.verticalCenter: parent.verticalCenter
