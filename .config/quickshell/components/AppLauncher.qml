@@ -73,6 +73,21 @@ PanelWindow {
         onTriggered: launcherWindow.closingAnim = false
     }
 
+    property bool showPrefixHelp: false
+    property int selectedPrefixIndex: 0
+    readonly property var prefixCommands: [
+        { prefix: "yt:",   key: "yt",   name: "YouTube",          desc: "Search videos",            color: "#ef4444" },
+        { prefix: "g:",    key: "g",    name: "Google",           desc: "Search the web",           color: "#3b82f6" },
+        { prefix: "gh:",   key: "gh",   name: "GitHub",           desc: "Search repositories",      color: "#a855f7" },
+        { prefix: "arch:", key: "arch", name: "ArchWiki",         desc: "Search Arch Linux docs",   color: "#1793d1" },
+        { prefix: "aur:",  key: "aur",  name: "AUR",              desc: "Search Arch AUR packages", color: "#0ea5e9" },
+        { prefix: "so:",   key: "so",   name: "Stack Overflow",   desc: "Search Q&A",               color: "#f48024" },
+        { prefix: "npm:",  key: "npm",  name: "npm",              desc: "Search JS packages",       color: "#cb3837" },
+        { prefix: "py:",   key: "py",   name: "PyPI",             desc: "Search Python packages",   color: "#3776ab" },
+        { prefix: "tr:",   key: "tr",   name: "Google Translate", desc: "Translate to Spanish",     color: "#2563eb" },
+        { prefix: "maps:", key: "maps", name: "Google Maps",      desc: "Search places & routes",   color: "#22c55e" }
+    ]
+
     function toggle() {
         if (isOpen) close();
         else open();
@@ -102,58 +117,41 @@ PanelWindow {
         }
     }
 
-    // Web search prefix state (yt:, g:, gh:, arch:, so:)
-    readonly property var activeWebSearch: {
-        let raw = searchInput ? searchInput.text : "";
-        let m = raw.match(/^\s*(yt|g|gh|arch|so):(.*)$/i);
-        if (!m) return null;
-        let key = m[1].toLowerCase();
-        let q = m[2].trim();
+    function engineForKey(key) {
         let retro = launcherWindow.isRetro;
-
         let retroYt = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23ff5a5a'/><stop offset='0.5' stop-color='%23dc2626'/><stop offset='1' stop-color='%237f1d1d'/></linearGradient></defs><rect x='1' y='3' width='22' height='18' rx='5' fill='url(%23g)' stroke='%23ffffff' stroke-opacity='0.35'/><path d='M1 8c0-2.8 2.2-5 5-5h12c2.8 0 5 2.2 5 5v2c-7 2-15 2-22 0V8z' fill='%23ffffff' fill-opacity='0.28'/><polygon points='10,8.5 16.5,12 10,15.5' fill='%23ffffff'/></svg>";
         let retroGoogle = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%2360a5fa'/><stop offset='0.55' stop-color='%232563eb'/><stop offset='1' stop-color='%231e3a8a'/></linearGradient></defs><rect x='1' y='1' width='22' height='22' rx='5' fill='url(%23g)' stroke='%23ffffff' stroke-opacity='0.35'/><path d='M1 6c0-2.8 2.2-5 5-5h12c2.8 0 5 2.2 5 5v4c-7 2-15 2-22 0V6z' fill='%23ffffff' fill-opacity='0.28'/><text x='12' y='17' text-anchor='middle' font-family='Georgia,serif' font-size='16' font-weight='bold' fill='%23ffffff'>g</text></svg>";
         let retroGithub = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23475569'/><stop offset='0.55' stop-color='%231e293b'/><stop offset='1' stop-color='%23090d14'/></linearGradient></defs><rect x='1' y='1' width='22' height='22' rx='5' fill='url(%23g)' stroke='%23ffffff' stroke-opacity='0.35'/><path d='M1 6c0-2.8 2.2-5 5-5h12c2.8 0 5 2.2 5 5v4c-7 2-15 2-22 0V6z' fill='%23ffffff' fill-opacity='0.24'/><path d='M12 5.2a6.8 6.8 0 0 0-2.15 13.25c.34.06.46-.15.46-.33v-1.16c-1.88.41-2.28-.9-2.28-.9-.31-.78-.75-.99-.75-.99-.62-.42.05-.41.05-.41.68.05 1.04.7 1.04.7.61 1.04 1.6.74 1.99.57.06-.44.24-.74.43-.91-1.5-.17-3.08-.75-3.08-3.34 0-.74.26-1.34.7-1.82-.07-.17-.3-.86.07-1.8 0 0 .57-.18 1.87.7a6.5 6.5 0 0 1 3.4 0c1.3-.88 1.87-.7 1.87-.7.37.94.14 1.63.07 1.8.44.48.7 1.08.7 1.82 0 2.6-1.58 3.17-3.09 3.33.24.21.46.62.46 1.25v1.85c0 .18.12.4.47.33A6.8 6.8 0 0 0 12 5.2z' fill='%23ffffff'/></svg>";
         let retroSo = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fb923c'/><stop offset='0.55' stop-color='%23ea580c'/><stop offset='1' stop-color='%239a3412'/></linearGradient></defs><rect x='1' y='1' width='22' height='22' rx='5' fill='url(%23g)' stroke='%23ffffff' stroke-opacity='0.35'/><path d='M1 6c0-2.8 2.2-5 5-5h12c2.8 0 5 2.2 5 5v4c-7 2-15 2-22 0V6z' fill='%23ffffff' fill-opacity='0.26'/><path d='M16.5 18.2v-3.8h1.3V19.5H6.2v-5.1h1.3v3.8h9zM8.8 16.9h6.4v-1.3H8.8v1.3zm.2-2.9l6.3 1.3.3-1.2-6.3-1.3-.3 1.2zm.8-3l5.8 2.7.5-1.2-5.8-2.7-.5 1.2zm1.6-2.9l4.9 4.1.8-1-4.9-4.1-.8 1zM14.6 5l-1 .8 3.8 5.1 1-.8L14.6 5z' fill='%23ffffff'/></svg>";
+        let retroMaps = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fde68a'/><stop offset='1' stop-color='%23f59e0b'/></linearGradient></defs><rect x='1' y='1' width='22' height='22' rx='5' fill='%2386efac' stroke='%23ffffff' stroke-opacity='0.45'/><path d='M1 14 L23 8 L23 12 L1 18 Z' fill='url(%23g)'/><path d='M8 1 L12 1 L17 23 L13 23 Z' fill='%23ffffff' fill-opacity='0.85'/><circle cx='15.5' cy='8.5' r='3.6' fill='%23ef4444' stroke='%23ffffff' stroke-width='1.2'/><circle cx='15.5' cy='8.5' r='1.3' fill='%23ffffff'/><path d='M1 6c0-2.8 2.2-5 5-5h12c2.8 0 5 2.2 5 5v4c-7 2-15 2-22 0V6z' fill='%23ffffff' fill-opacity='0.28'/></svg>";
+        let retroNpm = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23f87171'/><stop offset='0.55' stop-color='%23cb3837'/><stop offset='1' stop-color='%237f1d1d'/></linearGradient></defs><rect x='1' y='1' width='22' height='22' rx='5' fill='url(%23g)' stroke='%23ffffff' stroke-opacity='0.35'/><path d='M1 6c0-2.8 2.2-5 5-5h12c2.8 0 5 2.2 5 5v4c-7 2-15 2-22 0V6z' fill='%23ffffff' fill-opacity='0.26'/><text x='12' y='15.5' text-anchor='middle' font-family='monospace' font-size='9.5' font-weight='bold' fill='%23ffffff'>npm</text></svg>";
+        let retroPypi = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%2360a5fa'/><stop offset='0.55' stop-color='%233776ab'/><stop offset='1' stop-color='%231e3a8a'/></linearGradient></defs><rect x='1' y='1' width='22' height='22' rx='5' fill='url(%23g)' stroke='%23ffffff' stroke-opacity='0.35'/><path d='M1 6c0-2.8 2.2-5 5-5h12c2.8 0 5 2.2 5 5v4c-7 2-15 2-22 0V6z' fill='%23ffffff' fill-opacity='0.26'/><text x='12' y='16' text-anchor='middle' font-family='sans-serif' font-size='11' font-weight='bold' fill='%23fde047'>Py</text></svg>";
+        let retroTranslate = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%2338bdf8'/><stop offset='0.55' stop-color='%232563eb'/><stop offset='1' stop-color='%231e3a8a'/></linearGradient></defs><rect x='1' y='1' width='22' height='22' rx='5' fill='url(%23g)' stroke='%23ffffff' stroke-opacity='0.35'/><path d='M1 6c0-2.8 2.2-5 5-5h12c2.8 0 5 2.2 5 5v4c-7 2-15 2-22 0V6z' fill='%23ffffff' fill-opacity='0.26'/><text x='12' y='16' text-anchor='middle' font-family='sans-serif' font-size='11' font-weight='bold' fill='%23ffffff'>A文</text></svg>";
+        let retroArch = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%2338bdf8'/><stop offset='0.55' stop-color='%231793d1'/><stop offset='1' stop-color='%230c4a6e'/></linearGradient></defs><rect x='1' y='1' width='22' height='22' rx='5' fill='url(%23g)' stroke='%23ffffff' stroke-opacity='0.35'/><path d='M1 6c0-2.8 2.2-5 5-5h12c2.8 0 5 2.2 5 5v4c-7 2-15 2-22 0V6z' fill='%23ffffff' fill-opacity='0.26'/><path d='M12 5 L6.5 18.5 L9.8 17 L12 12 L14.2 17 L17.5 18.5 Z' fill='%23ffffff'/></svg>";
 
         const engines = {
-            "yt": {
-                name: "YouTube",
-                color: "#ef4444",
-                icon: retro ? retroYt : "file:///home/ferram/.local/share/icons/youtube.svg",
-                home: "https://www.youtube.com",
-                url: "https://www.youtube.com/results?search_query="
-            },
-            "g": {
-                name: "Google",
-                color: "#3b82f6",
-                icon: retro ? retroGoogle : "file:///home/ferram/.local/share/icons/google.svg",
-                home: "https://www.google.com",
-                url: "https://www.google.com/search?q="
-            },
-            "gh": {
-                name: "GitHub",
-                color: "#a855f7",
-                icon: retro ? retroGithub : "file:///home/ferram/.local/share/icons/github.svg",
-                home: "https://github.com",
-                url: "https://github.com/search?q="
-            },
-            "arch": {
-                name: "ArchWiki",
-                color: "#1793d1",
-                icon: "file:///home/ferram/.local/share/icons/arch.svg",
-                home: "https://wiki.archlinux.org",
-                url: "https://wiki.archlinux.org/index.php?search="
-            },
-            "so": {
-                name: "Stack Overflow",
-                color: "#f48024",
-                icon: retro ? retroSo : "file:///home/ferram/.local/share/icons/stackoverflow.svg",
-                home: "https://stackoverflow.com",
-                url: "https://stackoverflow.com/search?q="
-            }
+            "yt":   { name: "YouTube",          color: "#ef4444", icon: retro ? retroYt : "file:///home/ferram/.local/share/icons/youtube.svg", home: "https://www.youtube.com", url: "https://www.youtube.com/results?search_query=" },
+            "g":    { name: "Google",           color: "#3b82f6", icon: retro ? retroGoogle : "file:///home/ferram/.local/share/icons/google.svg", home: "https://www.google.com", url: "https://www.google.com/search?q=" },
+            "gh":   { name: "GitHub",           color: "#a855f7", icon: retro ? retroGithub : "file:///home/ferram/.local/share/icons/github.svg", home: "https://github.com", url: "https://github.com/search?q=" },
+            "arch": { name: "ArchWiki",         color: "#1793d1", icon: retro ? retroArch : "file:///home/ferram/.local/share/icons/arch.svg", home: "https://wiki.archlinux.org", url: "https://wiki.archlinux.org/index.php?search=" },
+            "aur":  { name: "AUR",              color: "#0ea5e9", icon: retro ? retroArch : "file:///home/ferram/.local/share/icons/arch.svg", home: "https://aur.archlinux.org", url: "https://aur.archlinux.org/packages?K=" },
+            "so":   { name: "Stack Overflow",   color: "#f48024", icon: retro ? retroSo : "file:///home/ferram/.local/share/icons/stackoverflow.svg", home: "https://stackoverflow.com", url: "https://stackoverflow.com/search?q=" },
+            "npm":  { name: "npm",              color: "#cb3837", icon: retro ? retroNpm : "file:///home/ferram/.local/share/icons/github.svg", home: "https://www.npmjs.com", url: "https://www.npmjs.com/search?q=" },
+            "py":   { name: "PyPI",             color: "#3776ab", icon: retro ? retroPypi : "file:///home/ferram/.local/share/icons/github.svg", home: "https://pypi.org", url: "https://pypi.org/search/?q=" },
+            "tr":   { name: "Google Translate", color: "#2563eb", icon: retro ? retroTranslate : "file:///home/ferram/.local/share/icons/google.svg", home: "https://translate.google.com", url: "https://translate.google.com/?sl=auto&tl=es&text=" },
+            "maps": { name: "Google Maps",      color: "#22c55e", icon: retro ? retroMaps : "file:///home/ferram/.local/share/icons/google.svg", home: "https://www.google.com/maps", url: "https://www.google.com/maps/search/" }
         };
-        let e = engines[key];
+        return engines[key] || null;
+    }
+
+    // Web search prefix state
+    readonly property var activeWebSearch: {
+        let raw = searchInput ? searchInput.text : "";
+        let m = raw.match(/^\s*(yt|g|gh|arch|aur|so|npm|py|tr|maps):(.*)$/i);
+        if (!m) return null;
+        let key = m[1].toLowerCase();
+        let q = m[2].trim();
+        let e = engineForKey(key);
         if (!e) return null;
         return {
             key: key,
@@ -163,6 +161,14 @@ PanelWindow {
             query: q,
             targetUrl: q.length > 0 ? (e.url + encodeURIComponent(q)) : e.home
         };
+    }
+
+    readonly property var visualWebSearch: {
+        if (activeWebSearch) return activeWebSearch;
+        if (showPrefixHelp && searchInput && searchInput.text.trim().length === 0 && selectedPrefixIndex >= 0 && selectedPrefixIndex < prefixCommands.length) {
+            return engineForKey(prefixCommands[selectedPrefixIndex].key);
+        }
+        return null;
     }
 
     // Process to launch application
@@ -382,8 +388,8 @@ PanelWindow {
         color: launcherWindow.isRetro
             ? "transparent"
             : (launcherWindow.isLight ? Qt.rgba(245/255, 248/255, 255/255, 0.62) : Qt.rgba(12/255, 15/255, 22/255, 0.56))
-        border.color: launcherWindow.activeWebSearch
-            ? launcherWindow.activeWebSearch.color
+        border.color: launcherWindow.visualWebSearch
+            ? launcherWindow.visualWebSearch.color
             : (launcherWindow.isRetro
                 ? "transparent"
                 : Qt.rgba(255, 255, 255, launcherWindow.isLight ? 0.55 : 0.18))
@@ -397,11 +403,11 @@ PanelWindow {
             widgetTheme: launcherWindow.widgetTheme
             widgetColorMode: launcherWindow.widgetColorMode
             retroHeaderHeight: 54
-            retroHeaderTop: launcherWindow.activeWebSearch
-                ? Qt.darker(launcherWindow.activeWebSearch.color, 1.25)
+            retroHeaderTop: launcherWindow.visualWebSearch
+                ? Qt.darker(launcherWindow.visualWebSearch.color, 1.25)
                 : (launcherWindow.isLight ? "#5b9bf2" : "#3b5978")
-            retroHeaderBot: launcherWindow.activeWebSearch
-                ? Qt.darker(launcherWindow.activeWebSearch.color, 1.85)
+            retroHeaderBot: launcherWindow.visualWebSearch
+                ? Qt.darker(launcherWindow.visualWebSearch.color, 1.85)
                 : (launcherWindow.isLight ? "#2a69c7" : "#1e324a")
         }
 
@@ -436,16 +442,17 @@ PanelWindow {
                 width: parent.width
                 height: 54
 
-                // Subtle platform accent wash when a web search prefix (yt:, g:, gh:, ...) is active
+                // Subtle platform accent wash when a web search prefix (yt:, g:, gh:, ...) is active or highlighted
                 Rectangle {
                     anchors.fill: parent
-                    visible: launcherWindow.activeWebSearch !== null
+                    radius: card.radius
+                    visible: !launcherWindow.isRetro && launcherWindow.visualWebSearch !== null
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop {
                             position: 0.0
-                            color: launcherWindow.activeWebSearch
-                                ? Qt.rgba(Qt.color(launcherWindow.activeWebSearch.color).r, Qt.color(launcherWindow.activeWebSearch.color).g, Qt.color(launcherWindow.activeWebSearch.color).b, 0.22)
+                            color: launcherWindow.visualWebSearch
+                                ? Qt.rgba(Qt.color(launcherWindow.visualWebSearch.color).r, Qt.color(launcherWindow.visualWebSearch.color).g, Qt.color(launcherWindow.visualWebSearch.color).b, 0.22)
                                 : "transparent"
                         }
                         GradientStop { position: 0.55; color: "transparent" }
@@ -458,7 +465,7 @@ PanelWindow {
                     anchors.rightMargin: 18
                     spacing: 12
 
-                    // Magnifying glass OR active web-search platform logo
+                    // Magnifying glass OR active/highlighted web-search platform logo
                     Item {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.preferredWidth: 24
@@ -466,7 +473,7 @@ PanelWindow {
 
                         Text {
                             anchors.centerIn: parent
-                            visible: launcherWindow.activeWebSearch === null
+                            visible: launcherWindow.visualWebSearch === null
                             text: "󰍉"
                             font.family: "GeistMono Nerd Font Propo"
                             font.pixelSize: 17
@@ -475,10 +482,10 @@ PanelWindow {
 
                         Image {
                             anchors.centerIn: parent
-                            visible: launcherWindow.activeWebSearch !== null
+                            visible: launcherWindow.visualWebSearch !== null
                             width: 22
                             height: 22
-                            source: launcherWindow.activeWebSearch ? launcherWindow.activeWebSearch.icon : ""
+                            source: launcherWindow.visualWebSearch ? launcherWindow.visualWebSearch.icon : ""
                             sourceSize.width: 44
                             sourceSize.height: 44
                             fillMode: Image.PreserveAspectFit
@@ -510,6 +517,9 @@ PanelWindow {
                         }
 
                         onTextChanged: {
+                            if (text.trim().length > 0) {
+                                launcherWindow.showPrefixHelp = false;
+                            }
                             launcherWindow.filterList(text);
                         }
 
@@ -522,26 +532,61 @@ PanelWindow {
                                          ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_K || event.key === Qt.Key_P));
 
                             if (event.key === Qt.Key_Escape) {
-                                launcherWindow.close();
+                                if (launcherWindow.showPrefixHelp) {
+                                    launcherWindow.showPrefixHelp = false;
+                                } else {
+                                    launcherWindow.close();
+                                }
                                 event.accepted = true;
                             } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_U) {
                                 searchInput.text = "";
                                 event.accepted = true;
                             } else if (moveDown) {
-                                if (launcherWindow.selectedIndex < launcherWindow.filteredApps.length - 1) {
+                                if (launcherWindow.showPrefixHelp && searchInput.text.trim().length === 0) {
+                                    if (launcherWindow.selectedPrefixIndex < launcherWindow.prefixCommands.length - 1) {
+                                        launcherWindow.selectedPrefixIndex++;
+                                        prefixListView.positionViewAtIndex(launcherWindow.selectedPrefixIndex, ListView.Contain);
+                                    }
+                                } else if (launcherWindow.selectedIndex < launcherWindow.filteredApps.length - 1) {
                                     launcherWindow.selectedIndex++;
                                     appListView.positionViewAtIndex(launcherWindow.selectedIndex, ListView.Contain);
                                 }
                                 event.accepted = true;
                             } else if (moveUp) {
-                                if (launcherWindow.selectedIndex > 0) {
+                                if (launcherWindow.showPrefixHelp && searchInput.text.trim().length === 0) {
+                                    if (launcherWindow.selectedPrefixIndex > 0) {
+                                        launcherWindow.selectedPrefixIndex--;
+                                        prefixListView.positionViewAtIndex(launcherWindow.selectedPrefixIndex, ListView.Contain);
+                                    }
+                                } else if (launcherWindow.selectedIndex > 0) {
                                     launcherWindow.selectedIndex--;
                                     appListView.positionViewAtIndex(launcherWindow.selectedIndex, ListView.Contain);
                                 }
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                launcherWindow.launchSelected();
+                                if (searchInput.text.trim().length === 0) {
+                                    if (launcherWindow.showPrefixHelp) {
+                                        let chosen = launcherWindow.prefixCommands[launcherWindow.selectedPrefixIndex];
+                                        launcherWindow.showPrefixHelp = false;
+                                        if (chosen) {
+                                            searchInput.text = chosen.prefix + " ";
+                                        }
+                                    } else {
+                                        launcherWindow.selectedPrefixIndex = 0;
+                                        launcherWindow.showPrefixHelp = true;
+                                    }
+                                } else {
+                                    launcherWindow.launchSelected();
+                                }
                                 event.accepted = true;
+                            } else if (launcherWindow.showPrefixHelp && searchInput.text.trim().length === 0 && event.text.length > 0 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+                                let chosen = launcherWindow.prefixCommands[launcherWindow.selectedPrefixIndex];
+                                launcherWindow.showPrefixHelp = false;
+                                if (chosen) {
+                                    searchInput.text = chosen.prefix + " " + event.text;
+                                    searchInput.cursorPosition = searchInput.text.length;
+                                    event.accepted = true;
+                                }
                             }
                         }
                     }
@@ -553,7 +598,98 @@ PanelWindow {
                 width: parent.width
                 height: 1
                 color: Qt.rgba(1, 1, 1, 0.08)
-                visible: (appListView.height > 0) || (mathCard.visible) || (webSearchCard.visible)
+                visible: (appListView.height > 0) || (mathCard.visible) || (webSearchCard.visible) || (prefixHelpCard.visible)
+            }
+
+            // --- A0. Empty-Input Enter: Search Prefix Cheat Sheet ---
+            Item {
+                id: prefixHelpCard
+                visible: launcherWindow.showPrefixHelp && searchInput.text.trim().length === 0
+                width: parent.width
+                height: visible ? (prefixListView.height + 20) : 0
+
+                ColumnLayout {
+                    id: prefixHelpCol
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    spacing: 6
+
+                    ListView {
+                        id: prefixListView
+                        Layout.fillWidth: true
+                        height: Math.min(276, count * 38)
+                        clip: true
+                        spacing: 4
+                        model: launcherWindow.prefixCommands
+                        delegate: Rectangle {
+                            required property var modelData
+                            required property int index
+                            readonly property bool isSelected: index === launcherWindow.selectedPrefixIndex
+                            width: prefixListView.width
+                            height: 34
+                            radius: 8
+                            color: (isSelected || prefMa.containsMouse)
+                                ? (launcherWindow.isLight ? Qt.rgba(0, 0, 0, 0.09) : Qt.rgba(1, 1, 1, 0.10))
+                                : (launcherWindow.isLight ? Qt.rgba(0, 0, 0, 0.03) : Qt.rgba(1, 1, 1, 0.03))
+                            border.color: (isSelected || prefMa.containsMouse) ? modelData.color : "transparent"
+                            border.width: 1
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 10
+
+                                Rectangle {
+                                    width: 56
+                                    height: 22
+                                    radius: 5
+                                    color: Qt.rgba(Qt.color(modelData.color).r, Qt.color(modelData.color).g, Qt.color(modelData.color).b, 0.22)
+                                    border.color: modelData.color
+                                    border.width: 1
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: modelData.prefix
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 11
+                                        font.weight: Font.Bold
+                                        color: launcherWindow.isLight ? "#0f172a" : "#ffffff"
+                                    }
+                                }
+
+                                Text {
+                                    text: modelData.name
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                    color: launcherWindow.isLight ? "#0f172a" : "#ffffff"
+                                }
+
+                                Text {
+                                    text: modelData.desc
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 11
+                                    color: launcherWindow.isLight ? "#475569" : theme.textDim
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            MouseArea {
+                                id: prefMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: launcherWindow.selectedPrefixIndex = index
+                                onClicked: {
+                                    launcherWindow.showPrefixHelp = false;
+                                    searchInput.text = modelData.prefix + " ";
+                                    searchInput.forceActiveFocus();
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // --- B0. Direct Web Search Card (yt:, g:, gh:, arch:, rd:, wk:) ---
