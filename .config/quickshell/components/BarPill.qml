@@ -95,12 +95,12 @@ Rectangle {
         height: parent.height
         spacing: 6
 
-        // Dedicated fixed 16x16 icon container for perfect vertical alignment
+        // Dedicated fixed 18x18 icon container for perfect vertical alignment
         Item {
             id: iconBox
             visible: root.iconSource !== ""
-            width: 16
-            height: 16
+            width: 18
+            height: 18
             anchors.verticalCenter: parent.verticalCenter
 
             SequentialAnimation on opacity {
@@ -130,9 +130,9 @@ Rectangle {
             Image {
                 id: pillImg
                 anchors.centerIn: parent
-                width: 16
-                height: 16
-                sourceSize: Qt.size(32, 32)
+                width: 18
+                height: 18
+                sourceSize: Qt.size(36, 36)
                 source: root.iconSource
                 fillMode: Image.PreserveAspectFit
                 smooth: true

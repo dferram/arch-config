@@ -713,8 +713,8 @@ Item {
 
     property string spotifyWhiteSvgUri: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><g transform='translate(12, 12) scale(0.78) translate(-12, -12)'><path fill-rule='evenodd' clip-rule='evenodd' d='M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z' fill='%23ffffff'/></g></svg>"
 
-    // Official YouTube SVG vector (FIXED official YouTube red #FF0000)
-    property string youtubeSvgUri: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><g transform='translate(12, 12) scale(0.82) translate(-12, -12)'><path d='M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z' fill='%23FF0000'/><polygon points='9.545,15.568 9.545,8.432 15.818,12' fill='%23ffffff'/></g></svg>"
+    // Retro YouTube app icon (classic 2005 "You/Tube" badge)
+    property string youtubeSvgUri: "file:///home/ferram/.local/share/icons/youtube.png"
 
     // Generic clean audio note SVG vector
     property string defaultMediaSvgUri: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><g transform='translate(12, 12) scale(0.78) translate(-12, -12)'><path d='M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z' fill='%2394a3b8'/></g></svg>"
@@ -732,16 +732,16 @@ Item {
     // Franchise/hero emblems — override platform icon like Spider/Doom do
     property string heroIconUri: {
         let t = (trackTitle + " " + trackArtist + " " + trackAlbum);
-        if (/\biron.?man\b|tony stark|arc reactor|stark industries/i.test(t)) return "file:///home/ferram/.local/share/icons/ironman.svg";
-        if (/\bthor\b|ragnarok|love and thunder|mjolnir|mjölnir|asgard|god of thunder/i.test(t)) return "file:///home/ferram/.local/share/icons/thor.svg";
-        if (/\bvenom\b|symbiote|eddie brock|let there be carnage/i.test(t)) return "file:///home/ferram/.local/share/icons/venom.svg";
-        if (/\bdeadpool\b|wade wilson|merc with a mouth/i.test(t)) return "file:///home/ferram/.local/share/icons/deadpool.svg";
-        if (/black.?panther|wakanda|t'?challa|\bshuri\b/i.test(t)) return "file:///home/ferram/.local/share/icons/blackpanther.svg";
-        if (/\bloki\b|god of mischief|time variance authority/i.test(t)) return "file:///home/ferram/.local/share/icons/loki.svg";
-        if (/daredevil|dare devil|matt murdock|hell'?s kitchen/i.test(t)) return "file:///home/ferram/.local/share/icons/daredevil.svg";
-        if (/star.?wars|mandalorian|\bgrogu\b|skywalker|darth vader|obi.?wan|\bkenobi\b|ahsoka|death star|millennium falcon|lightsaber|clone wars|boba fett|\b(?:sith|vader|jedi|yoda|andor)\b/i.test(t)) return "file:///home/ferram/.local/share/icons/starwars.svg";
-        if (/\bporsche\b|\btaycan\b|gt3 rs|911 gt3|\bpanamera\b|\bcayman\b|\bboxster\b|\bmacan\b/i.test(t)) return "file:///home/ferram/.local/share/icons/porsche.svg";
-        if (/\bavengers?\b|\bendgame\b|infinity war|earth'?s mightiest/i.test(t)) return "file:///home/ferram/.local/share/icons/avengers.svg";
+        if (/\biron.?man\b|tony stark|arc reactor|stark industries/i.test(t)) return "file:///home/ferram/.local/share/icons/ironman.png";
+        if (/\bthor\b|ragnarok|love and thunder|mjolnir|mjölnir|asgard|god of thunder/i.test(t)) return "file:///home/ferram/.local/share/icons/thor.png";
+        if (/\bvenom\b|symbiote|eddie brock|let there be carnage/i.test(t)) return "file:///home/ferram/.local/share/icons/venom.png";
+        if (/\bdeadpool\b|wade wilson|merc with a mouth/i.test(t)) return "file:///home/ferram/.local/share/icons/deadpool.png";
+        if (/black.?panther|wakanda|t'?challa|\bshuri\b/i.test(t)) return "file:///home/ferram/.local/share/icons/blackpanther.png";
+        if (/\bloki\b|god of mischief|time variance authority/i.test(t)) return "file:///home/ferram/.local/share/icons/loki.png";
+        if (/daredevil|dare devil|matt murdock|hell'?s kitchen/i.test(t)) return "file:///home/ferram/.local/share/icons/daredevil.png";
+        if (/star.?wars|mandalorian|\bgrogu\b|skywalker|darth vader|obi.?wan|\bkenobi\b|ahsoka|death star|millennium falcon|lightsaber|clone wars|boba fett|\b(?:sith|vader|jedi|yoda|andor)\b/i.test(t)) return "file:///home/ferram/.local/share/icons/starwars.png";
+        if (/\bporsche\b|\btaycan\b|gt3 rs|911 gt3|\bpanamera\b|\bcayman\b|\bboxster\b|\bmacan\b/i.test(t)) return "file:///home/ferram/.local/share/icons/porsche.png";
+        if (/\bavengers?\b|\bendgame\b|infinity war|earth'?s mightiest/i.test(t)) return "file:///home/ferram/.local/share/icons/avengers.png";
         return "";
     }
 
@@ -1084,6 +1084,33 @@ Item {
                     width: parent.width
                     height: 44
 
+                    Image {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 24
+                        height: 24
+                        sourceSize: Qt.size(72, 72)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        source: {
+                            if (root.isF1) return root.f1SvgUri;
+                            if (root.isNba) return root.nbaSvgUri;
+                            if (root.isSpiderVerse) return root.milesLogoUri;
+                            if (root.isSpiderMan) return root.spiderSvgUri;
+                            if (root.isDoomsday) return root.doomSvgUri;
+                            if (root.heroIconUri !== "") return root.heroIconUri;
+                            if (root.isStremio) return root.stremioSvgUri;
+                            if (root.isYouTube) return root.youtubeSvgUri;
+                            if (root.isSpotify) return root.spotifySvgUri;
+                            if (root.isSoundCloud) return root.soundcloudSvgUri;
+                            if (root.isNetflix) return root.netflixSvgUri;
+                            if (root.isDisney) return root.disneySvgUri;
+                            if (root.isPrimeVideo) return root.primeSvgUri;
+                            if (root.isHboMax) return root.hboMaxSvgUri;
+                            return root.defaultMediaSvgUri;
+                        }
+                    }
+
                     Text {
                         anchors.centerIn: parent
                         text: root.playerBrandName
@@ -1091,36 +1118,6 @@ Item {
                         font.family: theme.fontFamily
                         font.pixelSize: 16
                         font.weight: Font.Bold
-                    }
-
-                    RetroMetalButton {
-                        visible: !root.embedded
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 52
-                        height: 26
-                        isRetro: true
-                        isLight: theme.isLight
-                        hovered: retroOpenMa.containsMouse
-                        pressed: retroOpenMa.pressed
-                        retroRadius: 6
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "Open"
-                            color: "#ffffff"
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
-                        }
-
-                        MouseArea {
-                            id: retroOpenMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.focusPlayerWindow()
-                        }
                     }
                 }
 
@@ -1151,8 +1148,8 @@ Item {
                             spacing: 6
 
                             Image {
-                                width: 14
-                                height: 14
+                                width: 16
+                                height: 16
                                 anchors.verticalCenter: parent.verticalCenter
                                 source: {
                                     if (root.isF1) return root.f1SvgUri;
