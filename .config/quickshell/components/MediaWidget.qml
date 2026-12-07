@@ -262,13 +262,23 @@ Item {
         return res;
     }
 
-    // Select active media player strictly from valid allowed players
+    property string lastActivePlayerKey: ""
+    function playerKey(p) {
+        return p ? ((p.dbusName || "") + "|" + (p.identity || "")) : "";
+    }
+
+    // Select active media player strictly from valid allowed players, sticky on last played/paused
     property var activePlayer: {
         let list = validPlayers;
         if (list.length === 0) return null;
 
         for (let i = 0; i < list.length; i++) {
             if (list[i].playbackState === MprisPlaybackState.Playing) return list[i];
+        }
+        if (root.lastActivePlayerKey !== "") {
+            for (let i = 0; i < list.length; i++) {
+                if (root.playerKey(list[i]) === root.lastActivePlayerKey) return list[i];
+            }
         }
         for (let i = 0; i < list.length; i++) {
             if (root.detectPlayerPlatform(list[i]) === "spotify") return list[i];
@@ -511,6 +521,10 @@ Item {
         }
         return false;
     }
+    readonly property bool isDoomsday: {
+        let t = (trackTitle + " " + trackArtist + " " + trackAlbum);
+        return /\bdoom\b|doomsday|doctor\s+doom|dr\.?\s*doom/i.test(t);
+    }
     property bool isInstagram: false
     property bool isTwitch: false
 
@@ -521,6 +535,7 @@ Item {
     property bool hasDynamicPalette: false
 
     property color mediaAccentColor: {
+        if (isDoomsday) return "#10b981"; // Doctor Doom Emerald
         if (isF1) return "#E10600"; // Official Formula 1 Racing Red
         if (isNba) return "#1D428A"; // Official NBA Royal Blue
         if (isSpiderMan) return "#e23636";
@@ -545,6 +560,7 @@ Item {
 
     // Visualizer Bars Colorimetry (Dynamic from cover artwork when present, fallback to platform brand)
     property color albumColorPrimary: {
+        if (isDoomsday) return "#10b981";
         if (isF1) return "#E10600";
         if (isNba) return "#1D428A";
         if (isSpiderMan) return "#e23636";
@@ -688,11 +704,13 @@ Item {
     }
 
     property string prevSvgUri: {
-        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23f1f5f9' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polygon points='19 20 9 12 19 4 19 20' fill='%23f1f5f9'/><line x1='5' y1='19' x2='5' y2='5'/></svg>";
+        let col = theme.isLight ? "%230f172a" : "%23f1f5f9";
+        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polygon points='19 20 9 12 19 4 19 20' fill='" + col + "'/><line x1='5' y1='19' x2='5' y2='5'/></svg>";
     }
 
     property string nextSvgUri: {
-        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23f1f5f9' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polygon points='5 4 15 12 5 20 5 4' fill='%23f1f5f9'/><line x1='19' y1='5' x2='19' y2='19'/></svg>";
+        let col = theme.isLight ? "%230f172a" : "%23f1f5f9";
+        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polygon points='5 4 15 12 5 20 5 4' fill='" + col + "'/><line x1='19' y1='5' x2='19' y2='19'/></svg>";
     }
 
     property string repeatSvgUri: {
@@ -726,6 +744,9 @@ Item {
     }
 
     onActivePlayerChanged: {
+        if (activePlayer && activePlayer.playbackState === MprisPlaybackState.Playing) {
+            lastActivePlayerKey = playerKey(activePlayer);
+        }
         root.syncPosition();
         root.updatePalette();
     }
@@ -750,6 +771,7 @@ Item {
     BarPill {
         id: pill
         visible: !root.embedded
+        preserveIconColor: true
         iconSource: {
             if (root.isF1) return root.f1SvgUri;
             if (root.isNba) return root.nbaSvgUri;
@@ -834,6 +856,7 @@ Item {
                 isRetro: (!root.embedded && root.parentWindow && root.parentWindow.isRetro) ? true : false
                 isLight: theme.isLight
                 cardRadius: parent.radius
+                retroHeaderHeight: 44
             }
             clip: true
 
@@ -850,6 +873,7 @@ Item {
 
             // 1. Ambient Brand Aura (Spotify Green / Platform Brand)
             RadialGradient {
+                visible: root.embedded || !(root.parentWindow && root.parentWindow.isRetro)
                 anchors.left: parent.left
                 anchors.top: parent.top
                 anchors.leftMargin: -40
@@ -947,11 +971,60 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 16
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                anchors.topMargin: (!root.embedded && root.parentWindow && root.parentWindow.isRetro) ? 0 : 16
+                anchors.bottomMargin: 16
                 spacing: 12
 
-                // --- HEADER: Brand Chip + Multi-player Switcher + Waveform Equalizer ---
+                // --- RETRO iOS 6 NAVIGATION BAR ---
                 Item {
+                    visible: !root.embedded && root.parentWindow && root.parentWindow.isRetro
+                    width: parent.width
+                    height: 44
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: root.playerBrandName
+                        color: "#ffffff"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 16
+                        font.weight: Font.Bold
+                    }
+
+                    RetroMetalButton {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 52
+                        height: 26
+                        isRetro: true
+                        isLight: theme.isLight
+                        hovered: retroOpenMa.containsMouse
+                        pressed: retroOpenMa.pressed
+                        retroRadius: 6
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "Open"
+                            color: "#ffffff"
+                            font.family: theme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+
+                        MouseArea {
+                            id: retroOpenMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.focusPlayerWindow()
+                        }
+                    }
+                }
+
+                // --- HEADER: Brand Chip + Multi-player Switcher + Waveform Equalizer (Glass / Embedded) ---
+                Item {
+                    visible: root.embedded || !(root.parentWindow && root.parentWindow.isRetro)
                     width: parent.width
                     height: 26
 
@@ -1055,8 +1128,9 @@ Item {
                     }
                 }
 
-                // Divider line
+                // Divider line (Glass / Embedded)
                 Rectangle {
+                    visible: root.embedded || !(root.parentWindow && root.parentWindow.isRetro)
                     width: parent.width
                     height: 1
                     color: theme.borderSubtle
@@ -1333,8 +1407,8 @@ Item {
                     width: parent.width
                     height: 48
                     radius: 10
-                    color: root.isChristmasSong ? Qt.rgba(0.03, 0.02, 0.01, 0.65) : Qt.rgba(0, 0, 0, 0.40)
-                    border.color: root.isChristmasSong ? Qt.rgba(251/255, 191/255, 36/255, 0.22) : Qt.rgba(255, 255, 255, 0.08)
+                    color: root.isDoomsday ? Qt.rgba(0.01, 0.03, 0.02, 0.72) : (root.isChristmasSong ? Qt.rgba(0.03, 0.02, 0.01, 0.65) : Qt.rgba(0, 0, 0, 0.40))
+                    border.color: root.isDoomsday ? Qt.rgba(16/255, 185/255, 129/255, 0.42) : (root.isChristmasSong ? Qt.rgba(251/255, 191/255, 36/255, 0.22) : Qt.rgba(255, 255, 255, 0.08))
                     border.width: 1
                     clip: true
 
@@ -1355,7 +1429,7 @@ Item {
                         Timer {
                             interval: 45
                             repeat: true
-                            running: root.cardOpen && root.isChristmasSong
+                            running: root.cardOpen && (root.isChristmasSong || root.isDoomsday)
                             onTriggered: barsRow.twinklePhase += 0.16
                         }
 
@@ -1414,13 +1488,15 @@ Item {
                                     color: root.isChristmasSong ? Qt.rgba(245/255, 158/255, 11/255, 0.05) : Qt.rgba(255, 255, 255, 0.04)
                                 }
 
-                                // Gradient Bar (album colorimetry, or warm twinkling incandescent lights in Christmas)
+                                // Gradient Bar (album colorimetry, warm Christmas lights, or Doom power per bar)
                                 Rectangle {
                                     id: barRect
+                                    readonly property int barIndex: index
                                     anchors.bottom: parent.bottom
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     radius: 2
+                                    clip: true
                                     readonly property real twinkleWave: root.isChristmasSong
                                         ? Math.max(0.0, Math.sin(barsRow.twinklePhase + ((index * 13 + 7) % 19) * 0.37))
                                         : 0.0
@@ -1432,23 +1508,83 @@ Item {
                                         if (!root.isPlaying) return 4;
                                         return (barsRow.barHeights && barsRow.barHeights[index]) ? barsRow.barHeights[index] : 4;
                                     }
-                                    border.width: (root.isChristmasSong && lightIntensity > 0.22) ? 0.8 : 0
-                                    border.color: (root.isChristmasSong && lightIntensity > 0.22)
-                                        ? Qt.rgba(1.0, 0.95, 0.78, lightIntensity * 0.85)
-                                        : "transparent"
+                                    border.width: root.isDoomsday
+                                        ? 0.7
+                                        : ((root.isChristmasSong && lightIntensity > 0.22) ? 0.8 : 0)
+                                    border.color: root.isDoomsday
+                                        ? Qt.rgba(103/255, 232/255, 249/255, 0.42)
+                                        : ((root.isChristmasSong && lightIntensity > 0.22)
+                                            ? Qt.rgba(1.0, 0.95, 0.78, lightIntensity * 0.85)
+                                            : "transparent")
                                     gradient: Gradient {
                                         orientation: Gradient.Vertical
                                         GradientStop {
                                             position: 0.0
-                                            color: root.isChristmasSong
-                                                ? (barRect.isWarmGoldBar ? "#fbbf24" : "#f59e0b")
-                                                : root.albumColorPrimary
+                                            color: root.isDoomsday
+                                                ? "#6ee7b7"
+                                                : (root.isChristmasSong
+                                                    ? (barRect.isWarmGoldBar ? "#fbbf24" : "#f59e0b")
+                                                    : root.albumColorPrimary)
+                                        }
+                                        GradientStop {
+                                            position: 0.55
+                                            color: root.isDoomsday
+                                                ? "#10b981"
+                                                : (root.isChristmasSong
+                                                    ? (barRect.isWarmGoldBar ? "#d97706" : "#b45309")
+                                                    : Qt.rgba(root.albumColorPrimary.r, root.albumColorPrimary.g, root.albumColorPrimary.b, 0.7))
                                         }
                                         GradientStop {
                                             position: 1.0
-                                            color: root.isChristmasSong
-                                                ? Qt.rgba(146/255, 64/255, 14/255, 0.34)
-                                                : Qt.rgba(root.albumColorPrimary.r, root.albumColorPrimary.g, root.albumColorPrimary.b, 0.35)
+                                            color: root.isDoomsday
+                                                ? "#052e16"
+                                                : (root.isChristmasSong
+                                                    ? Qt.rgba(146/255, 64/255, 14/255, 0.34)
+                                                    : Qt.rgba(root.albumColorPrimary.r, root.albumColorPrimary.g, root.albumColorPrimary.b, 0.35))
+                                        }
+                                    }
+
+                                    // Doom Arcane Plasma & Kirby Krackle strictly inside each individual bar
+                                    Item {
+                                        anchors.fill: parent
+                                        visible: root.isDoomsday && barRect.height > 5
+
+                                        // Organic pulsing emerald-cyan plasma surge inside the bar
+                                        Rectangle {
+                                            width: parent.width
+                                            height: Math.max(8, parent.height * 0.55)
+                                            readonly property real surgePhase: barsRow.twinklePhase * (0.55 + ((barRect.barIndex * 7) % 5) * 0.14) + barRect.barIndex * 1.73
+                                            readonly property real surgeNorm: 0.5 + 0.5 * Math.sin(surgePhase)
+                                            y: surgeNorm * Math.max(0, parent.height - height)
+                                            gradient: Gradient {
+                                                orientation: Gradient.Vertical
+                                                GradientStop { position: 0.0; color: "transparent" }
+                                                GradientStop { position: 0.45; color: Qt.rgba(165/255, 243/255, 252/255, 0.50) }
+                                                GradientStop { position: 0.7; color: Qt.rgba(255/255, 255/255, 255/255, 0.58) }
+                                                GradientStop { position: 1.0; color: "transparent" }
+                                            }
+                                        }
+
+                                        // Random multi-directional Kirby Krackle specks (more black dots + cyan/white sparks) inside each bar
+                                        Repeater {
+                                            model: 9
+                                            delegate: Rectangle {
+                                                required property int index
+                                                readonly property bool isDarkSpeck: index < 6
+                                                readonly property int seed: (barRect.barIndex * 31 + index * 17 + 7)
+                                                readonly property real speedX: (0.19 + (seed % 7) * 0.07) * ((seed % 2 === 0) ? 1 : -1)
+                                                readonly property real speedY: (0.14 + (seed % 5) * 0.06) * ((seed % 3 === 0) ? -1 : 1)
+                                                readonly property real t: barsRow.twinklePhase * 0.35 + seed * 0.61
+                                                readonly property real nx: 0.5 + 0.48 * Math.sin(t * speedX + Math.cos(t * 0.43 + index))
+                                                readonly property real ny: 0.5 + 0.48 * Math.cos(t * speedY + Math.sin(t * 0.37 + barRect.barIndex))
+                                                width: isDarkSpeck ? (1.9 + (seed % 3) * 0.75) : (1.7 + (seed % 2) * 0.6)
+                                                height: width
+                                                radius: width / 2
+                                                x: Math.max(0, Math.min(barRect.width - width, nx * Math.max(1, barRect.width - width)))
+                                                y: Math.max(0, Math.min(barRect.height - height, ny * Math.max(1, barRect.height - height)))
+                                                color: isDarkSpeck ? "#020604" : (index % 2 === 0 ? "#a5f3fc" : "#ffffff")
+                                                opacity: (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.1 + seed))) * (isDarkSpeck ? 0.96 : 0.92)
+                                            }
                                         }
                                     }
 
@@ -1747,8 +1883,12 @@ Item {
                         width: 38
                         height: 38
                         radius: 19
-                        color: prevMa.containsMouse ? Qt.rgba(255, 255, 255, 0.10) : Qt.rgba(255, 255, 255, 0.04)
-                        border.color: prevMa.containsMouse ? Qt.rgba(255, 255, 255, 0.20) : Qt.rgba(255, 255, 255, 0.08)
+                        color: (!root.embedded && root.parentWindow && root.parentWindow.isRetro)
+                            ? (prevMa.containsMouse ? (theme.isLight ? "#e2e8f0" : "#2d3748") : (theme.isLight ? "#ffffff" : "#1e2736"))
+                            : (prevMa.containsMouse ? Qt.rgba(255, 255, 255, 0.10) : Qt.rgba(255, 255, 255, 0.04))
+                        border.color: (!root.embedded && root.parentWindow && root.parentWindow.isRetro)
+                            ? (theme.isLight ? "#b9c2ce" : "#3b4c63")
+                            : (prevMa.containsMouse ? Qt.rgba(255, 255, 255, 0.20) : Qt.rgba(255, 255, 255, 0.08))
                         border.width: 1
                         anchors.verticalCenter: parent.verticalCenter
                         scale: prevMa.pressed ? 0.88 : (prevMa.containsMouse ? 1.08 : 1.0)
@@ -1835,8 +1975,12 @@ Item {
                         width: 38
                         height: 38
                         radius: 19
-                        color: nextMa.containsMouse ? Qt.rgba(255, 255, 255, 0.10) : Qt.rgba(255, 255, 255, 0.04)
-                        border.color: nextMa.containsMouse ? Qt.rgba(255, 255, 255, 0.20) : Qt.rgba(255, 255, 255, 0.08)
+                        color: (!root.embedded && root.parentWindow && root.parentWindow.isRetro)
+                            ? (nextMa.containsMouse ? (theme.isLight ? "#e2e8f0" : "#2d3748") : (theme.isLight ? "#ffffff" : "#1e2736"))
+                            : (nextMa.containsMouse ? Qt.rgba(255, 255, 255, 0.10) : Qt.rgba(255, 255, 255, 0.04))
+                        border.color: (!root.embedded && root.parentWindow && root.parentWindow.isRetro)
+                            ? (theme.isLight ? "#b9c2ce" : "#3b4c63")
+                            : (nextMa.containsMouse ? Qt.rgba(255, 255, 255, 0.20) : Qt.rgba(255, 255, 255, 0.08))
                         border.width: 1
                         anchors.verticalCenter: parent.verticalCenter
                         scale: nextMa.pressed ? 0.88 : (nextMa.containsMouse ? 1.08 : 1.0)

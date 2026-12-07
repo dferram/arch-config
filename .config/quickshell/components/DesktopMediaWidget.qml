@@ -16,9 +16,19 @@ Rectangle {
 
     radius: widgetTheme === "retro" ? 20 : theme.radius
     color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
-    border.color: widgetTheme === "glass" ? (root.isChristmasSong ? Qt.rgba(239/255, 68/255, 68/255, 0.48) : theme.borderSubtle) : (root.isChristmasSong ? Qt.rgba(239/255, 68/255, 68/255, 0.48) : "transparent")
-    border.width: root.isChristmasSong ? 1 : (widgetTheme === "glass" ? 1 : 0)
-    clip: true
+    border.color: root.isDoomsday
+        ? Qt.rgba(16/255, 185/255, 129/255, 0.48)
+        : (widgetTheme === "glass" ? (root.isChristmasSong ? Qt.rgba(239/255, 68/255, 68/255, 0.48) : theme.borderSubtle) : (root.isChristmasSong ? Qt.rgba(239/255, 68/255, 68/255, 0.48) : "transparent"))
+    border.width: (root.isDoomsday || root.isChristmasSong) ? 1 : (widgetTheme === "glass" ? 1 : 0)
+    clip: !root.isDoomsday
+
+    DoomKrackleAura {
+        anchors.fill: parent
+        active: root.isDoomsday && root.isLive && root.visible
+        outerBleed: true
+        cornerRadius: root.radius
+        z: -1
+    }
 
     property string widgetTheme: "glass"
     property string widgetColorMode: "dark"
@@ -33,6 +43,7 @@ Rectangle {
         retroHeaderHeight: 32
         retroHeaderTop: {
             if (!root.hasActiveMedia) return "#141821";
+            if (root.isDoomsday) return "#065f46";
             if (root.isChristmasSong) return "#b91c1c";
             if (root.isYouTube) return "#991b1b";
             if (root.isCinemaMode) {
@@ -43,6 +54,7 @@ Rectangle {
         }
         retroHeaderBot: {
             if (!root.hasActiveMedia) return "#07090d";
+            if (root.isDoomsday) return "#022c22";
             if (root.isChristmasSong) return "#450a0a";
             if (root.isYouTube) return "#450a0a";
             if (root.isCinemaMode) {
@@ -57,13 +69,23 @@ Rectangle {
 
     readonly property var wrapper: (root.parent && root.parent.parent && root.parent.parent.startDrag) ? root.parent.parent : null
 
-    // Find first active MPRIS player
+    property string lastActivePlayerKey: ""
+    function playerKey(p) {
+        return p ? ((p.dbusName || "") + "|" + (p.identity || "")) : "";
+    }
+
+    // Find active MPRIS player, staying sticky on the last played/paused player
     readonly property var activePlayer: {
         let players = Mpris.players.values;
         if (!players || players.length === 0) return null;
         for (let i = 0; i < players.length; i++) {
             let p = players[i];
             if (p && p.playbackState === MprisPlaybackState.Playing) return p;
+        }
+        if (root.lastActivePlayerKey !== "") {
+            for (let i = 0; i < players.length; i++) {
+                if (root.playerKey(players[i]) === root.lastActivePlayerKey) return players[i];
+            }
         }
         return players[0];
     }
@@ -224,6 +246,10 @@ Rectangle {
             if (t.indexOf(kws[i]) !== -1) return true;
         }
         return false;
+    }
+    readonly property bool isDoomsday: {
+        let t = (trackTitle + " " + trackArtist + " " + trackAlbum);
+        return /\bdoom\b|doomsday|doctor\s+doom|dr\.?\s*doom/i.test(t);
     }
 
     readonly property string playerBrandName: {
@@ -436,7 +462,12 @@ Rectangle {
         onTriggered: root.syncPosition()
     }
 
-    onActivePlayerChanged: root.syncPosition()
+    onActivePlayerChanged: {
+        if (activePlayer && activePlayer.playbackState === MprisPlaybackState.Playing) {
+            lastActivePlayerKey = playerKey(activePlayer);
+        }
+        root.syncPosition();
+    }
     onIsPlayingChanged: root.syncPosition()
 
     Process { id: videoSeekProc }
@@ -466,12 +497,13 @@ Rectangle {
     property bool hasDynamicPalette: false
 
     property color albumColorPrimary: {
+        if (root.isDoomsday) return "#10b981";
         if (root.isChristmasSong) return "#ef4444";
         if (trackArtUrl !== "" && hasDynamicPalette) return dynamicAlbumColor;
         return (theme.blueLight != "" ? theme.blueLight : theme.blue);
     }
-    property color albumColorSecondary: (trackArtUrl !== "" && hasDynamicPalette && !root.isChristmasSong) ? dynamicAlbumColorSecondary : Qt.lighter(albumColorPrimary, 1.25)
-    property color albumColorAccent: (trackArtUrl !== "" && hasDynamicPalette && !root.isChristmasSong) ? dynamicAlbumColorAccent : Qt.lighter(albumColorSecondary, 1.35)
+    property color albumColorSecondary: (trackArtUrl !== "" && hasDynamicPalette && !root.isChristmasSong && !root.isDoomsday) ? dynamicAlbumColorSecondary : Qt.lighter(albumColorPrimary, 1.25)
+    property color albumColorAccent: (trackArtUrl !== "" && hasDynamicPalette && !root.isChristmasSong && !root.isDoomsday) ? dynamicAlbumColorAccent : Qt.lighter(albumColorSecondary, 1.35)
 
     property bool isAccentLight: (0.299 * albumColorPrimary.r + 0.587 * albumColorPrimary.g + 0.114 * albumColorPrimary.b) > 0.70
 
@@ -614,16 +646,37 @@ Rectangle {
             Layout.preferredHeight: 24
             spacing: 6
 
-            Image {
-                source: root.platformIconSource
-                width: root.isVideoMode ? 17 : 15
-                height: root.isVideoMode ? 17 : 15
-                sourceSize.width: 24
-                sourceSize.height: 24
-                fillMode: Image.PreserveAspectFit
-                mipmap: true
-                smooth: true
+            Rectangle {
+                Layout.preferredWidth: root.isRetro ? 24 : 18
+                Layout.preferredHeight: root.isRetro ? 24 : 18
                 Layout.alignment: Qt.AlignVCenter
+                radius: root.isRetro ? 6 : 0
+                color: root.isRetro ? Qt.rgba(0, 0, 0, 0.28) : "transparent"
+                border.width: root.isRetro ? 1 : 0
+                border.color: root.isRetro ? Qt.rgba(1, 1, 1, 0.28) : "transparent"
+                clip: true
+
+                Image {
+                    anchors.centerIn: parent
+                    source: root.platformIconSource
+                    width: root.isRetro ? 16 : (root.isVideoMode ? 17 : 15)
+                    height: root.isRetro ? 16 : (root.isVideoMode ? 17 : 15)
+                    sourceSize.width: 24
+                    sourceSize.height: 24
+                    fillMode: Image.PreserveAspectFit
+                    mipmap: true
+                    smooth: true
+                }
+
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    height: parent.height * 0.48
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.35) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                    }
+                }
             }
             Text {
                 text: root.playerBrandName
@@ -1356,9 +1409,11 @@ Rectangle {
                 width: parent.width
                 height: 36
 
-                readonly property color barAccent: root.isYouTube
-                    ? "#ff0000"
-                    : (root.isCinemaMode && !root.hasDynamicPalette ? (root.isSeries ? "#818cf8" : "#f59e0b") : root.albumColorPrimary)
+                readonly property color barAccent: root.isDoomsday
+                    ? "#10b981"
+                    : (root.isYouTube
+                        ? "#ff0000"
+                        : (root.isCinemaMode && !root.hasDynamicPalette ? (root.isSeries ? "#818cf8" : "#f59e0b") : root.albumColorPrimary))
                 readonly property real progressRatio: (root.trackLength > 0)
                     ? Math.max(0, Math.min(1.0, root.currentPosition / root.trackLength))
                     : 0
