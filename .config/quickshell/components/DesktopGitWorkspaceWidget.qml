@@ -157,7 +157,43 @@ Rectangle {
             Layout.preferredHeight: 22
             spacing: 6
 
+            // iOS 6 glossy app-icon squircle (Retro)
+            Rectangle {
+                visible: root.isRetro
+                Layout.preferredWidth: 22
+                Layout.preferredHeight: 22
+                radius: 6
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#fb8463" }
+                    GradientStop { position: 0.49; color: "#f05032" }
+                    GradientStop { position: 0.50; color: "#e0452a" }
+                    GradientStop { position: 1.0; color: "#c23a1f" }
+                }
+                border.color: Qt.rgba(0, 0, 0, 0.55)
+                border.width: 1
+
+                Rectangle {
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    anchors.margins: 1.5
+                    height: parent.height * 0.45
+                    radius: 5
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                    }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰊢"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 12
+                    color: "#ffffff"
+                }
+            }
+
             Text {
+                visible: !root.isRetro
                 text: "󰊢"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 13
