@@ -17,11 +17,11 @@ PERCEPTUAL_EXP = 0.65
 MAX_RAW = 65536
 
 def slider_to_raw(slider_pct):
-    """Converts a user/slider percentage (0-150) to hardware 16-bit raw volume."""
+    """Converts a user/slider percentage (0-100) to hardware 16-bit raw volume."""
     if slider_pct <= 0:
         return 0
     if slider_pct > 100:
-        return round(MAX_RAW * (slider_pct / 100.0))
+        slider_pct = 100
     return round(MAX_RAW * ((slider_pct / 100.0) ** PERCEPTUAL_EXP))
 
 def raw_to_slider(raw_val):
@@ -62,27 +62,6 @@ def get_target_sink():
     except Exception:
         pass
     return "@DEFAULT_SINK@"
-
-def is_headphone_device(sink_name):
-    lower = sink_name.lower()
-    if any(k in lower for k in ["headphone", "bluez", "headset", "earbuds", "airpods"]):
-        return True
-    try:
-        res = subprocess.run(
-            ["amixer", "-c", "0", "cget", "iface=CARD,name='Headphone Jack'"],
-            capture_output=True, text=True, check=False
-        )
-        if ": values=on" in res.stdout:
-            return True
-    except Exception:
-        pass
-    try:
-        out = subprocess.check_output(["pactl", "list", "sinks"], stderr=subprocess.DEVNULL).decode()
-        if "Active Port: [Out] Headphones" in out or 'device.icon_name = "audio-headphones"' in out:
-            return True
-    except Exception:
-        pass
-    return False
 
 def get_volume_info(sink):
     try:
@@ -153,8 +132,10 @@ def main():
             step = 6
 
     current_slider, muted = get_volume_info(sink)
+    # Hard cap at 100% everywhere — bars full means real max.
+    current_slider = min(current_slider, 100)
 
-    max_slider = 150 if is_headphone_device(sink) else 100
+    max_slider = 100
 
     if action in ["up", "+", "raise"]:
         if not explicit_step and current_slider < 100:
