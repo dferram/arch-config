@@ -1168,9 +1168,22 @@ def sync_gcal(dry_run=False):
             if local_newer and not remote_newer:
                 stats["updated_to_gcal"] += 1
                 if not dry_run:
-                    patched = client.patch_event(gid, gcal_payload_from_reminder(rem))
-                    rem["gcal_updated"] = patched.get("updated", "")
-                    rem["synced_at"] = now_sync
+                    remote_all_day = "date" in (ev.get("start") or {})
+                    local_all_day = bool(rem.get("all_day"))
+                    if remote_all_day != local_all_day:
+                        # GCal rejects flipping all-day <-> timed via PATCH
+                        # ("Invalid start time") — delete + recreate instead.
+                        client.delete_event(gid)
+                        created = client.insert_event(gcal_payload_from_reminder(rem))
+                        rem["gcal_id"] = created["id"]
+                        rem["gcal_updated"] = created.get("updated", "")
+                        rem["synced_at"] = now_sync
+                        known_ids.discard(gid)
+                        known_ids.add(created["id"])
+                    else:
+                        patched = client.patch_event(gid, gcal_payload_from_reminder(rem))
+                        rem["gcal_updated"] = patched.get("updated", "")
+                        rem["synced_at"] = now_sync
             elif remote_newer and not local_newer:
                 stats["updated_from_gcal"] += 1
                 if not dry_run:
