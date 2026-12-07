@@ -8,7 +8,10 @@ Item {
     property real cornerRadius: 16
     property real auraIntensity: 0.85
 
-    visible: active
+    // Fade the whole aura in/out instead of popping on `active` flips.
+    opacity: auraRoot.active ? 1.0 : 0.0
+    visible: opacity > 0.001
+    Behavior on opacity { NumberAnimation { duration: 900; easing.type: Easing.InOutQuad } }
 
     QtObject {
         id: doomGlowState
@@ -20,7 +23,7 @@ Item {
 
     RectangularGlow {
         anchors.fill: parent
-        visible: auraRoot.active && auraRoot.outerBleed
+        visible: auraRoot.visible && auraRoot.outerBleed
         glowRadius: doomGlowState.rad
         spread: 0.02
         color: Qt.rgba(16/255, 185/255, 129/255, Math.max(0.10, doomGlowState.alpha))
