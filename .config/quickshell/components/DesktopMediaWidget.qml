@@ -18,8 +18,10 @@ Rectangle {
     color: widgetTheme === "glass" ? theme.widgetGlass : "transparent"
     border.color: root.isDoomsday
         ? Qt.rgba(16/255, 185/255, 129/255, 0.48)
-        : (widgetTheme === "glass" ? (root.isChristmasSong ? Qt.rgba(239/255, 68/255, 68/255, 0.48) : theme.borderSubtle) : (root.isChristmasSong ? Qt.rgba(239/255, 68/255, 68/255, 0.48) : "transparent"))
-    border.width: (root.isDoomsday || root.isChristmasSong) ? 1 : (widgetTheme === "glass" ? 1 : 0)
+        : (root.isPolarExpress
+            ? Qt.rgba(251/255, 191/255, 36/255, 0.65)
+            : (widgetTheme === "glass" ? (root.isChristmasSong ? Qt.rgba(239/255, 68/255, 68/255, 0.48) : theme.borderSubtle) : (root.isChristmasSong ? Qt.rgba(239/255, 68/255, 68/255, 0.48) : "transparent")))
+    border.width: (root.isDoomsday || root.isChristmasSong || root.isPolarExpress) ? 1 : (widgetTheme === "glass" ? 1 : 0)
     clip: !root.isDoomsday
 
     DoomKrackleAura {
@@ -44,6 +46,7 @@ Rectangle {
         retroHeaderTop: {
             if (!root.hasActiveMedia) return "#141821";
             if (root.isDoomsday) return "#065f46";
+            if (root.isPolarExpress) return "#b45309";
             if (root.isChristmasSong) return "#b91c1c";
             if (root.isYouTube) return "#991b1b";
             if (root.isCinemaMode) {
@@ -55,6 +58,7 @@ Rectangle {
         retroHeaderBot: {
             if (!root.hasActiveMedia) return "#07090d";
             if (root.isDoomsday) return "#022c22";
+            if (root.isPolarExpress) return "#451a03";
             if (root.isChristmasSong) return "#450a0a";
             if (root.isYouTube) return "#450a0a";
             if (root.isCinemaMode) {
@@ -111,6 +115,11 @@ Rectangle {
             if (hay.indexOf(keywords[i]) !== -1) return true;
         }
         return false;
+    }
+    readonly property bool isPolarExpress: {
+        if (!activePlayer || trackTitle === "No Media Playing") return false;
+        let hay = (trackTitle + " " + trackArtist + " " + trackAlbum).toLowerCase();
+        return hay.indexOf("polar express") !== -1 || hay.indexOf("expreso polar") !== -1;
     }
     property bool artIsFallbackIcon: false
     property string resolvedFallbackArtUrl: ""
@@ -498,6 +507,7 @@ Rectangle {
 
     property color albumColorPrimary: {
         if (root.isDoomsday) return "#10b981";
+        if (root.isPolarExpress) return "#f59e0b";
         if (root.isChristmasSong) return "#ef4444";
         if (trackArtUrl !== "" && hasDynamicPalette) return dynamicAlbumColor;
         return (theme.blueLight != "" ? theme.blueLight : theme.blue);
@@ -557,63 +567,336 @@ Rectangle {
         return url;
     }
 
-    // Snowfall + subtle candy-cane accent only when a Christmas song is playing
-    Canvas {
-        id: mediaSnowCanvas
+    // Warm Golden Christmas Glow for The Polar Express
+    Rectangle {
+        visible: root.isPolarExpress
         anchors.fill: parent
-        visible: root.isChristmasSong
+        radius: root.radius
         z: 0
-        property var flakes: []
-
-        function initFlakes() {
-            let arr = [];
-            for (let i = 0; i < 28; i++) {
-                arr.push({
-                    x: Math.random() * Math.max(1, width),
-                    y: Math.random() * Math.max(1, height),
-                    r: 0.8 + Math.random() * 1.5,
-                    vy: 0.24 + Math.random() * 0.36,
-                    vx: (Math.random() - 0.5) * 0.18,
-                    alpha: 0.16 + Math.random() * 0.26
-                });
-            }
-            flakes = arr;
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(0.96, 0.62, 0.04, 0.16) }
+            GradientStop { position: 0.6; color: Qt.rgba(0.71, 0.33, 0.04, 0.08) }
+            GradientStop { position: 1.0; color: "transparent" }
         }
+    }
 
-        onWidthChanged: if (flakes.length === 0 && width > 0) initFlakes()
-        onHeightChanged: if (flakes.length === 0 && height > 0) initFlakes()
+    // Polar Express Silhouette Train + Glowing Golden Windows & Front Headlight Beam
+    Image {
+        visible: root.isPolarExpress
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: 10
+        anchors.bottomMargin: -4
+        width: 245
+        height: 64
+        z: 0
+        opacity: 0.75
+        fillMode: Image.PreserveAspectFit
+        smooth: true
+        source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 92'>" +
+                "<!-- Headlight beam is painted by the atmosphere Canvas (soft gradients) -->" +
+                "<circle cx='58' cy='52' r='3' fill='%23fef3c7'/>" +
+                "<circle cx='58' cy='52' r='1.4' fill='%23ffffff'/>" +
+                "<!-- Locomotive -->" +
+                "<g fill='%2326334c'>" +
+                "<path d='M58 76 L46 76 L58 66 Z'/>" +
+                "<rect x='58' y='48' width='58' height='22' rx='2'/>" +
+                "<rect x='66' y='34' width='8' height='15' rx='1'/>" +
+                "<path d='M63 34 L77 34 L75 30 L65 30 Z'/>" +
+                "<circle cx='88' cy='46' r='4.5'/><circle cx='103' cy='47' r='3.5'/>" +
+                "<rect x='116' y='37' width='26' height='34' rx='1.5'/>" +
+                "<path d='M113 37 L145 37 L142 33 L116 33 Z'/>" +
+                "<rect x='144' y='52' width='22' height='18' rx='1'/>" +
+                "<circle cx='66' cy='74' r='4.5'/><circle cx='78' cy='74' r='4.5'/>" +
+                "<circle cx='93' cy='72' r='6.5'/><circle cx='108' cy='72' r='6.5'/>" +
+                "<circle cx='125' cy='72' r='6.5'/><circle cx='150' cy='74' r='4.5'/><circle cx='161' cy='74' r='4.5'/>" +
+                "<rect x='166' y='67' width='6' height='2'/>" +
+                "<!-- Car 1 -->" +
+                "<rect x='172' y='41' width='56' height='29' rx='2'/>" +
+                "<path d='M170 41 L230 41 L226 37 L174 37 Z'/>" +
+                "<circle cx='182' cy='74' r='4.5'/><circle cx='193' cy='74' r='4.5'/>" +
+                "<circle cx='207' cy='74' r='4.5'/><circle cx='218' cy='74' r='4.5'/>" +
+                "<rect x='228' y='67' width='5' height='2'/>" +
+                "<!-- Car 2 -->" +
+                "<rect x='233' y='41' width='56' height='29' rx='2'/>" +
+                "<path d='M231 41 L291 41 L287 37 L235 37 Z'/>" +
+                "<circle cx='243' cy='74' r='4.5'/><circle cx='254' cy='74' r='4.5'/>" +
+                "<circle cx='268' cy='74' r='4.5'/><circle cx='279' cy='74' r='4.5'/>" +
+                "<rect x='289' y='67' width='5' height='2'/>" +
+                "<!-- Car 3 -->" +
+                "<rect x='294' y='41' width='56' height='29' rx='2'/>" +
+                "<path d='M292 41 L352 41 L348 37 L296 37 Z'/>" +
+                "<circle cx='304' cy='74' r='4.5'/><circle cx='315' cy='74' r='4.5'/>" +
+                "<circle cx='329' cy='74' r='4.5'/><circle cx='340' cy='74' r='4.5'/>" +
+                "</g>" +
+                "<!-- Settled snow caps on the roofs (Polar Express style) -->" +
+                "<g fill='%23fdf3dd' stroke='%23e0d2b4' stroke-width='0.6' stroke-opacity='0.5'>" +
+                "<ellipse cx='70' cy='29.5' rx='5' ry='2.2'/>" +
+                "<path d='M57 48 Q66 44.5 76 45.5 Q88 43.5 100 45 Q110 44.5 116 47 L116 48 Z'/>" +
+                "<path d='M113 34.5 Q121 29.5 129 30.5 Q138 29 145 33 L145 35.5 L113 35.5 Z'/>" +
+                "<path d='M143 52 Q150 48.5 157 50 Q163 49 166 51.5 L166 53 L143 53 Z'/>" +
+                "<path d='M170 37.5 Q186 32.5 202 33.5 Q217 32.5 230 36.5 L230 38.5 L170 38.5 Z'/>" +
+                "<path d='M231 37.5 Q247 32.5 263 33.5 Q278 32.5 291 36.5 L291 38.5 L231 38.5 Z'/>" +
+                "<path d='M292 37.5 Q308 32.5 324 33.5 Q339 32.5 352 36.5 L352 38.5 L292 38.5 Z'/>" +
+                "</g>" +
+                "<!-- Window glow is painted by the atmosphere Canvas (real radial gradients) -->" +
+                "<!-- Lit windows: amber body, hot core at top, a few dimmed for realism -->" +
+                "<rect x='123' y='42' width='12' height='12' rx='1.5' fill='%23fcd34d'/>" +
+                "<rect x='125' y='42' width='8' height='5' rx='1' fill='%23fef3c7'/>" +
+                "<g fill='%23fcd34d'>" +
+                "<rect x='178' y='46' width='7' height='12' rx='1'/><rect x='188' y='46' width='7' height='12' rx='1'/>" +
+                "<rect x='208' y='46' width='7' height='12' rx='1'/><rect x='218' y='46' width='5' height='12' rx='1'/>" +
+                "<rect x='239' y='46' width='7' height='12' rx='1'/><rect x='249' y='46' width='7' height='12' rx='1'/>" +
+                "<rect x='259' y='46' width='7' height='12' rx='1'/><rect x='279' y='46' width='5' height='12' rx='1'/>" +
+                "<rect x='310' y='46' width='7' height='12' rx='1'/><rect x='320' y='46' width='7' height='12' rx='1'/>" +
+                "<rect x='330' y='46' width='7' height='12' rx='1'/><rect x='340' y='46' width='5' height='12' rx='1'/>" +
+                "</g>" +
+                "<g fill='%23b45309'>" +
+                "<rect x='198' y='46' width='7' height='12' rx='1'/>" +
+                "<rect x='269' y='46' width='7' height='12' rx='1'/>" +
+                "<rect x='300' y='46' width='7' height='12' rx='1'/>" +
+                "</g>" +
+                "<g fill='%23fef3c7'>" +
+                "<rect x='180' y='46' width='3' height='5' rx='0.8'/><rect x='190' y='46' width='3' height='5' rx='0.8'/>" +
+                "<rect x='210' y='46' width='3' height='5' rx='0.8'/><rect x='219' y='46' width='2' height='5' rx='0.8'/>" +
+                "<rect x='241' y='46' width='3' height='5' rx='0.8'/><rect x='251' y='46' width='3' height='5' rx='0.8'/>" +
+                "<rect x='261' y='46' width='3' height='5' rx='0.8'/><rect x='280' y='46' width='2' height='5' rx='0.8'/>" +
+                "<rect x='312' y='46' width='3' height='5' rx='0.8'/><rect x='322' y='46' width='3' height='5' rx='0.8'/>" +
+                "<rect x='332' y='46' width='3' height='5' rx='0.8'/><rect x='341' y='46' width='2' height='5' rx='0.8'/>" +
+                "</g>" +
+                "</svg>"
+    }
+
+    // Animated steam puffs rising from the locomotive stack
+    Canvas {
+        id: steamCanvas
+        visible: root.isPolarExpress
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: 10
+        anchors.bottomMargin: -4
+        width: 245
+        height: 64
+        z: 0
+        opacity: 0.78
+        property var puffs: []
+        property int tick: 0
 
         onPaint: {
             let ctx = getContext("2d");
             ctx.clearRect(0, 0, width, height);
-            for (let i = 0; i < flakes.length; i++) {
-                let f = flakes[i];
+
+            // Warm ambient glow under the cars — stretched radial ellipse, soft edges all around
+            ctx.save();
+            ctx.translate(140, 47);
+            ctx.scale(9.5, 1.0);
+            let amb = ctx.createRadialGradient(0, 0, 0.5, 0, 0, 11);
+            amb.addColorStop(0, "rgba(245,158,11,0.16)");
+            amb.addColorStop(0.5, "rgba(245,158,11,0.09)");
+            amb.addColorStop(1, "rgba(245,158,11,0)");
+            ctx.fillStyle = amb;
+            ctx.fillRect(-12, -12, 24, 24);
+            ctx.restore();
+
+            // Headlight beam — wide soft cone: radial gradient stretched horizontally
+            ctx.save();
+            ctx.translate(22, 36.1);
+            ctx.scale(3.6, 0.9);
+            let beam = ctx.createRadialGradient(0, 0, 1, 0, 0, 12);
+            beam.addColorStop(0, "rgba(253,230,138,0.30)");
+            beam.addColorStop(0.45, "rgba(253,230,138,0.14)");
+            beam.addColorStop(1, "rgba(253,230,138,0)");
+            ctx.fillStyle = beam;
+            ctx.fillRect(-13, -13, 26, 26);
+            ctx.restore();
+
+            // Tighter bright core of the beam
+            ctx.save();
+            ctx.translate(30, 36.1);
+            ctx.scale(2.8, 0.42);
+            let core = ctx.createRadialGradient(0, 0, 0.5, 0, 0, 10);
+            core.addColorStop(0, "rgba(254,243,199,0.34)");
+            core.addColorStop(0.6, "rgba(253,230,138,0.14)");
+            core.addColorStop(1, "rgba(253,230,138,0)");
+            ctx.fillStyle = core;
+            ctx.fillRect(-12, -12, 24, 24);
+            ctx.restore();
+
+            // Headlight lamp glow (soft radial falloff)
+            let lamp = ctx.createRadialGradient(39.5, 36.1, 0.5, 39.5, 36.1, 14);
+            lamp.addColorStop(0, "rgba(254,243,199,0.9)");
+            lamp.addColorStop(0.3, "rgba(253,230,138,0.4)");
+            lamp.addColorStop(0.7, "rgba(245,158,11,0.12)");
+            lamp.addColorStop(1, "rgba(245,158,11,0)");
+            ctx.fillStyle = lamp;
+            ctx.fillRect(24, 21, 31, 31);
+
+            // Soft radial bloom on every lit window (svg cx*0.6806, cy*0.6806+0.72)
+            let wins = [
+                [87.8, 33.4, 12],   // cab
+                [123.5, 36.1, 9], [130.4, 36.1, 9], [144.0, 36.1, 9], [150.1, 36.1, 9],
+                [165.0, 36.1, 9], [171.9, 36.1, 9], [178.7, 36.1, 9], [191.6, 36.1, 9],
+                [213.4, 36.1, 9], [220.2, 36.1, 9], [227.0, 36.1, 9], [233.1, 36.1, 9]
+            ];
+            for (let i = 0; i < wins.length; i++) {
+                let w = wins[i];
+                let g = ctx.createRadialGradient(w[0], w[1], 0.5, w[0], w[1], w[2]);
+                g.addColorStop(0, "rgba(254,243,199,0.55)");
+                g.addColorStop(0.35, "rgba(251,191,36,0.30)");
+                g.addColorStop(0.7, "rgba(245,158,11,0.10)");
+                g.addColorStop(1, "rgba(245,158,11,0)");
+                ctx.fillStyle = g;
+                ctx.fillRect(w[0] - w[2], w[1] - w[2], w[2] * 2, w[2] * 2);
+            }
+
+            for (let i = 0; i < puffs.length; i++) {
+                let p = puffs[i];
+                // two-tone puff: soft outer, brighter core
                 ctx.beginPath();
-                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                ctx.fillStyle = "rgba(235, 245, 255, " + f.alpha + ")";
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(226, 232, 240, " + (p.a * 0.55) + ")";
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(p.x - p.r * 0.18, p.y - p.r * 0.18, p.r * 0.62, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(241, 245, 249, " + (p.a * 0.5) + ")";
                 ctx.fill();
             }
         }
 
         Timer {
-            interval: 50
+            interval: 55
             repeat: true
-            running: root.isChristmasSong && mediaSnowCanvas.visible
+            running: steamCanvas.visible
             onTriggered: {
-                if (mediaSnowCanvas.flakes.length === 0) mediaSnowCanvas.initFlakes();
-                let list = mediaSnowCanvas.flakes;
-                for (let i = 0; i < list.length; i++) {
-                    let f = list[i];
-                    f.y += f.vy;
-                    f.x += f.vx;
-                    if (f.y > mediaSnowCanvas.height + 4) {
-                        f.y = -4;
-                        f.x = Math.random() * mediaSnowCanvas.width;
-                    }
-                    if (f.x < -4) f.x = mediaSnowCanvas.width + 4;
-                    if (f.x > mediaSnowCanvas.width + 4) f.x = -4;
+                steamCanvas.tick++;
+                let arr = steamCanvas.puffs;
+                // Spawn a new puff at the stack mouth (~svg 70,30 -> ~48,21 px)
+                if (steamCanvas.tick % 5 === 0 && arr.length < 16) {
+                    arr.push({
+                        x: 47 + Math.random() * 3,
+                        y: 21,
+                        r: 1.6 + Math.random() * 1.2,
+                        vy: 0.30 + Math.random() * 0.15,
+                        vx: 0.22 + Math.random() * 0.20,
+                        a: 0.42 + Math.random() * 0.18,
+                        wob: Math.random() * Math.PI * 2
+                    });
                 }
-                mediaSnowCanvas.requestPaint();
+                for (let i = arr.length - 1; i >= 0; i--) {
+                    let p = arr[i];
+                    p.wob += 0.11;
+                    p.x += p.vx + Math.sin(p.wob) * 0.18;
+                    p.y -= p.vy;
+                    p.r += 0.14;
+                    p.a *= 0.955;
+                    if (p.a < 0.03 || p.y < -12) arr.splice(i, 1);
+                }
+                steamCanvas.puffs = arr;
+                steamCanvas.requestPaint();
+            }
+        }
+    }
+
+    // Snowfall + settled snow bank (strictly inside widget border, starts below header)
+    Item {
+        id: mediaSnowWrap
+        anchors.fill: parent
+        anchors.margins: 2
+        visible: root.isChristmasSong || root.isPolarExpress
+        z: 0
+        layer.enabled: visible
+        layer.effect: OpacityMask {
+            maskSource: Rectangle {
+                width: mediaSnowWrap.width
+                height: mediaSnowWrap.height
+                radius: Math.max(0, root.radius - 2)
+            }
+        }
+
+        Canvas {
+            id: mediaSnowCanvas
+            anchors.fill: parent
+            anchors.topMargin: root.isRetro ? 32 : 0
+            property var flakes: []
+
+            function initFlakes() {
+                let arr = [];
+                for (let i = 0; i < 28; i++) {
+                    arr.push({
+                        x: Math.random() * Math.max(1, width),
+                        y: Math.random() * Math.max(1, height),
+                        r: 0.9 + Math.random() * 1.5,
+                        vy: 0.24 + Math.random() * 0.36,
+                        vx: (Math.random() - 0.5) * 0.18,
+                        alpha: 0.28 + Math.random() * 0.38
+                    });
+                }
+                flakes = arr;
+            }
+
+            onWidthChanged: if (flakes.length === 0 && width > 0) initFlakes()
+            onHeightChanged: if (flakes.length === 0 && height > 0) initFlakes()
+
+            onPaint: {
+                let ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                if (width <= 0 || height <= 0) return;
+
+                let rgb = root.isPolarExpress ? "255, 244, 214" : "235, 245, 255";
+
+                // Solid settled snow bank along the bottom
+                ctx.beginPath();
+                ctx.moveTo(0, height);
+                for (let x = 0; x <= width; x += 6) {
+                    let wy = height - 10 + Math.sin(x * 0.04) * 2.5 + Math.cos(x * 0.02) * 1.5;
+                    ctx.lineTo(x, wy);
+                }
+                ctx.lineTo(width, height);
+                ctx.closePath();
+                ctx.fillStyle = "rgba(" + rgb + ", 0.85)";
+                ctx.fill();
+
+                // Soft crest highlight along the bank's top edge
+                ctx.beginPath();
+                for (let x = 0; x <= width; x += 6) {
+                    let wy = height - 10 + Math.sin(x * 0.04) * 2.5 + Math.cos(x * 0.02) * 1.5;
+                    if (x === 0) ctx.moveTo(x, wy + 1); else ctx.lineTo(x, wy + 1);
+                }
+                ctx.strokeStyle = "rgba(" + rgb + ", 0.6)";
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+
+                // Clean single-circle snowflakes
+                for (let i = 0; i < flakes.length; i++) {
+                    let f = flakes[i];
+                    let a = root.isPolarExpress ? Math.min(0.95, f.alpha * 1.45) : Math.min(0.85, f.alpha * 1.25);
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(" + rgb + ", " + a + ")";
+                    ctx.fill();
+                }
+            }
+
+            Timer {
+                interval: 50
+                repeat: true
+                running: (root.isChristmasSong || root.isPolarExpress) && mediaSnowWrap.visible
+                onTriggered: {
+                    if (mediaSnowCanvas.flakes.length === 0) mediaSnowCanvas.initFlakes();
+                    let list = mediaSnowCanvas.flakes;
+                    for (let i = 0; i < list.length; i++) {
+                        let f = list[i];
+                        f.y += f.vy;
+                        f.x += f.vx;
+                        if (f.y > mediaSnowCanvas.height + 4) {
+                            f.y = -4;
+                            f.x = Math.random() * mediaSnowCanvas.width;
+                        }
+                        if (f.x < -4) f.x = mediaSnowCanvas.width + 4;
+                        if (f.x > mediaSnowCanvas.width + 4) f.x = -4;
+                    }
+                    mediaSnowCanvas.requestPaint();
+                }
             }
         }
     }

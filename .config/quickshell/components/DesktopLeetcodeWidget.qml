@@ -190,10 +190,11 @@ Rectangle {
         }
     }
 
-    // Subtle December snowfall behind LeetCode content
+    // Subtle December snowfall behind LeetCode content (starts below header)
     Canvas {
         id: lcSnowCanvas
         anchors.fill: parent
+        anchors.topMargin: root.isRetro ? 56 : 0
         visible: root.isChristmasSeason
         z: 0
         property var flakes: []
@@ -219,8 +220,28 @@ Rectangle {
         onPaint: {
             let ctx = getContext("2d");
             ctx.clearRect(0, 0, width, height);
+            if (width <= 0 || height <= 0) return;
+
+            let driftGrad = ctx.createLinearGradient(0, height - 10, 0, height);
+            driftGrad.addColorStop(0.0, "rgba(235, 245, 255, 0.20)");
+            driftGrad.addColorStop(1.0, "rgba(235, 245, 255, 0.03)");
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            for (let x = 0; x <= width; x += 8) {
+                let wy = height - 4.0 + Math.sin(x * 0.05) * 1.8 + Math.cos(x * 0.025) * 1.0;
+                ctx.lineTo(x, wy);
+            }
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fillStyle = driftGrad;
+            ctx.fill();
+
             for (let i = 0; i < flakes.length; i++) {
                 let f = flakes[i];
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r * 2.0, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(235, 245, 255, " + (f.alpha * 0.25) + ")";
+                ctx.fill();
                 ctx.beginPath();
                 ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
                 ctx.fillStyle = "rgba(235, 245, 255, " + f.alpha + ")";

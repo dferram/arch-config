@@ -313,6 +313,12 @@ Item {
         return false;
     }
 
+    readonly property bool isPolarExpress: {
+        if (!activePlayer || trackTitle === "") return false;
+        let hay = (trackTitle + " " + trackArtist + " " + trackAlbum).toLowerCase();
+        return hay.indexOf("polar express") !== -1 || hay.indexOf("expreso polar") !== -1;
+    }
+
     // Extract raw album artwork URL (handles trackArtUrl and mpris:artUrl)
     property bool artIsFallbackIcon: false
     property string resolvedFallbackArtUrl: ""
@@ -539,6 +545,7 @@ Item {
 
     property color mediaAccentColor: {
         if (isDoomsday) return "#10b981"; // Doctor Doom Emerald
+        if (isPolarExpress) return "#f59e0b"; // Warm Christmas Gold
         if (isF1) return "#E10600"; // Official Formula 1 Racing Red
         if (isNba) return "#1D428A"; // Official NBA Royal Blue
         if (isSpiderMan) return "#e23636";
@@ -892,11 +899,12 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: 400 } }
             }
 
-            // Gentle snowfall in the popup when a Christmas song is playing
+            // Gentle snowfall in the popup when a Christmas song or Polar Express is playing (starts below header)
             Canvas {
                 id: mediaPopupSnowCanvas
                 anchors.fill: parent
-                visible: root.isChristmasSong
+                anchors.topMargin: (!root.embedded && root.parentWindow && root.parentWindow.isRetro) ? 44 : 0
+                visible: root.isChristmasSong || root.isPolarExpress
                 z: 1
                 property var flakes: []
 
@@ -921,11 +929,16 @@ Item {
                 onPaint: {
                     let ctx = getContext("2d");
                     ctx.clearRect(0, 0, width, height);
+                    if (width <= 0 || height <= 0) return;
+
+                    let rgb = root.isPolarExpress ? "255, 244, 214" : "235, 245, 255";
+
                     for (let i = 0; i < flakes.length; i++) {
                         let f = flakes[i];
+                        let a = root.isPolarExpress ? Math.min(0.85, f.alpha * 1.4) : f.alpha;
                         ctx.beginPath();
                         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                        ctx.fillStyle = "rgba(235, 245, 255, " + f.alpha + ")";
+                        ctx.fillStyle = "rgba(" + rgb + ", " + a + ")";
                         ctx.fill();
                     }
                 }
@@ -933,7 +946,7 @@ Item {
                 Timer {
                     interval: 50
                     repeat: true
-                    running: root.cardOpen && root.isChristmasSong && mediaPopupSnowCanvas.visible
+                    running: root.cardOpen && (root.isChristmasSong || root.isPolarExpress) && mediaPopupSnowCanvas.visible
                     onTriggered: {
                         if (mediaPopupSnowCanvas.flakes.length === 0) mediaPopupSnowCanvas.initFlakes();
                         let list = mediaPopupSnowCanvas.flakes;
