@@ -166,15 +166,33 @@ Item {
     property string spiderUri: "file:///home/ferram/.local/share/icons/spiderman.png"
     property var spiderKeywords: ["spider-man", "spiderman", "spider man", "spider.man", "spider_man", "hombre araña", "hombre arana", "peter parker", "miles morales", "spider-verse", "spiderverse"]
 
+    // Doctor Doom logo (shown when a window/tab title mentions Doom/Doomsday)
+    property string doomUri: "file:///home/ferram/.local/share/icons/doom.png"
+    property var doomKeywords: ["doomsday", "doctor doom", "dr doom", "dr. doom", "victor von doom", "von doom", "avengers: doomsday", "avengers doomsday", "doom slayer", "doomguy", "fantastic four: first steps"]
+
+    // Franchise/hero emblems — same content-brand priority as F1/NBA/Spider/Doom
+    property var heroRules: [
+        { keywords: ["iron man", "ironman", "iron-man", "tony stark", "arc reactor", "stark industries"], icon: "file:///home/ferram/.local/share/icons/ironman.svg" },
+        { keywords: ["thor ragnarok", "ragnarok", "love and thunder", "mjolnir", "mjölnir", "asgard", "god of thunder"], pattern: /\bthor\b/i, icon: "file:///home/ferram/.local/share/icons/thor.svg" },
+        { keywords: ["venom", "eddie brock", "symbiote", "let there be carnage", "the last dance"], icon: "file:///home/ferram/.local/share/icons/venom.svg" },
+        { keywords: ["deadpool", "wade wilson", "merc with a mouth", "deadpool & wolverine", "deadpool and wolverine"], icon: "file:///home/ferram/.local/share/icons/deadpool.svg" },
+        { keywords: ["black panther", "black-panther", "blackpanther", "wakanda", "t'challa", "tchalla", "shuri"], icon: "file:///home/ferram/.local/share/icons/blackpanther.svg" },
+        { keywords: ["god of mischief", "time variance authority", "loki season", "loki ep"], pattern: /\bloki\b/i, icon: "file:///home/ferram/.local/share/icons/loki.svg" },
+        { keywords: ["daredevil", "dare devil", "daredevil: born again", "matt murdock", "hell's kitchen"], icon: "file:///home/ferram/.local/share/icons/daredevil.svg" },
+        { keywords: ["star wars", "starwars", "star-wars", "mandalorian", "grogu", "skywalker", "darth vader", "obi-wan", "kenobi", "ahsoka", "death star", "millennium falcon", "lightsaber", "clone wars", "boba fett"], pattern: /\b(?:sith|vader|jedi|yoda|andor)\b/i, icon: "file:///home/ferram/.local/share/icons/starwars.svg" },
+        { keywords: ["porsche", "911 gt3", "taycan", "gt3 rs", "cayman", "boxster", "panamera", "macan"], icon: "file:///home/ferram/.local/share/icons/porsche.svg" },
+        { keywords: ["avengers", "the avengers", "avengers assemble", "endgame", "infinity war", "earth's mightiest"], icon: "file:///home/ferram/.local/share/icons/avengers.svg" }
+    ]
+
     // Official Kitty Terminal SVG
     property string kittySvgUri: "file:///home/ferram/.local/share/icons/kitty.svg"
 
     // Official Visual Studio Code SVG
     property string vscodeSvgUri: "file:///home/ferram/.local/share/icons/vscode.svg"
 
-    // Official Formula 1 and NBA PNGs
+    // Official Formula 1 and NBA icons
     property string f1SvgUri: "file:///home/ferram/.local/share/icons/f1.png"
-    property string nbaSvgUri: "file:///home/ferram/.local/share/icons/nba.png"
+    property string nbaSvgUri: "file:///home/ferram/.local/share/icons/nba.svg"
 
     // Official Muse AI (Meta) Avatar PNG, Meta AI Ring SVG and NASA Meatball PNG
     property string museSvgUri: "file:///home/ferram/.local/share/icons/muse.png"
@@ -188,6 +206,17 @@ Item {
         { keywords: ["formula 1", "formula1", "formula one", "f1 tv", "f1tv", "grand prix", "fia f1", "motorsport", "red bull racing", "ferrari f1", "mercedes f1", "checo perez", "verstappen", "hamilton", "f1 -", "f1 |", " f1 "], icon: root.f1SvgUri },
         { keywords: ["nba", "basketball", "nba league pass", "nba.com", "national basketball association", "nba playoffs", "nba finals", "nba highlights", "lakers", "warriors", "celtics", "bulls", "dallas mavericks", "heat", "bucks"], icon: root.nbaSvgUri },
         { keywords: root.spiderKeywords, icon: root.spiderUri },
+        { keywords: root.doomKeywords, pattern: /\bdoom\b/i, icon: root.doomUri },
+        { keywords: ["iron man", "ironman", "iron-man", "tony stark", "arc reactor"], icon: "file:///home/ferram/.local/share/icons/ironman.svg" },
+        { keywords: ["thor ragnarok", "ragnarok", "love and thunder", "mjolnir", "mjölnir", "asgard"], pattern: /\bthor\b/i, icon: "file:///home/ferram/.local/share/icons/thor.svg" },
+        { keywords: ["venom", "eddie brock", "symbiote"], icon: "file:///home/ferram/.local/share/icons/venom.svg" },
+        { keywords: ["deadpool", "wade wilson"], icon: "file:///home/ferram/.local/share/icons/deadpool.svg" },
+        { keywords: ["black panther", "blackpanther", "wakanda", "t'challa", "tchalla"], icon: "file:///home/ferram/.local/share/icons/blackpanther.svg" },
+        { keywords: ["god of mischief", "loki season"], pattern: /\bloki\b/i, icon: "file:///home/ferram/.local/share/icons/loki.svg" },
+        { keywords: ["daredevil", "dare devil", "matt murdock"], icon: "file:///home/ferram/.local/share/icons/daredevil.svg" },
+        { keywords: ["star wars", "starwars", "mandalorian", "skywalker", "darth vader", "obi-wan", "ahsoka", "death star", "lightsaber", "boba fett"], pattern: /\b(?:sith|vader|jedi|yoda)\b/i, icon: "file:///home/ferram/.local/share/icons/starwars.svg" },
+        { keywords: ["porsche", "taycan", "gt3 rs", "911 gt3", "panamera", "cayman", "boxster", "macan"], icon: "file:///home/ferram/.local/share/icons/porsche.svg" },
+        { keywords: ["avengers", "the avengers", "endgame", "infinity war"], icon: "file:///home/ferram/.local/share/icons/avengers.svg" },
         { keywords: ["spaceappschallenge", "space apps challenge", "heimdall.earth", "heimdall"], pattern: /(?:^|[^a-z0-9])nasa(?:$|[^a-z0-9])/, icon: root.nasaSvgUri },
         { keywords: ["colgate", "colpal"], icon: root.cpSvgUri },
         { keywords: ["troyanos", "uaq"], icon: root.troyanosSvgUri },
@@ -573,6 +602,31 @@ Item {
         // Spider-Man content (Stremio, streaming PWAs, browser tabs...) takes priority
         let spiderIcon = root.resolveSpiderIcon(titleLower);
         if (spiderIcon) return { icon: spiderIcon, isTerminal: false, isAi: false };
+
+        // Doctor Doom / Doomsday content (same content-brand priority)
+        for (let i = 0; i < root.doomKeywords.length; i++) {
+            if (titleLower.indexOf(root.doomKeywords[i]) !== -1) {
+                return { icon: root.doomUri, isTerminal: false, isAi: false };
+            }
+        }
+        if (/\bdoom\b/i.test(titleLower)) {
+            return { icon: root.doomUri, isTerminal: false, isAi: false };
+        }
+
+        // Hero/franchise emblems (Iron Man, Thor, Porsche, Avengers, Star Wars, Venom, Deadpool, Black Panther, Loki, Daredevil)
+        for (let i = 0; i < root.heroRules.length; i++) {
+            let r = root.heroRules[i];
+            if (r.pattern && r.pattern.test(titleLower)) {
+                return { icon: r.icon, isTerminal: false, isAi: false };
+            }
+            if (r.keywords) {
+                for (let k = 0; k < r.keywords.length; k++) {
+                    if (titleLower.indexOf(r.keywords[k]) !== -1) {
+                        return { icon: r.icon, isTerminal: false, isAi: false };
+                    }
+                }
+            }
+        }
         // Antigravity IDE (GUI)
         if (lower.indexOf("antigravity") !== -1) {
             let agIcon = "file:///home/ferram/.local/share/icons/antigravity.png";

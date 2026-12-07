@@ -706,6 +706,23 @@ Item {
     property string hboMaxSvgUri: "file:///home/ferram/.local/share/icons/hbo.svg"
     property string stremioSvgUri: "file:///home/ferram/.local/share/icons/stremio.svg"
     property string spiderSvgUri: "file:///home/ferram/.local/share/icons/spiderman.png"
+    property string doomSvgUri: "file:///home/ferram/.local/share/icons/doom.png"
+
+    // Franchise/hero emblems — override platform icon like Spider/Doom do
+    property string heroIconUri: {
+        let t = (trackTitle + " " + trackArtist + " " + trackAlbum);
+        if (/\biron.?man\b|tony stark|arc reactor|stark industries/i.test(t)) return "file:///home/ferram/.local/share/icons/ironman.svg";
+        if (/\bthor\b|ragnarok|love and thunder|mjolnir|mjölnir|asgard|god of thunder/i.test(t)) return "file:///home/ferram/.local/share/icons/thor.svg";
+        if (/\bvenom\b|symbiote|eddie brock|let there be carnage/i.test(t)) return "file:///home/ferram/.local/share/icons/venom.svg";
+        if (/\bdeadpool\b|wade wilson|merc with a mouth/i.test(t)) return "file:///home/ferram/.local/share/icons/deadpool.svg";
+        if (/black.?panther|wakanda|t'?challa|\bshuri\b/i.test(t)) return "file:///home/ferram/.local/share/icons/blackpanther.svg";
+        if (/\bloki\b|god of mischief|time variance authority/i.test(t)) return "file:///home/ferram/.local/share/icons/loki.svg";
+        if (/daredevil|dare devil|matt murdock|hell'?s kitchen/i.test(t)) return "file:///home/ferram/.local/share/icons/daredevil.svg";
+        if (/star.?wars|mandalorian|\bgrogu\b|skywalker|darth vader|obi.?wan|\bkenobi\b|ahsoka|death star|millennium falcon|lightsaber|clone wars|boba fett|\b(?:sith|vader|jedi|yoda|andor)\b/i.test(t)) return "file:///home/ferram/.local/share/icons/starwars.svg";
+        if (/\bporsche\b|\btaycan\b|gt3 rs|911 gt3|\bpanamera\b|\bcayman\b|\bboxster\b|\bmacan\b/i.test(t)) return "file:///home/ferram/.local/share/icons/porsche.svg";
+        if (/\bavengers?\b|\bendgame\b|infinity war|earth'?s mightiest/i.test(t)) return "file:///home/ferram/.local/share/icons/avengers.svg";
+        return "";
+    }
 
     // Lucide Control SVG Vectors (Constant standard theme colors)
     property string shuffleSvgUri: {
@@ -786,6 +803,8 @@ Item {
             if (root.isF1) return root.f1SvgUri;
             if (root.isNba) return root.nbaSvgUri;
             if (root.isSpiderMan) return root.spiderSvgUri;
+            if (root.isDoomsday) return root.doomSvgUri;
+            if (root.heroIconUri !== "") return root.heroIconUri;
             if (root.isStremio) return root.stremioSvgUri;
             if (root.isYouTube) return root.youtubeSvgUri;
             if (root.isSpotify) return root.cardOpen ? root.spotifyWhiteSvgUri : root.spotifySvgUri;
@@ -1073,6 +1092,8 @@ Item {
                                     if (root.isF1) return root.f1SvgUri;
                                     if (root.isNba) return root.nbaSvgUri;
                                     if (root.isSpiderMan) return root.spiderSvgUri;
+                                    if (root.isDoomsday) return root.doomSvgUri;
+                                    if (root.heroIconUri !== "") return root.heroIconUri;
                                     if (root.isStremio) return root.stremioSvgUri;
                                     if (root.isYouTube) return root.youtubeSvgUri;
                                     if (root.isSpotify) return root.spotifySvgUri;
@@ -1294,15 +1315,15 @@ Item {
                                 anchors.centerIn: parent
                                 width: 50
                                 height: 50
-                                visible: (root.artUrl === "" || fullArtImg.status !== Image.Ready) && (root.isSpiderMan || root.isStremio) && !root.isF1 && !root.isNba
-                                source: root.isSpiderMan ? root.spiderSvgUri : root.stremioSvgUri
+                                visible: (root.artUrl === "" || fullArtImg.status !== Image.Ready) && (root.isSpiderMan || root.isStremio || root.isDoomsday) && !root.isF1 && !root.isNba
+                                source: root.isSpiderMan ? root.spiderSvgUri : (root.isDoomsday ? root.doomSvgUri : root.stremioSvgUri)
                                 fillMode: Image.PreserveAspectFit
                             }
                             Image {
                                 anchors.centerIn: parent
                                 width: 40
                                 height: 40
-                                visible: (root.artUrl === "" || fullArtImg.status !== Image.Ready) && !root.isSoundCloud && !root.isSpotify && !root.isYouTube && !root.isNetflix && !root.isDisney && !root.isPrimeVideo && !root.isStremio && !root.isSpiderMan
+                                visible: (root.artUrl === "" || fullArtImg.status !== Image.Ready) && !root.isSoundCloud && !root.isSpotify && !root.isYouTube && !root.isNetflix && !root.isDisney && !root.isPrimeVideo && !root.isStremio && !root.isSpiderMan && !root.isDoomsday
                                 source: root.defaultMediaSvgUri
                                 fillMode: Image.PreserveAspectFit
                             }

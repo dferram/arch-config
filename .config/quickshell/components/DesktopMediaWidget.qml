@@ -294,10 +294,27 @@ Rectangle {
     readonly property string hboMaxSvgUri: "file:///home/ferram/.local/share/icons/hbo.svg"
     readonly property string stremioSvgUri: "file:///home/ferram/.local/share/icons/stremio.svg"
     readonly property string spiderSvgUri: "file:///home/ferram/.local/share/icons/spiderman.png"
+    readonly property string doomSvgUri: "file:///home/ferram/.local/share/icons/doom.png"
+    readonly property string heroIconUri: {
+        let t = (trackTitle + " " + trackArtist + " " + trackAlbum);
+        if (/\biron.?man\b|tony stark|arc reactor|stark industries/i.test(t)) return "file:///home/ferram/.local/share/icons/ironman.svg";
+        if (/\bthor\b|ragnarok|love and thunder|mjolnir|mjölnir|asgard|god of thunder/i.test(t)) return "file:///home/ferram/.local/share/icons/thor.svg";
+        if (/\bvenom\b|symbiote|eddie brock|let there be carnage/i.test(t)) return "file:///home/ferram/.local/share/icons/venom.svg";
+        if (/\bdeadpool\b|wade wilson|merc with a mouth/i.test(t)) return "file:///home/ferram/.local/share/icons/deadpool.svg";
+        if (/black.?panther|wakanda|t'?challa|\bshuri\b/i.test(t)) return "file:///home/ferram/.local/share/icons/blackpanther.svg";
+        if (/\bloki\b|god of mischief|time variance authority/i.test(t)) return "file:///home/ferram/.local/share/icons/loki.svg";
+        if (/daredevil|dare devil|matt murdock|hell'?s kitchen/i.test(t)) return "file:///home/ferram/.local/share/icons/daredevil.svg";
+        if (/star.?wars|mandalorian|\bgrogu\b|skywalker|darth vader|obi.?wan|\bkenobi\b|ahsoka|death star|millennium falcon|lightsaber|clone wars|boba fett|\b(?:sith|vader|jedi|yoda|andor)\b/i.test(t)) return "file:///home/ferram/.local/share/icons/starwars.svg";
+        if (/\bporsche\b|\btaycan\b|gt3 rs|911 gt3|\bpanamera\b|\bcayman\b|\bboxster\b|\bmacan\b/i.test(t)) return "file:///home/ferram/.local/share/icons/porsche.svg";
+        if (/\bavengers?\b|\bendgame\b|infinity war|earth'?s mightiest/i.test(t)) return "file:///home/ferram/.local/share/icons/avengers.svg";
+        return "";
+    }
     readonly property string platformIconSource: {
         if (isF1) return f1SvgUri;
         if (isNba) return nbaSvgUri;
         if (isSpiderMan) return spiderSvgUri;
+        if (isDoomsday) return doomSvgUri;
+        if (heroIconUri !== "") return heroIconUri;
         if (isStremio) return stremioSvgUri;
         if (isYouTube) return youtubeSvgUri;
         if (isSpotify) return spotifySvgUri;
