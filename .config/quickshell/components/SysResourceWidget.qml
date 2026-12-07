@@ -100,21 +100,21 @@ Item {
     }
 
     Timer {
-        interval: root.activePopupId === "resources" ? 2000 : 3000
+        interval: root.activePopupId === "resources" ? 2000 : 6000
         running: true
         repeat: true
         onTriggered: root.refreshTelemetry()
     }
 
     property color statusColor: {
-        if (root.cpuPct >= 85 || root.ramPct >= 88 || root.tempC >= 88) return theme.red;
-        if (root.cpuPct >= 60 || root.ramPct >= 75 || root.tempC >= 75) return theme.peach;
+        if (root.cpuPct >= 85 || root.ramPct >= 88 || root.tempC >= 96) return theme.red;
+        if (root.cpuPct >= 60 || root.ramPct >= 75 || root.tempC >= 82) return theme.peach;
         return theme.blueLight;
     }
 
     property color tempColor: {
-        if (root.tempC >= 85) return theme.red;
-        if (root.tempC >= 70) return theme.peach;
+        if (root.tempC >= 96) return theme.red;
+        if (root.tempC >= 82) return theme.peach;
         return theme.blueLight;
     }
 
@@ -126,7 +126,7 @@ Item {
 
     // Lucide CPU icon
     property string iconDataUri: {
-        let col = theme.urlColor(root.statusColor);
+        let col = theme.urlColor(root.activePopupId === "resources" ? "#ffffff" : root.statusColor);
         return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'>" +
                "<rect x='4' y='4' width='16' height='16' rx='2.5'/>" +
                "<rect x='9' y='9' width='6' height='6' rx='1' fill='" + col + "' stroke='none'/>" +
@@ -137,13 +137,20 @@ Item {
     BarPill {
         id: pill
         iconSource: root.iconDataUri
-        text: root.cpuPct + "%"
-        subText: root.ramUsed > 0 ? root.ramUsed.toFixed(1) + "G" : ""
+        text: ""
+        subText: ""
         accentColor: root.statusColor
         active: root.activePopupId === "resources"
         customPadding: 8
 
         onClicked: root.togglePopup("resources")
+    }
+
+    property int expandedProcPid: -1
+
+    function isCoreSystemProc(name) {
+        let low = (name || "").toLowerCase();
+        return low === "hyprland" || low === "quickshell" || low === "systemd" || low === "pipewire" || low === "wireplumber" || low === "dbus-daemon" || low === "dbus-broker" || low === "kwin" || low === "xwayland";
     }
 
     PopupWindow {
@@ -171,6 +178,7 @@ Item {
                 isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
                 isLight: theme.isLight
                 cardRadius: parent.radius
+                retroHeaderHeight: 44
             }
 
             opacity: popup.visible ? 1.0 : 0.0
@@ -189,11 +197,100 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 14
-                spacing: 11
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                anchors.topMargin: root.isRetro ? 0 : 14
+                anchors.bottomMargin: 14
+                spacing: 10
 
-                // 1. Header (matches WifiWidget & BatteryWidget)
+                // 0. Retro iOS 6 Navigation Bar
+                Item {
+                    visible: root.isRetro
+                    width: parent.width
+                    height: 44
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "System"
+                        color: "#ffffff"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 16
+                        font.weight: Font.Bold
+                    }
+
+                    RetroMetalButton {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 56
+                        height: 26
+                        isRetro: true
+                        isLight: theme.isLight
+                        hovered: retroSysRefMa.containsMouse
+                        pressed: retroSysRefMa.pressed
+                        retroRadius: 6
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.isRefreshing ? "..." : "Refresh"
+                            color: "#ffffff"
+                            font.family: theme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+
+                        MouseArea {
+                            id: retroSysRefMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.isRefreshing = true;
+                                root.refreshTelemetry();
+                            }
+                        }
+                    }
+                }
+
+                // 0b. Retro iOS 6 CPU Summary Row
+                Rectangle {
+                    visible: root.isRetro
+                    width: parent.width
+                    height: 42
+                    radius: 10
+                    color: theme.isLight ? "#ffffff" : "#151e2b"
+                    border.color: theme.isLight ? "#b9c2ce" : "#243244"
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 8
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.cpuFull !== "" ? root.cpuFull : "Processor"
+                            color: theme.text
+                            font.family: theme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.Bold
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            visible: root.tempC > 0
+                            text: root.tempC + "°C"
+                            color: root.tempColor
+                            font.family: theme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.Bold
+                        }
+                    }
+                }
+
+                // 1. Glass Header (matches WifiWidget & BatteryWidget)
                 RowLayout {
+                    visible: !root.isRetro
                     width: parent.width
                     spacing: 10
 
@@ -215,10 +312,10 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.cpuFull !== "" ? root.cpuFull : "System Telemetry"
-                                color: theme.text
+                                color: root.isRetro ? "#ffffff" : theme.text
                                 font.family: theme.fontFamily
                                 font.pixelSize: 14
-                                font.weight: Font.DemiBold
+                                font.weight: Font.Bold
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
                             }
@@ -439,136 +536,7 @@ Item {
                     }
                 }
 
-                // 4. Hardware & System Telemetry Box (matches BatteryWidget & WifiWidget)
-                RetroWell {
-                    width: parent.width
-                    height: detailsCol.implicitHeight + 18
-                    isRetro: root.isRetro
-                    isLight: theme.isLight
-                    flatColor: theme.surface
-                    flatBorder: theme.borderSubtle
-                    flatRadius: theme.radiusSmall
-
-                    Column {
-                        id: detailsCol
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: 10
-                        spacing: 6
-
-                        // Clock Speed
-                        RowLayout {
-                            visible: root.freqGhz > 0
-                            width: parent.width
-                            spacing: 8
-                            Text {
-                                text: "Clock Speed:"
-                                color: theme.textSub
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignRight
-                                text: root.freqGhz.toFixed(2) + " GHz" + (root.freqMaxGhz > 0 ? (" / " + root.freqMaxGhz.toFixed(1) + " GHz") : "")
-                                color: theme.text
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
-                            }
-                        }
-
-                        // Fan Speed
-                        RowLayout {
-                            width: parent.width
-                            spacing: 8
-                            Text {
-                                text: "Cooling Fan:"
-                                color: theme.textSub
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignRight
-                                text: root.fanRpm > 0 ? (root.fanRpm + " RPM") : "Passive / Idle"
-                                color: root.fanRpm >= 4500 ? theme.peach : theme.text
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
-                            }
-                        }
-
-                        // Swap
-                        RowLayout {
-                            visible: root.swapTotal > 0
-                            width: parent.width
-                            spacing: 8
-                            Text {
-                                text: "Swap:"
-                                color: theme.textSub
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignRight
-                                text: root.swapUsed.toFixed(1) + " / " + root.swapTotal.toFixed(1) + " GB (" + root.swapPct + "%)"
-                                color: root.swapPct >= 60 ? theme.peach : theme.text
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
-                            }
-                        }
-
-                        // Load Average
-                        RowLayout {
-                            visible: root.loadAvg !== ""
-                            width: parent.width
-                            spacing: 8
-                            Text {
-                                text: "Load Average:"
-                                color: theme.textSub
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignRight
-                                text: root.loadAvg
-                                color: theme.text
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
-                            }
-                        }
-
-                        // Uptime & Thermal
-                        RowLayout {
-                            visible: root.uptimeStr !== ""
-                            width: parent.width
-                            spacing: 8
-                            Text {
-                                text: "Uptime:"
-                                color: theme.textSub
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignRight
-                                text: root.uptimeStr + (root.thermaldActive ? "  ·  thermald" : "")
-                                color: theme.blueLight
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
-                            }
-                        }
-                    }
-                }
-
-                // 5. Top Active Processes
+                // 4. Top Active Processes (Grouped iOS 6 / Glass Card with expandable details)
                 Column {
                     visible: root.topProcs.length > 0
                     width: parent.width
@@ -578,67 +546,173 @@ Item {
                         width: parent.width
                         Text {
                             Layout.fillWidth: true
-                            text: "Top Processes"
-                            color: theme.textDim
+                            text: root.isRetro ? "Top Processes" : "TOP PROCESSES (CLICK FOR DETAILS)"
+                            color: root.isRetro ? (theme.isLight ? "#4c566c" : "#8fa1b5") : theme.textDim
                             font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
+                            font.pixelSize: root.isRetro ? 12 : 9
+                            font.weight: Font.Bold
                         }
                         Text {
                             text: "CPU · MEM"
-                            color: theme.textDim
+                            color: root.isRetro ? (theme.isLight ? "#4c566c" : "#8fa1b5") : theme.textDim
                             font.family: theme.fontFamily
-                            font.pixelSize: 9
+                            font.pixelSize: root.isRetro ? 10 : 9
                             font.weight: Font.Medium
                         }
                     }
 
-                    RetroWell {
+                    Rectangle {
                         width: parent.width
-                        height: procsCol.implicitHeight + 12
-                        isRetro: root.isRetro
-                        isLight: theme.isLight
-                        flatColor: theme.surface
-                        flatBorder: theme.borderSubtle
-                        flatRadius: theme.radiusSmall
+                        height: procsCol.implicitHeight + 4
+                        radius: root.isRetro ? 10 : theme.radiusSmall
+                        color: root.isRetro ? (theme.isLight ? "#ffffff" : "#131c28") : theme.surface
+                        border.color: root.isRetro ? (theme.isLight ? "#cbd5e1" : "#2c3b4f") : theme.borderSubtle
+                        border.width: 1
 
-                        Column {
+                        readonly property color divCol: root.isRetro ? (theme.isLight ? "#e2e8f0" : "#1e293b") : Qt.rgba(1, 1, 1, 0.08)
+
+                        ColumnLayout {
                             id: procsCol
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.top: parent.top
-                            anchors.margins: 6
-                            spacing: 4
+                            anchors.margins: 2
+                            spacing: 0
 
                             Repeater {
                                 model: root.topProcs
-                                delegate: RowLayout {
+                                delegate: ColumnLayout {
                                     required property var modelData
-                                    width: procsCol.width
-                                    spacing: 8
+                                    required property int index
+                                    readonly property bool isExp: modelData.pid !== undefined && modelData.pid === root.expandedProcPid
+                                    readonly property bool isCore: root.isCoreSystemProc(modelData.name)
+                                    Layout.fillWidth: true
+                                    spacing: 0
 
-                                    Text {
+                                    Rectangle {
                                         Layout.fillWidth: true
-                                        text: modelData.name
-                                        color: theme.text
-                                        font.family: theme.fontFamily
-                                        font.pixelSize: 11
-                                        elide: Text.ElideRight
+                                        height: 30
+                                        color: procMa.containsMouse ? (root.isRetro ? (theme.isLight ? "#f1f5f9" : "#1b2738") : Qt.rgba(1, 1, 1, 0.05)) : "transparent"
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 8
+
+                                            Text {
+                                                text: isExp ? "▾" : "▸"
+                                                color: theme.textDim
+                                                font.pixelSize: 10
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: modelData.name
+                                                color: theme.text
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 11
+                                                font.weight: Font.Medium
+                                                elide: Text.ElideRight
+                                            }
+                                            Text {
+                                                text: modelData.cpu.toFixed(1) + "%"
+                                                color: modelData.cpu >= 50 ? theme.peach : theme.blueLight
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 10
+                                                font.weight: Font.Bold
+                                            }
+                                            Text {
+                                                text: modelData.mem.toFixed(1) + "%"
+                                                color: theme.textMuted
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 10
+                                                Layout.preferredWidth: 36
+                                                horizontalAlignment: Text.AlignRight
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: procMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (modelData.pid !== undefined) {
+                                                    root.expandedProcPid = (root.expandedProcPid === modelData.pid) ? -1 : modelData.pid;
+                                                }
+                                            }
+                                        }
                                     }
-                                    Text {
-                                        text: modelData.cpu.toFixed(1) + "%"
-                                        color: modelData.cpu >= 50 ? theme.peach : theme.blueLight
-                                        font.family: theme.fontFamily
-                                        font.pixelSize: 10
-                                        font.weight: Font.DemiBold
+
+                                    // Expanded Process Details + Safe Close button
+                                    Rectangle {
+                                        visible: isExp
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: expCol.implicitHeight + 12
+                                        color: root.isRetro ? (theme.isLight ? "#f8fafc" : "#0e1520") : Qt.rgba(0, 0, 0, 0.25)
+
+                                        ColumnLayout {
+                                            id: expCol
+                                            anchors.fill: parent
+                                            anchors.margins: 8
+                                            spacing: 5
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: "PID " + (modelData.pid || "?") + " • " + (modelData.cmd || modelData.name)
+                                                color: theme.textMuted
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 9
+                                                wrapMode: Text.WrapAnywhere
+                                                maximumLineCount: 2
+                                                elide: Text.ElideRight
+                                            }
+
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 6
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: isCore ? "Core system process (keep running)" : "User process (safe to close if stuck)"
+                                                    color: isCore ? theme.peach : theme.textDim
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 9
+                                                }
+                                                RetroMetalButton {
+                                                    visible: !isCore && modelData.pid > 0
+                                                    width: 72; height: 22
+                                                    isRetro: root.isRetro; isLight: theme.isLight
+                                                    hovered: killMa.containsMouse; pressed: killMa.pressed
+                                                    flatColor: killMa.containsMouse ? Qt.rgba(239/255, 68/255, 68/255, 0.28) : Qt.rgba(239/255, 68/255, 68/255, 0.14)
+                                                    flatBorder: theme.red
+                                                    flatRadius: 5
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: "Close"
+                                                        color: theme.red
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 10
+                                                        font.weight: Font.Bold
+                                                    }
+                                                    MouseArea {
+                                                        id: killMa
+                                                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            Quickshell.execDetached(["kill", String(modelData.pid)]);
+                                                            root.expandedProcPid = -1;
+                                                            root.refreshTelemetry();
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
-                                    Text {
-                                        text: modelData.mem.toFixed(1) + "%"
-                                        color: theme.textMuted
-                                        font.family: theme.fontFamily
-                                        font.pixelSize: 10
-                                        Layout.preferredWidth: 36
-                                        horizontalAlignment: Text.AlignRight
+
+                                    Rectangle {
+                                        visible: index < root.topProcs.length - 1
+                                        Layout.fillWidth: true
+                                        height: 1
+                                        color: procsCol.parent.divCol
                                     }
                                 }
                             }
@@ -646,84 +720,35 @@ Item {
                     }
                 }
 
-                // 6. Action Buttons (matches WifiWidget footer)
-                Row {
+                // 5. Action Button (Open btop)
+                RetroMetalButton {
                     width: parent.width
-                    spacing: 8
+                    height: 30
+                    isRetro: root.isRetro
+                    isLight: theme.isLight
+                    hovered: btopMa.containsMouse
+                    pressed: btopMa.pressed
+                    flatColor: btopMa.containsMouse ? theme.surfaceHover : theme.surface
+                    flatBorder: btopMa.containsMouse ? theme.blue : theme.blueDeep
+                    flatRadius: theme.radiusSmall
 
-                    // Open btop Monitor
-                    RetroMetalButton {
-                        width: (parent.width - 8) / 2
-                        height: 28
-                        isRetro: root.isRetro
-                        isLight: theme.isLight
-                        hovered: btopMa.containsMouse
-                        pressed: btopMa.pressed
-                        flatColor: btopMa.containsMouse ? theme.surfaceHover : theme.surface
-                        flatBorder: btopMa.containsMouse ? theme.blue : theme.blueDeep
-                        flatRadius: theme.radiusSmall
-                        accentEdge: theme.blueDeep
-
-                        Behavior on color { ColorAnimation { duration: 140 } }
-                        Behavior on border.color { ColorAnimation { duration: 140 } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "Open btop"
-                            color: theme.blueLight
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.Medium
-                        }
-
-                        MouseArea {
-                            id: btopMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.togglePopup("");
-                                Quickshell.execDetached(["kitty", "--class", "btop-popup", "-e", "btop"]);
-                            }
-                        }
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Open btop"
+                        color: root.isRetro ? theme.text : theme.blueLight
+                        font.family: theme.fontFamily
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
                     }
 
-                    // Laptop Diagnostics Report
-                    RetroMetalButton {
-                        width: (parent.width - 8) / 2
-                        height: 28
-                        isRetro: root.isRetro
-                        isLight: theme.isLight
-                        hovered: reportMa.containsMouse
-                        pressed: reportMa.pressed
-                        flatColor: reportMa.containsMouse ? theme.surfaceHover : theme.surface
-                        flatBorder: reportMa.containsMouse ? theme.blue : theme.borderSubtle
-                        flatRadius: theme.radiusSmall
-
-                        Behavior on color { ColorAnimation { duration: 140 } }
-                        Behavior on border.color { ColorAnimation { duration: 140 } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "Laptop Report"
-                            color: theme.text
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.Medium
-                        }
-
-                        MouseArea {
-                            id: reportMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.togglePopup("");
-                                Quickshell.execDetached([
-                                    "kitty", "--class", "btop-popup", "--title", "Laptop Report",
-                                    "-e", "bash", "-lc", "laptop-report; echo ''; read -n 1 -s -r -p 'Press any key to close...'"
-                                ]);
-                            }
+                    MouseArea {
+                        id: btopMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.togglePopup("");
+                            Quickshell.execDetached(["kitty", "--class", "btop-popup", "-e", "btop"]);
                         }
                     }
                 }
