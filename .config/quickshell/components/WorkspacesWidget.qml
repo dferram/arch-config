@@ -1048,15 +1048,15 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: wsPill.clientCount
-                            color: wsPill.isFocused ? theme.bgDark : "#ffffff"
+                            color: (root.isRetro && root.isLight) ? "#32527e" : (wsPill.isFocused ? theme.bgDark : "#ffffff")
                             font.family: theme.fontFamily
                             font.pixelSize: 7
                             font.weight: Font.Bold
                         }
                     }
 
-                    // 4. Terminal Sub-badge (shows CLI prompt >_ for apps/AIs running inside terminal)
-                    Rectangle {
+                    // 4. Terminal Sub-badge (mini Kitty logo for apps/AIs running inside terminal)
+                    Image {
                         id: termBadge
                         visible: wsPill.isTerminalClient
                         scale: wsPill.isTerminalClient ? 1.0 : 0.0
@@ -1064,24 +1064,15 @@ Item {
 
                         anchors.bottom: parent.bottom
                         anchors.left: parent.left
-                        anchors.bottomMargin: 1
-                        anchors.leftMargin: 1
-                        width: 10
-                        height: 8
-                        radius: 2
-                        color: "#0a0c14"
-                        border.color: wsPill.isAiClient ? theme.blueLight : Qt.rgba(255, 255, 255, 0.40)
-                        border.width: 1
+                        anchors.bottomMargin: -2.5
+                        anchors.leftMargin: -2.5
+                        width: 17
+                        height: 17
+                        source: root.kittySvgUri
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: false
                         z: 3
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: ">_"
-                            color: wsPill.isAiClient ? theme.blueLight : "#e2e8f0"
-                            font.family: "monospace"
-                            font.pixelSize: 6
-                            font.weight: Font.Bold
-                        }
                     }
 
                     // Workspace indicator (visual only; switching is strictly via keyboard shortcuts)
