@@ -136,6 +136,7 @@ Item {
         if (c === "sara" || t.indexOf("sara") !== -1) return "#ff2d55";
         if (c === "marvel" || t.indexOf("doomsday") !== -1 || t.indexOf("marvel") !== -1) return "#10b981";
         if (c === "f1") return "#E10600";
+        if (c === "nba") return "#1D428A";
         if (c === "colgate-palmolive") return "#0067fe";
         if (c === "projects") return "#14b8a6";
         if (c === "workshops" || c === "workshop" || t.indexOf("workshop") !== -1) return "#8b5cf6";
@@ -228,6 +229,7 @@ Item {
         let tLow = (title || "").toLowerCase();
         if (c === "All") return { source: "", width: 8, height: 8 };
         if (c === "F1") return { source: "file:///home/ferram/.local/share/icons/f1.svg", width: 14, height: 10 };
+        if (c === "NBA") return { source: "file:///home/ferram/.local/share/icons/nba.svg", width: 10, height: 13 };
         if (c === "Colgate-Palmolive") return { source: "file:///home/ferram/.local/share/icons/cp.svg", width: 13, height: 9 };
         if (c === "School") return { source: "file:///home/ferram/.local/share/icons/troyanos.svg", width: 12, height: 12 };
         if (cLow === "sara" || tLow.indexOf("sara") !== -1) return { source: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg", width: 12, height: 12 };
@@ -241,7 +243,7 @@ Item {
         return { source: "", width: 8, height: 8 };
     }
 
-    property var baseCategories: ["F1", "Colgate-Palmolive", "Projects", "Free Lance", "Workshops", "Community", "School", "Personal", "Sara", "Marvel", "Bean"]
+    property var baseCategories: ["F1", "NBA", "Colgate-Palmolive", "Projects", "Free Lance", "Workshops", "Community", "School", "Personal", "Sara", "Marvel", "Bean"]
     property var customCategories: []
     property var availableCategories: {
         let list = baseCategories.concat(customCategories);
@@ -307,6 +309,16 @@ Item {
         command: ["pw-play", "/home/ferram/.local/share/sounds/f1.oga"]
     }
 
+    Process {
+        id: nbaSoundProc
+        command: ["pw-play", "/home/ferram/.local/share/sounds/nba.oga"]
+    }
+
+    function playNbaSound() {
+        nbaSoundProc.running = false;
+        nbaSoundProc.running = true;
+    }
+
     function playF1Sound() {
         f1SoundProc.running = false;
         f1SoundProc.running = true;
@@ -315,6 +327,19 @@ Item {
     // F1 Season Race Schedule
     property var f1Calendar: ({})
     readonly property var selectedF1Event: (root.f1Calendar && root.selectedDateStr) ? root.f1Calendar[root.selectedDateStr] : null
+
+    // NBA reminders for the selected day (real reminders imported by `hypr-reminders sync-nba`)
+    readonly property var selectedNbaReminders: {
+        if (!root.allReminders || !root.selectedDateStr) return [];
+        if (root.selectedCategory !== "All" && root.selectedCategory !== "NBA") return [];
+        let list = [];
+        for (let i = 0; i < root.allReminders.length; i++) {
+            let r = root.allReminders[i];
+            if ((r.category || "") === "NBA" && root.matchesReminderOnDate(r, root.selectedDateStr)) list.push(r);
+        }
+        list.sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+        return list;
+    }
 
     Process {
         id: loadF1CalendarProc
@@ -3118,6 +3143,146 @@ Item {
                                     }
                                 }
 
+                                // NBA Game Card — same style as the F1 card (navy/orange NBA branding)
+                                Repeater {
+                                    model: root.selectedNbaReminders
+                                    delegate: Rectangle {
+                                        id: nbaEventCard
+                                        property var game: modelData
+                                        property string tvBadge: {
+                                            let m = (game.notes || "").match(/\|\s*([A-Z/ ]+)\s*$/);
+                                            return m ? m[1].trim() : "NBA";
+                                        }
+                                        width: parent.width
+                                        radius: 8
+                                        implicitHeight: nbaRow.implicitHeight + 20
+                                        color: Qt.rgba(29/255, 66/255, 138/255, 0.20)
+                                        border.color: Qt.rgba(29/255, 66/255, 138/255, 0.60)
+                                        border.width: 1
+                                        clip: true
+
+                                        // Breathing navy glow (mirrors the F1 card animation)
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: parent.radius
+                                            color: "transparent"
+                                            border.color: "#1d428a"
+                                            border.width: 1.5
+                                            opacity: 0.70
+
+                                            SequentialAnimation on opacity {
+                                                loops: Animation.Infinite
+                                                running: popup.visible && nbaEventCard.visible
+                                                NumberAnimation { from: 0.25; to: 0.95; duration: 1100; easing.type: Easing.InOutSine }
+                                                NumberAnimation { from: 0.95; to: 0.25; duration: 1100; easing.type: Easing.InOutSine }
+                                            }
+                                        }
+
+                                        // NBA red left accent stripe
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.top: parent.top
+                                            anchors.bottom: parent.bottom
+                                            width: 4
+                                            color: "#c9082a"
+                                            radius: 2
+                                        }
+
+                                        // Broadcast / NBA badge top-right
+                                        Rectangle {
+                                            id: nbaBadge
+                                            anchors.top: parent.top
+                                            anchors.right: parent.right
+                                            anchors.margins: 10
+                                            z: 2
+                                            height: 18
+                                            width: nbaBadgeTxt.implicitWidth + 10
+                                            radius: 4
+                                            color: "#c9082a"
+
+                                            Text {
+                                                id: nbaBadgeTxt
+                                                anchors.centerIn: parent
+                                                text: nbaEventCard.tvBadge
+                                                color: "#ffffff"
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 8
+                                                font.weight: Font.Bold
+                                            }
+                                        }
+
+                                        RowLayout {
+                                            id: nbaRow
+                                            anchors.left: parent.left
+                                            anchors.right: nbaBadge.left
+                                            anchors.rightMargin: 8
+                                            anchors.top: parent.top
+                                            anchors.margins: 10
+                                            spacing: 10
+
+                                            // NBA logo container with breathing scale
+                                            Rectangle {
+                                                Layout.preferredWidth: 42
+                                                Layout.preferredHeight: 38
+                                                radius: 8
+                                                color: Qt.rgba(29/255, 66/255, 138/255, 0.28)
+                                                border.color: Qt.rgba(29/255, 66/255, 138/255, 0.65)
+                                                border.width: 1
+
+                                                Image {
+                                                    anchors.centerIn: parent
+                                                    source: "file:///home/ferram/.local/share/icons/nba.svg"
+                                                    sourceSize.width: 22
+                                                    sourceSize.height: 30
+                                                    width: 16
+                                                    height: 24
+                                                    smooth: true
+                                                    fillMode: Image.PreserveAspectFit
+
+                                                    scale: 1.0
+                                                    SequentialAnimation on scale {
+                                                        loops: Animation.Infinite
+                                                        running: popup.visible && nbaEventCard.visible
+                                                        NumberAnimation { from: 0.94; to: 1.08; duration: 1100; easing.type: Easing.InOutSine }
+                                                        NumberAnimation { from: 1.08; to: 0.94; duration: 1100; easing.type: Easing.InOutSine }
+                                                    }
+                                                }
+                                            }
+
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 3
+
+                                                Text {
+                                                    text: nbaEventCard.game.title || ""
+                                                    color: theme.text
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 12
+                                                    font.weight: Font.Bold
+                                                    Layout.fillWidth: true
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Text {
+                                                    visible: text !== ""
+                                                    text: "NBA Regular Season • " + (nbaEventCard.game.time || "")
+                                                    color: theme.textSub
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 10
+                                                    Layout.fillWidth: true
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.playNbaSound()
+                                        }
+                                    }
+                                }
+
                                 // Mexican Holiday Festive Card (Google Calendar style with festive thematic SVG)
                                 Rectangle {
                                     visible: !!root.selectedHoliday
@@ -3254,7 +3419,14 @@ Item {
 
                                 // Google Calendar Style Event Cards
                                 Repeater {
-                                    model: parent.dayItems
+                                    model: {
+                                        let items = parent.dayItems;
+                                        let out = [];
+                                        for (let i = 0; i < items.length; i++) {
+                                            if ((items[i].category || "") !== "NBA") out.push(items[i]);
+                                        }
+                                        return out;
+                                    }
                                     Rectangle {
                                         id: remCard
                                         property bool isHovered: cardMa.containsMouse || delMa.containsMouse

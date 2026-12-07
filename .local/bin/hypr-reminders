@@ -41,6 +41,7 @@ DEFAULT_CATEGORIES = {
     "Free Lance": {"color": "#06b6d4", "icon": "code"},
     "School": {"color": "#a855f7", "icon": "book"},
     "F1": {"color": "#E10600", "icon": "f1"},
+    "NBA": {"color": "#1D428A", "icon": "basketball"},
     "Workshops": {"color": "#8b5cf6", "icon": "presentation"},
     "Community": {"color": "#f59e0b", "icon": "users"},
     "Bean": {"color": "#d98a3c", "icon": "dog"}
@@ -336,6 +337,8 @@ def toggle_done(rem_id):
 ICON_REMINDER = "preferences-system-time"
 ICON_F1_CUSTOM = Path.home() / ".local" / "share" / "icons" / "f1.svg"
 ICON_F1 = str(ICON_F1_CUSTOM) if ICON_F1_CUSTOM.exists() else ICON_REMINDER
+ICON_NBA_CUSTOM = Path.home() / ".local" / "share" / "icons" / "nba.svg"
+ICON_NBA = str(ICON_NBA_CUSTOM) if ICON_NBA_CUSTOM.exists() else ICON_REMINDER
 ICON_HEART_CUSTOM = Path.home() / ".local" / "share" / "icons" / "heart.svg"
 ICON_HEART = str(ICON_HEART_CUSTOM) if ICON_HEART_CUSTOM.exists() else ICON_REMINDER
 ICON_MARVEL_CUSTOM = Path.home() / ".local" / "share" / "icons" / "marvel.svg"
@@ -435,6 +438,7 @@ def check_and_notify(reminders=None):
         cat_low = (rem.get("category", "")).lower().strip()
         logo_low = (rem.get("logo", "")).lower().strip()
         is_f1 = (cat_low == "f1") or ("f1" in title_low) or ("formula 1" in title_low) or ("grand prix" in title_low)
+        is_nba = (cat_low == "nba") or bool(re.search(r"\bnba\b", title_low))
         is_sara = (cat_low == "sara") or ("sara" in title_low)
         is_marvel = (cat_low == "marvel") or ("doomsday" in title_low) or ("marvel" in title_low)
         is_cp = cat_low in ("colgate-palmolive", "colgate") or ("colgate" in title_low)
@@ -443,6 +447,8 @@ def check_and_notify(reminders=None):
         is_community = (cat_low == "community") or ("figma" in title_low) or ("meetup" in title_low)
         if is_f1:
             icon_to_use = ICON_F1
+        elif is_nba:
+            icon_to_use = ICON_NBA
         elif is_sara:
             icon_to_use = ICON_HEART
         elif is_marvel:
@@ -484,7 +490,7 @@ def check_and_notify(reminders=None):
                     "-h", f"string:category:{rem.get('category', 'Personal')}",
                     title, body
                 ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                play_sound("f1" if is_f1 else "message")
+                play_sound("nba" if is_nba else ("f1" if is_f1 else "message"))
             except Exception:
                 pass
 
@@ -510,7 +516,7 @@ def check_and_notify(reminders=None):
                     "-h", f"string:category:{rem.get('category', 'Personal')}",
                     title, body
                 ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                play_sound("f1" if is_f1 else "alarm-clock-elapsed")
+                play_sound("nba" if is_nba else ("f1" if is_f1 else "alarm-clock-elapsed"))
             except Exception:
                 pass
 
@@ -543,6 +549,8 @@ GCAL_TAG_TO_CAT = {
     "workshops": "Workshops",
     "workshop": "Workshops",
     "f1": "F1",
+    "nba": "NBA",
+    "basketball": "NBA",
 }
 
 CAT_TO_GCAL_TAG = {
@@ -1256,12 +1264,170 @@ def sync_gcal(dry_run=False):
         return stats
 
 
+NBA_MARQUEE_TEAMS = {"LAL", "GSW", "BOS", "NYK", "DAL", "CLE", "MIA", "MIL", "DEN", "PHX", "LAC", "OKC", "PHI"}
+NBA_NATIONAL_TV = {"ABC", "ESPN", "TNT", "NBC", "NBA TV", "PRIME VIDEO"}
+
+def sync_nba_games(days_ahead=7):
+    """Import upcoming marquee/primetime NBA games (next `days_ahead` days) as NBA reminders.
+
+    A game qualifies when it's a marquee matchup (both teams in NBA_MARQUEE_TEAMS)
+    or a nationally televised game featuring a marquee team. Already-imported
+    games are skipped via the "espn:<id>" tag stored in the reminder notes.
+    """
+    import urllib.request
+
+    known_ids = set()
+    for r in load_reminders():
+        if (r.get("category") or "").strip().lower() == "nba":
+            m = re.search(r"espn:(\d+)", r.get("notes", ""))
+            if m:
+                known_ids.add(m.group(1))
+
+    added = 0
+    today = datetime.now().date()
+    for day_off in range(days_ahead):
+        d = today + timedelta(days=day_off)
+        url = ("https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
+               f"?dates={d.strftime('%Y%m%d')}")
+        try:
+            with urllib.request.urlopen(url, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except Exception as e:
+            print(f"NBA sync: fetch failed for {d}: {e}", file=sys.stderr, flush=True)
+            continue
+
+        for ev in data.get("events", []):
+            ev_id = str(ev.get("id", ""))
+            if not ev_id or ev_id in known_ids:
+                continue
+            comp = ev.get("competitions", [{}])[0]
+            state = comp.get("status", {}).get("type", {}).get("state", "")
+            if state == "post":  # already finished (today's fetch can include them)
+                continue
+            competitors = comp.get("competitors", [])
+            if len(competitors) < 2:
+                continue
+            abbrs = {c.get("team", {}).get("abbreviation", "") for c in competitors}
+            tv_names = set()
+            for bc in comp.get("broadcasts", []):
+                for n in bc.get("names", []):
+                    tv_names.add(str(n).upper())
+            marquee_count = len(abbrs & NBA_MARQUEE_TEAMS)
+            if not (marquee_count >= 2 or (marquee_count >= 1 and tv_names & NBA_NATIONAL_TV)):
+                continue
+
+            home = next((c for c in competitors if c.get("homeAway") == "home"), competitors[0])
+            away = next((c for c in competitors if c.get("homeAway") == "away"), competitors[1])
+            title = f"{away.get('team', {}).get('shortDisplayName', 'Away')} @ {home.get('team', {}).get('shortDisplayName', 'Home')}"
+
+            try:
+                dt_local = datetime.fromisoformat(ev.get("date", "").replace("Z", "+00:00")).astimezone()
+            except Exception:
+                continue
+            tv = "/".join(sorted(tv_names & NBA_NATIONAL_TV)) if tv_names else ""
+            notes = f"espn:{ev_id}"
+            if tv:
+                notes += f" | {tv}"
+
+            add_reminder(title, dt_local.strftime("%Y-%m-%d"), dt_local.strftime("%H:%M"),
+                         category="NBA", notes=notes, sync_bg=False)
+            known_ids.add(ev_id)
+            added += 1
+
+    if added:
+        spawn_background_sync()
+    return added
+
+F1_SESSIONS_TO_IMPORT = (
+    ("Qualifying", "Qualifying"),
+    ("Sprint", "Sprint Race"),
+    ("SprintQualifying", "Sprint Qualifying"),
+)
+
+def sync_f1_races():
+    """Import the current F1 season's races (plus qualifying/sprint sessions) as
+    F1 reminders so the daemon actually notifies — the calendar popup card is
+    API-only and never fired alerts. Dedup via 'f1:<round>:<session>' in notes.
+    """
+    import urllib.request
+
+    known = set()
+    for r in load_reminders():
+        if (r.get("category") or "").strip().lower() == "f1":
+            m = re.search(r"f1:(\d+):([a-z_]+)", r.get("notes", ""))
+            if m:
+                known.add((m.group(1), m.group(2)))
+
+    url = "https://api.jolpi.ca/ergast/f1/current.json"
+    with urllib.request.urlopen(url, timeout=10) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    races = data.get("MRData", {}).get("RaceTable", {}).get("Races", [])
+    total = len(races)
+    today = datetime.now().date()
+    added = 0
+
+    for r in races:
+        rnd = str(r.get("round", ""))
+        rname = r.get("raceName", "Grand Prix")
+        circuit = r.get("Circuit", {}).get("circuitName", "")
+
+        def _dt(sobj):
+            try:
+                return datetime.strptime(sobj.get("date", "") + " " + sobj.get("time", "00:00:00Z"),
+                                         "%Y-%m-%d %H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone()
+            except Exception:
+                return None
+
+        cands = [("race", rname, r)]
+        for skey, slabel in F1_SESSIONS_TO_IMPORT:
+            sobj = r.get(skey)
+            if sobj and "date" in sobj:
+                cands.append((skey.lower(), f"{rname} — {slabel}", sobj))
+
+        for skey, title, sobj in cands:
+            if (rnd, skey) in known:
+                continue
+            dtl = _dt(sobj)
+            if dtl is None or dtl.date() < today:
+                continue
+            add_reminder(title, dtl.strftime("%Y-%m-%d"), dtl.strftime("%H:%M"),
+                         category="F1", notes=f"f1:{rnd}:{skey} | {circuit} | Round {rnd}/{total}",
+                         sync_bg=False)
+            known.add((rnd, skey))
+            added += 1
+
+    if added:
+        spawn_background_sync()
+    return added
+
 def run_daemon():
     print("Starting hypr-reminders notification & Google Calendar sync daemon...", flush=True)
     last_sync_ts = 0.0
+    last_nba_ts = 0.0
+    last_f1_ts = 0.0
     sync_interval = 180.0  # 3 minutes
+    nba_sync_interval = 6 * 3600.0  # 6 hours
+    f1_sync_interval = 12 * 3600.0  # 12 hours
     while True:
         now_ts = time.monotonic()
+        if now_ts - last_nba_ts >= nba_sync_interval:
+            try:
+                added_nba = sync_nba_games()
+                last_nba_ts = now_ts
+                if added_nba:
+                    print(f"[{datetime.now().strftime('%H:%M:%S')}] NBA sync: +{added_nba} games imported", flush=True)
+            except Exception as e:
+                last_nba_ts = now_ts
+                print(f"[{datetime.now().strftime('%H:%M:%S')}] NBA sync error: {e}", file=sys.stderr, flush=True)
+        if now_ts - last_f1_ts >= f1_sync_interval:
+            try:
+                added_f1 = sync_f1_races()
+                last_f1_ts = now_ts
+                if added_f1:
+                    print(f"[{datetime.now().strftime('%H:%M:%S')}] F1 sync: +{added_f1} sessions imported", flush=True)
+            except Exception as e:
+                last_f1_ts = now_ts
+                print(f"[{datetime.now().strftime('%H:%M:%S')}] F1 sync error: {e}", file=sys.stderr, flush=True)
         if GCAL_TOKEN_FILE.exists() and (now_ts - last_sync_ts >= sync_interval):
             try:
                 res = sync_gcal(dry_run=False)
@@ -1347,6 +1513,13 @@ def main():
 
     # daemon
     subparsers.add_parser("daemon")
+
+    # sync-nba
+    nba_p = subparsers.add_parser("sync-nba", help="Import upcoming marquee NBA games")
+    nba_p.add_argument("--days", type=int, default=7, help="Days ahead to scan (default 7)")
+
+    # sync-f1
+    subparsers.add_parser("sync-f1", help="Import this season's F1 races & sessions")
 
     # check
     subparsers.add_parser("check")
@@ -1459,6 +1632,12 @@ def main():
 
     elif args.command == "daemon":
         run_daemon()
+    elif args.command == "sync-nba":
+        n = sync_nba_games(days_ahead=getattr(args, "days", 7))
+        print(f"NBA sync: {n} new games imported")
+    elif args.command == "sync-f1":
+        n = sync_f1_races()
+        print(f"F1 sync: {n} new sessions imported")
 
     elif args.command == "check":
         check_and_notify()

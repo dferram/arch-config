@@ -111,6 +111,7 @@ PanelWindow {
         "cal_freelance": "",
         "cal_school": "",
         "cal_bean": "",
+        "cal_nba": "/home/ferram/.local/share/sounds/nba.oga",
         "cal_general": "",
         "agent": "",
         "message": "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga",
@@ -161,6 +162,7 @@ PanelWindow {
     function calSoundKey(cat, summary, body) {
         let s = ((cat || "") + " " + (summary || "") + " " + (body || "")).toLowerCase();
         if (s.indexOf("sara") !== -1) return "cal_sara";
+        if (s.indexOf("nba") !== -1 || s.indexOf("basketball") !== -1) return "cal_nba";
         if (s.indexOf("marvel") !== -1 || s.indexOf("doomsday") !== -1) return "cal_marvel";
         if (s.indexOf("colgate") !== -1) return "cal_colgate";
         if (s.indexOf("workshop") !== -1) return "cal_workshops";
