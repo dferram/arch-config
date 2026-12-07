@@ -5,18 +5,28 @@ import "ReminderUtils.js" as ReminderUtils
 // Upcoming calendar reminders (from hypr-reminders) for the lock screen.
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
     property date now: new Date()
     property var reminders: []
     property color accent: theme.blue
     property bool active: false
     property int maxItems: 3
-    radius: 16
-    color: theme.popupBg
-    border.width: 1
+    property bool isRetro: false
+    property bool isLight: false
+    radius: root.isRetro ? 12 : 16
+    color: root.isRetro ? "transparent" : theme.popupBg
+    border.width: root.isRetro ? 0 : 1
     border.color: theme.border
+    clip: true
     implicitHeight: 56 + upcoming.length * 42
     visible: upcoming.length > 0
+
+    PopupThemeBackdrop {
+        isRetro: root.isRetro
+        isLight: theme.isLight
+        cardRadius: root.radius
+        retroHeaderHeight: 40
+    }
 
     readonly property var upcoming: {
         // Only surface what is imminent: due within the next 2 hours (1 min grace for "Now")
@@ -60,25 +70,26 @@ Rectangle {
 
     Text {
         id: head
-        x: 18; y: 16
+        x: 18; y: root.isRetro ? 11 : 16
+        anchors.horizontalCenter: root.isRetro ? parent.horizontalCenter : undefined
         text: "Coming up soon"
-        color: theme.text
+        color: root.isRetro ? "#ffffff" : theme.text
         font.family: theme.fontFamily
         font.pixelSize: 15
-        font.weight: Font.DemiBold
+        font.weight: root.isRetro ? Font.Bold : Font.DemiBold
     }
     Text {
         anchors.right: parent.right
         anchors.rightMargin: 18
         anchors.verticalCenter: head.verticalCenter
         text: "Heads up"
-        color: theme.textDim
+        color: root.isRetro ? Qt.rgba(1, 1, 1, 0.85) : theme.textDim
         font.family: theme.fontFamily
         font.pixelSize: 11
     }
 
     Column {
-        x: 18; y: 48
+        x: 18; y: root.isRetro ? 46 : 48
         width: parent.width - 36
         spacing: 6
         Repeater {

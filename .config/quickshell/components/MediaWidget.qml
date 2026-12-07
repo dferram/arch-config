@@ -12,14 +12,17 @@ Item {
 
     Theme {
         id: theme
-        isLight: (root.parentWindow && root.parentWindow.isLight) ? true : false
+        isLight: root.embedded ? root.embeddedLight : ((root.parentWindow && root.parentWindow.isLight) ? true : false)
     }
 
     required property var parentWindow
     // Reuse the exact same media card inside the session-lock surface.
     property bool embedded: false
     property bool embeddedActive: false
+    property bool embeddedRetro: false
+    property bool embeddedLight: false
     readonly property bool cardOpen: embedded ? embeddedActive : activePopupId === "media"
+    readonly property bool retroCard: root.embedded ? root.embeddedRetro : (root.parentWindow && root.parentWindow.isRetro)
     readonly property bool hasTrack: activePlayer !== null && currentPlatform !== "" && trackTitle !== ""
     property string activePopupId: ""
     signal togglePopup(string id)
@@ -847,13 +850,13 @@ Item {
             parent: root.embedded ? root : popup.contentItem
             anchors.fill: parent
             anchors.topMargin: root.embedded ? 0 : 10
-            color: root.embedded ? Qt.rgba(0.04, 0.04, 0.06, 0.88) : ((root.parentWindow && root.parentWindow.isRetro) ? "transparent" : theme.popupBg)
+            color: root.retroCard ? "transparent" : (root.embedded ? Qt.rgba(0.04, 0.04, 0.06, 0.88) : theme.popupBg)
             border.color: root.embedded ? Qt.rgba(255, 255, 255, 0.10) : theme.border
-            border.width: (!root.embedded && root.parentWindow && root.parentWindow.isRetro) ? 0 : 1
+            border.width: root.retroCard ? 0 : 1
             radius: 16
 
             PopupThemeBackdrop {
-                isRetro: (!root.embedded && root.parentWindow && root.parentWindow.isRetro) ? true : false
+                isRetro: root.retroCard
                 isLight: theme.isLight
                 cardRadius: parent.radius
                 retroHeaderHeight: 44
@@ -873,7 +876,7 @@ Item {
 
             // 1. Ambient Brand Aura (Spotify Green / Platform Brand)
             RadialGradient {
-                visible: root.embedded || !(root.parentWindow && root.parentWindow.isRetro)
+                visible: !root.retroCard
                 anchors.left: parent.left
                 anchors.top: parent.top
                 anchors.leftMargin: -40
@@ -973,13 +976,13 @@ Item {
                 anchors.top: parent.top
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
-                anchors.topMargin: (!root.embedded && root.parentWindow && root.parentWindow.isRetro) ? 0 : 16
+                anchors.topMargin: root.retroCard ? 0 : 16
                 anchors.bottomMargin: 16
                 spacing: 12
 
                 // --- RETRO iOS 6 NAVIGATION BAR ---
                 Item {
-                    visible: !root.embedded && root.parentWindow && root.parentWindow.isRetro
+                    visible: root.retroCard
                     width: parent.width
                     height: 44
 
@@ -993,6 +996,7 @@ Item {
                     }
 
                     RetroMetalButton {
+                        visible: !root.embedded
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         width: 52
@@ -1024,7 +1028,7 @@ Item {
 
                 // --- HEADER: Brand Chip + Multi-player Switcher + Waveform Equalizer (Glass / Embedded) ---
                 Item {
-                    visible: root.embedded || !(root.parentWindow && root.parentWindow.isRetro)
+                    visible: !root.retroCard
                     width: parent.width
                     height: 26
 
@@ -1130,7 +1134,7 @@ Item {
 
                 // Divider line (Glass / Embedded)
                 Rectangle {
-                    visible: root.embedded || !(root.parentWindow && root.parentWindow.isRetro)
+                    visible: !root.retroCard
                     width: parent.width
                     height: 1
                     color: theme.borderSubtle
@@ -1883,10 +1887,10 @@ Item {
                         width: 38
                         height: 38
                         radius: 19
-                        color: (!root.embedded && root.parentWindow && root.parentWindow.isRetro)
+                        color: root.retroCard
                             ? (prevMa.containsMouse ? (theme.isLight ? "#e2e8f0" : "#2d3748") : (theme.isLight ? "#ffffff" : "#1e2736"))
                             : (prevMa.containsMouse ? Qt.rgba(255, 255, 255, 0.10) : Qt.rgba(255, 255, 255, 0.04))
-                        border.color: (!root.embedded && root.parentWindow && root.parentWindow.isRetro)
+                        border.color: root.retroCard
                             ? (theme.isLight ? "#b9c2ce" : "#3b4c63")
                             : (prevMa.containsMouse ? Qt.rgba(255, 255, 255, 0.20) : Qt.rgba(255, 255, 255, 0.08))
                         border.width: 1
@@ -1975,10 +1979,10 @@ Item {
                         width: 38
                         height: 38
                         radius: 19
-                        color: (!root.embedded && root.parentWindow && root.parentWindow.isRetro)
+                        color: root.retroCard
                             ? (nextMa.containsMouse ? (theme.isLight ? "#e2e8f0" : "#2d3748") : (theme.isLight ? "#ffffff" : "#1e2736"))
                             : (nextMa.containsMouse ? Qt.rgba(255, 255, 255, 0.10) : Qt.rgba(255, 255, 255, 0.04))
-                        border.color: (!root.embedded && root.parentWindow && root.parentWindow.isRetro)
+                        border.color: root.retroCard
                             ? (theme.isLight ? "#b9c2ce" : "#3b4c63")
                             : (nextMa.containsMouse ? Qt.rgba(255, 255, 255, 0.20) : Qt.rgba(255, 255, 255, 0.08))
                         border.width: 1

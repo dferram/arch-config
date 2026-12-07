@@ -6,18 +6,27 @@ import "ReminderUtils.js" as ReminderUtils
 // a highlighted "Next up" strip at the bottom surfaces the closest reminder.
 Rectangle {
     id: root
-    Theme { id: theme }
+    Theme { id: theme; isLight: root.isLight }
     property date now: new Date()
     property var reminders: []
     property color accent: theme.blue
     property bool active: false
-    radius: 16
-    color: theme.popupBg
-    border.width: 1
+    property bool isRetro: false
+    property bool isLight: false
+    radius: root.isRetro ? 12 : 16
+    color: root.isRetro ? "transparent" : theme.popupBg
+    border.width: root.isRetro ? 0 : 1
     border.color: theme.border
     clip: true
     implicitWidth: 280
     implicitHeight: 330
+
+    PopupThemeBackdrop {
+        isRetro: root.isRetro
+        isLight: theme.isLight
+        cardRadius: root.radius
+        retroHeaderHeight: 44
+    }
 
     readonly property int year: now.getFullYear()
     readonly property int month: now.getMonth()
@@ -91,11 +100,12 @@ Rectangle {
     // ---- header ----
     Row {
         id: header
-        x: 16; y: 14
-        width: parent.width - 32
+        x: 16; y: root.isRetro ? 11 : 14
+        width: root.isRetro ? implicitWidth : parent.width - 32
+        anchors.horizontalCenter: root.isRetro ? parent.horizontalCenter : undefined
         Text {
             text: Qt.locale("en_US").monthName(root.month)
-            color: theme.text
+            color: root.isRetro ? "#ffffff" : theme.text
             font.family: theme.fontFamily
             font.pixelSize: 17
             font.weight: Font.Bold
@@ -103,7 +113,7 @@ Rectangle {
         Text {
             leftPadding: 6
             text: root.year
-            color: theme.textDim
+            color: root.isRetro ? Qt.rgba(1, 1, 1, 0.85) : theme.textDim
             font.family: theme.fontFamily
             font.pixelSize: 17
             font.weight: Font.Medium
@@ -134,9 +144,9 @@ Rectangle {
             id: badge
             x: 9; anchors.verticalCenter: parent.verticalCenter
             width: 36; height: 36; radius: 10
-            color: footer.next ? Qt.rgba(footer.evColor.r, footer.evColor.g, footer.evColor.b, 0.18) : Qt.rgba(1, 1, 1, 0.08)
+            color: footer.next ? Qt.rgba(footer.evColor.r, footer.evColor.g, footer.evColor.b, 0.18) : (root.isRetro && theme.isLight ? Qt.rgba(15/255, 23/255, 42/255, 0.05) : Qt.rgba(1, 1, 1, 0.08))
             border.width: 1
-            border.color: footer.next ? Qt.rgba(footer.evColor.r, footer.evColor.g, footer.evColor.b, 0.55) : Qt.rgba(1, 1, 1, 0.14)
+            border.color: footer.next ? Qt.rgba(footer.evColor.r, footer.evColor.g, footer.evColor.b, 0.55) : (root.isRetro && theme.isLight ? "#b9c2ce" : Qt.rgba(1, 1, 1, 0.14))
 
             ReminderCategoryIcon {
                 visible: footer.next !== null
@@ -186,7 +196,7 @@ Rectangle {
     Item {
         id: gridArea
         x: 12
-        y: header.y + header.height + 8
+        y: root.isRetro ? 50 : (header.y + header.height + 8)
         width: parent.width - 24
         height: footer.y - y - 8
 
@@ -202,7 +212,7 @@ Rectangle {
                     height: gridArea.wdH
                     horizontalAlignment: Text.AlignHCenter
                     text: modelData
-                    color: index >= 5 ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.8) : theme.textDim
+                    color: index >= 5 ? (root.isRetro ? (theme.isLight ? "#4c70a1" : "#60a5fa") : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.8)) : theme.textDim
                     font.family: theme.fontFamily
                     font.pixelSize: 10
                     font.weight: Font.DemiBold
@@ -285,7 +295,7 @@ Rectangle {
                     anchors.centerIn: parent
                     width: cellItem.d; height: cellItem.d
                     visible: cellItem.isToday
-                    accentColor: "#94a3b8"
+                    accentColor: root.isRetro ? (theme.isLight ? "#4c70a1" : "#5b81b3") : "#94a3b8"
                     SequentialAnimation on opacity {
                         running: cellItem.isToday && root.active
                         loops: Animation.Infinite
@@ -299,9 +309,9 @@ Rectangle {
                     width: cellItem.d; height: cellItem.d
                     radius: Math.max(5, Math.round(cellItem.d * 0.25))
                     visible: cellItem.count > 0 && !cellItem.isToday && !cellItem.isChristmasEve && !cellItem.isChristmasDay
-                    color: Qt.rgba(1, 1, 1, 0.08)
+                    color: root.isRetro && theme.isLight ? Qt.rgba(76/255, 112/255, 161/255, 0.10) : Qt.rgba(1, 1, 1, 0.08)
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.28)
+                    border.color: root.isRetro && theme.isLight ? Qt.rgba(76/255, 112/255, 161/255, 0.42) : Qt.rgba(1, 1, 1, 0.28)
                 }
                 Text {
                     anchors.centerIn: parent
@@ -319,7 +329,7 @@ Rectangle {
                     anchors.horizontalCenterOffset: 0
                     y: parent.height / 2 + cellItem.d / 2 - 5
                     width: 4; height: 4; radius: 2
-                    color: cellItem.isToday ? todayTile.autoTextColor : "#cbd5e1"
+                    color: cellItem.isToday ? todayTile.autoTextColor : (root.isRetro && theme.isLight ? "#4c70a1" : "#cbd5e1")
                 }
             }
         }

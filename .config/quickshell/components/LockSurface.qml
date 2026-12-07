@@ -1242,6 +1242,8 @@ Item {
                     parentWindow: null
                     embedded: true
                     embeddedActive: root.showControlPanel
+                    embeddedRetro: root.isRetro
+                    embeddedLight: root.isLight
                 }
             }
 
@@ -1253,6 +1255,8 @@ Item {
                 reminders: root.ctx.reminders
                 accent: root.accent
                 active: root.showControlPanel
+                isRetro: root.isRetro
+                isLight: root.isLight
             }
 
             Item {
@@ -1369,6 +1373,8 @@ Item {
             reminders: root.ctx.reminders
             accent: root.accent
             active: root.showControlPanel
+            isRetro: root.isRetro
+            isLight: root.isLight
         }
 
 
@@ -1425,6 +1431,7 @@ Item {
 
                 // Subtle ambient accent tint inside the capsule
                 Rectangle {
+                    visible: !root.isRetro
                     anchors.fill: parent
                     radius: parent.radius
                     opacity: (input.text.length > 0 && !root.ctx.authFailed) ? 1.0 : 0.35
@@ -1473,15 +1480,19 @@ Item {
                     radius: theme.radiusSmall
                     color: root.ctx.authFailed
                         ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.16)
-                        : (input.text.length > 0 || root.ctx.authBusy)
-                            ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.18)
-                            : Qt.rgba(255, 255, 255, 0.05)
+                        : root.isRetro
+                            ? (root.isLight ? "#f8fafc" : "#101824")
+                            : (input.text.length > 0 || root.ctx.authBusy)
+                                ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.18)
+                                : Qt.rgba(255, 255, 255, 0.05)
                     border.width: 1
                     border.color: root.ctx.authFailed
                         ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.42)
-                        : (input.text.length > 0 || root.ctx.authBusy)
-                            ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.38)
-                            : Qt.rgba(255, 255, 255, 0.08)
+                        : root.isRetro
+                            ? (root.isLight ? "#b9c2ce" : "#243244")
+                            : (input.text.length > 0 || root.ctx.authBusy)
+                                ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.38)
+                                : Qt.rgba(255, 255, 255, 0.08)
                     Behavior on color { ColorAnimation { duration: 180 } }
                     Behavior on border.color { ColorAnimation { duration: 180 } }
 
@@ -1492,6 +1503,7 @@ Item {
                         source: {
                             const col = theme.urlColor(
                                 root.ctx.authFailed ? theme.red
+                                : root.isRetro ? (root.isLight ? "#4c70a1" : "#8fa1b5")
                                 : (input.text.length > 0 || root.ctx.authBusy) ? Qt.lighter(root.accent, 1.25)
                                 : theme.textMuted
                             );
@@ -1538,7 +1550,7 @@ Item {
                             delegate: Rectangle {
                                 width: 7; height: 7; radius: 3.5
                                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                                color: index === input.text.length - 1 ? Qt.lighter(root.accent, 1.35) : theme.text
+                                color: index === input.text.length - 1 ? (root.isRetro ? (root.isLight ? "#4c70a1" : "#60a5fa") : Qt.lighter(root.accent, 1.35)) : theme.text
                                 scale: 0
                                 Component.onCompleted: scale = 1
                                 Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
@@ -1556,7 +1568,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
 
-                    // Caps Lock indicator badge
+                    // Caps Lock indicator badge (iOS ⇪ arrow-from-bar)
                     Rectangle {
                         id: capsBadge
                         anchors.verticalCenter: parent.verticalCenter
@@ -1564,16 +1576,25 @@ Item {
                         width: 28
                         height: 28
                         radius: theme.radiusSmall
-                        color: Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.18)
+                        color: root.isRetro
+                            ? (root.isLight ? "#ffffff" : "#1e2736")
+                            : Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.18)
                         border.width: 1
-                        border.color: Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.72)
+                        border.color: root.isRetro
+                            ? (root.isLight ? "#b9c2ce" : "#3b4c63")
+                            : Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.72)
 
-                        Text {
+                        Image {
                             anchors.centerIn: parent
-                            text: "󰪛"
-                            font.family: root.iconFont
-                            font.pixelSize: 13
-                            color: theme.peach
+                            width: 14
+                            height: 14
+                            source: {
+                                const col = theme.urlColor(
+                                    root.isRetro ? (root.isLight ? "#4c70a1" : "#8fa1b5") : theme.peach
+                                );
+                                return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6.5 10 12 4.5 17.5 10'/><line x1='12' y1='4.5' x2='12' y2='15'/><line x1='7' y1='19.5' x2='17' y2='19.5'/></svg>";
+                            }
+                            fillMode: Image.PreserveAspectFit
                         }
                     }
 
@@ -1586,15 +1607,39 @@ Item {
                         radius: theme.radiusSmall
                         visible: width > 1
                         clip: true
-                        color: submitMa.containsMouse
+                        color: root.isRetro ? "transparent" : (submitMa.containsMouse
                             ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.90)
-                            : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.24)
+                            : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.24))
+                        gradient: root.isRetro ? submitGrad : null
                         border.width: 1
-                        border.color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.65)
+                        border.color: root.isRetro
+                            ? (root.isLight ? "#32527e" : "#1e3759")
+                            : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.65)
                         scale: submitMa.pressed ? 0.90 : 1.0
                         Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                         Behavior on color { ColorAnimation { duration: 140 } }
                         Behavior on scale { NumberAnimation { duration: 100 } }
+
+                        Gradient {
+                            id: submitGrad
+                            GradientStop { position: 0.0; color: "#84a6d1" }
+                            GradientStop { position: 0.49; color: "#5b83b6" }
+                            GradientStop { position: 0.50; color: "#4870a6" }
+                            GradientStop { position: 1.0; color: "#3f6599" }
+                        }
+
+                        // iOS 6 top gloss
+                        Rectangle {
+                            visible: root.isRetro
+                            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                            anchors.margins: 1.5
+                            height: parent.height * 0.45
+                            radius: parent.radius - 2
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
+                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                            }
+                        }
 
                         Image {
                             anchors.centerIn: parent
