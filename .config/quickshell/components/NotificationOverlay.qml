@@ -104,6 +104,13 @@ PanelWindow {
         "cal_personal": "",
         "cal_projects": "",
         "cal_health": "",
+        "cal_sara": "",
+        "cal_marvel": "",
+        "cal_workshops": "",
+        "cal_community": "",
+        "cal_freelance": "",
+        "cal_school": "",
+        "cal_bean": "",
         "cal_general": "",
         "agent": "",
         "message": "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga",
@@ -131,10 +138,15 @@ PanelWindow {
 
     property real lastSoundTime: 0
 
+    // Empty or missing keys inherit the fallback chain: cal_* -> cal_general -> default.
+    // Explicit "none" mutes that category.
     function playNotifSound(categoryKey) {
         if (notifWindow.isDndOn) return;
         let path = notifSoundConfig[categoryKey];
-        if (path === undefined) path = notifSoundConfig["default"];
+        if ((path === undefined || path === "") && categoryKey.indexOf("cal_") === 0 && categoryKey !== "cal_general") {
+            path = notifSoundConfig["cal_general"];
+        }
+        if (path === undefined || path === "") path = notifSoundConfig["default"];
         if (!path || path === "none") return;
         let now = Date.now();
         if (now - lastSoundTime < 1500) return;
@@ -142,6 +154,24 @@ PanelWindow {
         notifSoundProc.running = false;
         notifSoundProc.command = ["pw-play", path];
         notifSoundProc.running = true;
+    }
+
+    // Maps a reminder/calendar notification to its sound config key.
+    // Mirrors the canonical categories in ReminderUtils.categoryColor.
+    function calSoundKey(cat, summary, body) {
+        let s = ((cat || "") + " " + (summary || "") + " " + (body || "")).toLowerCase();
+        if (s.indexOf("sara") !== -1) return "cal_sara";
+        if (s.indexOf("marvel") !== -1 || s.indexOf("doomsday") !== -1) return "cal_marvel";
+        if (s.indexOf("colgate") !== -1) return "cal_colgate";
+        if (s.indexOf("workshop") !== -1) return "cal_workshops";
+        if (s.indexOf("community") !== -1 || s.indexOf("figma") !== -1 || s.indexOf("meetup") !== -1) return "cal_community";
+        if (s.indexOf("freelance") !== -1 || s.indexOf("free lance") !== -1 || s.indexOf("free-lance") !== -1) return "cal_freelance";
+        if (s.indexOf("school") !== -1 || s.indexOf("troyanos") !== -1) return "cal_school";
+        if (s.indexOf("bean") !== -1) return "cal_bean";
+        if (s.indexOf("project") !== -1) return "cal_projects";
+        if (s.indexOf("health") !== -1 || s.indexOf("doctor") !== -1) return "cal_health";
+        if (s.indexOf("personal") !== -1) return "cal_personal";
+        return "cal_general";
     }
 
     Timer {
@@ -334,7 +364,12 @@ PanelWindow {
             let isCalendarNotif = incomingApp.includes("remind") || incomingSum.includes("remind") ||
                                   incomingApp.includes("calendar") || incomingSum.includes("calendar") ||
                                   notifCat.includes("colgate") || notifCat.includes("personal") ||
-                                  notifCat.includes("project") || notifCat.includes("health");
+                                  notifCat.includes("project") || notifCat.includes("health") ||
+                                  notifCat.includes("sara") || notifCat.includes("marvel") ||
+                                  notifCat.includes("workshop") || notifCat.includes("community") ||
+                                  notifCat.includes("freelance") || notifCat.includes("free lance") ||
+                                  notifCat.includes("school") || notifCat.includes("troyanos") ||
+                                  notifCat.includes("bean");
 
             let isMediaBrowserNotif = incomingApp.includes("spotify") || incomingApp.includes("stremio") ||
                                       incomingApp.includes("youtube") || incomingApp.includes("chromium") ||
@@ -353,11 +388,15 @@ PanelWindow {
                 if (isF1Notif) {
                     notifWindow.playNotifSound("f1");
                 } else if (isCalendarNotif) {
-                    if (notifCat.includes("colgate") || incomingSum.includes("colgate")) notifWindow.playNotifSound("cal_colgate");
-                    else if (notifCat.includes("personal") || incomingSum.includes("personal")) notifWindow.playNotifSound("cal_personal");
-                    else if (notifCat.includes("project") || incomingSum.includes("project")) notifWindow.playNotifSound("cal_projects");
-                    else if (notifCat.includes("health") || incomingSum.includes("health") || incomingSum.includes("doctor")) notifWindow.playNotifSound("cal_health");
-                    else notifWindow.playNotifSound("cal_general");
+                    // Any category slug may have its own key (cal_<slug>); otherwise
+                    // resolve through the canonical category map, then fall back to cal_general.
+                    let slug = notifCat.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+                    let directKey = slug !== "" ? ("cal_" + slug) : "";
+                    if (directKey !== "" && notifWindow.notifSoundConfig[directKey] !== undefined) {
+                        notifWindow.playNotifSound(directKey);
+                    } else {
+                        notifWindow.playNotifSound(notifWindow.calSoundKey(notifCat, incomingSum, notifBody));
+                    }
                 } else if (isAgentNotif) {
                     notifWindow.playNotifSound("agent");
                 } else if (isSocialNotif) {
