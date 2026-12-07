@@ -33,15 +33,12 @@ Item {
     property int seconds: 0
     property bool eventPassed: false
     property bool lockPreviewState: false
-    property bool glitchActive: false
-    property bool altGlitchPalette: false
-    property real glitchX: 0
-    property real glitchY: 0
-    property int glitchStep: 0
-    property real s1Dx: -16
-    property real s2Dx: 22
-    property real s3Dx: -14
-    property real s4Dx: 18
+    property bool mediaHype: false
+    property alias glitchActive: svFx.glitchActive
+    property alias altGlitchPalette: svFx.altGlitchPalette
+    property alias glitchX: svFx.glitchX
+    property alias glitchY: svFx.glitchY
+    property alias glitchStep: svFx.glitchStep
 
     property var reminders: []
 
@@ -140,57 +137,6 @@ Item {
         onTriggered: root.updateCountdown()
     }
 
-    // Spider-Verse Dimensional Glitch Driver (snappy on/off comic-frame stutter)
-    function randomizeSliceOffsets() {
-        root.glitchX = (Math.random() > 0.5 ? 1 : -1) * (4.0 + Math.random() * 5.0);
-        root.glitchY = (Math.random() - 0.5) * 3.0;
-        root.s1Dx = (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 18);
-        root.s2Dx = (Math.random() > 0.5 ? 1 : -1) * (14 + Math.random() * 22);
-        root.s3Dx = (Math.random() > 0.5 ? 1 : -1) * (12 + Math.random() * 18);
-        root.s4Dx = (Math.random() > 0.5 ? 1 : -1) * (8 + Math.random() * 16);
-    }
-
-    Timer {
-        interval: 230
-        running: root.isLive && root.visible
-        repeat: true
-        onTriggered: {
-            if (!root.glitchActive && Math.random() > 0.72) {
-                root.glitchStep = 3 + Math.floor(Math.random() * 3);
-                root.altGlitchPalette = Math.random() > 0.55; // Type A: Cyan/Magenta, Type B: Yellow/Purple
-                root.glitchActive = true;
-                root.randomizeSliceOffsets();
-                spiderGlitchCanvas.requestPaint();
-                glitchFrameTimer.restart();
-            }
-        }
-    }
-
-    Timer {
-        id: glitchFrameTimer
-        interval: 52
-        repeat: false
-        onTriggered: {
-            root.glitchStep--;
-            if (root.glitchStep > 0) {
-                if (root.glitchStep % 2 === 0) {
-                    root.glitchActive = false;
-                    root.glitchX = 0;
-                    root.glitchY = 0;
-                } else {
-                    root.glitchActive = true;
-                    root.randomizeSliceOffsets();
-                    spiderGlitchCanvas.requestPaint();
-                }
-                glitchFrameTimer.restart();
-            } else {
-                root.glitchActive = false;
-                root.glitchX = 0;
-                root.glitchY = 0;
-            }
-        }
-    }
-
     Component.onCompleted: updateCountdown()
 
     // Multiverse dual-chromatic ambient glow
@@ -244,7 +190,6 @@ Item {
             }
 
             Image {
-                visible: !root.glitchActive
                 anchors.fill: parent
                 anchors.topMargin: 10
                 anchors.bottomMargin: -10
@@ -264,88 +209,23 @@ Item {
                     }
                 }
             }
-
-            // Torn horizontal slices of the real Spider-Man logo during glitch
-            Repeater {
-                model: root.glitchActive ? 4 : 0
-                delegate: Item {
-                    required property int index
-                    readonly property real sliceH: posterContainer.height / 4.0
-                    readonly property real dx: index === 0 ? root.s1Dx : (index === 1 ? root.s2Dx : (index === 2 ? root.s3Dx : root.s4Dx))
-                    x: 0
-                    y: index * sliceH
-                    width: posterContainer.width
-                    height: sliceH
-                    clip: true
-
-                    Image {
-                        x: dx
-                        y: -index * sliceH + 10
-                        width: posterContainer.width
-                        height: posterContainer.height
-                        source: root.posterPath
-                        fillMode: Image.PreserveAspectCrop
-                        verticalAlignment: Image.AlignVCenter
-                        opacity: 0.75
-                    }
-                }
-            }
         }
 
-        // Crisp Spider-Verse Glitch Tear Lines, Halftone Flash Strips & Comic Sparks
-        Canvas {
-            id: spiderGlitchCanvas
+        // Shared Spider-Verse glitch bursts — same visual language as the media
+        // widgets: torn poster slices, chromatic ghost plates, datamosh blocks
+        // and comic overlays; the widget content stays visible underneath
+        SpiderVerseGlitchFx {
+            id: svFx
             anchors.fill: parent
             z: 6
-            visible: root.glitchActive
-            onPaint: {
-                let ctx = getContext("2d");
-                ctx.clearRect(0, 0, width, height);
-                if (!root.glitchActive) return;
-
-                let palette = root.altGlitchPalette
-                    ? ["#facc15", "#a855f7", "#fde047", "#ffffff"]
-                    : ["#00e5ff", "#ff2d55", "#facc15", "#ffffff"];
-                // Razor-thin horizontal comic/dimensional tear lines
-                let lines = 5 + Math.floor(Math.random() * 5);
-                for (let i = 0; i < lines; i++) {
-                    let ly = 14 + Math.random() * (height - 28);
-                    let lx = Math.random() * (width * 0.35);
-                    let lw = width * (0.25 + Math.random() * 0.65);
-                    ctx.globalAlpha = 0.85;
-                    ctx.fillStyle = palette[Math.floor(Math.random() * palette.length)];
-                    ctx.fillRect(lx, ly, lw, 1.8);
-                }
-                // Comic halftone glitch strip
-                let hy = 24 + Math.random() * (height - 56);
-                let hh = 10 + Math.random() * 14;
-                let hx = Math.random() * (width * 0.3);
-                let hw = width * 0.55;
-                ctx.fillStyle = root.altGlitchPalette
-                    ? (Math.random() > 0.5 ? "rgba(250, 204, 21, 0.25)" : "rgba(168, 85, 247, 0.28)")
-                    : (Math.random() > 0.5 ? "rgba(0, 229, 255, 0.25)" : "rgba(255, 45, 85, 0.25)");
-                ctx.fillRect(hx, hy, hw, hh);
-                ctx.fillStyle = root.altGlitchPalette
-                    ? (Math.random() > 0.5 ? "#facc15" : "#a855f7")
-                    : (Math.random() > 0.5 ? "#00e5ff" : "#ff2d55");
-                for (let dx = hx + 4; dx < hx + hw - 4; dx += 6) {
-                    for (let dy = hy + 2; dy < hy + hh - 2; dy += 5) {
-                        ctx.beginPath();
-                        ctx.arc(dx, dy, 1.1, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                }
-                // Tiny crisp pixel-shard offsets
-                let shards = 7 + Math.floor(Math.random() * 5);
-                for (let s = 0; s < shards; s++) {
-                    let sx = 16 + Math.random() * (width - 32);
-                    let sy = 16 + Math.random() * (height - 32);
-                    ctx.globalAlpha = 0.9;
-                    ctx.fillStyle = palette[Math.floor(Math.random() * palette.length)];
-                    ctx.fillRect(sx, sy, 3 + Math.random() * 11, 2 + Math.random() * 4);
-                }
-                ctx.globalAlpha = 1.0;
-            }
+            active: root.isLive
+            isLive: root.isLive
+            ambientEnabled: false
+            posterSource: root.posterPath
+            slicesEnabled: true
+            sliceOpacity: 0.75
+            glitchChance: root.mediaHype ? 0.58 : 0.28
+            cornerRadius: cardBody.radius
         }
 
         // Full-widget Comic-Book Ben-Day Halftone Pattern + Comic Panel Inset Frame

@@ -530,6 +530,22 @@ Item {
         }
         return false;
     }
+
+    // Spider-Verse film content specifically (Into/Across/Beyond the Spider-Verse + Spider-Society cast)
+    property bool isSpiderVerse: {
+        let t = (trackTitle + " " + trackArtist + " " + trackAlbum).toLowerCase();
+        let kws = ["spider-verse", "spiderverse", "spider verse", "into the spider", "across the spider", "beyond the spider", "miles morales", "gwen stacy", "spider-gwen", "spider gwen", "spider-punk", "spider punk", "hobie brown", "pavitr", "spider-ham", "spider-noir", "spider noir", "peni parker", "miguel o'hara", "miguel ohara", "spider-society", "spider society"];
+        for (let i = 0; i < kws.length; i++) {
+            if (t.indexOf(kws[i]) !== -1) return true;
+        }
+        return false;
+    }
+    // The Metro Boomin Spider-Verse soundtrack — its own cover art tears beautifully,
+    // everything else glitches the Miles spider poster instead
+    readonly property bool isMetroSpiderAlbum: {
+        let a = (trackAlbum || "").toLowerCase();
+        return a.indexOf("metro") !== -1 && a.indexOf("spider") !== -1;
+    }
     readonly property bool isDoomsday: {
         let t = (trackTitle + " " + trackArtist + " " + trackAlbum);
         return /\bdoom\b|doomsday|doctor\s+doom|dr\.?\s*doom/i.test(t);
@@ -548,6 +564,7 @@ Item {
         if (isPolarExpress) return "#f59e0b"; // Warm Christmas Gold
         if (isF1) return "#E10600"; // Official Formula 1 Racing Red
         if (isNba) return "#1D428A"; // Official NBA Royal Blue
+        if (isSpiderVerse) return (artUrl !== "" && hasDynamicPalette) ? dynamicAlbumColor : "#ff2d55"; // Cover colors drive Spider-Verse
         if (isSpiderMan) return "#e23636";
         if (artUrl !== "" && hasDynamicPalette) return dynamicAlbumColor;
         if (isStremio) return "#7b5bf5";
@@ -573,6 +590,7 @@ Item {
         if (isDoomsday) return "#10b981";
         if (isF1) return "#E10600";
         if (isNba) return "#1D428A";
+        if (isSpiderVerse && !(artUrl !== "" && hasDynamicPalette)) return "#ff2d55";
         if (isSpiderMan) return "#e23636";
         if (artUrl !== "" && hasDynamicPalette) return dynamicAlbumColor;
         if (isStremio) return "#7b5bf5";
@@ -667,6 +685,7 @@ Item {
     property string playerBrandName: {
         if (isF1) return "Formula 1";
         if (isNba) return "NBA";
+        if (isSpiderVerse) return "Spider-Verse";
         if (isSpiderMan) return "Spider-Man";
         if (isStremio) return "Stremio";
         if (isYouTube) return "YouTube";
@@ -706,6 +725,8 @@ Item {
     property string hboMaxSvgUri: "file:///home/ferram/.local/share/icons/hbo.svg"
     property string stremioSvgUri: "file:///home/ferram/.local/share/icons/stremio.svg"
     property string spiderSvgUri: "file:///home/ferram/.local/share/icons/spiderman.png"
+    property string milesLogoUri: "file://" + Quickshell.shellPath("assets/miles-spider-logo.png")
+    property string milesSpiderUri: "file://" + Quickshell.shellPath("assets/miles-spider-graffiti.png")
     property string doomSvgUri: "file:///home/ferram/.local/share/icons/doom.png"
 
     // Franchise/hero emblems — override platform icon like Spider/Doom do
@@ -802,6 +823,7 @@ Item {
         iconSource: {
             if (root.isF1) return root.f1SvgUri;
             if (root.isNba) return root.nbaSvgUri;
+            if (root.isSpiderVerse) return root.milesLogoUri;
             if (root.isSpiderMan) return root.spiderSvgUri;
             if (root.isDoomsday) return root.doomSvgUri;
             if (root.heroIconUri !== "") return root.heroIconUri;
@@ -854,6 +876,34 @@ Item {
                 Behavior on width { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
             }
         }
+
+        // Spider-Verse ambient comic finish — behind the pill content
+        SpiderVerseGlitchFx {
+            anchors.fill: parent
+            z: 0.5
+            active: root.isSpiderVerse
+            palette: (root.artUrl !== "" && root.hasDynamicPalette) ? [root.dynamicAlbumColor, root.dynamicAlbumColorSecondary, root.dynamicAlbumColorAccent] : []
+            burstEnabled: false
+            slicesEnabled: false
+            frameEnabled: false
+            speedLinesEnabled: false
+            halftoneOpacity: 0.22
+            washOpacity: 0.12
+            cornerRadius: pill.radius
+        }
+
+        // Spider-Verse glitch bursts — above the pill content
+        SpiderVerseGlitchFx {
+            anchors.fill: parent
+            z: 3
+            active: root.isSpiderVerse
+            palette: (root.artUrl !== "" && root.hasDynamicPalette) ? [root.dynamicAlbumColor, root.dynamicAlbumColorSecondary, root.dynamicAlbumColorAccent] : []
+            ambientEnabled: false
+            posterSource: (root.isMetroSpiderAlbum && root.artUrl !== "") ? root.artUrl : root.milesSpiderUri
+            slicesEnabled: true
+            sliceOpacity: 0.50
+            cornerRadius: pill.radius
+        }
     }
 
     // --- POPUP WINDOW: ULTRA-MODERN GLASS LIQUID MEDIA CARD ---
@@ -886,6 +936,18 @@ Item {
                 isLight: theme.isLight
                 cardRadius: parent.radius
                 retroHeaderHeight: 44
+            }
+
+            // Spider-Verse ambient comic finish — above the backdrop, below the card content
+            SpiderVerseGlitchFx {
+                anchors.fill: parent
+                active: root.isSpiderVerse && root.cardOpen
+                isLive: true
+                palette: (root.artUrl !== "" && root.hasDynamicPalette) ? [root.dynamicAlbumColor, root.dynamicAlbumColorSecondary, root.dynamicAlbumColorAccent] : []
+                burstEnabled: false
+                halftoneOpacity: 0.24
+                washOpacity: 0.12
+                cornerRadius: cardContainer.radius
             }
             clip: true
 
@@ -1011,6 +1073,10 @@ Item {
                 anchors.topMargin: root.retroCard ? 0 : 16
                 anchors.bottomMargin: 16
                 spacing: 12
+                transform: Translate {
+                    x: svFx.glitchActive ? svFx.glitchX * 0.40 : 0
+                    y: svFx.glitchActive ? svFx.glitchY * 0.35 : 0
+                }
 
                 // --- RETRO iOS 6 NAVIGATION BAR ---
                 Item {
@@ -1091,6 +1157,7 @@ Item {
                                 source: {
                                     if (root.isF1) return root.f1SvgUri;
                                     if (root.isNba) return root.nbaSvgUri;
+                                    if (root.isSpiderVerse) return root.milesLogoUri;
                                     if (root.isSpiderMan) return root.spiderSvgUri;
                                     if (root.isDoomsday) return root.doomSvgUri;
                                     if (root.heroIconUri !== "") return root.heroIconUri;
@@ -1316,7 +1383,7 @@ Item {
                                 width: 50
                                 height: 50
                                 visible: (root.artUrl === "" || fullArtImg.status !== Image.Ready) && (root.isSpiderMan || root.isStremio || root.isDoomsday) && !root.isF1 && !root.isNba
-                                source: root.isSpiderMan ? root.spiderSvgUri : (root.isDoomsday ? root.doomSvgUri : root.stremioSvgUri)
+                                source: root.isSpiderVerse ? root.milesLogoUri : (root.isSpiderMan ? root.spiderSvgUri : (root.isDoomsday ? root.doomSvgUri : root.stremioSvgUri))
                                 fillMode: Image.PreserveAspectFit
                             }
                             Image {
@@ -1378,18 +1445,56 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
 
-                        // Title
-                        Text {
+                        // Title (chromatic Spider-Verse split, identical to the countdown widget)
+                        Item {
                             width: parent.width
-                            text: root.trackTitle || "No Track"
-                            color: theme.text
-                            font.family: theme.fontFamily
-                            font.pixelSize: 14
-                            font.weight: Font.Bold
-                            elide: Text.ElideRight
-                            maximumLineCount: 2
-                            wrapMode: Text.Wrap
-                            lineHeight: 1.15
+                            height: mediaTitleMain.implicitHeight
+
+                            Text {
+                                width: parent.width
+                                x: svFx.glitchActive ? svFx.glitchX : (root.isSpiderVerse ? 1.5 : 0)
+                                text: mediaTitleMain.text
+                                color: svFx.glitchColorA
+                                opacity: root.isSpiderVerse ? (svFx.glitchActive ? 0.85 : 0.42) : 0
+                                font.family: theme.fontFamily
+                                font.pixelSize: 14
+                                font.weight: Font.Bold
+                                elide: Text.ElideRight
+                                maximumLineCount: 2
+                                wrapMode: Text.Wrap
+                                lineHeight: 1.15
+                            }
+
+                            Text {
+                                width: parent.width
+                                x: svFx.glitchActive ? -svFx.glitchX : (root.isSpiderVerse ? -1.5 : 0)
+                                text: mediaTitleMain.text
+                                color: svFx.glitchColorB
+                                opacity: root.isSpiderVerse ? (svFx.glitchActive ? 0.85 : 0.42) : 0
+                                font.family: theme.fontFamily
+                                font.pixelSize: 14
+                                font.weight: Font.Bold
+                                elide: Text.ElideRight
+                                maximumLineCount: 2
+                                wrapMode: Text.Wrap
+                                lineHeight: 1.15
+                            }
+
+                            Text {
+                                id: mediaTitleMain
+                                width: parent.width
+                                text: root.trackTitle || "No Track"
+                                color: theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: 14
+                                font.weight: Font.Bold
+                                elide: Text.ElideRight
+                                maximumLineCount: 2
+                                wrapMode: Text.Wrap
+                                lineHeight: 1.15
+                                style: root.isSpiderVerse ? Text.Outline : Text.Normal
+                                styleColor: "#05070d"
+                            }
                         }
 
                         // Artist (Uses platform accent color, e.g. Spotify green)
@@ -2086,6 +2191,20 @@ Item {
                 }
 
 
+            }
+
+            // Spider-Verse dimensional glitch bursts — above the card content
+            SpiderVerseGlitchFx {
+                id: svFx
+                anchors.fill: parent
+                z: 20
+                active: root.isSpiderVerse && root.cardOpen
+                isLive: true
+                posterSource: (root.isMetroSpiderAlbum && root.artUrl !== "") ? root.artUrl : root.milesSpiderUri
+                palette: (root.artUrl !== "" && root.hasDynamicPalette) ? [root.dynamicAlbumColor, root.dynamicAlbumColorSecondary, root.dynamicAlbumColorAccent] : []
+                ambientEnabled: false
+                sliceOpacity: 0.55
+                cornerRadius: cardContainer.radius
             }
         }
     }

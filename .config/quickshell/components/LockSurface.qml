@@ -869,7 +869,9 @@ Item {
         radius: 25
         color: Qt.rgba(0.04, 0.04, 0.06, 0.88)
         border.width: 1
-        border.color: lockMedia.isDoomsday ? Qt.rgba(16/255, 185/255, 129/255, 0.48) : Qt.rgba(255, 255, 255, 0.10)
+        border.color: lockMedia.isSpiderVerse
+            ? Qt.rgba(255/255, 45/255, 85/255, 0.55)
+            : (lockMedia.isDoomsday ? Qt.rgba(16/255, 185/255, 129/255, 0.48) : Qt.rgba(255, 255, 255, 0.10))
 
         opacity: (!root.showControlPanel && !root.showFocusedCountdown && lockMedia.hasTrack) ? 1.0 : 0.0
         visible: opacity > 0.01
@@ -901,6 +903,21 @@ Item {
                     anchors.fill: parent
                     color: Qt.rgba(4, 5, 8, 0.80)
                 }
+            }
+
+            // Spider-Verse dimensional glitch & comic finish (masked, behind the pill content)
+            SpiderVerseGlitchFx {
+                anchors.fill: parent
+                active: lockMedia.isSpiderVerse && miniMediaPill.visible
+                isLive: true
+                posterSource: (lockMedia.isMetroSpiderAlbum && root.artUrl !== "") ? root.artUrl : lockMedia.milesSpiderUri
+                palette: (root.hasArt && lockMedia.hasDynamicPalette) ? [lockMedia.dynamicAlbumColor, lockMedia.dynamicAlbumColorSecondary, lockMedia.dynamicAlbumColorAccent] : []
+                sliceOpacity: 0.50
+                frameEnabled: false
+                speedLinesEnabled: false
+                halftoneOpacity: 0.24
+                washOpacity: 0.10
+                cornerRadius: miniMediaPill.radius
             }
         }
 

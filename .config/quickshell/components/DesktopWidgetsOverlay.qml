@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import "../theme"
 
 PanelWindow {
@@ -80,6 +81,22 @@ PanelWindow {
         return false;
     }
     readonly property bool shouldBeLive: enabled && !isOccludedByOpaque
+
+    // Any MPRIS player currently playing Spider-Verse film content → countdown widget goes into hype mode
+    readonly property bool spiderVerseMediaPlaying: {
+        let vals = Mpris.players.values;
+        if (!vals) return false;
+        let kws = ["spider-verse", "spiderverse", "spider verse", "into the spider", "across the spider", "beyond the spider", "miles morales", "gwen stacy", "spider-gwen", "spider gwen", "spider-punk", "spider punk", "hobie brown", "pavitr", "spider-ham", "spider-noir", "spider noir", "peni parker", "miguel o'hara", "miguel ohara", "spider-society", "spider society"];
+        for (let i = 0; i < vals.length; i++) {
+            let p = vals[i];
+            if (!p || p.playbackState !== MprisPlaybackState.Playing) continue;
+            let hay = ((p.trackTitle || "") + " " + (p.trackArtist || "") + " " + (p.trackAlbum || "")).toLowerCase();
+            for (let k = 0; k < kws.length; k++) {
+                if (hay.indexOf(kws[k]) !== -1) return true;
+            }
+        }
+        return false;
+    }
 
     visible: shouldBeVisible || canvasItem.opacity > 0.01
 
@@ -855,6 +872,7 @@ PanelWindow {
                     DesktopSpiderVerseWidget {
                         anchors.fill: parent
                         isLive: itemSpiderVerse.isLive
+                        mediaHype: desktopWindow.spiderVerseMediaPlaying
                     }
                 }
             }
