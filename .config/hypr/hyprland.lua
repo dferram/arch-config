@@ -61,6 +61,7 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("/home/ferram/.local/bin/hypr-clipboard daemon")
   hl.exec_cmd("wl-clip-persist --clipboard regular")
   hl.exec_cmd("/home/ferram/.local/bin/hypr-capslock")
+  hl.exec_cmd("bash -c 'sleep 1.5 && p=$(python3 -c \"import json,pathlib; f=pathlib.Path.home()/\\\".config/hypr/notification-sounds.json\\\"; print(json.loads(f.read_text()).get(\\\"login\\\",\\\"/usr/share/sounds/freedesktop/stereo/service-login.oga\\\") if f.exists() else \\\"/usr/share/sounds/freedesktop/stereo/service-login.oga\\\")\" 2>/dev/null || echo /usr/share/sounds/freedesktop/stereo/service-login.oga); [ -n \"$p\" ] && [ \"$p\" != \"none\" ] && pw-play \"$p\"'")
 end)
 
 
@@ -693,4 +694,21 @@ hl.window_rule({
     float  = true,
     center = true,
     size   = "960 640",
+})
+
+
+-- Display & Sounds quick settings: small centered floating panels
+hl.window_rule({
+    name   = "float-display-settings",
+    match  = { title = "Display & Monitors" },
+    float  = true,
+    center = true,
+    size   = "420 330",
+})
+hl.window_rule({
+    name   = "float-sound-prefs",
+    match  = { title = "Sound & Alert Preferences" },
+    float  = true,
+    center = true,
+    size   = "560 460",
 })

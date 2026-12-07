@@ -95,18 +95,62 @@ PanelWindow {
     }
 
     Process {
-        id: f1SoundProc
-        command: ["pw-play", "/home/ferram/.local/share/sounds/f1.oga"]
+        id: notifSoundProc
     }
 
-    property real lastF1SoundTime: 0
+    property var notifSoundConfig: ({
+        "f1": "/home/ferram/.local/share/sounds/f1.oga",
+        "cal_colgate": "",
+        "cal_personal": "",
+        "cal_projects": "",
+        "cal_health": "",
+        "cal_general": "",
+        "agent": "",
+        "message": "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga",
+        "media_browser": "",
+        "system": "",
+        "critical": "/usr/share/sounds/freedesktop/stereo/dialog-warning.oga",
+        "default": ""
+    })
 
-    function playF1Sound() {
+    Process {
+        id: soundCfgProc
+        command: ["cat", Quickshell.env("HOME") + "/.config/hypr/notification-sounds.json"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    let parsed = JSON.parse(text);
+                    if (parsed && typeof parsed === "object") {
+                        notifWindow.notifSoundConfig = parsed;
+                    }
+                } catch(e) {}
+            }
+        }
+    }
+
+    property real lastSoundTime: 0
+
+    function playNotifSound(categoryKey) {
+        if (notifWindow.isDndOn) return;
+        let path = notifSoundConfig[categoryKey];
+        if (path === undefined) path = notifSoundConfig["default"];
+        if (!path || path === "none") return;
         let now = Date.now();
-        if (now - lastF1SoundTime < 2500) return;
-        lastF1SoundTime = now;
-        f1SoundProc.running = false;
-        f1SoundProc.running = true;
+        if (now - lastSoundTime < 1500) return;
+        lastSoundTime = now;
+        notifSoundProc.running = false;
+        notifSoundProc.command = ["pw-play", path];
+        notifSoundProc.running = true;
+    }
+
+    Timer {
+        interval: 4000
+        running: true
+        repeat: true
+        onTriggered: {
+            if (!soundCfgProc.running) soundCfgProc.running = true;
+        }
     }
 
     Timer {
@@ -279,8 +323,54 @@ PanelWindow {
                             incomingApp.includes("formula 1") || incomingSum.includes("formula 1") || notifBody.includes("formula 1") ||
                             incomingSum.includes("grand prix") || notifBody.includes("grand prix") || notifCat.includes("f1");
 
-            if (isF1Notif) {
-                notifWindow.playF1Sound();
+            let isAgentNotif = incomingApp.includes("antigravity") || incomingApp.includes("devin") ||
+                               incomingApp.includes("claude") || incomingApp.includes("codex") ||
+                               incomingApp.includes("chatgpt") || incomingApp.includes("gemini") ||
+                               incomingSum.includes("antigravity") || incomingSum.includes("agente") || incomingSum.includes("agent");
+
+            let isSocialNotif = isWhatsAppAlert || incomingApp.includes("instagram") || incomingSum.includes("instagram") ||
+                                incomingApp.includes("telegram") || incomingApp.includes("discord");
+
+            let isCalendarNotif = incomingApp.includes("remind") || incomingSum.includes("remind") ||
+                                  incomingApp.includes("calendar") || incomingSum.includes("calendar") ||
+                                  notifCat.includes("colgate") || notifCat.includes("personal") ||
+                                  notifCat.includes("project") || notifCat.includes("health");
+
+            let isMediaBrowserNotif = incomingApp.includes("spotify") || incomingApp.includes("stremio") ||
+                                      incomingApp.includes("youtube") || incomingApp.includes("chromium") ||
+                                      incomingApp.includes("chrome");
+
+            let isSystemNotif = incomingApp.includes("hyprland") || incomingApp.includes("bluetooth") ||
+                                incomingApp.includes("wifi") || incomingApp.includes("network") ||
+                                incomingApp.includes("headphone") || incomingApp.includes("hearing") ||
+                                incomingApp.includes("display") || incomingApp.includes("pantalla") ||
+                                incomingApp.includes("pipewire") || incomingApp.includes("wireplumber");
+
+            // Battery & Power alerts already play their own sound via hypr-battery-alert
+            let isBatteryOrPowerNotif = incomingApp.includes("battery") || incomingApp.includes("bater") || incomingApp === "power";
+
+            if (!isBatteryOrPowerNotif && !isDndFeedback) {
+                if (isF1Notif) {
+                    notifWindow.playNotifSound("f1");
+                } else if (isCalendarNotif) {
+                    if (notifCat.includes("colgate") || incomingSum.includes("colgate")) notifWindow.playNotifSound("cal_colgate");
+                    else if (notifCat.includes("personal") || incomingSum.includes("personal")) notifWindow.playNotifSound("cal_personal");
+                    else if (notifCat.includes("project") || incomingSum.includes("project")) notifWindow.playNotifSound("cal_projects");
+                    else if (notifCat.includes("health") || incomingSum.includes("health") || incomingSum.includes("doctor")) notifWindow.playNotifSound("cal_health");
+                    else notifWindow.playNotifSound("cal_general");
+                } else if (isAgentNotif) {
+                    notifWindow.playNotifSound("agent");
+                } else if (isSocialNotif) {
+                    notifWindow.playNotifSound("message");
+                } else if (isMediaBrowserNotif) {
+                    notifWindow.playNotifSound("media_browser");
+                } else if (notif.urgency === 2) {
+                    notifWindow.playNotifSound("critical");
+                } else if (isSystemNotif) {
+                    notifWindow.playNotifSound("system");
+                } else {
+                    notifWindow.playNotifSound("default");
+                }
             }
 
             // Connect closed signal safely
@@ -1159,6 +1249,7 @@ PanelWindow {
                 Item {
                     id: borderBeamLayer
                     anchors.fill: parent
+                    z: 10
                     opacity: 1.0
 
                     property real beamProgress: 0.0
@@ -1243,7 +1334,7 @@ PanelWindow {
                             let pad = 1.0;
                             let rw = w - pad * 2;
                             let rh = h - pad * 2;
-                            let rad = Math.min(theme.windowRadius, rw * 0.5, rh * 0.5);
+                            let rad = Math.min(notifWindow.isRetro ? 10 : theme.windowRadius, rw * 0.5, rh * 0.5);
                             let perim = 2 * Math.max(0, rw - 2 * rad) + 2 * Math.max(0, rh - 2 * rad) + 2 * Math.PI * rad;
                             if (perim <= 0) return;
 
@@ -1251,7 +1342,7 @@ PanelWindow {
                             let trailLen = perim * 0.28;
                             let steps = 20;
 
-                            ctx.lineWidth = 2.4;
+                            ctx.lineWidth = 2.6;
                             ctx.lineCap = "round";
 
                             for (let i = 0; i < steps; i++) {
@@ -1322,28 +1413,30 @@ PanelWindow {
                     color: notifWindow.isRetro ? (notifWindow.isLight ? "#cfd8e4" : "#1a2636") : theme.popupBg
                     clip: true
 
-                    // Retro Brushed Metal Gradient Base
+                    // Retro iOS 6 Glossy Banner Base (Dark Obsidian / Light Pearl-Blue)
                     Rectangle {
                         visible: notifWindow.isRetro
                         anchors.fill: parent
                         radius: parent.radius
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: notifWindow.isLight ? "#dce3ec" : "#273446" }
-                            GradientStop { position: 1.0; color: notifWindow.isLight ? "#c1cbd9" : "#0e151f" }
+                            GradientStop { position: 0.0; color: notifWindow.isLight ? "#ffffff" : "#2d3138" }
+                            GradientStop { position: 0.48; color: notifWindow.isLight ? "#eef4fa" : "#181b20" }
+                            GradientStop { position: 0.49; color: notifWindow.isLight ? "#d4e0ed" : "#0b0d11" }
+                            GradientStop { position: 1.0; color: notifWindow.isLight ? "#e4ecf5" : "#14171c" }
                         }
                     }
 
-                    // Liquid Glass 3-stop specular sheen / Retro Aqua Curved Top Gloss
+                    // Liquid Glass 3-stop specular sheen / iOS 6 Sharp Top Gloss Reflection
                     Rectangle {
                         anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        height: notifWindow.isRetro ? parent.height * 0.44 : parent.height
-                        radius: parent.radius
+                        height: notifWindow.isRetro ? parent.height * 0.48 : parent.height
+                        radius: notifWindow.isRetro ? 0 : parent.radius
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: notifWindow.isRetro ? Qt.rgba(1, 1, 1, notifWindow.isLight ? 0.44 : 0.24) : Qt.rgba(1, 1, 1, 0.09) }
-                            GradientStop { position: 0.45; color: notifWindow.isRetro ? Qt.rgba(1, 1, 1, notifWindow.isLight ? 0.22 : 0.06) : Qt.rgba(1, 1, 1, 0.015) }
-                            GradientStop { position: 1.0; color: notifWindow.isRetro ? Qt.rgba(1, 1, 1, 0.0) : Qt.rgba(1, 1, 1, 0.04) }
+                            GradientStop { position: 0.0; color: notifWindow.isRetro ? Qt.rgba(1, 1, 1, notifWindow.isLight ? 0.68 : 0.24) : Qt.rgba(1, 1, 1, 0.09) }
+                            GradientStop { position: 0.50; color: notifWindow.isRetro ? Qt.rgba(1, 1, 1, notifWindow.isLight ? 0.28 : 0.08) : Qt.rgba(1, 1, 1, 0.015) }
+                            GradientStop { position: 1.0; color: notifWindow.isRetro ? Qt.rgba(1, 1, 1, notifWindow.isLight ? 0.12 : 0.03) : Qt.rgba(1, 1, 1, 0.04) }
                         }
                     }
 

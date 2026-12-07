@@ -1,0 +1,6 @@
+{
+  "warning": "/usr/share/sounds/freedesktop/stereo/dialog-warning.oga",
+  "critical": "/home/ferram/.local/share/sounds/macos/macos-battery-low.oga",
+  "ac_connected": "/home/ferram/.local/share/sounds/macos/macos-power-plug.oga",
+  "ac_disconnected": "/home/ferram/.local/share/sounds/macos/macos-power-unplug.oga"
+}
