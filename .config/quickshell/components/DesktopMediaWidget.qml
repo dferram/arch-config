@@ -256,6 +256,30 @@ Rectangle {
         }
         return false;
     }
+    // Spider-Verse film content specifically (Into/Across/Beyond the Spider-Verse + Spider-Society cast)
+    readonly property bool isSpiderVerse: {
+        let t = (trackTitle + " " + trackArtist + " " + trackAlbum).toLowerCase();
+        let kws = ["spider-verse", "spiderverse", "spider verse", "into the spider", "across the spider", "beyond the spider", "miles morales", "gwen stacy", "spider-gwen", "spider gwen", "spider-punk", "spider punk", "hobie brown", "pavitr", "spider-ham", "spider-noir", "spider noir", "peni parker", "miguel o'hara", "miguel ohara", "spider-society", "spider society"];
+        for (let i = 0; i < kws.length; i++) {
+            if (t.indexOf(kws[i]) !== -1) return true;
+        }
+        return false;
+    }
+    // Which Spider-Verse film the current media references: "into" | "across" | "beyond" | ""
+    readonly property string spiderVerseFilm: {
+        let t = (trackTitle + " " + trackArtist + " " + trackAlbum).toLowerCase();
+        if (t.indexOf("beyond the spider") !== -1) return "beyond";
+        if (t.indexOf("across the spider") !== -1) return "across";
+        if (t.indexOf("into the spider") !== -1) return "into";
+        return "";
+    }
+    // Title art per film — anything else Spider-Verse tears the red Miles spider
+    readonly property string spiderVerseArtUri: {
+        if (spiderVerseFilm === "beyond") return "file://" + Quickshell.shellPath("assets/beyond-spiderverse-bg.jpg");
+        if (spiderVerseFilm === "across") return "file://" + Quickshell.shellPath("assets/across-spiderverse-logo.png");
+        if (spiderVerseFilm === "into") return "file://" + Quickshell.shellPath("assets/into-spiderverse-logo.png");
+        return "file://" + Quickshell.shellPath("assets/miles-spider-graffiti.png");
+    }
     readonly property bool isDoomsday: {
         let t = (trackTitle + " " + trackArtist + " " + trackAlbum);
         return /\bdoom\b|doomsday|doctor\s+doom|dr\.?\s*doom/i.test(t);
@@ -264,6 +288,7 @@ Rectangle {
     readonly property string playerBrandName: {
         if (isF1) return "Formula 1";
         if (isNba) return "NBA";
+        if (isSpiderVerse) return "Spider-Verse";
         if (isSpiderMan) return "Spider-Man";
         if (isStremio) return "Stremio";
         if (isYouTube) return "YouTube";
@@ -294,6 +319,7 @@ Rectangle {
     readonly property string hboMaxSvgUri: "file:///home/ferram/.local/share/icons/hbo.svg"
     readonly property string stremioSvgUri: "file:///home/ferram/.local/share/icons/stremio.svg"
     readonly property string spiderSvgUri: "file:///home/ferram/.local/share/icons/spiderman.png"
+    readonly property string milesLogoUri: "file://" + Quickshell.shellPath("assets/miles-spider-logo.png")
     readonly property string doomSvgUri: "file:///home/ferram/.local/share/icons/doom.png"
     readonly property string heroIconUri: {
         let t = (trackTitle + " " + trackArtist + " " + trackAlbum);
@@ -312,6 +338,7 @@ Rectangle {
     readonly property string platformIconSource: {
         if (isF1) return f1SvgUri;
         if (isNba) return nbaSvgUri;
+        if (isSpiderVerse) return milesLogoUri;
         if (isSpiderMan) return spiderSvgUri;
         if (isDoomsday) return doomSvgUri;
         if (heroIconUri !== "") return heroIconUri;
@@ -939,6 +966,10 @@ Rectangle {
         anchors.bottomMargin: root.isRetro ? 11 : 14
         spacing: root.isRetro ? 8 : 10
         z: 1
+        transform: Translate {
+            x: svFx.glitchActive ? svFx.glitchX * 0.40 : 0
+            y: svFx.glitchActive ? svFx.glitchY * 0.35 : 0
+        }
 
         // Header strip — sits inside the Aqua band in retro
         RowLayout {
@@ -1087,7 +1118,7 @@ Rectangle {
 
         // Vinyl disc with the album art as center label (audio sources)
         VinylDisc {
-            visible: !root.isYouTube && !root.isVideoMode && !root.isStremio && !root.isSpiderMan
+            visible: !root.isYouTube && !root.isVideoMode && !root.isStremio && !(root.isSpiderMan && !root.isSpiderVerse)
             width: parent.height
             height: parent.height
             anchors.verticalCenter: parent.verticalCenter
@@ -1101,9 +1132,9 @@ Rectangle {
         // Album / Video Artwork Container
         Item {
             id: artContainer
-            visible: root.isYouTube || root.isVideoMode || root.isStremio || root.isSpiderMan
-            width: root.isYouTube ? 174 : parent.height
-            height: root.isYouTube ? 98 : parent.height
+            visible: root.isYouTube || root.isVideoMode || root.isStremio || (root.isSpiderMan && !root.isSpiderVerse)
+            width: (root.isYouTube && !root.isSpiderVerse) ? 174 : parent.height
+            height: (root.isYouTube && !root.isSpiderVerse) ? 98 : parent.height
             anchors.verticalCenter: parent.verticalCenter
 
             RectangularGlow {
@@ -1198,7 +1229,7 @@ Rectangle {
                     onTrackedArtUrlChanged: useFallbackArt = false
                     source: useFallbackArt ? root.trackArtUrl : root.getResolvedArtUrl(root.trackArtUrl)
                     // Fit Stremio/Spider-Man logos completely; crop YouTube thumbnails & album covers full-bleed
-                    fillMode: (root.resolvedFallbackArtUrl === "" && (root.isSpiderMan || root.isStremio))
+                    fillMode: (root.resolvedFallbackArtUrl === "" && ((root.isSpiderMan && !root.isSpiderVerse) || root.isStremio))
                         ? Image.PreserveAspectFit
                         : Image.PreserveAspectCrop
                     asynchronous: true
@@ -1261,15 +1292,45 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 7
 
-            // Title
-            Text {
-                text: root.trackTitle
-                color: theme.text
-                font.family: theme.fontFamily
-                font.pixelSize: 14
-                font.weight: Font.Bold
-                elide: Text.ElideRight
+            // Title (chromatic Spider-Verse split only during glitch bursts)
+            Item {
                 width: parent.width
+                height: desktopTitleMain.implicitHeight
+
+                Text {
+                    width: parent.width
+                    x: svFx.glitchActive ? svFx.glitchX : 0
+                    text: desktopTitleMain.text
+                    color: svFx.glitchColorA
+                    opacity: (root.isSpiderVerse && svFx.glitchActive) ? 0.85 : 0
+                    font.family: theme.fontFamily
+                    font.pixelSize: 14
+                    font.weight: Font.Bold
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    width: parent.width
+                    x: svFx.glitchActive ? -svFx.glitchX : 0
+                    text: desktopTitleMain.text
+                    color: svFx.glitchColorB
+                    opacity: (root.isSpiderVerse && svFx.glitchActive) ? 0.85 : 0
+                    font.family: theme.fontFamily
+                    font.pixelSize: 14
+                    font.weight: Font.Bold
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    id: desktopTitleMain
+                    text: root.trackTitle
+                    color: theme.text
+                    font.family: theme.fontFamily
+                    font.pixelSize: 14
+                    font.weight: Font.Bold
+                    elide: Text.ElideRight
+                    width: parent.width
+                }
             }
 
             // Artist
@@ -1686,4 +1747,40 @@ Rectangle {
         }
     }
 }
+    // Spider-Verse ambient wash — behind the widget content (vinyl stays crisp)
+    SpiderVerseGlitchFx {
+        anchors.fill: parent
+        z: 0
+        active: root.isSpiderVerse && root.hasActiveMedia
+        isLive: root.isLive
+        palette: (root.trackArtUrl !== "" && root.hasDynamicPalette) ? [root.dynamicAlbumColor, root.dynamicAlbumColorSecondary, root.dynamicAlbumColorAccent] : []
+        burstEnabled: false
+        backdropSource: root.spiderVerseArtUri
+        backdropOpacity: 0.62
+        backdropCenterY: root.spiderVerseFilm === "beyond" ? 0.43 : 0.5
+        halftoneEnabled: false
+        speedLinesEnabled: false
+        frameEnabled: false
+        glowsEnabled: true
+        washOpacity: 0.14
+        cornerRadius: root.radius
+    }
+
+    // Spider-Verse dimensional glitch bursts — above the widget content.
+    // Slices tear the Beyond the Spider-Verse logo (not the square cover) — the widget is wide enough to take it.
+    SpiderVerseGlitchFx {
+        id: svFx
+        anchors.fill: parent
+        z: 2
+        active: root.isSpiderVerse && root.hasActiveMedia
+        isLive: root.isLive
+        palette: (root.trackArtUrl !== "" && root.hasDynamicPalette) ? [root.dynamicAlbumColor, root.dynamicAlbumColorSecondary, root.dynamicAlbumColorAccent] : []
+        ambientEnabled: false
+        posterSource: root.spiderVerseArtUri
+        slicesEnabled: true
+        sliceOpacity: 0.72
+        glitchChance: 0.45
+        burstSteps: 5
+        burstIntensity: 1.6
+        cornerRadius: root.radius
 }

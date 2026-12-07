@@ -32,11 +32,11 @@ Item {
     property int seconds: 0
     property bool eventPassed: false
     property bool lockPreviewState: false
-    property bool glitchActive: false
-    property bool altGlitchPalette: false
-    property real glitchX: 0
-    property real glitchY: 0
-    property int glitchStep: 0
+    property alias glitchActive: svFx.glitchActive
+    property alias altGlitchPalette: svFx.altGlitchPalette
+    property alias glitchX: svFx.glitchX
+    property alias glitchY: svFx.glitchY
+    property alias glitchStep: svFx.glitchStep
 
     function pad2(n) {
         return (n < 10 ? "0" : "") + Math.max(0, n);
@@ -115,49 +115,6 @@ Item {
         onTriggered: root.updateCountdown()
     }
 
-    Timer {
-        interval: 260
-        running: root.active && root.visible
-        repeat: true
-        onTriggered: {
-            if (!root.glitchActive && Math.random() > 0.78) {
-                root.glitchStep = 3 + Math.floor(Math.random() * 2);
-                root.altGlitchPalette = Math.random() > 0.55;
-                root.glitchActive = true;
-                root.glitchX = (Math.random() > 0.5 ? 1 : -1) * (4.0 + Math.random() * 5.0);
-                root.glitchY = (Math.random() - 0.5) * 3.0;
-                lockSpiderGlitchCanvas.requestPaint();
-                lockGlitchFrameTimer.restart();
-            }
-        }
-    }
-
-    Timer {
-        id: lockGlitchFrameTimer
-        interval: 48
-        repeat: false
-        onTriggered: {
-            root.glitchStep--;
-            if (root.glitchStep > 0) {
-                if (root.glitchStep % 2 === 0) {
-                    root.glitchActive = false;
-                    root.glitchX = 0;
-                    root.glitchY = 0;
-                } else {
-                    root.glitchActive = true;
-                    root.glitchX = (Math.random() > 0.5 ? 1 : -1) * (3.5 + Math.random() * 6.0);
-                    root.glitchY = (Math.random() - 0.5) * 3.5;
-                    lockSpiderGlitchCanvas.requestPaint();
-                }
-                lockGlitchFrameTimer.restart();
-            } else {
-                root.glitchActive = false;
-                root.glitchX = 0;
-                root.glitchY = 0;
-            }
-        }
-    }
-
     onRemindersChanged: updateCountdown()
     Component.onCompleted: updateCountdown()
 
@@ -212,7 +169,6 @@ Item {
             }
 
             Image {
-                visible: !root.glitchActive
                 anchors.fill: parent
                 anchors.topMargin: 8
                 anchors.bottomMargin: -8
@@ -232,65 +188,21 @@ Item {
                     }
                 }
             }
-
-            Repeater {
-                model: root.glitchActive ? 4 : 0
-                delegate: Item {
-                    required property int index
-                    readonly property real sliceH: lockPosterContainer.height / 4.0
-                    readonly property real dx: (index % 2 === 0 ? -1 : 1) * (10 + Math.abs(root.glitchX) * 2.0)
-                    x: 0
-                    y: index * sliceH
-                    width: lockPosterContainer.width
-                    height: sliceH
-                    clip: true
-
-                    Image {
-                        x: dx
-                        y: -index * sliceH + 8
-                        width: lockPosterContainer.width
-                        height: lockPosterContainer.height
-                        source: root.posterPath
-                        fillMode: Image.PreserveAspectCrop
-                        verticalAlignment: Image.AlignVCenter
-                        opacity: 0.65
-                    }
-                }
-            }
         }
 
-        Canvas {
-            id: lockSpiderGlitchCanvas
+        // Shared Spider-Verse glitch bursts — same visual language as the media
+        // widgets: torn poster slices, chromatic ghost plates, datamosh blocks
+        // and comic overlays; the card content stays visible underneath
+        SpiderVerseGlitchFx {
+            id: svFx
             anchors.fill: parent
             z: 6
-            visible: root.glitchActive
-            onPaint: {
-                let ctx = getContext("2d");
-                ctx.clearRect(0, 0, width, height);
-                if (!root.glitchActive) return;
-
-                let palette = root.altGlitchPalette
-                    ? ["#facc15", "#a855f7", "#fde047", "#ffffff"]
-                    : ["#00e5ff", "#ff2d55", "#facc15", "#ffffff"];
-                let lines = 4 + Math.floor(Math.random() * 4);
-                for (let i = 0; i < lines; i++) {
-                    let ly = 16 + Math.random() * (height - 32);
-                    let lx = Math.random() * (width * 0.45);
-                    let lw = width * (0.20 + Math.random() * 0.55);
-                    ctx.globalAlpha = 0.75;
-                    ctx.fillStyle = palette[Math.floor(Math.random() * palette.length)];
-                    ctx.fillRect(lx, ly, lw, 1.5);
-                }
-                let shards = 5 + Math.floor(Math.random() * 5);
-                for (let s = 0; s < shards; s++) {
-                    let sx = 20 + Math.random() * (width - 40);
-                    let sy = 20 + Math.random() * (height - 40);
-                    ctx.globalAlpha = 0.85;
-                    ctx.fillStyle = palette[Math.floor(Math.random() * palette.length)];
-                    ctx.fillRect(sx, sy, 3 + Math.random() * 9, 2 + Math.random() * 3);
-                }
-                ctx.globalAlpha = 1.0;
-            }
+            active: root.active && root.visible
+            ambientEnabled: false
+            posterSource: root.posterPath
+            slicesEnabled: true
+            sliceOpacity: 0.65
+            cornerRadius: root.fullscreen ? 0 : 16
         }
 
         // Full-widget Comic-Book Ben-Day Halftone Pattern + Comic Panel Inset Frame
