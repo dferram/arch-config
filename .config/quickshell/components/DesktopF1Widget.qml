@@ -288,7 +288,7 @@ Rectangle {
                 } else {
                     root.countdownStr = hPad + "h " + mPad + "m " + sPad + "s";
                 }
-            } else if (!root.isRaceLive) {
+            } else if (!root.isRaceLive && root.countdownStr !== "OFF-SEASON" && root.countdownStr !== "FINAL") {
                 root.countdownStr = "LIVE NOW";
             }
         }

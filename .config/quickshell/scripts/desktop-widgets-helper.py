@@ -916,13 +916,26 @@ def get_f1_data():
             # Fetch actual total rounds for the current season from API
             try:
                 cal_data = _fetch_json("https://api.jolpi.ca/ergast/f1/current.json", timeout=6)
-                cal_races = cal_data.get("MRData", {}).get("RaceTable", {}).get("Races", [])
+                cal_rt = cal_data.get("MRData", {}).get("RaceTable", {})
+                cal_races = cal_rt.get("Races", [])
                 if cal_races:
                     total_rounds = len(cal_races)
+                if cal_rt.get("season") and not races_list:
+                    season_str = str(cal_rt.get("season"))
             except Exception:
                 pass
 
             r_info = races_list[0] if races_list else None
+            days_since_final = 999
+            try:
+                if cal_races:
+                    last_date_str = cal_races[-1].get("date", "")
+                    if last_date_str:
+                        last_dt = datetime.strptime(last_date_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                        days_since_final = (now_utc.date() - last_dt.date()).days
+            except Exception:
+                pass
+
             if not r_info and "RaceTable" in mr_data:
                 # Season has ended: check if next season's calendar is already published
                 try:
@@ -930,14 +943,22 @@ def get_f1_data():
                     ns_data = _fetch_json(f"https://api.jolpi.ca/ergast/f1/{next_season}.json", timeout=6)
                     ns_races = ns_data.get("MRData", {}).get("RaceTable", {}).get("Races", [])
                     if ns_races:
-                        r_info = ns_races[0]
-                        total_rounds = len(ns_races)
-                        season_str = str(next_season)
+                        first_date_str = ns_races[0].get("date", "")
+                        days_to_next = 999
+                        if first_date_str:
+                            first_dt = datetime.strptime(first_date_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                            days_to_next = (first_dt.date() - now_utc.date()).days
+                        # Only switch to next season schedule when within 21 days of Round 1
+                        if days_to_next <= 21:
+                            r_info = ns_races[0]
+                            total_rounds = len(ns_races)
+                            season_str = str(next_season)
                 except Exception:
                     pass
 
             if not r_info and "RaceTable" in mr_data:
-                # True off-season (no upcoming race published yet)
+                # Season finished: on day 0-1 after final race, keep results/tables visible without banner;
+                # starting 1 full day after off-season begins (days_since_final >= 2), show OFF-SEASON banner.
                 got_live_schedule = True
                 is_off_season = True
                 clean_name = f"F1 {season_str} Off-Season"
@@ -951,7 +972,7 @@ def get_f1_data():
                 session_date = f"{season_str} Complete"
                 session_time = "Off-Season"
                 session_seconds = 0
-                session_countdown = "OFF-SEASON"
+                session_countdown = "FINAL" if days_since_final <= 1 else "OFF-SEASON"
 
             if r_info:
                 got_live_schedule = True
