@@ -1069,10 +1069,10 @@ Item {
                     Rectangle {
                         width: parent.width
                         implicitHeight: calCol.implicitHeight + 18
-                        color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#c6d0de" : "#0b111a") : theme.surface
-                        radius: (root.parentWindow && root.parentWindow.isRetro) ? 8 : theme.radiusSmall
-                        border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#94a3b8" : "#334155") : theme.borderSubtle
-                        border.width: (root.parentWindow && root.parentWindow.isRetro) ? 1.2 : 1
+                        color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
+                        radius: (root.parentWindow && root.parentWindow.isRetro) ? 10 : theme.radiusSmall
+                        border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
+                        border.width: 1
 
                         Column {
                             id: calCol
@@ -3604,10 +3604,14 @@ Item {
                         }
 
                         // 2. iOS 3-Column Scroll Wheel Picker (hours | min | sec)
-                        Item {
+                        Rectangle {
                             width: parent.width
                             height: 140
                             clip: true
+                            color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
+                            radius: (root.parentWindow && root.parentWindow.isRetro) ? 10 : theme.radiusSmall
+                            border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
+                            border.width: 1
 
                             // Center rounded highlight pill bar across all 3 columns
                             Rectangle {
@@ -3618,8 +3622,8 @@ Item {
                                 y: 56
                                 height: 28
                                 radius: 9
-                                color: theme.surfaceHover
-                                border.color: theme.borderSubtle
+                                color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#eef2f8" : "#1d293a") : theme.surfaceHover
+                                border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#d0d8e4" : "#334155") : theme.borderSubtle
                                 border.width: 1
                             }
 
@@ -3760,9 +3764,9 @@ Item {
                         Rectangle {
                             width: parent.width
                             implicitHeight: tmrSettingsCol.implicitHeight
-                            radius: 12
-                            color: theme.surface
-                            border.color: theme.borderSubtle
+                            radius: (root.parentWindow && root.parentWindow.isRetro) ? 10 : 12
+                            color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
+                            border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
                             border.width: 1
                             clip: true
 
@@ -3793,7 +3797,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width - 80
                                         horizontalAlignment: Text.AlignRight
-                                        color: theme.textSub
+                                        color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.textSub
                                         font.family: theme.fontFamily
                                         font.pixelSize: 12
                                         clip: true
@@ -3808,7 +3812,7 @@ Item {
                                             verticalAlignment: Text.AlignVCenter
                                             visible: !parent.text
                                             text: "Timer"
-                                            color: theme.textDim
+                                            color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#9aa5b4" : "#64748b") : theme.textDim
                                             font.family: theme.fontFamily
                                             font.pixelSize: 12
                                         }
@@ -3826,7 +3830,7 @@ Item {
                                     width: parent.width - 12
                                     anchors.right: parent.right
                                     height: 1
-                                    color: theme.borderSubtle
+                                    color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#e2e6ec" : "#233042") : theme.borderSubtle
                                 }
 
                                 // Row 2: When Timer Ends
@@ -3853,7 +3857,7 @@ Item {
 
                                         Text {
                                             text: root.timerService ? root.timerService.getSoundLabel(timersTabCol.selectedSound) : "Alarm"
-                                            color: theme.textSub
+                                            color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.textSub
                                             font.family: theme.fontFamily
                                             font.pixelSize: 12
                                             anchors.verticalCenter: parent.verticalCenter
@@ -3861,7 +3865,7 @@ Item {
 
                                         Text {
                                             text: timersTabCol.soundPickerOpen ? "⌄" : "›"
-                                            color: theme.textDim
+                                            color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#9aa5b4" : "#64748b") : theme.textDim
                                             font.pixelSize: 13
                                             anchors.verticalCenter: parent.verticalCenter
                                         }
@@ -3887,18 +3891,21 @@ Item {
                                         model: root.timerService ? root.timerService.soundOptions : []
                                         Rectangle {
                                             property bool isSel: timersTabCol.selectedSound === modelData.id
+                                            property bool retro: root.parentWindow && root.parentWindow.isRetro
                                             height: 24
                                             width: sndTxt.implicitWidth + 14
                                             radius: 7
-                                            color: isSel ? Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.22) : (sndMa.containsMouse ? theme.surfaceHover : theme.bgDark)
-                                            border.color: isSel ? theme.peach : theme.borderSubtle
+                                            color: isSel
+                                                ? (retro ? (theme.isLight ? "#e8eef9" : "#22314a") : Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.22))
+                                                : (sndMa.containsMouse ? (retro ? (theme.isLight ? "#eef2f8" : "#1d293a") : theme.surfaceHover) : (retro ? (theme.isLight ? "#f8fafc" : "#101824") : theme.bgDark))
+                                            border.color: isSel ? (retro ? (theme.isLight ? "#8ba3cc" : "#3a5a8c") : theme.peach) : (retro ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle)
                                             border.width: 1
 
                                             Text {
                                                 id: sndTxt
                                                 anchors.centerIn: parent
                                                 text: modelData.label
-                                                color: isSel ? theme.peach : theme.textSub
+                                                color: isSel ? (parent.retro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.peach) : theme.textSub
                                                 font.family: theme.fontFamily
                                                 font.pixelSize: 10
                                                 font.weight: isSel ? Font.Bold : Font.Medium
