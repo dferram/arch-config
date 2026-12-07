@@ -1384,6 +1384,57 @@ Item {
                         }
                     }
 
+                    // 2b. Minimalist December Christmas & New Year Countdown
+                    Rectangle {
+                        readonly property date nowDate: new Date()
+                        readonly property bool isDec: nowDate.getMonth() === 11
+                        readonly property int curDay: nowDate.getDate()
+                        readonly property int daysToXmas: 25 - curDay
+                        readonly property int daysToNewYear: 32 - curDay
+                        visible: isDec
+                        width: parent.width
+                        height: 36
+                        radius: (root.parentWindow && root.parentWindow.isRetro) ? 10 : theme.radiusSmall
+                        color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
+                        border.color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
+                        border.width: 1
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 10
+
+                            Text {
+                                text: parent.parent.daysToXmas > 0
+                                    ? ("Christmas · " + parent.parent.daysToXmas + "d")
+                                    : (parent.parent.daysToXmas === 0 ? "Merry Christmas" : "Christmas Passed")
+                                color: theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                width: 1
+                                height: 16
+                                color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#e2e6ec" : "#233042") : theme.borderSubtle
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Text {
+                                text: "New Year · " + parent.parent.daysToNewYear + "d"
+                                color: theme.textSub
+                                font.family: theme.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                            }
+                        }
+                    }
+
                     // 3. Day Detail Card Container (iOS 6 Grouped White/Dark Card in Retro)
                     Rectangle {
                         width: parent.width
