@@ -27,6 +27,11 @@ Item {
         return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><g transform='translate(12, 12) scale(0.74) translate(-11.5, -12)'><path d='M11.39.605C10.376 3.092 9.764 4.72 8.635 7.132c.693.734 1.543 1.589 2.923 2.554-1.484-.61-2.496-1.224-3.252-1.86C6.86 10.842 4.596 15.138 0 23.395c3.612-2.085 6.412-3.37 9.021-3.862a6.61 6.61 0 01-.171-1.547l.003-.115c.058-2.315 1.261-4.095 2.687-3.973 1.426.12 2.534 2.096 2.478 4.409a6.52 6.52 0 01-.146 1.243c2.58.505 5.352 1.787 8.914 3.844-.702-1.293-1.33-2.459-1.929-3.57-.943-.73-1.926-1.682-3.933-2.713 1.38.359 2.367.772 3.137 1.234-6.09-11.334-6.582-12.84-8.67-17.74z' fill='" + col + "'/></g></svg>";
     }
 
+    property string archPillSvgUri: {
+        let col = theme.urlColor(root.activePopupId === "host" ? "#ffffff" : theme.blue);
+        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><g transform='translate(12, 12) scale(0.74) translate(-11.5, -12)'><path d='M11.39.605C10.376 3.092 9.764 4.72 8.635 7.132c.693.734 1.543 1.589 2.923 2.554-1.484-.61-2.496-1.224-3.252-1.86C6.86 10.842 4.596 15.138 0 23.395c3.612-2.085 6.412-3.37 9.021-3.862a6.61 6.61 0 01-.171-1.547l.003-.115c.058-2.315 1.261-4.095 2.687-3.973 1.426.12 2.534 2.096 2.478 4.409a6.52 6.52 0 01-.146 1.243c2.58.505 5.352 1.787 8.914 3.844-.702-1.293-1.33-2.459-1.929-3.57-.943-.73-1.926-1.682-3.933-2.713 1.38.359 2.367.772 3.137 1.234-6.09-11.334-6.582-12.84-8.67-17.74z' fill='" + col + "'/></g></svg>";
+    }
+
     // Telemetry state
     property string kernelVer: "Linux"
     property string uptimeStr: "Online"
@@ -36,6 +41,22 @@ Item {
     property string hostName: "ferram@ferram"
     property string hwModel: "HUAWEI MateBook 14"
     property string wmName: "Hyprland Wayland"
+    property int pendingUpdates: 0
+    property bool checkingUpdates: false
+
+    Process {
+        id: updatesProc
+        command: ["bash", "-c", "checkupdates 2>/dev/null | wc -l"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.checkingUpdates = false;
+                let n = parseInt(text.trim(), 10);
+                root.pendingUpdates = isNaN(n) ? 0 : n;
+            }
+        }
+        onExited: root.checkingUpdates = false
+    }
 
     Process {
         id: sysInfoProc
@@ -62,7 +83,7 @@ Item {
 
     BarPill {
         id: pill
-        iconSource: root.archSvgUri
+        iconSource: root.archPillSvgUri
         text: "Arch"
         accentColor: theme.blue
         active: root.activePopupId === "host"
@@ -71,6 +92,10 @@ Item {
         onClicked: {
             if (root.activePopupId !== "host") {
                 sysInfoProc.running = true;
+                if (!updatesProc.running) {
+                    root.checkingUpdates = true;
+                    updatesProc.running = true;
+                }
             }
             root.togglePopup("host");
         }
@@ -103,6 +128,7 @@ Item {
                 isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
                 isLight: theme.isLight
                 cardRadius: parent.radius
+                retroHeaderHeight: 44
             }
             clip: true
 
@@ -122,10 +148,238 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                spacing: 12
+                spacing: 10
 
-                // 1. Sleek Minimalist Geometric Arc Banner
+                // 0. Retro iOS 6 Navigation Bar
+                Item {
+                    visible: root.isRetro
+                    width: parent.width
+                    height: 44
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Arch Linux"
+                        color: "#ffffff"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 16
+                        font.weight: Font.Bold
+                    }
+                }
+
+                // 0b. Retro iOS 6 Host Summary Card
                 Rectangle {
+                    visible: root.isRetro
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    height: retroHostCol.implicitHeight + 16
+                    radius: 10
+                    color: theme.isLight ? "#ffffff" : "#151e2b"
+                    border.color: theme.isLight ? "#b9c2ce" : "#243244"
+                    border.width: 1
+
+                    Column {
+                        id: retroHostCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 2
+
+                        Text {
+                            text: root.hwModel + " · " + root.hostName
+                            color: theme.text
+                            font.family: theme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.Bold
+                            elide: Text.ElideRight
+                            width: parent.width
+                        }
+
+                        Text {
+                            text: root.cpuModel + " · " + root.ramInfo
+                            color: theme.textSub
+                            font.family: theme.fontFamily
+                            font.pixelSize: 11
+                            elide: Text.ElideRight
+                            width: parent.width
+                        }
+                    }
+                }
+
+                // 0c. Retro iOS 6 Grouped System Info Table
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    height: retroInfoCol.implicitHeight + 2
+                    radius: 10
+                    color: theme.isLight ? "#ffffff" : "#151e2b"
+                    border.color: theme.isLight ? "#b9c2ce" : "#243244"
+                    border.width: 1
+                    clip: true
+
+                    readonly property color divCol: theme.isLight ? "#e2e6ec" : "#233042"
+
+                    Column {
+                        id: retroInfoCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 1
+                        spacing: 0
+
+                        RowLayout {
+                            width: parent.width
+                            height: 32
+                            Text { Layout.leftMargin: 12; text: "Kernel"; color: theme.textSub; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Medium }
+                            Item { Layout.fillWidth: true }
+                            Text { Layout.rightMargin: 12; text: root.kernelVer; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold }
+                        }
+                        Rectangle { width: parent.width; height: 1; color: parent.parent.divCol }
+
+                        RowLayout {
+                            width: parent.width
+                            height: 32
+                            Text { Layout.leftMargin: 12; text: "Uptime"; color: theme.textSub; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Medium }
+                            Item { Layout.fillWidth: true }
+                            Text { Layout.rightMargin: 12; text: root.uptimeStr; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold }
+                        }
+                        Rectangle { width: parent.width; height: 1; color: parent.parent.divCol }
+
+                        RowLayout {
+                            width: parent.width
+                            height: 32
+                            Text { Layout.leftMargin: 12; text: "Packages"; color: theme.textSub; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Medium }
+                            Item { Layout.fillWidth: true }
+                            Text { Layout.rightMargin: 12; text: root.pkgsCount; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold }
+                        }
+                        Rectangle { width: parent.width; height: 1; color: parent.parent.divCol }
+
+                        RowLayout {
+                            width: parent.width
+                            height: 32
+                            Text { Layout.leftMargin: 12; text: "Compositor"; color: theme.textSub; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Medium }
+                            Item { Layout.fillWidth: true }
+                            Text { Layout.rightMargin: 12; text: root.wmName; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold }
+                        }
+                        Rectangle { width: parent.width; height: 1; color: parent.parent.divCol }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 34
+                            color: retroUpdMa.containsMouse ? (theme.isLight ? "#eef2f8" : "#1d293a") : "transparent"
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 6
+                                Text { text: "Updates"; color: theme.textSub; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Medium }
+                                Item { Layout.fillWidth: true }
+                                Text {
+                                    text: root.checkingUpdates ? "Checking..." : (root.pendingUpdates > 0 ? (root.pendingUpdates + " available") : "Up to date")
+                                    color: root.pendingUpdates > 0 ? theme.peach : theme.text
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 12
+                                    font.weight: Font.DemiBold
+                                }
+                                Text { text: ">"; color: theme.isLight ? "#9aa5b4" : "#64748b"; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
+                            }
+                            MouseArea {
+                                id: retroUpdMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.togglePopup("");
+                                    Quickshell.execDetached(["kitty", "-e", "bash", "-c", "paru -Syu; read -p 'Press Enter to close...'"]);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 0d. Retro iOS 6 Grouped Actions Table
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    height: retroActCol.implicitHeight + 2
+                    radius: 10
+                    color: theme.isLight ? "#ffffff" : "#151e2b"
+                    border.color: theme.isLight ? "#b9c2ce" : "#243244"
+                    border.width: 1
+                    clip: true
+
+                    readonly property color divCol: theme.isLight ? "#e2e6ec" : "#233042"
+
+                    Column {
+                        id: retroActCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 1
+                        spacing: 0
+
+                        Rectangle {
+                            width: parent.width
+                            height: 34
+                            color: retroSndMa.containsMouse ? (theme.isLight ? "#eef2f8" : "#1d293a") : "transparent"
+                            RowLayout {
+                                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                                Text { Layout.fillWidth: true; text: "Sounds"; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
+                                Text { text: ">"; color: theme.isLight ? "#9aa5b4" : "#64748b"; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
+                            }
+                            MouseArea {
+                                id: retroSndMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: { root.togglePopup(""); Quickshell.execDetached(["/home/ferram/.local/bin/notif-sounds"]); }
+                            }
+                        }
+                        Rectangle { width: parent.width; height: 1; color: parent.parent.divCol }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 34
+                            color: retroDspMa.containsMouse ? (theme.isLight ? "#eef2f8" : "#1d293a") : "transparent"
+                            RowLayout {
+                                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                                Text { Layout.fillWidth: true; text: "Display"; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
+                                Text { text: ">"; color: theme.isLight ? "#9aa5b4" : "#64748b"; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
+                            }
+                            MouseArea {
+                                id: retroDspMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: { root.togglePopup(""); Quickshell.execDetached(["/home/ferram/.local/bin/display-settings"]); }
+                            }
+                        }
+                        Rectangle { width: parent.width; height: 1; color: parent.parent.divCol }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 34
+                            color: retroRelMa.containsMouse ? (theme.isLight ? "#eef2f8" : "#1d293a") : "transparent"
+                            RowLayout {
+                                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                                Text { Layout.fillWidth: true; text: "Reload Bar"; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
+                                Text { text: ">"; color: theme.isLight ? "#9aa5b4" : "#64748b"; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
+                            }
+                            MouseArea {
+                                id: retroRelMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: Quickshell.execDetached(["systemctl", "--user", "restart", "quickshell.service"])
+                            }
+                        }
+                    }
+                }
+
+                // 1. Sleek Minimalist Geometric Arc Banner (Glass mode)
+                Rectangle {
+                    visible: !root.isRetro
                     id: heroBanner
                     width: parent.width
                     height: 125
@@ -259,8 +513,9 @@ Item {
                     }
                 }
 
-                // 2. Clean Host Header
+                // 2. Clean Host Header (Glass mode)
                 Column {
+                    visible: !root.isRetro
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.leftMargin: 16
@@ -277,9 +532,18 @@ Item {
 
                     Text {
                         text: root.hwModel + " • " + root.hostName
-                        color: theme.textMuted
+                        color: root.isRetro ? "#cbd5e1" : theme.textMuted
                         font.family: theme.fontFamily
                         font.pixelSize: 11
+                        elide: Text.ElideRight
+                        width: parent.width
+                    }
+
+                    Text {
+                        text: root.cpuModel + " • " + root.ramInfo
+                        color: root.isRetro ? "#94a3b8" : theme.textDim
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 10
                         elide: Text.ElideRight
                         width: parent.width
                     }
@@ -287,6 +551,7 @@ Item {
 
                 // 3. Telemetry 2x2 Clean Frosted Glass Cards
                 Grid {
+                    visible: !root.isRetro
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.leftMargin: 14
@@ -438,6 +703,140 @@ Item {
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                                 width: parent.width
+                            }
+                        }
+                    }
+                }
+
+                // 4. Updates Status & Quick Settings Actions (Glass mode)
+                Column {
+                    visible: !root.isRetro
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    spacing: 8
+
+                    RetroMetalButton {
+                        width: parent.width
+                        height: 32
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: updMa.containsMouse
+                        pressed: updMa.pressed
+                        flatColor: updMa.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: theme.borderSubtle
+                        flatRadius: theme.radiusSmall
+                        retroRadius: 8
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.checkingUpdates
+                                ? "Checking updates..."
+                                : (root.pendingUpdates > 0 ? (root.pendingUpdates + " updates available") : "System is up to date")
+                            color: theme.text
+                            font.family: theme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+
+                        MouseArea {
+                            id: updMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.togglePopup("");
+                                Quickshell.execDetached(["kitty", "-e", "bash", "-c", "paru -Syu; read -p 'Press Enter to close...'"]);
+                            }
+                        }
+                    }
+
+                    Row {
+                        width: parent.width
+                        spacing: 6
+
+                        RetroMetalButton {
+                            width: (parent.width - 12) / 3
+                            height: 30
+                            isRetro: root.isRetro
+                            isLight: theme.isLight
+                            hovered: sndMa.containsMouse
+                            pressed: sndMa.pressed
+                            flatColor: sndMa.containsMouse ? theme.surfaceHover : theme.surface
+                            flatBorder: theme.borderSubtle
+                            flatRadius: theme.radiusSmall
+                            retroRadius: 7
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Sounds"
+                                color: theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                            }
+                            MouseArea {
+                                id: sndMa
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.togglePopup("");
+                                    Quickshell.execDetached(["/home/ferram/.local/bin/notif-sounds"]);
+                                }
+                            }
+                        }
+
+                        RetroMetalButton {
+                            width: (parent.width - 12) / 3
+                            height: 30
+                            isRetro: root.isRetro
+                            isLight: theme.isLight
+                            hovered: dspMa.containsMouse
+                            pressed: dspMa.pressed
+                            flatColor: dspMa.containsMouse ? theme.surfaceHover : theme.surface
+                            flatBorder: theme.borderSubtle
+                            flatRadius: theme.radiusSmall
+                            retroRadius: 7
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Display"
+                                color: theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                            }
+                            MouseArea {
+                                id: dspMa
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.togglePopup("");
+                                    Quickshell.execDetached(["/home/ferram/.local/bin/display-settings"]);
+                                }
+                            }
+                        }
+
+                        RetroMetalButton {
+                            width: (parent.width - 12) / 3
+                            height: 30
+                            isRetro: root.isRetro
+                            isLight: theme.isLight
+                            hovered: relMa.containsMouse
+                            pressed: relMa.pressed
+                            flatColor: relMa.containsMouse ? theme.surfaceHover : theme.surface
+                            flatBorder: theme.borderSubtle
+                            flatRadius: theme.radiusSmall
+                            retroRadius: 7
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Reload"
+                                color: theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                            }
+                            MouseArea {
+                                id: relMa
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: Quickshell.execDetached(["systemctl", "--user", "restart", "quickshell.service"])
                             }
                         }
                     }
