@@ -64,7 +64,7 @@ def pick_icon_key(text: str, url: str = "") -> str:
     if "reddit" in t:
         return "reddit.svg"
     if "youtube" in t:
-        return "youtube.svg"
+        return "youtube.png"
     return "code.svg"
 
 

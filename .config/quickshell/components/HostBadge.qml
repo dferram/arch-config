@@ -366,12 +366,12 @@ Item {
                             color: retroRelMa.containsMouse ? (theme.isLight ? "#eef2f8" : "#1d293a") : "transparent"
                             RowLayout {
                                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
-                                Text { Layout.fillWidth: true; text: "Reload Bar"; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
+                                Text { Layout.fillWidth: true; text: "Full Reload"; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
                                 Text { text: ">"; color: theme.isLight ? "#9aa5b4" : "#64748b"; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
                             }
                             MouseArea {
                                 id: retroRelMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: Quickshell.execDetached(["systemctl", "--user", "restart", "quickshell.service"])
+                                onClicked: Quickshell.execDetached(["bash", "-lc", "hyprctl reload && systemctl --user restart quickshell.service"])
                             }
                         }
                     }
@@ -836,7 +836,7 @@ Item {
                             MouseArea {
                                 id: relMa
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: Quickshell.execDetached(["systemctl", "--user", "restart", "quickshell.service"])
+                                onClicked: Quickshell.execDetached(["bash", "-lc", "hyprctl reload && systemctl --user restart quickshell.service"])
                             }
                         }
                     }

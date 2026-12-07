@@ -166,22 +166,26 @@ Item {
     property string spiderUri: "file:///home/ferram/.local/share/icons/spiderman.png"
     property var spiderKeywords: ["spider-man", "spiderman", "spider man", "spider.man", "spider_man", "hombre araña", "hombre arana", "peter parker", "miles morales", "spider-verse", "spiderverse"]
 
+    // Miles Morales logo for Spider-Verse film content specifically (checked before generic Spider-Man)
+    property string milesLogoUri: "file://" + Quickshell.shellPath("assets/miles-spider-logo.png")
+    property var spiderVerseKeywords: ["spider-verse", "spiderverse", "spider verse", "into the spider", "across the spider", "beyond the spider", "miles morales", "gwen stacy", "spider-gwen", "spider gwen", "spider-punk", "spider punk", "hobie brown", "pavitr", "spider-ham", "spider-noir", "spider noir", "peni parker", "miguel o'hara", "miguel ohara", "spider-society", "spider society"]
+
     // Doctor Doom logo (shown when a window/tab title mentions Doom/Doomsday)
     property string doomUri: "file:///home/ferram/.local/share/icons/doom.png"
     property var doomKeywords: ["doomsday", "doctor doom", "dr doom", "dr. doom", "victor von doom", "von doom", "avengers: doomsday", "avengers doomsday", "doom slayer", "doomguy", "fantastic four: first steps"]
 
     // Franchise/hero emblems — same content-brand priority as F1/NBA/Spider/Doom
     property var heroRules: [
-        { keywords: ["iron man", "ironman", "iron-man", "tony stark", "arc reactor", "stark industries"], icon: "file:///home/ferram/.local/share/icons/ironman.svg" },
-        { keywords: ["thor ragnarok", "ragnarok", "love and thunder", "mjolnir", "mjölnir", "asgard", "god of thunder"], pattern: /\bthor\b/i, icon: "file:///home/ferram/.local/share/icons/thor.svg" },
-        { keywords: ["venom", "eddie brock", "symbiote", "let there be carnage", "the last dance"], icon: "file:///home/ferram/.local/share/icons/venom.svg" },
-        { keywords: ["deadpool", "wade wilson", "merc with a mouth", "deadpool & wolverine", "deadpool and wolverine"], icon: "file:///home/ferram/.local/share/icons/deadpool.svg" },
-        { keywords: ["black panther", "black-panther", "blackpanther", "wakanda", "t'challa", "tchalla", "shuri"], icon: "file:///home/ferram/.local/share/icons/blackpanther.svg" },
-        { keywords: ["god of mischief", "time variance authority", "loki season", "loki ep"], pattern: /\bloki\b/i, icon: "file:///home/ferram/.local/share/icons/loki.svg" },
-        { keywords: ["daredevil", "dare devil", "daredevil: born again", "matt murdock", "hell's kitchen"], icon: "file:///home/ferram/.local/share/icons/daredevil.svg" },
-        { keywords: ["star wars", "starwars", "star-wars", "mandalorian", "grogu", "skywalker", "darth vader", "obi-wan", "kenobi", "ahsoka", "death star", "millennium falcon", "lightsaber", "clone wars", "boba fett"], pattern: /\b(?:sith|vader|jedi|yoda|andor)\b/i, icon: "file:///home/ferram/.local/share/icons/starwars.svg" },
-        { keywords: ["porsche", "911 gt3", "taycan", "gt3 rs", "cayman", "boxster", "panamera", "macan"], icon: "file:///home/ferram/.local/share/icons/porsche.svg" },
-        { keywords: ["avengers", "the avengers", "avengers assemble", "endgame", "infinity war", "earth's mightiest"], icon: "file:///home/ferram/.local/share/icons/avengers.svg" }
+        { keywords: ["iron man", "ironman", "iron-man", "tony stark", "arc reactor", "stark industries"], icon: "file:///home/ferram/.local/share/icons/ironman.png" },
+        { keywords: ["thor ragnarok", "ragnarok", "love and thunder", "mjolnir", "mjölnir", "asgard", "god of thunder"], pattern: /\bthor\b/i, icon: "file:///home/ferram/.local/share/icons/thor.png" },
+        { keywords: ["venom", "eddie brock", "symbiote", "let there be carnage", "the last dance"], icon: "file:///home/ferram/.local/share/icons/venom.png" },
+        { keywords: ["deadpool", "wade wilson", "merc with a mouth", "deadpool & wolverine", "deadpool and wolverine"], icon: "file:///home/ferram/.local/share/icons/deadpool.png" },
+        { keywords: ["black panther", "black-panther", "blackpanther", "wakanda", "t'challa", "tchalla", "shuri"], icon: "file:///home/ferram/.local/share/icons/blackpanther.png" },
+        { keywords: ["god of mischief", "time variance authority", "loki season", "loki ep"], pattern: /\bloki\b/i, icon: "file:///home/ferram/.local/share/icons/loki.png" },
+        { keywords: ["daredevil", "dare devil", "daredevil: born again", "matt murdock", "hell's kitchen"], icon: "file:///home/ferram/.local/share/icons/daredevil.png" },
+        { keywords: ["star wars", "starwars", "star-wars", "mandalorian", "grogu", "skywalker", "darth vader", "obi-wan", "kenobi", "ahsoka", "death star", "millennium falcon", "lightsaber", "clone wars", "boba fett"], pattern: /\b(?:sith|vader|jedi|yoda|andor)\b/i, icon: "file:///home/ferram/.local/share/icons/starwars.png" },
+        { keywords: ["porsche", "911 gt3", "taycan", "gt3 rs", "cayman", "boxster", "panamera", "macan"], icon: "file:///home/ferram/.local/share/icons/porsche.png" },
+        { keywords: ["avengers", "the avengers", "avengers assemble", "endgame", "infinity war", "earth's mightiest"], icon: "file:///home/ferram/.local/share/icons/avengers.png" }
     ]
 
     // Official Kitty Terminal SVG
@@ -190,9 +194,23 @@ Item {
     // Official Visual Studio Code SVG
     property string vscodeSvgUri: "file:///home/ferram/.local/share/icons/vscode.svg"
 
+    // Google SVG (retro glossy tile in iOS 6 mode, same art as AppLauncher web search)
+    property string googleSvgUri: root.isRetro
+        ? Quickshell.shellPath("icons/google-retro.svg")
+        : "file:///home/ferram/.local/share/icons/google.svg"
+
+    // Chromium SVG (retro mode shows the Google logo instead)
+    property string chromiumSvgUri: root.isRetro
+        ? root.googleSvgUri
+        : "file:///home/ferram/.local/share/icons/chromium.svg"
+
     // Official Formula 1 and NBA icons
-    property string f1SvgUri: "file:///home/ferram/.local/share/icons/f1.png"
-    property string nbaSvgUri: "file:///home/ferram/.local/share/icons/nba.svg"
+    property string f1SvgUri: root.isRetro
+        ? Quickshell.shellPath(root.isLight ? "icons/f1-retro.svg" : "icons/f1-retro-white.svg")
+        : "file:///home/ferram/.local/share/icons/f1.png"
+    property string nbaSvgUri: root.isRetro
+        ? Quickshell.shellPath("icons/nba-retro.svg")
+        : "file:///home/ferram/.local/share/icons/nba.svg"
 
     // Official Muse AI (Meta) Avatar PNG, Meta AI Ring SVG and NASA Meatball PNG
     property string museSvgUri: "file:///home/ferram/.local/share/icons/muse.png"
@@ -205,23 +223,24 @@ Item {
         { keywords: ["github", "dferram (fernando", "your repositories", "new repository", "· pull request #", "· issue #", "· discussion #", "dferram/", "colgate-palmolive-interns/", "unaq-hackathon/"], pattern: /^comparing\s+.+\.\.\..+\s+·\s+/, icon: root.githubSvgUri },
         { keywords: ["formula 1", "formula1", "formula one", "f1 tv", "f1tv", "grand prix", "fia f1", "motorsport", "red bull racing", "ferrari f1", "mercedes f1", "checo perez", "verstappen", "hamilton", "f1 -", "f1 |", " f1 "], icon: root.f1SvgUri },
         { keywords: ["nba", "basketball", "nba league pass", "nba.com", "national basketball association", "nba playoffs", "nba finals", "nba highlights", "lakers", "warriors", "celtics", "bulls", "dallas mavericks", "heat", "bucks"], icon: root.nbaSvgUri },
+        { keywords: root.spiderVerseKeywords, icon: root.milesLogoUri },
         { keywords: root.spiderKeywords, icon: root.spiderUri },
         { keywords: root.doomKeywords, pattern: /\bdoom\b/i, icon: root.doomUri },
-        { keywords: ["iron man", "ironman", "iron-man", "tony stark", "arc reactor"], icon: "file:///home/ferram/.local/share/icons/ironman.svg" },
-        { keywords: ["thor ragnarok", "ragnarok", "love and thunder", "mjolnir", "mjölnir", "asgard"], pattern: /\bthor\b/i, icon: "file:///home/ferram/.local/share/icons/thor.svg" },
-        { keywords: ["venom", "eddie brock", "symbiote"], icon: "file:///home/ferram/.local/share/icons/venom.svg" },
-        { keywords: ["deadpool", "wade wilson"], icon: "file:///home/ferram/.local/share/icons/deadpool.svg" },
-        { keywords: ["black panther", "blackpanther", "wakanda", "t'challa", "tchalla"], icon: "file:///home/ferram/.local/share/icons/blackpanther.svg" },
-        { keywords: ["god of mischief", "loki season"], pattern: /\bloki\b/i, icon: "file:///home/ferram/.local/share/icons/loki.svg" },
-        { keywords: ["daredevil", "dare devil", "matt murdock"], icon: "file:///home/ferram/.local/share/icons/daredevil.svg" },
-        { keywords: ["star wars", "starwars", "mandalorian", "skywalker", "darth vader", "obi-wan", "ahsoka", "death star", "lightsaber", "boba fett"], pattern: /\b(?:sith|vader|jedi|yoda)\b/i, icon: "file:///home/ferram/.local/share/icons/starwars.svg" },
-        { keywords: ["porsche", "taycan", "gt3 rs", "911 gt3", "panamera", "cayman", "boxster", "macan"], icon: "file:///home/ferram/.local/share/icons/porsche.svg" },
-        { keywords: ["avengers", "the avengers", "endgame", "infinity war"], icon: "file:///home/ferram/.local/share/icons/avengers.svg" },
+        { keywords: ["iron man", "ironman", "iron-man", "tony stark", "arc reactor"], icon: "file:///home/ferram/.local/share/icons/ironman.png" },
+        { keywords: ["thor ragnarok", "ragnarok", "love and thunder", "mjolnir", "mjölnir", "asgard"], pattern: /\bthor\b/i, icon: "file:///home/ferram/.local/share/icons/thor.png" },
+        { keywords: ["venom", "eddie brock", "symbiote"], icon: "file:///home/ferram/.local/share/icons/venom.png" },
+        { keywords: ["deadpool", "wade wilson"], icon: "file:///home/ferram/.local/share/icons/deadpool.png" },
+        { keywords: ["black panther", "blackpanther", "wakanda", "t'challa", "tchalla"], icon: "file:///home/ferram/.local/share/icons/blackpanther.png" },
+        { keywords: ["god of mischief", "loki season"], pattern: /\bloki\b/i, icon: "file:///home/ferram/.local/share/icons/loki.png" },
+        { keywords: ["daredevil", "dare devil", "matt murdock"], icon: "file:///home/ferram/.local/share/icons/daredevil.png" },
+        { keywords: ["star wars", "starwars", "mandalorian", "skywalker", "darth vader", "obi-wan", "ahsoka", "death star", "lightsaber", "boba fett"], pattern: /\b(?:sith|vader|jedi|yoda)\b/i, icon: "file:///home/ferram/.local/share/icons/starwars.png" },
+        { keywords: ["porsche", "taycan", "gt3 rs", "911 gt3", "panamera", "cayman", "boxster", "macan"], icon: "file:///home/ferram/.local/share/icons/porsche.png" },
+        { keywords: ["avengers", "the avengers", "endgame", "infinity war"], icon: "file:///home/ferram/.local/share/icons/avengers.png" },
         { keywords: ["spaceappschallenge", "space apps challenge", "heimdall.earth", "heimdall"], pattern: /(?:^|[^a-z0-9])nasa(?:$|[^a-z0-9])/, icon: root.nasaSvgUri },
         { keywords: ["colgate", "colpal"], icon: root.cpSvgUri },
         { keywords: ["troyanos", "uaq"], icon: root.troyanosSvgUri },
         { keywords: ["swagger", "swagger-ui", "api-docs", "/docs", "openapi"], icon: root.swaggerSvgUri },
-        { keywords: ["youtube", "youtu.be", "music.youtube"], icon: "file:///home/ferram/.local/share/icons/youtube.svg" },
+        { keywords: ["youtube", "youtu.be", "music.youtube"], icon: "file:///home/ferram/.local/share/icons/youtube.png" },
         { keywords: ["whatsapp", "web.whatsapp"], icon: "file:///home/ferram/.local/share/icons/whatsapp.svg" },
         { keywords: ["instagram"], icon: "file:///home/ferram/.local/share/icons/instagram.svg" },
         { keywords: ["chatgpt", "openai"], icon: "file:///home/ferram/.local/share/icons/chatgpt.svg" },
@@ -257,12 +276,15 @@ Item {
         { keywords: ["google calendar", "calendar.google", "calendario de google"], icon: "file:///home/ferram/.local/share/icons/calendar.svg" },
         { keywords: ["google forms", "forms.google", "formularios de google", "formulario de google"], icon: "file:///home/ferram/.local/share/icons/forms.svg" },
         { keywords: ["google keep", "keep.google"], icon: "file:///home/ferram/.local/share/icons/keep.svg" },
-        { keywords: ["google search", "búsqueda de google", "busqueda de google", "google"], icon: "file:///home/ferram/.local/share/icons/google.svg" },
-        { keywords: ["chrome://", "about:blank", "new tab - chromium", "nueva pestaña"], icon: "file:///home/ferram/.local/share/icons/chromium.svg" }
+        { keywords: ["google search", "búsqueda de google", "busqueda de google", "google"], icon: root.googleSvgUri },
+        { keywords: ["chrome://", "about:blank", "new tab - chromium", "nueva pestaña"], icon: root.chromiumSvgUri }
     ]
 
     function resolveSpiderIcon(titleLower) {
         if (!titleLower) return "";
+        for (let i = 0; i < root.spiderVerseKeywords.length; i++) {
+            if (titleLower.indexOf(root.spiderVerseKeywords[i]) !== -1) return root.milesLogoUri;
+        }
         for (let i = 0; i < root.spiderKeywords.length; i++) {
             if (titleLower.indexOf(root.spiderKeywords[i]) !== -1) return root.spiderUri;
         }
@@ -702,7 +724,7 @@ Item {
         if (lower.indexOf("chromium") !== -1 || lower.indexOf("chrome") !== -1 || lower.indexOf("brave") !== -1) {
             let tabIcon = root.resolveWebTabIcon(titleLower);
             if (tabIcon) return { icon: tabIcon, isTerminal: false, isAi: false };
-            return { icon: "file:///home/ferram/.local/share/icons/chromium.svg", isTerminal: false, isAi: false };
+            return { icon: root.chromiumSvgUri, isTerminal: false, isAi: false };
         }
 
         // NASA & Muse (non-browser desktop apps or files)
@@ -849,6 +871,10 @@ Item {
     }
 
     Component.onCompleted: refreshClients()
+
+    // Re-resolve pill icons when the theme flips (retro mode swaps some assets)
+    onIsRetroChanged: refreshClients()
+    onIsLightChanged: refreshClients()
 
     // React in real time to Hyprland window and workspace events
     Connections {
@@ -1034,8 +1060,8 @@ Item {
                         id: appIconImg
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: wsPill.isCurrent ? -1 : 0
-                        width: 20
-                        height: 16
+                        width: 22
+                        height: 18
                         source: wsPill.iconSource
                         sourceSize: Qt.size(64, 64)
                         fillMode: Image.PreserveAspectFit
