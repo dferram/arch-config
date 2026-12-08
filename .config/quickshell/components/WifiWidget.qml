@@ -266,8 +266,9 @@ Item {
     BarPill {
         id: pill
         iconSource: root.iconDataUri
-        text: root.isConnecting && root.connectingSsid !== "" ? root.connectingSsid : root.currentSsid
+        text: root.isConnected ? root.currentSsid : ""
         subText: (root.isConnecting || root.isSystemConnecting) ? "…" : ""
+        showText: root.activePopupId === "wifi" || root.isConnecting || root.isSystemConnecting
         pulsingIcon: root.isConnecting || root.isSystemConnecting
         accentColor: theme.blue
         active: root.activePopupId === "wifi"
@@ -552,63 +553,60 @@ Item {
                     }
                 }
 
-                // 2. Signal Strength Progress Bar
-                RetroWell {
+                // 2. Signal Strength Progress Bar (iOS 6 glossy segmented in Retro)
+                RetroProgressBar {
                     visible: root.isConnected
                     width: parent.width
-                    height: 5
+                    value: root.signalPercent
                     isRetro: root.isRetro
                     isLight: theme.isLight
-                    flatColor: theme.surface
+                    level: root.signalPercent < 35 ? 1 : 0
+                    flatTrackColor: theme.surface
                     flatRadius: 2.5
-                    flatBorderWidth: 0
-
-                    Rectangle {
-                        width: Math.max(4, parent.width * (root.signalPercent / 100.0))
-                        height: parent.height
-                        radius: 2.5
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: theme.blueDeep }
-                            GradientStop { position: 1.0; color: theme.blue }
-                        }
-                        Behavior on width { NumberAnimation { duration: 300 } }
-                    }
+                    flatFillStart: theme.blueDeep
+                    flatFillEnd: theme.blue
                 }
 
-                // 3. Technical Network Telemetry Box
-                RetroWell {
+                // 3. Technical Network Telemetry — grouped iOS 6 table in Retro
+                Rectangle {
+                    id: detailsCard
                     visible: root.isConnected
                     width: parent.width
-                    height: detailsCol.implicitHeight + 18
-                    isRetro: root.isRetro
-                    isLight: theme.isLight
-                    flatColor: theme.surface
-                    flatBorder: theme.borderSubtle
-                    flatRadius: theme.radiusSmall
+                    height: detailsCol.implicitHeight + (root.isRetro ? 2 : 18)
+                    radius: root.isRetro ? 10 : theme.radiusSmall
+                    color: root.isRetro ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
+                    border.color: root.isRetro ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
+                    border.width: 1
+                    clip: true
+
+                    readonly property color divCol: theme.isLight ? "#e2e6ec" : "#233042"
 
                     Column {
                         id: detailsCol
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.margins: 10
-                        spacing: 6
+                        anchors.margins: root.isRetro ? 1 : 10
+                        spacing: root.isRetro ? 0 : 6
 
                         // IP Address with Quick Copy button
                         RowLayout {
                             width: parent.width
+                            height: root.isRetro ? 32 : implicitHeight
                             spacing: 8
                             Text {
+                                Layout.leftMargin: root.isRetro ? 11 : 0
                                 text: "IPv4:"
                                 color: theme.textSub
-                                font.pixelSize: 11
+                                font.pixelSize: root.isRetro ? 12 : 11
+                                font.weight: root.isRetro ? Font.Medium : Font.Normal
                                 font.family: theme.fontFamily
                             }
                             Item { Layout.fillWidth: true }
                             Rectangle {
                                 Layout.preferredWidth: ipRow.implicitWidth + 10
                                 Layout.preferredHeight: 18
+                                Layout.rightMargin: root.isRetro ? 11 : 0
                                 radius: 4
                                 color: copyMa.containsMouse ? theme.surfaceHover : "transparent"
                                 Row {
@@ -618,7 +616,7 @@ Item {
                                     Text {
                                         text: root.isCopied ? "Copied!" : root.currentIp
                                         color: root.isCopied ? theme.green : theme.text
-                                        font.pixelSize: 11
+                                        font.pixelSize: root.isRetro ? 12 : 11
                                         font.family: theme.fontFamily
                                         font.weight: Font.Medium
                                     }
@@ -647,48 +645,71 @@ Item {
                             }
                         }
 
+                        Rectangle {
+                            visible: root.isRetro && gwRow.visible
+                            width: parent.width
+                            height: 1
+                            color: detailsCard.divCol
+                        }
+
                         // Gateway
                         RowLayout {
+                            id: gwRow
                             visible: root.gatewayIp !== ""
                             width: parent.width
+                            height: root.isRetro ? 32 : implicitHeight
                             spacing: 8
                             Text {
+                                Layout.leftMargin: root.isRetro ? 11 : 0
                                 text: "Gateway:"
                                 color: theme.textSub
-                                font.pixelSize: 11
+                                font.pixelSize: root.isRetro ? 12 : 11
+                                font.weight: root.isRetro ? Font.Medium : Font.Normal
                                 font.family: theme.fontFamily
                             }
                             Text {
                                 Layout.fillWidth: true
+                                Layout.rightMargin: root.isRetro ? 11 : 0
                                 horizontalAlignment: Text.AlignRight
                                 elide: Text.ElideRight
                                 text: root.gatewayIp
                                 color: theme.text
-                                font.pixelSize: 11
+                                font.pixelSize: root.isRetro ? 12 : 11
+                                font.weight: root.isRetro ? Font.DemiBold : Font.Medium
                                 font.family: theme.fontFamily
-                                font.weight: Font.Medium
                             }
+                        }
+
+                        Rectangle {
+                            visible: root.isRetro
+                            width: parent.width
+                            height: 1
+                            color: detailsCard.divCol
                         }
 
                         // Security & Interface
                         RowLayout {
                             width: parent.width
+                            height: root.isRetro ? 32 : implicitHeight
                             spacing: 8
                             Text {
+                                Layout.leftMargin: root.isRetro ? 11 : 0
                                 text: "Security:"
                                 color: theme.textSub
-                                font.pixelSize: 11
+                                font.pixelSize: root.isRetro ? 12 : 11
+                                font.weight: root.isRetro ? Font.Medium : Font.Normal
                                 font.family: theme.fontFamily
                             }
                             Text {
                                 Layout.fillWidth: true
+                                Layout.rightMargin: root.isRetro ? 11 : 0
                                 horizontalAlignment: Text.AlignRight
                                 elide: Text.ElideRight
                                 text: root.securityType + " (" + root.deviceInterface + ")"
                                 color: theme.text
-                                font.pixelSize: 11
+                                font.pixelSize: root.isRetro ? 12 : 11
+                                font.weight: root.isRetro ? Font.DemiBold : Font.Medium
                                 font.family: theme.fontFamily
-                                font.weight: Font.Medium
                             }
                         }
                     }
