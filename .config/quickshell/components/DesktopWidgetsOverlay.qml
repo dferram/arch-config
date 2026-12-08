@@ -15,7 +15,9 @@ PanelWindow {
     // Position widget canvas on bottom layer (behind all normal windows, above wallpaper)
     WlrLayershell.layer: WlrLayer.Bottom
     property bool requestsKeyboardFocus: false
-    WlrLayershell.keyboardFocus: requestsKeyboardFocus ? WlrKeyboardFocus.Exclusive : (showGridGuide ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
+    // OnDemand, never Exclusive — an exclusive grab locks every key in the
+    // session (including compositor binds) while a field is focused
+    WlrLayershell.keyboardFocus: (requestsKeyboardFocus || showGridGuide) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
 
     color: "transparent"
