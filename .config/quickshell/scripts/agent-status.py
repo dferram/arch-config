@@ -13,7 +13,7 @@ AGENTS = {
     'codex': ('Codex', 'chatgpt.svg'), 'openai-codex': ('Codex', 'chatgpt.svg'),
     'claude': ('Claude Code', 'claude.svg'), 'claude-code': ('Claude Code', 'claude.svg'),
     'agy': ('Antigravity', 'antigravity.png'), 'gemini': ('Gemini', 'gemini.svg'),
-    'opencode': ('OpenCode', ''), 'aider': ('Aider', ''),
+    'opencode': ('OpenCode', 'opencode.png'), 'aider': ('Aider', ''),
     'devin': ('Devin', ''), 'devin-cli': ('Devin', ''),
     'copilot': ('Copilot', 'copilot.svg'), 'cursor-agent': ('Cursor', ''),
 }
@@ -126,6 +126,8 @@ def read_processes(proc_root=Path('/proc')):
                 'cwd': cwd,
                 'uptimeSecs': max(0, int(now - st.st_mtime)),
                 'memMb': _read_mem_mb(entry),
+                'jiffies': int(fields[11]) + int(fields[12]),
+                'startJiffies': int(fields[19]),
             }
         except (OSError, ValueError, IndexError):
             continue
@@ -255,13 +257,53 @@ def ancestors(pid, processes):
         parent = processes[parent]['ppid']
 
 
+CPU_STATE_PATH = Path('/tmp') / f'agent-status-cpu-{os.getuid()}.json'
+# jiffies/s across the session subtree above which a session counts as working.
+# Idle TUI redraws measure ~0.8-1.5; an actively working session is typically 3+.
+CPU_WORKING_RATE = 2.5
+
+
+def _load_cpu_state():
+    try:
+        return json.loads(CPU_STATE_PATH.read_text())
+    except Exception:
+        return {}
+
+
+def _save_cpu_state(state):
+    try:
+        CPU_STATE_PATH.write_text(json.dumps(state))
+    except Exception:
+        pass
+
+
+def _subtree_jiffies(pid, children_map, processes):
+    total = 0
+    stack = [pid]
+    seen = set()
+    while stack:
+        p = stack.pop()
+        if p in seen:
+            continue
+        seen.add(p)
+        proc = processes.get(p)
+        if proc is None:
+            continue
+        total += proc['jiffies']
+        stack.extend(children_map.get(p, []))
+    return total
+
+
 def summarize(processes):
     agy_status = get_agy_status()
+    now = time.time()
+    cpu_prev = _load_cpu_state()
+    cpu_next = {}
     children_map = {}
     for c_pid, c_proc in processes.items():
         children_map.setdefault(c_proc['ppid'], []).append(c_pid)
 
-    groups = {}
+    rows = []
     for pid, process in processes.items():
         agent = process['agent']
         if not agent:
@@ -283,7 +325,34 @@ def summarize(processes):
             continue
 
         name, icon = agent
-        has_active_child = len(children_map.get(pid, [])) > 0
+        # A session is "working" when it spawned a real work subprocess —
+        # a descendant that is not the same agent identity (helper children
+        # like devin's own `devin` subprocess don't count; their children do).
+        stack = list(children_map.get(pid, []))
+        seen = set()
+        has_active_child = False
+        while stack:
+            child = stack.pop()
+            if child in seen:
+                continue
+            seen.add(child)
+            cproc = processes.get(child)
+            if cproc is None:
+                continue
+            if cproc['agent'] == agent:
+                stack.extend(children_map.get(child, []))
+                continue
+            has_active_child = True
+            break
+        # In-process work (API streaming, thinking, rendering) spawns no child,
+        # so also measure CPU burn of the whole subtree since the last poll.
+        jkey = f"{pid}:{process['startJiffies']}"
+        total_jiff = _subtree_jiffies(pid, children_map, processes)
+        cpu_next[jkey] = [total_jiff, now]
+        cpu_rate = 0.0
+        prev = cpu_prev.get(jkey)
+        if prev and prev[0] <= total_jiff and now > prev[1]:
+            cpu_rate = (total_jiff - prev[0]) / (now - prev[1])
         if service:
             state = 'Service'
         elif name == 'Antigravity':
@@ -293,34 +362,32 @@ def summarize(processes):
                 state = 'Waiting'
             else:
                 state = 'Running'
-        elif name in ('Claude Code', 'Codex', 'Gemini', 'OpenCode'):
-            state = 'Working' if has_active_child else 'Waiting'
+        elif name in ('Claude Code', 'Codex', 'Gemini', 'OpenCode', 'Devin',
+                      'Copilot', 'Aider', 'Cursor', 'Windsurf'):
+            state = 'Working' if (has_active_child or cpu_rate >= CPU_WORKING_RATE) else 'Waiting'
         else:
             state = 'Running'
 
         cwd = process.get('cwd', '')
         project = Path(cwd.rstrip('/')).name if cwd and cwd not in ('/', '~') else ''
 
-        key = (name, source, state)
-        if key not in groups:
-            groups[key] = {
-                'name': name,
-                'icon': icon,
-                'source': source,
-                'state': state,
-                'count': 0,
-                'pid': pid,
-                'pids': [],
-                'cwd': cwd,
-                'project': project,
-                'uptime': _format_uptime(process.get('uptimeSecs', 0)),
-                'memMb': 0.0,
-            }
-        groups[key]['count'] += 1
-        groups[key]['pids'].append(pid)
-        groups[key]['memMb'] = round(groups[key]['memMb'] + process.get('memMb', 0.0), 1)
+        rows.append({
+            'name': name,
+            'icon': icon,
+            'source': source,
+            'state': state,
+            'count': 1,
+            'pid': pid,
+            'pids': [pid],
+            'cwd': cwd,
+            'project': project,
+            'uptime': _format_uptime(process.get('uptimeSecs', 0)),
+            'memMb': round(process.get('memMb', 0.0), 1),
+        })
 
-    return sorted(groups.values(), key=lambda row: (row['state'] == 'Service', row['name'], row['source']))
+    _save_cpu_state(cpu_next)
+    order = {'Working': 0, 'Waiting': 1, 'Running': 1, 'Service': 2}
+    return sorted(rows, key=lambda row: (order.get(row['state'], 1), row['name'], row['source'], row['cwd']))
 
 
 def focus_pid(pid_str):
@@ -402,6 +469,8 @@ def main():
         processes = read_processes()
         agents = summarize(processes)
         agents += browser_agent_tabs(processes)
+        order = {'Working': 0, 'Waiting': 1, 'Running': 1, 'Service': 2}
+        agents.sort(key=lambda row: (order.get(row['state'], 1), row['name'], row['source'], row['cwd']))
         print(json.dumps({'available': bool(processes), 'agents': agents}))
     except OSError:
         print(json.dumps({'available': False, 'agents': []}))

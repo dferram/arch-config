@@ -10,7 +10,7 @@ Rectangle {
     property color accent: theme.blue
     // Use the exact asset paths used by WorkspacesWidget.
     function iconFor(agent) {
-        if (agent.name === "Devin") return "file:///usr/share/pixmaps/devin-desktop.png";
+        if (agent.name === "Devin") return "file:///home/ferram/.local/share/icons/devin-desktop.png";
         if (agent.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + agent.icon;
         return "";
     }
@@ -97,25 +97,25 @@ Rectangle {
                             font.pixelSize: 12
                             font.weight: Font.Bold
                         }
-                        // Same >_ terminal sub-badge as the workspace icons.
+                        // Same kitty terminal sub-badge as the agent widget icons.
                         Rectangle {
                             objectName: "terminalBadge"
                             visible: modelData.source === "Terminal" || modelData.source === "Editor terminal"
                             anchors.bottom: parent.bottom
                             anchors.left: parent.left
-                            width: 10; height: 8
-                            radius: 2
+                            width: 13; height: 12
+                            radius: 3
                             color: "#0a0c14"
-                            border.color: theme.blueLight
-                            border.width: 1
+                            border.width: 0
                             z: 3
-                            Text {
+                            Image {
                                 anchors.centerIn: parent
-                                text: ">_"
-                                color: theme.blueLight
-                                font.family: "monospace"
-                                font.pixelSize: 6
-                                font.weight: Font.Bold
+                                width: 11
+                                height: 11
+                                source: "file:///home/ferram/.local/share/icons/kitty.svg"
+                                sourceSize: Qt.size(22, 22)
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
                             }
                         }
                     }
@@ -133,7 +133,7 @@ Rectangle {
                         font.weight: Font.DemiBold
                     }
                     Text {
-                        text: modelData.source
+                        text: (modelData.project || modelData.cwd) || modelData.source
                         color: theme.textMuted
                         font.family: theme.fontFamily
                         font.pixelSize: 11
