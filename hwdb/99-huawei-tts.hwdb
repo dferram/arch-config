@@ -1,0 +1,27 @@
+# Huawei MateBook D16 (FLMH-XX) keymap overrides.
+#
+# Voice key + F7 both toggle mic mute (original firmware behavior).
+# The voice key is routed by the firmware over EITHER the AT keyboard
+# (scancode 0x74) OR the WMI device (0x287) — it alternates per press —
+# so both channels map to micmute. WMI 0x02b5 also fires but the
+# huawei-wmi driver keymap has fixed size: extra scancodes can't be
+# added via hwdb (EVIOCSKEYCODE returns ENOSPC) — journal will keep
+# logging "Unknown key pressed, code: 0x02b5". Harmless.
+#
+# F7 emits BOTH atkbd 0xf7 AND WMI 0x287 on the same press, so 0xf7 is
+# reserved (dead) — mapping both to micmute would double-toggle = net zero.
+#
+# Install:
+#   sudo cp hwdb/99-huawei-tts.hwdb /etc/udev/hwdb.d/
+#   sudo systemd-hwdb update
+#   sudo udevadm trigger --sysname-match="event*"
+#
+# NOTE: removing a hwdb rule does NOT clear the mapping already written
+# to the kernel keymap — overwritten entries persist until reprobe/reboot.
+
+evdev:atkbd:dmi:bvn*:bvr*:bd*:svnHUAWEI*:pn*:pvr*
+ KEYBOARD_KEY_74=micmute   # dedicated voice key -> mic mute (stock)
+ KEYBOARD_KEY_f7=reserved  # F7's atkbd leg (its real event is WMI 0x287)
+
+evdev:name:Huawei WMI hotkeys:dmi:bvn*:bvr*:bd*:svnHUAWEI*:pn*:pvr*:*
+ KEYBOARD_KEY_0287=micmute # WMI-routed voice key + F7 -> mic mute (stock)

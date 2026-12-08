@@ -1,0 +1,50 @@
+# AGENTS.md — dotfiles (Arch + Hyprland + Quickshell, HUAWEI MateBook D16 FLMH-XX)
+
+## Conventions
+
+- **All system/distro UI text in English**: notifications, OSD titles/bodies,
+  script output, labels, prompts. The user chats in Spanish, but everything
+  the system shows must be English.
+- Scripts live in `.local/bin/` (hypr-* convention) and get individually
+  symlinked to `~/.local/bin/` by `install.sh`.
+- Icons live in `.local/share/icons/` (same symlink mechanism).
+- OSD notifications use notify-send with a fixed app name + hints:
+  `string:x-canonical-private-synchronous:<key>` + `string:synchronous:<key>`
+  + `-t 1200` + optional `int:value:<pct>` (see `hypr-volume`,
+  `hypr-brightness`, `hypr-kbd-brightness`). mako is masked; Quickshell's
+  NotificationOverlay is the notification server.
+- Hyprland config is **Lua**: `hypr/hyprland.lua`, binds via
+  `hl.bind("KEY", hl.dsp.exec_cmd("..."))`.
+
+## Hardware notes (MateBook D16 FLMH-XX)
+
+- Dedicated voice key (above numpad) and F7 both toggle mic mute (stock).
+  The voice key is routed by the firmware over EITHER the AT keyboard
+  (scancode `0x74`) OR the WMI device — it alternates per press; the WMI
+  leg can surface as `0x287` and/or `0x02b5`. hwdb maps `0x74` and
+  `0x287` to `micmute`.
+- `0x02b5` CANNOT be mapped via hwdb: the huawei-wmi sparse keymap has a
+  fixed size (EVIOCSKEYCODE returns ENOSPC for new scancodes), so
+  WMI-routed presses that only emit `0x02b5` are dead — journal keeps
+  logging "Unknown key pressed, code: 0x02b5". Harmless.
+- F7 emits BOTH atkbd `0xf7` AND WMI `0x287` on the same press, so `0xf7`
+  is mapped to `reserved` — mapping both to `micmute` double-toggles
+  (net zero = "key does nothing").
+- **Firmware also toggles the codec/LED itself** (`platform::micmute` LED
+  uses the `audio-micmute` trigger). If a key ever double-flips the real
+  PipeWire mute (bind + firmware flip cancel out), bind it to
+  `hypr-mic status` (read-only) instead of `toggle`.
+- hwdb rules: `hwdb/99-huawei-tts.hwdb` (sudo install, see file header).
+  **Deleting a hwdb rule does NOT clear the keycode already written to the
+  kernel map** — stale mappings must be overwritten with a new rule (or a
+  reboot). e.g. an old `0xf7->f21` survived until overwritten.
+- **Hyprland bind pitfalls** (learned debugging this): `hl.bind` via
+  `hyprctl eval` APPENDS — duplicates accumulate and `exec_cmd` args live
+  in a shared interned table that gets cross-wired (F20 once dispatched
+  hypr-mic's command). `hyprctl reload` DOES rebuild binds cleanly from
+  the config file. `exec_raw` does not split args or use a shell.
+- F-keys report via huawei-wmi 0x0380-0x0385 range (unknown codes).
+- No `kbd_backlight` in `/sys/class/leds` — keyboard backlight is
+  firmware-controlled (EC ~15s auto-off, no OS knob; check BIOS).
+- Mic OSD icons fixed white(on)/red(off) — user asked for non-dynamic
+  colors.
