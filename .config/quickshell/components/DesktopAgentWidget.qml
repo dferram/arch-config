@@ -69,7 +69,7 @@ Rectangle {
 
     function iconFor(agent) {
         if (!agent) return "";
-        if (agent.name === "Devin") return "file:///usr/share/pixmaps/devin-desktop.png";
+        if (agent.name === "Devin") return "file:///home/ferram/.local/share/icons/devin-desktop.png";
         if (agent.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + agent.icon;
         return "";
     }
@@ -458,20 +458,20 @@ Rectangle {
                             visible: modelData.source === "Terminal" || modelData.source === "Editor terminal"
                             anchors.bottom: parent.bottom
                             anchors.left: parent.left
-                            width: 10
-                            height: 8
-                            radius: 2
+                            width: 13
+                            height: 12
+                            radius: 3
                             color: "#0a0c14"
-                            border.color: theme.blueLight
-                            border.width: 1
+                            border.width: 0
 
-                            Text {
+                            Image {
                                 anchors.centerIn: parent
-                                text: ">_"
-                                color: theme.blueLight
-                                font.family: "monospace"
-                                font.pixelSize: 6
-                                font.weight: Font.Bold
+                                width: 11
+                                height: 11
+                                source: "file:///home/ferram/.local/share/icons/kitty.svg"
+                                sourceSize: Qt.size(22, 22)
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
                             }
                         }
 
@@ -513,7 +513,7 @@ Rectangle {
 
                         Text {
                             Layout.fillWidth: true
-                            text: modelData.project ? ((modelData.source || "Session") + " · " + modelData.project) : (modelData.source || "Session")
+                            text: (modelData.project || modelData.cwd) || (modelData.source || "Session")
                             elide: Text.ElideRight
                             color: root.isLight ? "#475569" : theme.textDim
                             font.family: theme.fontFamily
@@ -526,15 +526,38 @@ Rectangle {
                         Layout.preferredHeight: 17
                         Layout.preferredWidth: stateTxt.implicitWidth + 12
                         radius: 6
-                        color: Qt.rgba(stColor.r, stColor.g, stColor.b, 0.14)
+                        color: root.isRetro ? "transparent" : Qt.rgba(stColor.r, stColor.g, stColor.b, 0.14)
+                        gradient: root.isRetro ? stTagGrad : null
                         border.width: 1
-                        border.color: Qt.rgba(stColor.r, stColor.g, stColor.b, 0.30)
+                        border.color: root.isRetro ? Qt.darker(stColor, 1.4) : Qt.rgba(stColor.r, stColor.g, stColor.b, 0.30)
+
+                        Gradient {
+                            id: stTagGrad
+                            GradientStop { position: 0.0; color: Qt.lighter(stColor, 1.18) }
+                            GradientStop { position: 0.49; color: stColor }
+                            GradientStop { position: 0.50; color: Qt.darker(stColor, 1.1) }
+                            GradientStop { position: 1.0; color: Qt.darker(stColor, 1.28) }
+                        }
+
+                        Rectangle {
+                            visible: root.isRetro
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.margins: 1.2
+                            height: Math.max(2, parent.height * 0.45)
+                            radius: 3
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.45) }
+                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                            }
+                        }
 
                         Text {
                             id: stateTxt
                             anchors.centerIn: parent
                             text: modelData.state || "Active"
-                            color: stColor
+                            color: root.isRetro ? "#ffffff" : stColor
                             font.family: theme.fontFamily
                             font.pixelSize: 8
                             font.weight: Font.Bold
