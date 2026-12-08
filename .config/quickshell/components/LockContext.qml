@@ -32,6 +32,39 @@ Scope {
             pendingFocusRestore = "";
         }
     }
+
+    // Idle view choice: false = flip clock, true = crisp wallpaper only.
+    // Persists across locks like the focused-countdown cache.
+    property bool wallpaperMode: false
+    // Standby modes (focused doomsday countdown, wallpaper-only) hold the screen
+    // awake only 15 min, then release so the normal idle chain (dpms off,
+    // suspend at 20 min) still protects the laptop.
+    property bool standbyInhibitExpired: false
+    Timer {
+        id: standbyInhibitTimer
+        interval: 15 * 60 * 1000
+        onTriggered: ctx.standbyInhibitExpired = true
+    }
+    function refreshStandbyInhibit() {
+        standbyInhibitExpired = false;
+        if (locked && (wallpaperMode || focusedCountdown === "doomsday")) standbyInhibitTimer.restart();
+        else standbyInhibitTimer.stop();
+    }
+    onWallpaperModeChanged: refreshStandbyInhibit()
+    onFocusedCountdownChanged: refreshStandbyInhibit()
+    readonly property string wallpaperCachePath: Quickshell.env("HOME") + "/.cache/quickshell-lock-wallpaper"
+    function setWallpaperMode(v) {
+        wallpaperMode = v;
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + (v ? "1" : "0") + "' > '" + ctx.wallpaperCachePath + "'"]);
+    }
+    Process {
+        id: wallpaperModeLoad
+        command: ["cat", ctx.wallpaperCachePath]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: ctx.wallpaperMode = (text.trim() === "1")
+        }
+    }
     Process {
         id: focusCacheLoad
         command: ["cat", ctx.focusCachePath]
@@ -131,6 +164,7 @@ Scope {
             authFailed = false;
             statusText = "";
             failCount = 0;
+            refreshStandbyInhibit();
             checkCapsLock();
             refreshAgents();
             refreshReminders();
@@ -145,6 +179,8 @@ Scope {
             lastEnterTime = 0;
             focusedCountdown = "";
             writeFocusCache("");
+            standbyInhibitTimer.stop();
+            standbyInhibitExpired = false;
             if (pam.active) pam.abort();
             fprintProc.running = false;
         }

@@ -26,7 +26,7 @@ Scope {
             id: lockSurfaceWindow
             color: "black"
             IdleInhibitor {
-                enabled: sessionLock.locked && lockContext.revealed && lockContext.focusedCountdown === "doomsday"
+                enabled: sessionLock.locked && !lockContext.standbyInhibitExpired && ((lockContext.revealed && lockContext.focusedCountdown === "doomsday") || lockContext.wallpaperMode)
                 window: lockSurfaceWindow
             }
             LockSurface {
@@ -42,7 +42,7 @@ Scope {
         function lock() { sessionLock.locked = true; }
         function isLocked(): bool { return sessionLock.locked; }
         function isDoomsdayActive(): bool {
-            return sessionLock.locked && lockContext.revealed && lockContext.focusedCountdown === "doomsday";
+            return sessionLock.locked && lockContext.revealed && lockContext.focusedCountdown === "doomsday" && !lockContext.standbyInhibitExpired;
         }
         function agentStatus(): string {
             return JSON.stringify({available: lockContext.agentsAvailable, agents: lockContext.agents});

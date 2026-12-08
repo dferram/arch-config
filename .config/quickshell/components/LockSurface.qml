@@ -113,6 +113,28 @@ Item {
     }
 
     // ==========================================================================
+    // WALLPAPER-ONLY IDLE — crisp hyprpaper image, nothing else on top
+    // ==========================================================================
+    Image {
+        id: wallOnly
+        anchors.fill: parent
+        source: root.ctx.wallpaperUrl
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        opacity: (root.ctx.wallpaperMode && status === Image.Ready) ? 1.0 : 0.0
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: 500; easing.type: Easing.InOutQuad } }
+
+        // Dim veil for control-panel readability when revealed
+        Rectangle {
+            anchors.fill: parent
+            color: "black"
+            opacity: root.showControlPanel ? 0.55 : 0.0
+            Behavior on opacity { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutCubic } }
+        }
+    }
+
+    // ==========================================================================
     // BACKGROUND (revealed only): blurred album art + accent glow on OLED black
     // ==========================================================================
     property bool flipArt: false
@@ -123,7 +145,7 @@ Item {
     Item {
         id: backdrop
         anchors.fill: parent
-        opacity: root.showControlPanel ? 1.0 : ((root.hasArt && !root.showFocusedCountdown) ? 0.75 : 0.0)
+        opacity: root.ctx.wallpaperMode ? 0.0 : (root.showControlPanel ? 1.0 : ((root.hasArt && !root.showFocusedCountdown) ? 0.75 : 0.0))
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutCubic } }
 
@@ -261,7 +283,7 @@ Item {
         y: root.showControlPanel ? (root.miniTop + root.miniHeight / 2 - height / 2)
                                  : (root.height / 2 - height / 2 - (lockMedia.hasTrack ? 16 : 8) * root.baseScale)
         scale: root.showControlPanel ? root.miniScale : root.baseScale
-        opacity: root.showFocusedCountdown ? 0.0 : 1.0
+        opacity: (root.showFocusedCountdown || (root.ctx.wallpaperMode && !root.showControlPanel)) ? 0.0 : 1.0
         visible: opacity > 0.01
         transformOrigin: Item.Center
 
@@ -681,16 +703,26 @@ Item {
         anchors.rightMargin: Math.max(20, Math.round(root.width * 0.020))
         height: 38
         width: powerActionsRow.implicitWidth + 12
-        radius: 19
+        radius: root.isRetro ? 9 : 19
         clip: true
-        color: Qt.rgba(0.04, 0.045, 0.07, 0.86)
+        color: root.isRetro ? "transparent" : Qt.rgba(0.04, 0.045, 0.07, 0.86)
+        gradient: root.isRetro ? powerTrayGrad : null
         border.width: 1
         border.color: (rebootConfirmTimer.running || shutdownConfirmTimer.running)
             ? Qt.rgba(shutdownConfirmTimer.running ? theme.red.r : theme.peach.r,
                       shutdownConfirmTimer.running ? theme.red.g : theme.peach.g,
                       shutdownConfirmTimer.running ? theme.red.b : theme.peach.b, 0.45)
-            : Qt.rgba(255, 255, 255, 0.10)
+            : (root.isRetro ? (root.isLight ? "#43648f" : "#475569") : Qt.rgba(255, 255, 255, 0.10))
         z: 30
+
+        // iOS 6 metal tray face (matches the status pill)
+        Gradient {
+            id: powerTrayGrad
+            GradientStop { position: 0.0; color: root.isLight ? "#9ebae0" : "#424c5c" }
+            GradientStop { position: 0.49; color: root.isLight ? "#6e93c2" : "#242c38" }
+            GradientStop { position: 0.50; color: root.isLight ? "#5b81b3" : "#0e131b" }
+            GradientStop { position: 1.0; color: root.isLight ? "#4c70a1" : "#1c232e" }
+        }
 
         Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         Behavior on border.color { ColorAnimation { duration: 160 } }
@@ -731,15 +763,39 @@ Item {
                 id: rebootBtn
                 height: 26
                 width: rebootRow.implicitWidth + 16
-                radius: 13
+                radius: root.isRetro ? 7 : 13
                 anchors.verticalCenter: parent.verticalCenter
-                color: rebootConfirmTimer.running
+                color: root.isRetro ? "transparent" : (rebootConfirmTimer.running
                     ? Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.20)
-                    : (rebootMa.containsMouse ? Qt.rgba(255, 255, 255, 0.09) : Qt.rgba(255, 255, 255, 0.045))
+                    : (rebootMa.containsMouse ? Qt.rgba(255, 255, 255, 0.09) : Qt.rgba(255, 255, 255, 0.045)))
+                gradient: root.isRetro ? rebootChipGrad : null
                 border.width: 1
-                border.color: rebootConfirmTimer.running
-                    ? Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.75)
-                    : (rebootMa.containsMouse ? Qt.rgba(255, 255, 255, 0.18) : Qt.rgba(255, 255, 255, 0.07))
+                border.color: root.isRetro
+                    ? (rebootConfirmTimer.running ? "#8c2b21" : "#32527e")
+                    : (rebootConfirmTimer.running
+                        ? Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.75)
+                        : (rebootMa.containsMouse ? Qt.rgba(255, 255, 255, 0.18) : Qt.rgba(255, 255, 255, 0.07)))
+
+                Gradient {
+                    id: rebootChipGrad
+                    GradientStop { position: 0.0; color: rebootConfirmTimer.running ? "#ff9c8f" : (rebootMa.containsMouse ? "#9ebae0" : "#84a6d1") }
+                    GradientStop { position: 0.49; color: rebootConfirmTimer.running ? "#f17364" : (rebootMa.containsMouse ? "#6e93c2" : "#5b83b6") }
+                    GradientStop { position: 0.50; color: rebootConfirmTimer.running ? "#e15343" : (rebootMa.containsMouse ? "#527db0" : "#4870a6") }
+                    GradientStop { position: 1.0; color: rebootConfirmTimer.running ? "#c23b2d" : (rebootMa.containsMouse ? "#4a73a8" : "#3f6599") }
+                }
+
+                // iOS 6 gloss cap
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    anchors.margins: 1.2
+                    height: parent.height * 0.44
+                    radius: Math.max(1.5, parent.radius - 2)
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                    }
+                }
 
                 scale: rebootMa.pressed ? 0.94 : (rebootMa.containsMouse ? 1.02 : 1.0)
                 Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
@@ -756,14 +812,14 @@ Item {
                         width: 13
                         height: 13
                         anchors.verticalCenter: parent.verticalCenter
-                        source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + theme.urlColor(rebootConfirmTimer.running ? theme.peach : theme.textSub) + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='23 4 23 10 17 10'/><path d='M20.49 15a9 9 0 1 1-2.12-9.36L23 10'/></svg>"
+                        source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + theme.urlColor(root.isRetro ? "#ffffff" : (rebootConfirmTimer.running ? theme.peach : theme.textSub)) + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='23 4 23 10 17 10'/><path d='M20.49 15a9 9 0 1 1-2.12-9.36L23 10'/></svg>"
                         fillMode: Image.PreserveAspectFit
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: rebootConfirmTimer.running ? "Confirm?" : "Restart"
-                        color: rebootConfirmTimer.running ? theme.peach : theme.text
+                        color: root.isRetro ? "#ffffff" : (rebootConfirmTimer.running ? theme.peach : theme.text)
                         font.family: theme.fontFamily
                         font.pixelSize: 11
                         font.weight: Font.DemiBold
@@ -795,15 +851,39 @@ Item {
                 id: shutdownBtn
                 height: 26
                 width: shutdownRow.implicitWidth + 16
-                radius: 13
+                radius: root.isRetro ? 7 : 13
                 anchors.verticalCenter: parent.verticalCenter
-                color: shutdownConfirmTimer.running
+                color: root.isRetro ? "transparent" : (shutdownConfirmTimer.running
                     ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.22)
-                    : (shutdownMa.containsMouse ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.14) : Qt.rgba(255, 255, 255, 0.045))
+                    : (shutdownMa.containsMouse ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.14) : Qt.rgba(255, 255, 255, 0.045)))
+                gradient: root.isRetro ? shutdownChipGrad : null
                 border.width: 1
-                border.color: shutdownConfirmTimer.running
-                    ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.85)
-                    : (shutdownMa.containsMouse ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.42) : Qt.rgba(255, 255, 255, 0.07))
+                border.color: root.isRetro
+                    ? "#8c2b21"
+                    : (shutdownConfirmTimer.running
+                        ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.85)
+                        : (shutdownMa.containsMouse ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.42) : Qt.rgba(255, 255, 255, 0.07)))
+
+                Gradient {
+                    id: shutdownChipGrad
+                    GradientStop { position: 0.0; color: (shutdownConfirmTimer.running || shutdownMa.containsMouse) ? "#ff9c8f" : "#f2837a" }
+                    GradientStop { position: 0.49; color: (shutdownConfirmTimer.running || shutdownMa.containsMouse) ? "#f17364" : "#db564a" }
+                    GradientStop { position: 0.50; color: (shutdownConfirmTimer.running || shutdownMa.containsMouse) ? "#e15343" : "#c94536" }
+                    GradientStop { position: 1.0; color: (shutdownConfirmTimer.running || shutdownMa.containsMouse) ? "#c23b2d" : "#a93227" }
+                }
+
+                // iOS 6 gloss cap
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    anchors.margins: 1.2
+                    height: parent.height * 0.44
+                    radius: Math.max(1.5, parent.radius - 2)
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                    }
+                }
 
                 scale: shutdownMa.pressed ? 0.94 : (shutdownMa.containsMouse ? 1.02 : 1.0)
                 Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
@@ -820,14 +900,14 @@ Item {
                         width: 13
                         height: 13
                         anchors.verticalCenter: parent.verticalCenter
-                        source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + theme.urlColor(theme.red) + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M18.36 6.64a9 9 0 1 1-12.73 0'/><line x1='12' y1='2' x2='12' y2='12'/></svg>"
+                        source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + theme.urlColor(root.isRetro ? "#ffffff" : theme.red) + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M18.36 6.64a9 9 0 1 1-12.73 0'/><line x1='12' y1='2' x2='12' y2='12'/></svg>"
                         fillMode: Image.PreserveAspectFit
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: shutdownConfirmTimer.running ? "Confirm?" : "Shut down"
-                        color: shutdownConfirmTimer.running ? theme.red : theme.text
+                        color: root.isRetro ? "#ffffff" : (shutdownConfirmTimer.running ? theme.red : theme.text)
                         font.family: theme.fontFamily
                         font.pixelSize: 11
                         font.weight: Font.DemiBold
@@ -857,6 +937,101 @@ Item {
     }
 
     // ==========================================================================
+    // IDLE-VIEW TOGGLE (bottom-left) — Clock / Wallpaper-only mode
+    // ==========================================================================
+    Rectangle {
+        id: modeCapsule
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.bottomMargin: Math.max(18, Math.round(root.height * 0.024))
+        anchors.leftMargin: Math.max(20, Math.round(root.width * 0.020))
+        height: 38
+        width: modeRow.implicitWidth + 20
+        radius: root.isRetro ? 9 : 19
+        clip: true
+        color: root.isRetro ? "transparent" : (modeMa.containsMouse ? Qt.rgba(0.06, 0.07, 0.10, 0.92) : Qt.rgba(0.04, 0.045, 0.07, 0.86))
+        gradient: root.isRetro ? modeGrad : null
+        border.width: 1
+        border.color: root.isRetro ? "#32527e" : (modeMa.containsMouse ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.45) : Qt.rgba(255, 255, 255, 0.10))
+        z: 30
+
+        Gradient {
+            id: modeGrad
+            GradientStop { position: 0.0; color: modeMa.containsMouse ? "#9ebae0" : "#84a6d1" }
+            GradientStop { position: 0.49; color: modeMa.containsMouse ? "#6e93c2" : "#5b83b6" }
+            GradientStop { position: 0.50; color: modeMa.containsMouse ? "#527db0" : "#4870a6" }
+            GradientStop { position: 1.0; color: modeMa.containsMouse ? "#4a73a8" : "#3f6599" }
+        }
+
+        // iOS 6 gloss cap
+        Rectangle {
+            visible: root.isRetro
+            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+            anchors.margins: 1.5
+            height: parent.height * 0.44
+            radius: Math.max(2, parent.radius - 3)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
+            }
+        }
+
+        opacity: root.showControlPanel ? 1.0 : 0.0
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on border.color { ColorAnimation { duration: 150 } }
+
+        transform: Translate {
+            y: root.showControlPanel ? 0 : 10
+            Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
+        }
+
+        // Specular top hairline
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
+            height: 1
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.3; color: Qt.rgba(255, 255, 255, 0.18) }
+                GradientStop { position: 0.7; color: Qt.rgba(255, 255, 255, 0.18) }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+        }
+
+        Row {
+            id: modeRow
+            anchors.centerIn: parent
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.ctx.wallpaperMode ? "Clock" : "Wallpaper"
+                color: root.isRetro ? "#ffffff" : theme.text
+                font.family: theme.fontFamily
+                font.pixelSize: 11
+                font.weight: Font.DemiBold
+            }
+        }
+
+        MouseArea {
+            id: modeMa
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            preventStealing: true
+            onClicked: {
+                root.ctx.setWallpaperMode(!root.ctx.wallpaperMode);
+                root.ctx.hide();
+            }
+        }
+    }
+
+    // ==========================================================================
     // MINI MEDIA PILL (idle flip-clock mode) — Dark Obsidian Liquid Glass capsule
     // ==========================================================================
     Rectangle {
@@ -873,7 +1048,7 @@ Item {
             ? Qt.rgba(255/255, 45/255, 85/255, 0.55)
             : (lockMedia.isDoomsday ? Qt.rgba(16/255, 185/255, 129/255, 0.48) : Qt.rgba(255, 255, 255, 0.10))
 
-        opacity: (!root.showControlPanel && !root.showFocusedCountdown && lockMedia.hasTrack) ? 1.0 : 0.0
+        opacity: (!root.showControlPanel && !root.showFocusedCountdown && !root.ctx.wallpaperMode && lockMedia.hasTrack) ? 1.0 : 0.0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
 
