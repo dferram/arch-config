@@ -760,6 +760,11 @@ Item {
                 if (root.wrapper) root.wrapper.endDrag();
             }
         }
+
+        onClicked: (mouse) => {
+            if (mouse.button !== Qt.LeftButton || isDragging) return;
+            if (!loadAlbumProc.running) loadAlbumProc.running = true;
+        }
     }
 
     // =========================================================================

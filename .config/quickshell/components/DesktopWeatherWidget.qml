@@ -87,6 +87,10 @@ Rectangle {
         }
     }
 
+    function refreshNow() {
+        if (!weatherProc.running) weatherProc.running = true;
+    }
+
     function cycleViewMode() {
         root.weatherViewMode = (root.weatherViewMode + 1) % 3;
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + root.weatherViewMode + "' > '" + root.viewCachePath + "'"]);

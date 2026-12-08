@@ -75,6 +75,10 @@ Rectangle {
         onTriggered: if (!feedProc.running) feedProc.running = true
     }
 
+    function refreshNow() {
+        if (!feedProc.running) feedProc.running = true;
+    }
+
     function chgColor(v) {
         return v >= 0
             ? (root.isLight ? "#047857" : "#34d399")

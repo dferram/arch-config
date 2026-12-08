@@ -296,6 +296,15 @@ Item {
                 wrapper.endDrag();
             }
         }
+
+        onClicked: (mouse) => {
+            if (mouse.button !== Qt.LeftButton || isDragging) return;
+            for (let i = 0; i < innerContainer.children.length; i++) {
+                let c = innerContainer.children[i];
+                let w = (c && c.item) ? c.item : c;
+                if (w && typeof w.refreshNow === "function") { w.refreshNow(); return; }
+            }
+        }
     }
 
     // Container for the actual widget
