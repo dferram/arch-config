@@ -44,6 +44,48 @@ Item {
     property int pendingUpdates: 0
     property bool checkingUpdates: false
 
+    // Night light state (hypr-night-mode + hyprsunset IPC)
+    property bool nightOn: false
+    property int nightTemp: 4200
+    readonly property int nightTempMin: 2500
+    readonly property int nightTempMax: 6500
+
+    Process {
+        id: nightStatusProc
+        command: ["bash", "-c", "/home/ferram/.local/bin/hypr-night-mode status; /home/ferram/.local/bin/hypr-night-mode temp"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let lines = text.trim().split("\n");
+                if (lines.length > 0) root.nightOn = (lines[0].trim() === "on");
+                if (lines.length > 1) {
+                    let t = parseInt(lines[1].trim(), 10);
+                    if (!isNaN(t)) root.nightTemp = t;
+                }
+            }
+        }
+    }
+
+    Process {
+        id: nightToggleProc
+        command: ["/home/ferram/.local/bin/hypr-night-mode", "toggle"]
+        onExited: nightStatusProc.running = true
+    }
+
+    Process {
+        id: nightTempProc
+        command: ["true"]
+    }
+
+    Timer {
+        id: nightTempDebounce
+        interval: 200
+        onTriggered: {
+            nightTempProc.command = ["/home/ferram/.local/bin/hypr-night-mode", "temp", String(root.nightTemp)];
+            nightTempProc.running = true;
+        }
+    }
+
     Process {
         id: updatesProc
         command: ["bash", "-c", "checkupdates 2>/dev/null | wc -l"]
@@ -92,6 +134,7 @@ Item {
         onClicked: {
             if (root.activePopupId !== "host") {
                 sysInfoProc.running = true;
+                nightStatusProc.running = true;
                 if (!updatesProc.running) {
                     root.checkingUpdates = true;
                     updatesProc.running = true;
@@ -327,6 +370,103 @@ Item {
                         anchors.top: parent.top
                         anchors.margins: 1
                         spacing: 0
+
+                        // Night Light toggle row
+                        Rectangle {
+                            width: parent.width
+                            height: 34
+                            color: "transparent"
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 8
+                                Text { Layout.fillWidth: true; text: "Night Light"; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
+                                Text {
+                                    visible: root.nightOn
+                                    text: root.nightTemp + "K"
+                                    color: "#f59e0b"
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                }
+                                RetroSwitch {
+                                    checked: root.nightOn
+                                    busy: nightToggleProc.running
+                                    onToggled: nightToggleProc.running = true
+                                }
+                            }
+                        }
+                        Rectangle { width: parent.width; height: 1; color: parent.parent.divCol; visible: root.nightOn }
+
+                        // Warmth slider row (visible while Night Light is on)
+                        Rectangle {
+                            visible: root.nightOn
+                            width: parent.width
+                            height: visible ? 44 : 0
+                            color: "transparent"
+                            clip: true
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                anchors.topMargin: 6
+                                spacing: 4
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { text: "Warm"; color: "#f59e0b"; font.family: theme.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold }
+                                    Item { Layout.fillWidth: true }
+                                    Text { text: "Cool"; color: theme.isLight ? "#9aa5b4" : "#64748b"; font.family: theme.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold }
+                                }
+
+                                Rectangle {
+                                    id: retroTempTrack
+                                    Layout.fillWidth: true
+                                    height: 16
+                                    radius: 8
+                                    clip: true
+                                    border.color: theme.isLight ? "#b9c2ce" : "#243244"
+                                    border.width: 1
+                                    gradient: Gradient {
+                                        orientation: Gradient.Horizontal
+                                        GradientStop { position: 0.0; color: "#ea580c" }
+                                        GradientStop { position: 0.55; color: "#f59e0b" }
+                                        GradientStop { position: 1.0; color: "#cbd5e1" }
+                                    }
+
+                                    Rectangle {
+                                        id: retroTempThumb
+                                        width: 14
+                                        height: 14
+                                        radius: 7
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        x: Math.round((root.nightTemp - root.nightTempMin)
+                                            / (root.nightTempMax - root.nightTempMin)
+                                            * (retroTempTrack.width - width))
+                                        color: "#ffffff"
+                                        border.color: "#94a3b8"
+                                        border.width: 1
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        function applyX(mx) {
+                                            let ratio = Math.max(0, Math.min(1, mx / retroTempTrack.width));
+                                            let t = root.nightTempMin + ratio * (root.nightTempMax - root.nightTempMin);
+                                            root.nightTemp = Math.round(t / 50) * 50;
+                                            nightTempDebounce.restart();
+                                        }
+                                        onPressed: (m) => applyX(m.x)
+                                        onPositionChanged: (m) => { if (pressed) applyX(m.x); }
+                                    }
+                                }
+                            }
+                        }
+                        Rectangle { width: parent.width; height: 1; color: parent.parent.divCol }
 
                         Rectangle {
                             width: parent.width
@@ -748,6 +888,97 @@ Item {
                             onClicked: {
                                 root.togglePopup("");
                                 Quickshell.execDetached(["kitty", "-e", "bash", "-c", "paru -Syu; read -p 'Press Enter to close...'"]);
+                            }
+                        }
+                    }
+
+                    // Night Light card (toggle + warmth slider)
+                    Rectangle {
+                        width: parent.width
+                        height: nightGlassCol.implicitHeight + 16
+                        radius: theme.radiusSmall
+                        color: theme.surface
+                        border.color: theme.borderSubtle
+                        border.width: 1
+                        clip: true
+
+                        ColumnLayout {
+                            id: nightGlassCol
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            anchors.topMargin: 8
+                            spacing: 8
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "Night Light"
+                                    color: theme.text
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                }
+                                Text {
+                                    visible: root.nightOn
+                                    text: root.nightTemp + "K"
+                                    color: "#f59e0b"
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                }
+                                RetroSwitch {
+                                    checked: root.nightOn
+                                    busy: nightToggleProc.running
+                                    onToggled: nightToggleProc.running = true
+                                }
+                            }
+
+                            Rectangle {
+                                visible: root.nightOn
+                                Layout.fillWidth: true
+                                height: visible ? 16 : 0
+                                radius: 8
+                                clip: true
+                                border.color: theme.borderSubtle
+                                border.width: 1
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: "#ea580c" }
+                                    GradientStop { position: 0.55; color: "#f59e0b" }
+                                    GradientStop { position: 1.0; color: "#cbd5e1" }
+                                }
+
+                                Rectangle {
+                                    id: glassTempThumb
+                                    width: 14
+                                    height: 14
+                                    radius: 7
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: Math.round((root.nightTemp - root.nightTempMin)
+                                        / (root.nightTempMax - root.nightTempMin)
+                                        * (parent.width - width))
+                                    color: "#ffffff"
+                                    border.color: "#94a3b8"
+                                    border.width: 1
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    function applyX(mx) {
+                                        let ratio = Math.max(0, Math.min(1, mx / parent.width));
+                                        let t = root.nightTempMin + ratio * (root.nightTempMax - root.nightTempMin);
+                                        root.nightTemp = Math.round(t / 50) * 50;
+                                        nightTempDebounce.restart();
+                                    }
+                                    onPressed: (m) => applyX(m.x)
+                                    onPositionChanged: (m) => { if (pressed) applyX(m.x); }
+                                }
                             }
                         }
                     }
