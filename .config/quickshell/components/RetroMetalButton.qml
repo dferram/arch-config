@@ -11,6 +11,7 @@ Rectangle {
     property bool isLight: false
     property bool hovered: false
     property bool pressed: false
+    property bool danger: false
     property color flatColor: "transparent"
     property color flatBorder: "transparent"
     property real flatRadius: 8
@@ -21,17 +22,18 @@ Rectangle {
     radius: isRetro ? retroRadius : flatRadius
     color: isRetro ? "transparent" : flatColor
     border.color: isRetro
-                  ? (accentEdge.a > 0 ? accentEdge : (isLight ? "#94a3b8" : "#475569"))
+                  ? (accentEdge.a > 0 ? accentEdge : (isLight ? "#94a3b8" : "#32527e"))
                   : flatBorder
     border.width: isRetro ? 1.2 : flatBorderWidth
     gradient: isRetro ? faceGrad : null
 
+    // iOS 6 blue face in Dark; brushed light metal in Light; red when danger.
     Gradient {
         id: faceGrad
-        GradientStop { position: 0.0; color: face.hovered ? (face.isLight ? "#ffffff" : "#525d6e") : (face.isLight ? "#eef3f9" : "#424c5c") }
-        GradientStop { position: 0.49; color: face.hovered ? (face.isLight ? "#e2e9f2" : "#333d4c") : (face.isLight ? "#d4dde9" : "#242c38") }
-        GradientStop { position: 0.50; color: face.hovered ? (face.isLight ? "#cfd9e6" : "#1a222d") : (face.isLight ? "#b9c6d7" : "#0e131b") }
-        GradientStop { position: 1.0; color: face.hovered ? (face.isLight ? "#dde5ef" : "#2a3442") : (face.isLight ? "#cfd9e6" : "#1c232e") }
+        GradientStop { position: 0.0; color: face.danger ? (face.hovered ? "#ff9c8f" : "#f2837a") : (face.hovered ? (face.isLight ? "#ffffff" : "#9ebae0") : (face.isLight ? "#eef3f9" : "#84a6d1")) }
+        GradientStop { position: 0.49; color: face.danger ? (face.hovered ? "#f17364" : "#db564a") : (face.hovered ? (face.isLight ? "#e2e9f2" : "#6e93c2") : (face.isLight ? "#d4dde9" : "#5b83b6")) }
+        GradientStop { position: 0.50; color: face.danger ? (face.hovered ? "#e15343" : "#c94536") : (face.hovered ? (face.isLight ? "#cfd9e6" : "#527db0") : (face.isLight ? "#b9c6d7" : "#4870a6")) }
+        GradientStop { position: 1.0; color: face.danger ? (face.hovered ? "#c23b2d" : "#a93227") : (face.hovered ? (face.isLight ? "#dde5ef" : "#4a73a8") : (face.isLight ? "#cfd9e6" : "#3f6599")) }
     }
 
     // Curved specular gloss cap
