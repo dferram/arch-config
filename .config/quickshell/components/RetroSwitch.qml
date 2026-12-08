@@ -34,10 +34,11 @@ Item {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            anchors.left: sw.checked ? parent.left : undefined
-            anchors.right: sw.checked ? undefined : parent.right
-            anchors.leftMargin: 10
-            anchors.rightMargin: 9
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 8
+            anchors.rightMargin: 8
+            horizontalAlignment: sw.checked ? Text.AlignLeft : Text.AlignRight
             text: sw.checked ? "ON" : "OFF"
             color: "#ffffff"
             font.pixelSize: 10

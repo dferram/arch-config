@@ -51,14 +51,17 @@ function categoryColor(cat, title) {
     if (c === "sara" || t.indexOf("sara") !== -1) return "#ff2d55";
     if (c === "marvel" || t.indexOf("doomsday") !== -1 || t.indexOf("marvel") !== -1) return "#10b981";
     if (c === "f1" || t.indexOf("formula 1") !== -1 || t.indexOf("grand prix") !== -1) return "#E10600";
+    if (c === "nba" || c === "basketball" || t.indexOf("basketball") !== -1) return "#1d428a";
     if (c === "colgate-palmolive" || c === "colgate") return "#0067fe";
     if (c === "projects") return "#14b8a6";
     if (c === "workshops" || c === "workshop" || t.indexOf("workshop") !== -1) return "#8b5cf6";
     if (c === "community" || t.indexOf("figma") !== -1 || t.indexOf("meetup") !== -1) return "#f59e0b";
-    if (c === "free lance" || c === "free-lance" || c === "freelance") return "#06b6d4";
+    if (c === "free lance" || c === "free-lance" || c === "freelance") return "#84cc16";
     if (c === "school" || c === "troyanos") return "#a855f7";
     if (c === "personal") return "#f97316";
     if (c === "bean") return "#d98a3c";
+    if (c === "cumpleaños" || c === "cumpleanos" || c === "birthday" || c === "birthdays" || t.indexOf("cumpleaños") !== -1 || t.indexOf("cumpleanos") !== -1 || t.indexOf("birthday") !== -1) return "#ec4899";
+    if (c === "friends" || c === "amigos" || t.indexOf("friends") !== -1 || t.indexOf("amigos") !== -1) return "#22c55e";
     return "#38bdf8";
 }
 

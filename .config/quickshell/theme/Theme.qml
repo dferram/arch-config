@@ -33,13 +33,13 @@ QtObject {
     readonly property string fontFamily: "sans-serif"
 
     // Luminous Accent Palette (Dynamic Wallpaper Accents in Dark; crisp Black/Slate in Light)
-    readonly property color blue: isLight ? "#0f172a" : "#bf3f09"       // Primary Dynamic Accent
-    readonly property color blueLight: isLight ? "#1e293b" : "#db7c54"  // Highlights & Glow
-    readonly property color blueDeep: isLight ? "#334155" : "#722200"   // Deep State
-    readonly property color blueMuted: isLight ? "#475569" : "#b57256"  // Soft Accent
-    readonly property color cyan: isLight ? "#1e293b" : "#db7c54"       // Secondary Glow
+    readonly property color blue: isLight ? "#0f172a" : "#f20c2e"       // Primary Dynamic Accent
+    readonly property color blueLight: isLight ? "#1e293b" : "#ff6179"  // Highlights & Glow
+    readonly property color blueDeep: isLight ? "#334155" : "#910015"   // Deep State
+    readonly property color blueMuted: isLight ? "#475569" : "#e56d7f"  // Soft Accent
+    readonly property color cyan: isLight ? "#1e293b" : "#ff6179"       // Secondary Glow
     readonly property color frost: isLight ? "#0f172a" : "#f1f5f9"      // Crystalline Contrast
-    readonly property color indigo: isLight ? "#334155" : "#722200"     // Sub-accent
+    readonly property color indigo: isLight ? "#334155" : "#910015"     // Sub-accent
     readonly property color sky: blueLight
     readonly property color mauve: blue
 

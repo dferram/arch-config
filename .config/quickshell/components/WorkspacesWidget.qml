@@ -211,6 +211,9 @@ Item {
     property string nbaSvgUri: root.isRetro
         ? Quickshell.shellPath("icons/nba-retro.svg")
         : "file:///home/ferram/.local/share/icons/nba.svg"
+    property string instagramSvgUri: root.isRetro
+        ? Quickshell.shellPath("icons/instagram-retro.png")
+        : "file:///home/ferram/.local/share/icons/instagram.svg"
 
     // Official Muse AI (Meta) Avatar PNG, Meta AI Ring SVG and NASA Meatball PNG
     property string museSvgUri: "file:///home/ferram/.local/share/icons/muse.png"
@@ -242,7 +245,7 @@ Item {
         { keywords: ["swagger", "swagger-ui", "api-docs", "/docs", "openapi"], icon: root.swaggerSvgUri },
         { keywords: ["youtube", "youtu.be", "music.youtube"], icon: "file:///home/ferram/.local/share/icons/youtube.png" },
         { keywords: ["whatsapp", "web.whatsapp"], icon: "file:///home/ferram/.local/share/icons/whatsapp.svg" },
-        { keywords: ["instagram"], icon: "file:///home/ferram/.local/share/icons/instagram.svg" },
+        { keywords: ["instagram"], icon: root.instagramSvgUri },
         { keywords: ["chatgpt", "openai"], icon: "file:///home/ferram/.local/share/icons/chatgpt.svg" },
         { keywords: ["codex", "codex.openai"], icon: "file:///home/ferram/.local/share/icons/chatgpt.svg" },
         { keywords: ["claude", "anthropic"], icon: "file:///home/ferram/.local/share/icons/claude.svg" },
@@ -386,7 +389,7 @@ Item {
             if (proc === "devin" || proc === "devin-cli" ||
                 (!proc && /^devin(?:\s|$)/.test(titleLower))) {
                 return {
-                    icon: "file:///usr/share/pixmaps/devin-desktop.png",
+                    icon: "file:///home/ferram/.local/share/icons/devin-desktop.png",
                     isTerminal: true,
                     isAi: true
                 };
@@ -464,6 +467,14 @@ Item {
             if (proc.indexOf("deepseek") !== -1 || titleLower.indexOf("deepseek") !== -1) {
                 return {
                     icon: "file:///home/ferram/.local/share/icons/deepseek.svg",
+                    isTerminal: true,
+                    isAi: true
+                };
+            }
+            // OpenCode CLI
+            if (proc.indexOf("opencode") !== -1 || titleLower.indexOf("opencode") !== -1) {
+                return {
+                    icon: "file:///home/ferram/.local/share/icons/opencode.png",
                     isTerminal: true,
                     isAi: true
                 };
@@ -746,7 +757,7 @@ Item {
             return { icon: "file:///home/ferram/.local/share/icons/whatsapp.svg", isTerminal: false, isAi: false };
         }
         if (lower.indexOf("instagram") !== -1 || titleLower.indexOf("instagram") !== -1) {
-            return { icon: "file:///home/ferram/.local/share/icons/instagram.svg", isTerminal: false, isAi: false };
+            return { icon: root.instagramSvgUri, isTerminal: false, isAi: false };
         }
         if (lower.indexOf("hypr") !== -1 || lower.indexOf("arch") !== -1) {
             return { icon: "file:///home/ferram/.local/share/icons/arch.svg", isTerminal: false, isAi: false };
@@ -985,9 +996,11 @@ Item {
                     property int clientCount: hasClients ? wsData.count : 0
                     property bool imageError: false
                     property color wsAccent: hasClients ? root.wsAccentColor(wsData) : theme.blue
+                    // Assets that are already full retro tiles skip the pill-level iOS 6 treatment
+                    readonly property bool iconIsRetroTile: ("" + iconSource).indexOf("-retro") !== -1
 
-                    // Dynamic width for fluid modern feel
-                    width: isFocused ? 38 : (isCurrent ? 34 : (hasClients ? (isTerminalClient ? 32 : 30) : 26))
+                    // Dynamic width for fluid modern feel (retro: baked tiles stay square — the pill IS the icon)
+                    width: (root.isRetro && iconIsRetroTile) ? 24 : (isFocused ? 38 : (isCurrent ? 34 : (hasClients ? (isTerminalClient ? 32 : 30) : 26)))
                     height: 24
                     radius: theme.radiusSmall - 2
                     anchors.verticalCenter: parent.verticalCenter
@@ -996,16 +1009,22 @@ Item {
                         NumberAnimation { duration: 750; easing.type: Easing.InOutQuart }
                     }
 
-                    // Frosted glass background: obsidian glass with blue ambient glow
-                    // App-tinted dark backdrop (same logic as AppLauncher) when workspace has an app icon
-                    gradient: (wsPill.hasClients && appIconImg.visible) ? wsIconGrad : null
+                    // iOS 6 app tile background: muted dark accent gradient — the pill itself is the tile
+                    gradient: (wsPill.hasClients && wsPill.iconSource !== "" && !wsPill.imageError && !wsPill.iconIsRetroTile) ? wsIconGrad : null
                     Gradient {
                         id: wsIconGrad
-                        GradientStop { position: 0.0; color: Qt.darker(wsPill.wsAccent, 2.35) }
-                        GradientStop { position: 1.0; color: Qt.darker(wsPill.wsAccent, 3.60) }
+                        GradientStop { position: 0.0; color: Qt.darker(wsPill.wsAccent, 1.9) }
+                        GradientStop { position: 0.5; color: Qt.darker(wsPill.wsAccent, 2.4) }
+                        GradientStop { position: 1.0; color: Qt.darker(wsPill.wsAccent, 3.0) }
                     }
 
                     color: {
+                        if (root.isRetro && wsPill.hasClients && wsPill.iconSource !== "" && !wsPill.imageError) {
+                            // In retro the RetroIconTile supplies the face — keep pill translucent
+                            if (isFocused) return Qt.rgba(1, 1, 1, root.isLight ? 0.24 : 0.10);
+                            if (wsMouse.containsMouse) return Qt.rgba(1, 1, 1, root.isLight ? 0.16 : 0.07);
+                            return "transparent";
+                        }
                         if (root.isRetro && root.isLight) {
                             if (isFocused) return Qt.rgba(1, 1, 1, 0.24);
                             if (isCurrent) return Qt.rgba(1, 1, 1, 0.14);
@@ -1026,11 +1045,13 @@ Item {
                             return Qt.rgba(1, 1, 1, 0.22);
                         }
                         if (isFocused) return theme.blueLight;
+                        if (wsPill.hasClients && appIconImg.visible && !wsPill.iconIsRetroTile) return Qt.rgba(1, 1, 1, 0.34);
                         if (isCurrent) return Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.55);
                         if (wsMouse.containsMouse) return theme.border;
                         return theme.borderSubtle;
                     }
                     border.width: 1
+                    clip: true
 
                     Behavior on color { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
                     Behavior on border.color { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
@@ -1055,13 +1076,16 @@ Item {
                         }
                     }
 
-                    // 1. App Icon (shown when there are clients and icon loaded successfully)
+                    // 1. App Icon — glyph sits directly on the pill face (the pill IS the iOS 6 tile).
+                    //    Baked tiles (instagram-retro etc.) fill the whole pill, clipped to its radius.
                     Image {
                         id: appIconImg
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: wsPill.isCurrent ? -1 : 0
-                        width: 22
-                        height: 18
+                        width: root.isRetro && wsPill.iconIsRetroTile ? parent.width - 2
+                           : wsPill.iconIsRetroTile ? 22 : 22
+                        height: root.isRetro && wsPill.iconIsRetroTile ? parent.height - 2
+                            : wsPill.iconIsRetroTile ? 20 : 18
                         source: wsPill.iconSource
                         sourceSize: Qt.size(64, 64)
                         fillMode: Image.PreserveAspectFit
@@ -1078,6 +1102,34 @@ Item {
                             } else if (status === Image.Ready) {
                                 wsPill.imageError = false;
                             }
+                        }
+                    }
+
+                    // iOS 6 curved specular cap over the whole tile (retro) /
+                    // flat sheen band (glass — non-baked only)
+                    Image {
+                        visible: root.isRetro && appIconImg.visible
+                        anchors.fill: parent
+                        fillMode: Image.Stretch
+                        smooth: true
+                        source: "data:image/svg+xml;utf8," +
+                                "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>" +
+                                "<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'>" +
+                                "<stop offset='0' stop-color='%23ffffff' stop-opacity='0.30'/>" +
+                                "<stop offset='0.62' stop-color='%23ffffff' stop-opacity='0.07'/>" +
+                                "<stop offset='1' stop-color='%23ffffff' stop-opacity='0.0'/></linearGradient></defs>" +
+                                "<ellipse cx='50' cy='-38' rx='70' ry='95' fill='url(%23g)'/></svg>"
+                    }
+
+                    Rectangle {
+                        visible: !root.isRetro && appIconImg.visible && !wsPill.iconIsRetroTile
+                        anchors.fill: parent
+                        radius: wsPill.radius
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.20) }
+                            GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.06) }
+                            GradientStop { position: 0.52; color: Qt.rgba(1, 1, 1, 0.0) }
+                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
                         }
                     }
 

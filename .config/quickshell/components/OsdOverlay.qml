@@ -54,7 +54,7 @@ PanelWindow {
 
     readonly property color accentColor: {
         if (isBrightness || isKbdBrightness) return theme.peach;
-        if (isMic) return isMuted ? theme.red : theme.blue;
+        if (isMic) return isMuted ? "#ff5555" : "#ffffff";
         if (isNight) return isMuted ? theme.textDim : theme.peach;
         if (isCaps) return isMuted ? theme.textDim : theme.red;
         if (isDnd) return isMuted ? theme.textDim : "#a855f7";
@@ -65,7 +65,7 @@ PanelWindow {
 
     readonly property color accentHighlight: {
         if (isBrightness || isKbdBrightness) return theme.yellow;
-        if (isMic) return isMuted ? "#ff6961" : theme.blueLight;
+        if (isMic) return isMuted ? "#ff6961" : "#ffffff";
         if (isNight) return isMuted ? theme.textMuted : theme.yellow;
         if (isCaps) return isMuted ? theme.textMuted : "#ff6961";
         if (isDnd) return isMuted ? theme.textMuted : "#c084fc";
@@ -132,7 +132,7 @@ PanelWindow {
 
         if (isMic) {
             if (isMuted) {
-                let col = theme.urlColor(theme.red);
+                let col = theme.urlColor("#ff5555");
                 return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
                        "<line x1='2' y1='2' x2='22' y2='22'/>" +
                        "<path d='M18.89 13.23A7.12 7.12 0 0 0 19 12v-2'/>" +
@@ -142,7 +142,7 @@ PanelWindow {
                        "<line x1='12' y1='19' x2='12' y2='22'/>" +
                        "</svg>";
             }
-            let col = theme.urlColor(theme.blueLight);
+            let col = theme.urlColor("#ffffff");
             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
                    "<path d='M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z'/>" +
                    "<path d='M19 10v2a7 7 0 0 1-14 0v-2'/>" +
@@ -242,6 +242,7 @@ PanelWindow {
         enabled: !!osdWindow.osdService
         function onTriggered() {
             osdWindow.isShowing = true;
+            hideTimer.interval = 1500;
             hideTimer.restart();
         }
     }
@@ -450,7 +451,7 @@ PanelWindow {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: osdWindow.isMic ? (osdWindow.isMuted ? "MUTED" : "ACTIVE") : (osdWindow.isToggleActive ? "ON" : "OFF")
-                    color: (osdWindow.isMic && osdWindow.isMuted) ? theme.red : (osdWindow.isToggleActive ? osdWindow.accentColor : theme.textDim)
+                    color: (osdWindow.isMic && osdWindow.isMuted) ? "#ff5555" : (osdWindow.isToggleActive ? osdWindow.accentColor : theme.textDim)
                     font.family: theme.fontFamily
                     font.pixelSize: 10
                     font.weight: Font.Bold

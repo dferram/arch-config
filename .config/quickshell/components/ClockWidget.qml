@@ -119,7 +119,10 @@ Item {
         "F1": "#E10600",
         "Colgate-Palmolive": "#0067fe",
         "Projects": "#14b8a6",
-        "Free Lance": "#06b6d4",
+        "Free Lance": "#84cc16",
+        "Cumpleaños": "#ec4899",
+        "Birthdays": "#ec4899",
+        "Friends": "#22c55e",
         "Workshops": "#8b5cf6",
         "Community": "#f59e0b",
         "School": "#a855f7",
@@ -141,10 +144,12 @@ Item {
         if (c === "projects") return "#14b8a6";
         if (c === "workshops" || c === "workshop" || t.indexOf("workshop") !== -1) return "#8b5cf6";
         if (c === "community" || t.indexOf("figma") !== -1 || t.indexOf("meetup") !== -1) return "#f59e0b";
-        if (c === "free lance" || c === "free-lance" || c === "freelance") return "#06b6d4";
+        if (c === "free lance" || c === "free-lance" || c === "freelance") return "#84cc16";
         if (c === "school") return "#a855f7";
         if (c === "personal") return "#f97316";
         if (c === "bean") return "#d98a3c";
+        if (c === "cumpleaños" || c === "cumpleanos" || c === "birthday" || c === "birthdays" || t.indexOf("cumpleaños") !== -1 || t.indexOf("cumpleanos") !== -1 || t.indexOf("birthday") !== -1) return "#ec4899";
+        if (c === "friends" || c === "amigos" || t.indexOf("friends") !== -1 || t.indexOf("amigos") !== -1) return "#22c55e";
         return categoryColors[cat] || "#38bdf8";
     }
 
@@ -174,7 +179,7 @@ Item {
         { id: "auto", label: "Auto", icon: "" },
         { id: "fof-qro", label: "FoF Qro", icon: "file://" + Quickshell.shellPath("icons/community-fof-qro.svg") },
         { id: "claude", label: "Claude", icon: "file://" + Quickshell.shellPath("icons/claude.svg") },
-        { id: "devin", label: "Devin", icon: "file:///usr/share/pixmaps/devin-desktop.png" },
+        { id: "devin", label: "Devin", icon: "file:///home/ferram/.local/share/icons/devin-desktop.png" },
         { id: "gdg", label: "GDG", icon: "file://" + Quickshell.shellPath("icons/community-gdg.svg") },
         { id: "default", label: "Generic", icon: "file://" + Quickshell.shellPath("icons/community-default.svg") }
     ]
@@ -200,6 +205,20 @@ Item {
                "</svg>";
     }
 
+    function birthdayIconUri() {
+        let col = theme.urlColor("#ec4899");
+        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'>" +
+               "<path d='M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8'/><path d='M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1'/><path d='M2 21h20'/><path d='M7 8v3'/><path d='M12 8v3'/><path d='M17 8v3'/><path d='M7 4h.01'/><path d='M12 4h.01'/><path d='M17 4h.01'/>" +
+               "</svg>";
+    }
+
+    function friendsIconUri() {
+        let col = theme.urlColor("#22c55e");
+        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'>" +
+               "<path d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M22 21v-2a4 4 0 0 0-3-3.87'/><path d='M16 3.13a4 4 0 0 1 0 7.75'/>" +
+               "</svg>";
+    }
+
     function resolveCommunityLogo(logoKey, title, notes) {
         let k = (logoKey || "").toLowerCase().trim();
         for (let i = 0; i < communityLogos.length; i++) {
@@ -215,7 +234,7 @@ Item {
             return "file://" + Quickshell.shellPath("icons/claude.svg");
         }
         if (txt.indexOf("devin") !== -1 || txt.indexOf("cognition") !== -1) {
-            return "file:///usr/share/pixmaps/devin-desktop.png";
+            return "file:///home/ferram/.local/share/icons/devin-desktop.png";
         }
         if (txt.indexOf("gdg") !== -1 || txt.indexOf("google developer") !== -1 || txt.indexOf("devfest") !== -1 || txt.indexOf("google") !== -1) {
             return "file://" + Quickshell.shellPath("icons/community-gdg.svg");
@@ -235,7 +254,9 @@ Item {
         if (cLow === "sara" || tLow.indexOf("sara") !== -1) return { source: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg", width: 12, height: 12 };
         if (cLow === "marvel" || tLow.indexOf("doomsday") !== -1 || tLow.indexOf("marvel") !== -1) return { source: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/marvel.svg", width: 18, height: 9 };
         if (cLow === "projects") return { source: codeIconUri("#14b8a6"), width: 13, height: 13 };
-        if (cLow === "free lance" || cLow === "free-lance" || cLow === "freelance") return { source: codeIconUri("#06b6d4"), width: 13, height: 13 };
+        if (cLow === "free lance" || cLow === "free-lance" || cLow === "freelance") return { source: codeIconUri("#84cc16"), width: 13, height: 13 };
+        if (cLow === "cumpleaños" || cLow === "cumpleanos" || cLow === "birthday" || cLow === "birthdays" || tLow.indexOf("cumpleaños") !== -1 || tLow.indexOf("cumpleanos") !== -1 || tLow.indexOf("birthday") !== -1) return { source: birthdayIconUri(), width: 13, height: 13 };
+        if (cLow === "friends" || cLow === "amigos" || tLow.indexOf("friends") !== -1 || tLow.indexOf("amigos") !== -1) return { source: friendsIconUri(), width: 13, height: 13 };
         if (cLow === "personal") return { source: personalIconUri(), width: 13, height: 13 };
         if (cLow === "workshops" || cLow === "workshop") return { source: workshopsIconUri(), width: 13, height: 13 };
         if (cLow === "community") return { source: resolveCommunityLogo(logoKey, title, notes), width: 13, height: 13 };
@@ -1341,15 +1362,61 @@ Item {
                                                 anchors.fill: parent
                                                 radius: 7
                                                 visible: !dayCell.isSelected
+                                                gradient: dayCell.isChristmasDay ? clockDec25Grad : null
                                                 color: {
                                                     if (dayCellMa.containsMouse) return theme.surfaceHover;
+                                                    if (dayCell.isChristmasDay) return "transparent";
+                                                    if (dayCell.isChristmasEve) return Qt.rgba(245/255, 158/255, 11/255, 0.15);
+                                                    if (dayCell.mexicanHoliday && dayCell.isCurrentMonth) return Qt.rgba(245/255, 158/255, 11/255, 0.15);
                                                     if (dayCell.isToday) return Qt.rgba(76/255, 112/255, 161/255, 0.16);
                                                     return "transparent";
                                                 }
-                                                border.color: dayCell.isToday ? "#4c70a1" : "transparent"
+                                                border.color: dayCell.isChristmasDay
+                                                    ? "#fbbf24"
+                                                    : (dayCell.isChristmasEve
+                                                        ? Qt.rgba(245/255, 158/255, 11/255, 0.65)
+                                                        : (dayCell.mexicanHoliday && dayCell.isCurrentMonth
+                                                            ? Qt.rgba(245/255, 158/255, 11/255, 0.50)
+                                                            : (dayCell.isToday ? "#4c70a1" : "transparent")))
                                                 border.width: 1
 
+                                                Gradient {
+                                                    id: clockDec25Grad
+                                                    GradientStop { position: 0.0;  color: Qt.rgba(244/255, 114/255, 102/255, 0.85) }
+                                                    GradientStop { position: 0.49; color: Qt.rgba(230/255, 68/255, 58/255, 0.85) }
+                                                    GradientStop { position: 0.50; color: Qt.rgba(200/255, 50/255, 40/255, 0.88) }
+                                                    GradientStop { position: 1.0;  color: Qt.rgba(143/255, 30/255, 24/255, 0.92) }
+                                                }
+
                                                 Behavior on color { ColorAnimation { duration: 150 } }
+                                            }
+
+                                            // Mini gold 4-point star on Dec 25
+                                            Canvas {
+                                                visible: dayCell.isChristmasDay && !dayCell.isSelected
+                                                width: 8
+                                                height: 8
+                                                anchors.top: parent.top
+                                                anchors.right: parent.right
+                                                anchors.topMargin: -1
+                                                anchors.rightMargin: -1
+                                                z: 3
+                                                onPaint: {
+                                                    let ctx = getContext("2d");
+                                                    ctx.clearRect(0, 0, width, height);
+                                                    ctx.beginPath();
+                                                    ctx.moveTo(4, 0);
+                                                    ctx.lineTo(5.1, 2.9);
+                                                    ctx.lineTo(8, 4);
+                                                    ctx.lineTo(5.1, 5.1);
+                                                    ctx.lineTo(4, 8);
+                                                    ctx.lineTo(2.9, 5.1);
+                                                    ctx.lineTo(0, 4);
+                                                    ctx.lineTo(2.9, 2.9);
+                                                    ctx.closePath();
+                                                    ctx.fillStyle = "#fde047";
+                                                    ctx.fill();
+                                                }
                                             }
 
                                             CalendarDayTile {
@@ -1366,12 +1433,15 @@ Item {
                                                 color: {
                                                     if (!dayCell.isCurrentMonth) return theme.textMuted;
                                                     if (dayCell.isSelected) return "#ffffff";
+                                                    if (dayCell.isChristmasDay) return "#ffffff";
+                                                    if (dayCell.isChristmasEve) return "#fcd34d";
                                                     if (dayCell.isToday) return "#4c70a1";
+                                                    if (dayCell.mexicanHoliday) return "#fbbf24";
                                                     return theme.text;
                                                 }
                                                 font.family: theme.fontFamily
                                                 font.pixelSize: dayCell.isSelected ? 11 : 12
-                                                font.weight: (dayCell.isSelected || dayCell.isToday) ? Font.Bold : Font.DemiBold
+                                                font.weight: (dayCell.isSelected || dayCell.isToday || dayCell.mexicanHoliday || dayCell.isChristmasDay || dayCell.isChristmasEve) ? Font.Bold : Font.DemiBold
                                             }
 
                                             Row {
@@ -1519,19 +1589,29 @@ Item {
                                     radius: (root.parentWindow && root.parentWindow.isRetro) ? 6 : 12
                                     color: root.showAddForm
                                         ? (addBtnMa.containsMouse ? Qt.rgba(255, 69, 58, 0.25) : Qt.rgba(255, 69, 58, 0.15))
-                                        : ((root.parentWindow && root.parentWindow.isRetro) ? "#4c70a1" : (addBtnMa.containsMouse ? Qt.rgba(255, 255, 255, 0.2) : Qt.rgba(255, 255, 255, 0.1)))
-                                    gradient: (!root.showAddForm && root.parentWindow && root.parentWindow.isRetro) ? addBtnGrad : null
+                                        : ((root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#4c70a1" : "#3f6599") : (addBtnMa.containsMouse ? Qt.rgba(255, 255, 255, 0.2) : Qt.rgba(255, 255, 255, 0.1)))
+                                    gradient: (!root.showAddForm && root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? addBtnGrad : addBtnDarkGrad) : null
                                     border.color: root.showAddForm
                                         ? theme.red
                                         : ((root.parentWindow && root.parentWindow.isRetro) ? "#32527e" : (addBtnMa.containsMouse ? theme.borderGlow : theme.borderSubtle))
                                     border.width: 1
 
+                                    // iOS 6 glossy blue (Retro Light — matches the blue nav bar)
                                     Gradient {
                                         id: addBtnGrad
                                         GradientStop { position: 0.0; color: "#84a6d1" }
                                         GradientStop { position: 0.49; color: "#5b83b6" }
                                         GradientStop { position: 0.50; color: "#4870a6" }
                                         GradientStop { position: 1.0; color: "#3f6599" }
+                                    }
+
+                                    // iOS 6 blue (Retro Dark — matches RetroMetalButton)
+                                    Gradient {
+                                        id: addBtnDarkGrad
+                                        GradientStop { position: 0.0; color: addBtnMa.containsMouse ? "#9ebae0" : "#84a6d1" }
+                                        GradientStop { position: 0.49; color: addBtnMa.containsMouse ? "#6e93c2" : "#5b83b6" }
+                                        GradientStop { position: 0.50; color: addBtnMa.containsMouse ? "#527db0" : "#4870a6" }
+                                        GradientStop { position: 1.0; color: addBtnMa.containsMouse ? "#4a73a8" : "#3f6599" }
                                     }
 
                                     Row {
@@ -3098,14 +3178,6 @@ Item {
                                                 height: 18
                                                 smooth: true
                                                 fillMode: Image.PreserveAspectFit
-
-                                                scale: 1.0
-                                                SequentialAnimation on scale {
-                                                    loops: Animation.Infinite
-                                                    running: popup.visible && f1EventCard.visible
-                                                    NumberAnimation { from: 0.94; to: 1.08; duration: 1100; easing.type: Easing.InOutSine }
-                                                    NumberAnimation { from: 1.08; to: 0.94; duration: 1100; easing.type: Easing.InOutSine }
-                                                }
                                             }
                                         }
 
@@ -3126,7 +3198,18 @@ Item {
 
                                             Text {
                                                 visible: text !== ""
-                                                text: (root.selectedF1Event && root.selectedF1Event.circuit) ? root.selectedF1Event.circuit : ""
+                                                text: {
+                                                    let e = root.selectedF1Event;
+                                                    if (!e) return "";
+                                                    let s = e.circuit || "";
+                                                    if (e.time) {
+                                                        let d = new Date(root.selectedDateStr + "T" + e.time);
+                                                        if (!isNaN(d.getTime())) {
+                                                            s += (s ? " • " : "") + d.toLocaleTimeString(Qt.locale(), "HH:mm");
+                                                        }
+                                                    }
+                                                    return s;
+                                                }
                                                 color: theme.textSub
                                                 font.family: theme.fontFamily
                                                 font.pixelSize: 10
@@ -3238,14 +3321,6 @@ Item {
                                                     height: 24
                                                     smooth: true
                                                     fillMode: Image.PreserveAspectFit
-
-                                                    scale: 1.0
-                                                    SequentialAnimation on scale {
-                                                        loops: Animation.Infinite
-                                                        running: popup.visible && nbaEventCard.visible
-                                                        NumberAnimation { from: 0.94; to: 1.08; duration: 1100; easing.type: Easing.InOutSine }
-                                                        NumberAnimation { from: 1.08; to: 0.94; duration: 1100; easing.type: Easing.InOutSine }
-                                                    }
                                                 }
                                             }
 
@@ -3362,12 +3437,17 @@ Item {
 
                                 // Empty State Card
                                 Rectangle {
+                                    readonly property bool retro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
                                     visible: parent.dayItems.length === 0 && !root.showAddForm
                                     width: parent.width
                                     height: 72
-                                    radius: 8
-                                    color: emptyMa.containsMouse ? theme.surfaceHover : Qt.rgba(255, 255, 255, 0.03)
-                                    border.color: emptyMa.containsMouse ? theme.borderGlow : theme.borderSubtle
+                                    radius: retro ? 10 : 8
+                                    color: retro
+                                        ? (emptyMa.containsMouse ? (theme.isLight ? "#eef2f8" : "#1d293a") : "transparent")
+                                        : (emptyMa.containsMouse ? theme.surfaceHover : Qt.rgba(255, 255, 255, 0.03))
+                                    border.color: retro
+                                        ? (theme.isLight ? "#cbd5e1" : "#334155")
+                                        : (emptyMa.containsMouse ? theme.borderGlow : theme.borderSubtle)
                                     border.width: 1
 
                                     Column {
@@ -3417,7 +3497,15 @@ Item {
                                     }
                                 }
 
-                                // Google Calendar Style Event Cards
+                                // Event rows — grouped iOS 6 table in Retro; spaced cards in Glass
+                                Column {
+                                    width: parent.width
+                                    spacing: (root.parentWindow && root.parentWindow.isRetro) ? 0 : 10
+
+                                    // Forward the section-level dayItems so the Repeater's
+                                    // `parent.dayItems` still resolves after wrapping
+                                    property var dayItems: parent.dayItems
+
                                 Repeater {
                                     model: {
                                         let items = parent.dayItems;
@@ -3429,6 +3517,7 @@ Item {
                                     }
                                     Rectangle {
                                         id: remCard
+                                        readonly property bool retro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
                                         property bool isHovered: cardMa.containsMouse || delMa.containsMouse
                                         property color catCol: root.getCategoryColor(modelData.category, modelData.title)
                                         property bool hasPhoto: !!(modelData.photo && modelData.photo.trim().length > 0)
@@ -3439,15 +3528,27 @@ Item {
                                         property bool isNSQK: titleLow.indexOf("nsqk") !== -1 || titleLow.indexOf("mosca") !== -1
                                         width: dayDetailCol.width
                                         height: hasPhoto ? 58 : 50
-                                        radius: 8
-                                        color: remCard.isHovered
+                                        radius: remCard.retro ? 0 : 8
+                                        color: remCard.retro
+                                            ? (remCard.isHovered ? (theme.isLight ? "#eef2f8" : "#1d293a") : "transparent")
+                                            : (remCard.isHovered
                                             ? Qt.rgba(remCard.catCol.r, remCard.catCol.g, remCard.catCol.b, 0.18)
-                                            : Qt.rgba(remCard.catCol.r, remCard.catCol.g, remCard.catCol.b, 0.08)
-                                        border.color: remCard.isHovered
+                                            : Qt.rgba(remCard.catCol.r, remCard.catCol.g, remCard.catCol.b, 0.08))
+                                        border.color: remCard.retro ? "transparent" : (remCard.isHovered
                                             ? remCard.catCol
-                                            : Qt.rgba(remCard.catCol.r, remCard.catCol.g, remCard.catCol.b, 0.30)
-                                        border.width: 1
+                                            : Qt.rgba(remCard.catCol.r, remCard.catCol.g, remCard.catCol.b, 0.30))
+                                        border.width: remCard.retro ? 0 : 1
                                         clip: true
+
+                                        // iOS 6 grouped row divider
+                                        Rectangle {
+                                            visible: remCard.retro && index > 0
+                                            anchors.top: parent.top
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            height: 1
+                                            color: theme.isLight ? "#e2e6ec" : "#233042"
+                                        }
 
                                         Behavior on color { ColorAnimation { duration: 150 } }
                                         Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -3632,7 +3733,7 @@ Item {
                                                     Text {
                                                         visible: !!(modelData.repeat && modelData.repeat !== "none")
                                                         text: "󰑖 " + root.getRepeatLabel(modelData.repeat, modelData.repeat_days)
-                                                        color: theme.blueLight
+                                                        color: remCard.retro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.blueLight
                                                         font.family: "GeistMono Nerd Font Propo"
                                                         font.pixelSize: 9
                                                         anchors.verticalCenter: parent.verticalCenter
@@ -3649,7 +3750,7 @@ Item {
                                                     Text {
                                                         visible: remCard.hasPhoto
                                                         text: "󰄄"
-                                                        color: theme.blue
+                                                        color: remCard.retro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.blue
                                                         font.family: "GeistMono Nerd Font Propo"
                                                         font.pixelSize: 10
                                                         opacity: 0.85
@@ -3706,6 +3807,7 @@ Item {
                                             onClicked: root.startEdit(modelData)
                                         }
                                     }
+                                }
                                 }
                             }
                         }
