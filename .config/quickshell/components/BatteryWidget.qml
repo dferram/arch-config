@@ -143,20 +143,20 @@ Item {
         return theme.blue;
     }
 
-    // Lucide horizontal battery icon (matching Night Mode aesthetic)
+    // Lucide horizontal battery icon — wider-than-tall silhouette like the original
     property string iconDataUri: {
         let col = theme.urlColor(root.activePopupId === "battery" ? "#ffffff" : root.batteryColor);
-        let fillW = Math.max(1.8, Math.min(12.0, (currentPercent / 100.0) * 12.0));
-        let nub = "<path d='M19 10.2 h1.2 c0.6 0 1.0 0.4 1.0 1.0 v1.6 c0 0.6 -0.4 1.0 -1.0 1.0 H19' fill='" + col + "'/>";
+        let fillW = Math.max(1.9, Math.min(14.5, (currentPercent / 100.0) * 14.5));
+        let nub = "<path d='M20 9.6 h1.3 c0.7 0 1.2 0.5 1.2 1.2 v2.4 c0 0.7 -0.5 1.2 -1.2 1.2 H20' fill='" + col + "'/>";
         if (isCharging) {
             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'>" +
-                   "<rect x='2.5' y='6.5' width='16' height='11' rx='2.5' stroke='" + col + "' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/>" + nub +
-                   "<path d='M11.5 7 L8 12 h3.5 L9.5 17 L14 11.5 h-3 z' fill='" + col + "'/></svg>";
+                   "<rect x='1.5' y='5.5' width='18.5' height='13' rx='2.8' stroke='" + col + "' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/>" + nub +
+                   "<path d='M11.7 6.4 L7.9 12.2 h4.1 L9.7 17.8 L14.8 11.5 h-4 z' fill='" + col + "'/></svg>";
         } else {
             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'>" +
-                   "<rect x='2.5' y='6.5' width='16' height='11' rx='2.5' stroke='" + col + "' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/>" + nub +
-                   "<rect x='4.5' y='8.5' width='12' height='7' rx='1.2' fill='" + col + "' fill-opacity='0.16'/>" +
-                   "<rect x='4.5' y='8.5' width='" + fillW + "' height='7' rx='1.2' fill='" + col + "'/></svg>";
+                   "<rect x='1.5' y='5.5' width='18.5' height='13' rx='2.8' stroke='" + col + "' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/>" + nub +
+                   "<rect x='3.5' y='7.3' width='14.5' height='9.4' rx='1.5' fill='" + col + "' fill-opacity='0.16'/>" +
+                   "<rect x='3.5' y='7.3' width='" + fillW + "' height='9.4' rx='1.5' fill='" + col + "'/></svg>";
         }
     }
 

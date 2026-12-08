@@ -243,7 +243,7 @@ Item {
         { keywords: ["colgate", "colpal"], icon: root.cpSvgUri },
         { keywords: ["troyanos", "uaq"], icon: root.troyanosSvgUri },
         { keywords: ["swagger", "swagger-ui", "api-docs", "/docs", "openapi"], icon: root.swaggerSvgUri },
-        { keywords: ["youtube", "youtu.be", "music.youtube"], icon: "file:///home/ferram/.local/share/icons/youtube.png" },
+        { keywords: ["youtube", "youtu.be", "music.youtube"], icon: root.isRetro ? Quickshell.shellPath("icons/youtube-retro.svg") : "file:///home/ferram/.local/share/icons/youtube.png" },
         { keywords: ["whatsapp", "web.whatsapp"], icon: "file:///home/ferram/.local/share/icons/whatsapp.svg" },
         { keywords: ["instagram"], icon: root.instagramSvgUri },
         { keywords: ["chatgpt", "openai"], icon: "file:///home/ferram/.local/share/icons/chatgpt.svg" },
@@ -999,8 +999,8 @@ Item {
                     // Assets that are already full retro tiles skip the pill-level iOS 6 treatment
                     readonly property bool iconIsRetroTile: ("" + iconSource).indexOf("-retro") !== -1
 
-                    // Dynamic width for fluid modern feel (retro: baked tiles stay square — the pill IS the icon)
-                    width: (root.isRetro && iconIsRetroTile) ? 24 : (isFocused ? 38 : (isCurrent ? 34 : (hasClients ? (isTerminalClient ? 32 : 30) : 26)))
+                    // Dynamic width for fluid modern feel
+                    width: isFocused ? 38 : (isCurrent ? 34 : (hasClients ? (isTerminalClient ? 32 : 30) : 26))
                     height: 24
                     radius: theme.radiusSmall - 2
                     anchors.verticalCenter: parent.verticalCenter
@@ -1082,10 +1082,9 @@ Item {
                         id: appIconImg
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: wsPill.isCurrent ? -1 : 0
-                        width: root.isRetro && wsPill.iconIsRetroTile ? parent.width - 2
-                           : wsPill.iconIsRetroTile ? 22 : 22
-                        height: root.isRetro && wsPill.iconIsRetroTile ? parent.height - 2
-                            : wsPill.iconIsRetroTile ? 20 : 18
+                        // One fixed icon size for everything in retro (18px); glass keeps legacy sizes
+                        width: root.isRetro ? 18 : 22
+                        height: root.isRetro ? 18 : (wsPill.iconIsRetroTile ? 20 : 18)
                         source: wsPill.iconSource
                         sourceSize: Qt.size(64, 64)
                         fillMode: Image.PreserveAspectFit
@@ -1130,6 +1129,21 @@ Item {
                             GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.06) }
                             GradientStop { position: 0.52; color: Qt.rgba(1, 1, 1, 0.0) }
                             GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+                        }
+                    }
+
+                    // iOS 6 selected segment: pressed look — dark inner lip on top,
+                    // faint light edge on the bottom (retro only)
+                    Rectangle {
+                        visible: root.isRetro && wsPill.isCurrent
+                        opacity: wsPill.isFocused ? 1.0 : 0.65
+                        anchors.fill: parent
+                        radius: parent.radius
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.42) }
+                            GradientStop { position: 0.3; color: Qt.rgba(0, 0, 0, 0.16) }
+                            GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.0) }
+                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.07) }
                         }
                     }
 

@@ -761,12 +761,12 @@ ShellRoot {
                             onTogglePopup: (id) => barWindow.togglePopup(id)
                         }
 
-                        // Subtle vertical separator
-                        Rectangle {
-                            width: 1
-                            height: 16
+                        // iOS 6 engraved groove (retro) / subtle divider (glass)
+                        Row {
                             anchors.verticalCenter: parent.verticalCenter
-                            color: theme.borderSubtle
+                            spacing: barWindow.isRetro ? 1 : 0
+                            Rectangle { width: 1; height: barWindow.isRetro ? 17 : 16; color: barWindow.isRetro ? (barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6)) : theme.borderSubtle }
+                            Rectangle { visible: barWindow.isRetro; width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
                         }
 
                         WorkspacesWidget {
@@ -774,6 +774,13 @@ ShellRoot {
                             targetScreen: barWindow.screen ? barWindow.screen : modelData
                             isLight: barWindow.isLight
                             isRetro: barWindow.isRetro
+                        }
+
+                        Row {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: barWindow.isRetro ? 1 : 0
+                            Rectangle { width: 1; height: barWindow.isRetro ? 17 : 16; color: barWindow.isRetro ? (barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6)) : theme.borderSubtle }
+                            Rectangle { visible: barWindow.isRetro; width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
                         }
 
                         MediaWidget {
@@ -835,6 +842,14 @@ ShellRoot {
                             activePopupId: barWindow.currentPopup
                             onTogglePopup: (id) => barWindow.togglePopup(id)
                         }
+
+                        Row {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: barWindow.isRetro ? 1 : 0
+                            Rectangle { width: 1; height: barWindow.isRetro ? 17 : 16; color: barWindow.isRetro ? (barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6)) : theme.borderSubtle }
+                            Rectangle { visible: barWindow.isRetro; width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
+                        }
+
                         ClockWidget {
                             parentWindow: barWindow
                             activePopupId: barWindow.currentPopup
@@ -899,10 +914,27 @@ ShellRoot {
                             onTogglePopup: (id) => barWindow.togglePopup(id)
                         }
 
+                        // iOS 6 engraved groove separators between tray segments (retro)
+                        Row {
+                            visible: barWindow.isRetro
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+                            Rectangle { width: 1; height: 17; color: barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6) }
+                            Rectangle { width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
+                        }
+
                         StorageWidget {
                             parentWindow: barWindow
                             activePopupId: barWindow.currentPopup
                             onTogglePopup: (id) => barWindow.togglePopup(id)
+                        }
+
+                        Row {
+                            visible: barWindow.isRetro
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+                            Rectangle { width: 1; height: 17; color: barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6) }
+                            Rectangle { width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
                         }
 
                         BluetoothWidget {
@@ -911,10 +943,26 @@ ShellRoot {
                             onTogglePopup: (id) => barWindow.togglePopup(id)
                         }
 
+                        Row {
+                            visible: barWindow.isRetro
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+                            Rectangle { width: 1; height: 17; color: barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6) }
+                            Rectangle { width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
+                        }
+
                         WifiWidget {
                             parentWindow: barWindow
                             activePopupId: barWindow.currentPopup
                             onTogglePopup: (id) => barWindow.togglePopup(id)
+                        }
+
+                        Row {
+                            visible: barWindow.isRetro
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+                            Rectangle { width: 1; height: 17; color: barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6) }
+                            Rectangle { width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
                         }
 
                         BatteryWidget {

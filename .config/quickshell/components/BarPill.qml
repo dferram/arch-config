@@ -13,6 +13,7 @@ Rectangle {
     }
 
     property string iconSource: ""
+    property int iconSize: 16
     property bool preserveIconColor: false
     property color iconColor: theme.text
     property string text: ""
@@ -127,12 +128,33 @@ Rectangle {
                 }
             }
 
+            // iOS 6 engraved glyph: dark duplicate dropped 1px under the icon
+            Image {
+                id: pillImgBevel
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: 1.2
+                width: root.iconSize
+                height: root.iconSize
+                sourceSize: Qt.size(root.iconSize * 2, root.iconSize * 2)
+                source: root.iconSource
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+                visible: root.isRetro && root.iconSource !== ""
+            }
+            ColorOverlay {
+                anchors.fill: pillImgBevel
+                source: pillImgBevel
+                color: root.isLight ? Qt.rgba(0.12, 0.2, 0.33, 0.55) : Qt.rgba(0, 0, 0, 0.55)
+                visible: pillImgBevel.visible
+            }
+
             Image {
                 id: pillImg
                 anchors.centerIn: parent
-                width: 18
-                height: 18
-                sourceSize: Qt.size(36, 36)
+                width: root.iconSize
+                height: root.iconSize
+                sourceSize: Qt.size(root.iconSize * 2, root.iconSize * 2)
                 source: root.iconSource
                 fillMode: Image.PreserveAspectFit
                 smooth: true
