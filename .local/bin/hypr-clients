@@ -11,7 +11,7 @@ import urllib.parse
 
 KNOWN_TOOLS = (
     "devin", "codex", "openai-codex", "agy", "antigravity", "gemini", "claude",
-    "chatgpt", "sgpt", "ollama", "copilot", "deepseek", "aider",
+    "chatgpt", "sgpt", "ollama", "copilot", "deepseek", "aider", "opencode",
     "lazydocker", "docker", "podman", "lazygit", "git", "gh", "nvim", "neovim", "vim",
     "btop", "htop", "nvtop", "cava", "psql",
     "node", "nodemon", "npm", "npx", "vite", "next", "pnpm", "bun"
@@ -125,22 +125,46 @@ def get_foreground_process(pid):
     return None
 
 def get_stremio_active_names():
-    """Names of torrents Stremio is currently streaming (local server stats)."""
+    """Names of torrents Stremio is currently streaming (local server stats).
+
+    Only the torrent with real download activity counts: idle swarm
+    connections (seeding old torrents) must not leak into the window title.
+    """
     try:
         import urllib.request
         with urllib.request.urlopen("http://127.0.0.1:11470/stats.json", timeout=0.4) as r:
             data = json.loads(r.read().decode("utf-8", errors="ignore"))
-        names = []
+        best, best_speed = None, 0
         for t in data.values():
             if not isinstance(t, dict) or t.get("swarmPaused"):
                 continue
-            if t.get("wires") or t.get("swarmConnections"):
-                n = t.get("name")
-                if n:
-                    names.append(n)
-        return names
+            speed = sum(w.get("downSpeed", 0) or 0 for w in (t.get("wires") or []))
+            if speed > best_speed and t.get("name"):
+                best, best_speed = t["name"], speed
+        return [best] if best else []
     except Exception:
         return []
+
+
+def get_stremio_now_playing():
+    """Title of the media Stremio is currently playing (via MPRIS).
+
+    Authoritative for icon resolution: once a download finishes the window
+    title shrinks back to just "Stremio" and stats.json shows downSpeed 0,
+    but MPRIS still reports the playing track.
+    """
+    try:
+        status = subprocess.check_output(
+            ["playerctl", "-p", "Stremio", "status"],
+            text=True, timeout=0.6, stderr=subprocess.DEVNULL).strip()
+        if status not in ("Playing", "Paused"):
+            return None
+        title = subprocess.check_output(
+            ["playerctl", "-p", "Stremio", "metadata", "xesam:title"],
+            text=True, timeout=0.6, stderr=subprocess.DEVNULL).strip()
+        return title or None
+    except Exception:
+        return None
 
 def get_chromium_title_url_maps():
     """Map browser page titles to URLs across Chromium/Chrome/Brave profiles."""
@@ -281,7 +305,15 @@ try:
                 c["browserUrl"] = url
                 c["browserHost"] = (urllib.parse.urlparse(url).hostname or "").lower()
         if "stremio" in cls:
-            names = get_stremio_active_names()
+            # MPRIS wins: it reflects what is actually playing right now.
+            # Torrent names are only a fallback (pre-playback / MPRIS missing)
+            # so a seeding verse torrent can't shadow the real title.
+            names = []
+            now_playing = get_stremio_now_playing()
+            if now_playing:
+                names.append(now_playing)
+            else:
+                names.extend(get_stremio_active_names())
             if names:
                 c["title"] = f"{c.get('title') or 'Stremio'} - {', '.join(names)}"
         if any(term in cls for term in ("kitty", "terminal", "alacritty", "foot", "wezterm", "xterm")):
