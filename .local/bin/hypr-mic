@@ -31,12 +31,17 @@ def notify_mic(is_muted):
 
 def main():
     action = sys.argv[1].lower().strip() if len(sys.argv) > 1 else "toggle"
+    # "status": read-only — used for keys whose firmware already toggles the
+    # codec mute (Huawei F7/voice key); toggling again would cancel it out.
     if action in ["toggle", "mute", "t"]:
         subprocess.run(["pactl", "set-source-mute", "@DEFAULT_SOURCE@", "toggle"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif action == "on":
         subprocess.run(["pactl", "set-source-mute", "@DEFAULT_SOURCE@", "0"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif action == "off":
         subprocess.run(["pactl", "set-source-mute", "@DEFAULT_SOURCE@", "1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif action == "status":
+        import time
+        time.sleep(0.15)  # let the firmware codec flip settle before reading
 
     is_muted = get_mute_status()
     notify_mic(is_muted)
