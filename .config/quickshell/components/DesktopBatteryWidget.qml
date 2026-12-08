@@ -149,6 +149,7 @@ Rectangle {
         onClicked: (mouse) => {
             if (mouse.button !== Qt.LeftButton || isDragging) return;
             root.cycleViewMode();
+            if (!sysfsProc.running) sysfsProc.running = true;
         }
     }
 

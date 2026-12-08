@@ -153,6 +153,10 @@ Rectangle {
         onReleased: {
             if (isDragging) { let w = root.wrapper || root.findWrapper(); if (w) w.endDrag(); isDragging = false; }
         }
+        onClicked: (mouse) => {
+            if (mouse.button !== Qt.LeftButton || isDragging) return;
+            if (!astroProc.running) astroProc.running = true;
+        }
     }
 
     ColumnLayout {

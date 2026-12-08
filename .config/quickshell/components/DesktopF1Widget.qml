@@ -1012,6 +1012,11 @@ Rectangle {
                         if (w) w.endDrag();
                     }
                 }
+
+                onClicked: (mouse) => {
+                    if (mouse.button !== Qt.LeftButton || isDragging) return;
+                    if (!f1Proc.running) f1Proc.running = true;
+                }
             }
         }
     }

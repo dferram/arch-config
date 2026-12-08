@@ -337,6 +337,7 @@ Rectangle {
                 onClicked: (mouse) => {
                     if (mouse.button !== Qt.LeftButton || isDragging) return;
                     root.cycleViewMode();
+                    if (!readRemindersProc.running) readRemindersProc.running = true;
                 }
             }
 
@@ -447,13 +448,13 @@ Rectangle {
                                     if (isCommunity) {
                                         if (logoLow === "fof-qro") return "file://" + Quickshell.shellPath("icons/community-fof-qro.svg");
                                         if (logoLow === "claude") return "file://" + Quickshell.shellPath("icons/claude.svg");
-                                        if (logoLow === "devin") return "file:///usr/share/pixmaps/devin-desktop.png";
+                                        if (logoLow === "devin") return "file:///home/ferram/.local/share/icons/devin-desktop.png";
                                         if (logoLow === "gdg") return "file://" + Quickshell.shellPath("icons/community-gdg.svg");
                                         if (logoLow === "default") return "file://" + Quickshell.shellPath("icons/community-default.svg");
                                         let full = titleLow + " " + notesLow;
                                         if (full.indexOf("figma") !== -1 || full.indexOf("fof") !== -1) return "file://" + Quickshell.shellPath("icons/community-fof-qro.svg");
                                         if (full.indexOf("claude") !== -1 || full.indexOf("anthropic") !== -1) return "file://" + Quickshell.shellPath("icons/claude.svg");
-                                        if (full.indexOf("devin") !== -1 || full.indexOf("cognition") !== -1) return "file:///usr/share/pixmaps/devin-desktop.png";
+                                        if (full.indexOf("devin") !== -1 || full.indexOf("cognition") !== -1) return "file:///home/ferram/.local/share/icons/devin-desktop.png";
                                         if (full.indexOf("gdg") !== -1 || full.indexOf("google developer") !== -1 || full.indexOf("devfest") !== -1 || full.indexOf("google") !== -1) return "file://" + Quickshell.shellPath("icons/community-gdg.svg");
                                         return "file://" + Quickshell.shellPath("icons/community-default.svg");
                                     }

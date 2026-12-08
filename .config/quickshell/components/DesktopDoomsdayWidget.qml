@@ -778,6 +778,11 @@ Item {
                     isDragging = false;
                 }
             }
+
+            onClicked: (mouse) => {
+                if (mouse.button !== Qt.LeftButton || isDragging) return;
+                if (!readRemindersProc.running) readRemindersProc.running = true;
+            }
         }
     }
 }

@@ -670,6 +670,11 @@ Rectangle {
                         if (w) w.endDrag();
                     }
                 }
+
+                onClicked: (mouse) => {
+                    if (mouse.button !== Qt.LeftButton || isDragging) return;
+                    if (!nbaProc.running) nbaProc.running = true;
+                }
             }
         }
 

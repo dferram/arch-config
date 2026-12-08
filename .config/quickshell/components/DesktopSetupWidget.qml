@@ -152,6 +152,11 @@ Rectangle {
                 if (root.wrapper) root.wrapper.endDrag();
             }
         }
+
+        onClicked: (mouse) => {
+            if (mouse.button !== Qt.LeftButton || isDragging) return;
+            if (!statusProc.running) statusProc.running = true;
+        }
     }
 
     // Retro Aqua Header Title

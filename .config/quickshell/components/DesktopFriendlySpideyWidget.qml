@@ -107,6 +107,7 @@ Item {
     }
 
     Process {
+        id: readRemindersProc
         command: [Quickshell.env("HOME") + "/.local/bin/hypr-reminders", "list"]
         running: true
         stdout: StdioCollector {
@@ -534,6 +535,10 @@ Item {
                 let w = root.wrapper || root.findWrapper();
                 if (isDragging && w && w.endDrag) w.endDrag();
                 isDragging = false;
+            }
+            onClicked: (mouse) => {
+                if (mouse.button !== Qt.LeftButton || isDragging) return;
+                if (!readRemindersProc.running) readRemindersProc.running = true;
             }
         }
     }

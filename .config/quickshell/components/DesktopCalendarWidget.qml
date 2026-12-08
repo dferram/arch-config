@@ -158,6 +158,7 @@ Rectangle {
         onClicked: (mouse) => {
             if (mouse.button !== Qt.LeftButton || isDragging) return;
             root.toggleViewMode();
+            if (!loadViewProc.running) loadViewProc.running = true;
         }
     }
 

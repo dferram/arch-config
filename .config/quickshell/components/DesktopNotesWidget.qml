@@ -109,6 +109,10 @@ Rectangle {
     property string lastUpdated: ""
     property bool isHovered: hoverHandler.hovered
 
+    function refreshNow() {
+        if (!readNotesProc.running) readNotesProc.running = true;
+    }
+
     // Read initial notes from backend helper
     Process {
         id: readNotesProc
