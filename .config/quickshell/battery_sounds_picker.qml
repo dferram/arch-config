@@ -52,32 +52,32 @@ ShellRoot {
         property string statusMsg: ""
 
         readonly property var slots: [
-            { id: "bat_warn",    label: "Battery 10%",          sub: "Low level",            target: "bat",   key: "warning",         color: "#f59e0b", iconPath: "file:///home/ferram/.local/share/icons/battery-warning.svg", glyph: "" },
-            { id: "bat_crit",    label: "Battery 5%",           sub: "Critical level",       target: "bat",   key: "critical",        color: "#ef4444", iconPath: "file:///home/ferram/.local/share/icons/battery-warning.svg", glyph: "" },
-            { id: "bat_ac_in",   label: "Charger Connected",    sub: "AC power plugged",     target: "bat",   key: "ac_connected",    color: "#22c55e", iconPath: "file:///home/ferram/.local/share/icons/battery-charging.svg", glyph: "" },
-            { id: "bat_ac_out",  label: "Charger Disconnected", sub: "Switched to battery",  target: "bat",   key: "ac_disconnected", color: "#fb923c", iconPath: "file:///home/ferram/.local/share/icons/battery.svg", glyph: "" },
-            { id: "n_login",     label: "Login / Startup",      sub: "On session login",     target: "notif", key: "login",           color: "#38bdf8", iconPath: "", glyph: "󰍂" },
-            { id: "n_timer",     label: "Timers / Alarms",      sub: "Countdown finished",   target: "notif", key: "timer",           color: "#eab308", iconPath: "", glyph: "󰀠" },
-            { id: "n_sara",      label: "Cal: Sara",            sub: "Sara reminders",       target: "notif", key: "cal_sara",        color: "#ff2d55", iconPath: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg", glyph: "" },
-            { id: "n_marvel",    label: "Cal: Marvel",          sub: "Marvel & Doomsday",    target: "notif", key: "cal_marvel",      color: "#10b981", iconPath: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/marvel.svg", glyph: "" },
-            { id: "n_colgate",   label: "Cal: Colgate",         sub: "Colgate reminders",    target: "notif", key: "cal_colgate",     color: "#ef4444", iconPath: "file:///home/ferram/.local/share/icons/cp.svg", glyph: "" },
-            { id: "n_personal",  label: "Cal: Personal",        sub: "Personal reminders",   target: "notif", key: "cal_personal",    color: "#f97316", iconPath: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23f97316' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>", glyph: "" },
-            { id: "n_projects",  label: "Cal: Projects",        sub: "Project milestones",   target: "notif", key: "cal_projects",    color: "#14b8a6", iconPath: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2314b8a6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>", glyph: "" },
-            { id: "n_health",    label: "Cal: Health",          sub: "Doctor & health",      target: "notif", key: "cal_health",      color: "#10b981", iconPath: "file:///home/ferram/.local/share/icons/heart.svg", glyph: "" },
-            { id: "n_workshops", label: "Cal: Workshops",       sub: "Workshops & classes",  target: "notif", key: "cal_workshops",   color: "#8b5cf6", iconPath: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%238b5cf6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3h20'/><path d='M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3'/><path d='m7 21 5-5 5 5'/></svg>", glyph: "" },
-            { id: "n_community", label: "Cal: Community",       sub: "Meetups & events",     target: "notif", key: "cal_community",   color: "#f59e0b", iconPath: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-default.svg", glyph: "" },
-            { id: "n_freelance", label: "Cal: Freelance",       sub: "Client work",          target: "notif", key: "cal_freelance",   color: "#06b6d4", iconPath: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2306b6d4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>", glyph: "" },
-            { id: "n_school",    label: "Cal: School",          sub: "School & Troyanos",    target: "notif", key: "cal_school",      color: "#a855f7", iconPath: "file:///home/ferram/.local/share/icons/troyanos.svg", glyph: "" },
-            { id: "n_bean",      label: "Cal: Bean",            sub: "Bean reminders",       target: "notif", key: "cal_bean",        color: "#d98a3c", iconPath: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/bean.svg", glyph: "" },
-            { id: "n_nba",       label: "Cal: NBA",             sub: "NBA game reminders",   target: "notif", key: "cal_nba",         color: "#1d428a", iconPath: "file:///home/ferram/.local/share/icons/nba.svg", glyph: "" },
-            { id: "n_calgen",    label: "Cal: General",         sub: "Other calendar events",target: "notif", key: "cal_general",     color: "#60a5fa", iconPath: "file:///home/ferram/.local/share/icons/google-calendar.svg", glyph: "" },
-            { id: "n_msg",       label: "Social / Messages",    sub: "WhatsApp, IG, TG, DC", target: "notif", key: "message",         color: "#25d366", iconPath: "file:///home/ferram/.local/share/icons/whatsapp.svg", glyph: "" },
-            { id: "n_agent",     label: "AI Agents",            sub: "Claude / Agy / Devin", target: "notif", key: "agent",           color: "#8b5cf6", iconPath: "file:///home/ferram/.local/share/icons/antigravity.png", glyph: "" },
-            { id: "n_media",     label: "Browsers / Media",     sub: "Chrome, Spotify, YT",  target: "notif", key: "media_browser",   color: "#ec4899", iconPath: "file:///home/ferram/.local/share/icons/spotify.svg", glyph: "" },
-            { id: "n_sys",       label: "System / Hyprland",    sub: "BT, WiFi, Audio, WS",  target: "notif", key: "system",          color: "#06b6d4", iconPath: "", glyph: "󰌢" },
-            { id: "n_f1",        label: "F1 / Sports",          sub: "Grand Prix & sessions",target: "notif", key: "f1",              color: "#e10600", iconPath: "file:///home/ferram/.local/share/icons/f1-white.svg", glyph: "" },
-            { id: "n_crit",      label: "Critical Alerts",      sub: "High urgency",         target: "notif", key: "critical",        color: "#f97316", iconPath: "", glyph: "󰀪" },
-            { id: "n_default",   label: "General / Fallback",   sub: "Other applications",   target: "notif", key: "default",         color: "#94a3b8", iconPath: "file:///home/ferram/.local/share/icons/arch.svg", glyph: "" }
+            { id: "bat_warn",    label: "Battery 10%",          sub: "Low level",            target: "bat",   key: "warning",         color: "#f59e0b" },
+            { id: "bat_crit",    label: "Battery 5%",           sub: "Critical level",       target: "bat",   key: "critical",        color: "#ef4444" },
+            { id: "bat_ac_in",   label: "Charger Connected",    sub: "AC power plugged",     target: "bat",   key: "ac_connected",    color: "#22c55e" },
+            { id: "bat_ac_out",  label: "Charger Disconnected", sub: "Switched to battery",  target: "bat",   key: "ac_disconnected", color: "#fb923c" },
+            { id: "n_login",     label: "Login / Startup",      sub: "On session login",     target: "notif", key: "login",           color: "#38bdf8" },
+            { id: "n_timer",     label: "Timers / Alarms",      sub: "Countdown finished",   target: "notif", key: "timer",           color: "#eab308" },
+            { id: "n_sara",      label: "Cal: Sara",            sub: "Sara reminders",       target: "notif", key: "cal_sara",        color: "#ff2d55" },
+            { id: "n_marvel",    label: "Cal: Marvel",          sub: "Marvel & Doomsday",    target: "notif", key: "cal_marvel",      color: "#10b981" },
+            { id: "n_colgate",   label: "Cal: Colgate",         sub: "Colgate reminders",    target: "notif", key: "cal_colgate",     color: "#ef4444" },
+            { id: "n_personal",  label: "Cal: Personal",        sub: "Personal reminders",   target: "notif", key: "cal_personal",    color: "#f97316" },
+            { id: "n_projects",  label: "Cal: Projects",        sub: "Project milestones",   target: "notif", key: "cal_projects",    color: "#14b8a6" },
+            { id: "n_health",    label: "Cal: Health",          sub: "Doctor & health",      target: "notif", key: "cal_health",      color: "#10b981" },
+            { id: "n_workshops", label: "Cal: Workshops",       sub: "Workshops & classes",  target: "notif", key: "cal_workshops",   color: "#8b5cf6" },
+            { id: "n_community", label: "Cal: Community",       sub: "Meetups & events",     target: "notif", key: "cal_community",   color: "#f59e0b" },
+            { id: "n_freelance", label: "Cal: Freelance",       sub: "Client work",          target: "notif", key: "cal_freelance",   color: "#06b6d4" },
+            { id: "n_school",    label: "Cal: School",          sub: "School & Troyanos",    target: "notif", key: "cal_school",      color: "#a855f7" },
+            { id: "n_bean",      label: "Cal: Bean",            sub: "Bean reminders",       target: "notif", key: "cal_bean",        color: "#d98a3c" },
+            { id: "n_nba",       label: "Cal: NBA",             sub: "NBA game reminders",   target: "notif", key: "cal_nba",         color: "#1d428a" },
+            { id: "n_calgen",    label: "Cal: General",         sub: "Other calendar events",target: "notif", key: "cal_general",     color: "#60a5fa" },
+            { id: "n_msg",       label: "Social / Messages",    sub: "WhatsApp, IG, TG, DC", target: "notif", key: "message",         color: "#25d366" },
+            { id: "n_agent",     label: "AI Agents",            sub: "Claude / Agy / Devin", target: "notif", key: "agent",           color: "#8b5cf6" },
+            { id: "n_media",     label: "Browsers / Media",     sub: "Chrome, Spotify, YT",  target: "notif", key: "media_browser",   color: "#ec4899" },
+            { id: "n_sys",       label: "System / Hyprland",    sub: "BT, WiFi, Audio, WS",  target: "notif", key: "system",          color: "#06b6d4" },
+            { id: "n_f1",        label: "F1 / Sports",          sub: "Grand Prix & sessions",target: "notif", key: "f1",              color: "#e10600" },
+            { id: "n_crit",      label: "Critical Alerts",      sub: "High urgency",         target: "notif", key: "critical",        color: "#f97316" },
+            { id: "n_default",   label: "General / Fallback",   sub: "Other applications",   target: "notif", key: "default",         color: "#94a3b8" }
         ]
 
         readonly property var activeSlotObj: {
@@ -396,33 +396,15 @@ ShellRoot {
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 8
+                                        anchors.leftMargin: 10
                                         anchors.rightMargin: 8
-                                        spacing: 8
+                                        spacing: 10
 
+                                        // Category accent dot (color-coded, no decorative icons)
                                         Rectangle {
-                                            width: 24; height: 24; radius: 6
-                                            color: Qt.rgba(Qt.color(modelData.color).r, Qt.color(modelData.color).g, Qt.color(modelData.color).b, 0.18)
-                                            border.color: Qt.rgba(Qt.color(modelData.color).r, Qt.color(modelData.color).g, Qt.color(modelData.color).b, 0.50)
-                                            border.width: 1
-
-                                            Image {
-                                                anchors.centerIn: parent
-                                                visible: (modelData.iconPath || "") !== ""
-                                                width: 15; height: 15
-                                                sourceSize: Qt.size(30, 30)
-                                                source: modelData.iconPath || ""
-                                                fillMode: Image.PreserveAspectFit
-                                                mipmap: true; smooth: true
-                                            }
-                                            Text {
-                                                anchors.centerIn: parent
-                                                visible: (modelData.iconPath || "") === ""
-                                                text: modelData.glyph || "󰂚"
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 13
-                                                color: modelData.color
-                                            }
+                                            width: 10; height: 10; radius: 5
+                                            color: modelData.color
+                                            Layout.alignment: Qt.AlignVCenter
                                         }
 
                                         Column {
@@ -467,7 +449,7 @@ ShellRoot {
                                 accentEdge: win.activeSlotObj.color
                                 Text {
                                     anchors.centerIn: parent
-                                    text: "󰂚 Test Category"
+                                    text: "Test Category"
                                     color: "#f8fafc"
                                     font.family: theme.fontFamily
                                     font.pixelSize: 12
@@ -489,7 +471,7 @@ ShellRoot {
                                 accentEdge: "#3b82f6"
                                 Text {
                                     anchors.centerIn: parent
-                                    text: "󰂞 Test All (Demo)"
+                                    text: "Test All (Demo)"
                                     color: "#93c5fd"
                                     font.family: theme.fontFamily
                                     font.pixelSize: 12
@@ -524,23 +506,9 @@ ShellRoot {
                                 spacing: 10
 
                                 Rectangle {
-                                    width: 30; height: 30; radius: 7
-                                    color: Qt.rgba(Qt.color(win.activeSlotObj.color).r, Qt.color(win.activeSlotObj.color).g, Qt.color(win.activeSlotObj.color).b, 0.20)
-                                    border.color: win.activeSlotObj.color; border.width: 1
-                                    Image {
-                                        anchors.centerIn: parent
-                                        visible: (win.activeSlotObj.iconPath || "") !== ""
-                                        width: 18; height: 18; sourceSize: Qt.size(36, 36)
-                                        source: win.activeSlotObj.iconPath || ""
-                                        fillMode: Image.PreserveAspectFit; mipmap: true; smooth: true
-                                    }
-                                    Text {
-                                        anchors.centerIn: parent
-                                        visible: (win.activeSlotObj.iconPath || "") === ""
-                                        text: win.activeSlotObj.glyph || "󰂚"
-                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15
-                                        color: win.activeSlotObj.color
-                                    }
+                                    width: 12; height: 12; radius: 6
+                                    color: win.activeSlotObj.color
+                                    Layout.alignment: Qt.AlignVCenter
                                 }
 
                                 Column {
