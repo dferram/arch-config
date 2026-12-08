@@ -106,22 +106,25 @@ Item {
         onTriggered: root.refreshTelemetry()
     }
 
+    // iOS 6 active-text blue in Retro (theme.blue* maps to red/orange there)
+    property color normalAccent: root.isRetro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.blueLight
+
     property color statusColor: {
         if (root.cpuPct >= 85 || root.ramPct >= 88 || root.tempC >= 96) return theme.red;
         if (root.cpuPct >= 60 || root.ramPct >= 75 || root.tempC >= 82) return theme.peach;
-        return theme.blueLight;
+        return root.normalAccent;
     }
 
     property color tempColor: {
         if (root.tempC >= 96) return theme.red;
         if (root.tempC >= 82) return theme.peach;
-        return theme.blueLight;
+        return root.normalAccent;
     }
 
     property color ramColor: {
         if (root.ramPct >= 85) return theme.red;
         if (root.ramPct >= 70) return theme.peach;
-        return theme.blue;
+        return root.isRetro ? root.normalAccent : theme.blue;
     }
 
     // Lucide CPU icon
@@ -137,8 +140,9 @@ Item {
     BarPill {
         id: pill
         iconSource: root.iconDataUri
-        text: ""
+        text: "CPU " + root.cpuPct + "% · RAM " + root.ramPct + "%"
         subText: ""
+        showText: root.activePopupId === "resources"
         accentColor: root.statusColor
         active: root.activePopupId === "resources"
         customPadding: 8
@@ -470,23 +474,15 @@ Item {
                                 }
                             }
 
-                            Rectangle {
+                            RetroProgressBar {
                                 width: parent.width
-                                height: 6
-                                radius: 3
-                                color: Qt.rgba(1, 1, 1, 0.08)
-
-                                Rectangle {
-                                    width: Math.max(4, parent.width * (Math.min(100, root.cpuPct) / 100.0))
-                                    height: parent.height
-                                    radius: 3
-                                    gradient: Gradient {
-                                        orientation: Gradient.Horizontal
-                                        GradientStop { position: 0.0; color: root.cpuPct >= 60 ? root.statusColor : theme.blueDeep }
-                                        GradientStop { position: 1.0; color: root.statusColor }
-                                    }
-                                    Behavior on width { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
-                                }
+                                value: root.cpuPct
+                                isRetro: root.isRetro
+                                isLight: theme.isLight
+                                level: root.cpuPct >= 85 ? 2 : (root.cpuPct >= 60 ? 1 : 0)
+                                flatTrackColor: Qt.rgba(1, 1, 1, 0.08)
+                                flatFillStart: root.cpuPct >= 60 ? root.statusColor : theme.blueDeep
+                                flatFillEnd: root.statusColor
                             }
                         }
 
@@ -507,30 +503,22 @@ Item {
                                 Item { Layout.fillWidth: true }
                                 Text {
                                     text: root.ramUsed.toFixed(1) + " / " + root.ramTotal.toFixed(1) + " GB (" + root.ramPct + "%)"
-                                    color: root.ramPct >= 70 ? root.ramColor : theme.blueLight
+                                    color: root.ramPct >= 70 ? root.ramColor : root.normalAccent
                                     font.family: theme.fontFamily
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
                                 }
                             }
 
-                            Rectangle {
+                            RetroProgressBar {
                                 width: parent.width
-                                height: 6
-                                radius: 3
-                                color: Qt.rgba(1, 1, 1, 0.08)
-
-                                Rectangle {
-                                    width: Math.max(4, parent.width * (Math.min(100, root.ramPct) / 100.0))
-                                    height: parent.height
-                                    radius: 3
-                                    gradient: Gradient {
-                                        orientation: Gradient.Horizontal
-                                        GradientStop { position: 0.0; color: root.ramPct >= 70 ? root.ramColor : theme.blueDeep }
-                                        GradientStop { position: 1.0; color: root.ramColor }
-                                    }
-                                    Behavior on width { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
-                                }
+                                value: root.ramPct
+                                isRetro: root.isRetro
+                                isLight: theme.isLight
+                                level: root.ramPct >= 85 ? 2 : (root.ramPct >= 70 ? 1 : 0)
+                                flatTrackColor: Qt.rgba(1, 1, 1, 0.08)
+                                flatFillStart: root.ramPct >= 70 ? root.ramColor : theme.blueDeep
+                                flatFillEnd: root.ramColor
                             }
                         }
                     }
@@ -616,7 +604,7 @@ Item {
                                             }
                                             Text {
                                                 text: modelData.cpu.toFixed(1) + "%"
-                                                color: modelData.cpu >= 50 ? theme.peach : theme.blueLight
+                                                color: modelData.cpu >= 50 ? theme.peach : root.normalAccent
                                                 font.family: theme.fontFamily
                                                 font.pixelSize: 10
                                                 font.weight: Font.Bold

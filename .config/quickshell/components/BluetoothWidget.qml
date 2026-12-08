@@ -51,7 +51,8 @@ Item {
     property bool actionResultHandled: false
     property bool toggleResultHandled: false
     property bool isScanning: false
-    property bool isCopied: false
+    property string copiedMac: ""
+    property string expandedMac: ""
     readonly property bool busy: isConnecting || toggleProc.running || isScanning
     readonly property string activeError: actionError !== "" ? actionError : statusError
 
@@ -121,13 +122,16 @@ Item {
     onActivePopupIdChanged: {
         if (activePopupId === "bluetooth") {
             refreshStatus();
+        } else {
+            root.expandedMac = "";
         }
     }
 
-    // Pill text (show active connecting target or connected device name)
+    // Pill text (transient connecting target; connected name only while popup is open)
     property string pillText: {
         if (root.isConnecting && root.connectingName !== "") return root.connectingName;
-        if (root.isConnected && root.connectedName !== "") return root.connectedName;
+        if (root.activePopupId === "bluetooth" && root.isConnected)
+            return root.connectedCount > 1 ? (root.connectedCount + " devices") : root.connectedName;
         return "";
     }
 
@@ -163,6 +167,7 @@ Item {
                     root.connectedCount = data.connected_count || 0;
                     root.statusError = data.error || "";
                     root.pairedDevices = (data.devices || []).sort((a, b) => Number(b.connected) - Number(a.connected) || a.name.localeCompare(b.name));
+                    if (root.expandedMac !== "" && !root.visibleDevices.some(d => d.mac === root.expandedMac)) root.expandedMac = "";
 
                     root.connectedBattery = -1;
                     root.connectedType = "generic";
@@ -336,7 +341,7 @@ Item {
     Timer {
         id: copyFeedbackTimer
         interval: 1600
-        onTriggered: root.isCopied = false
+        onTriggered: root.copiedMac = ""
     }
 
     BarPill {
@@ -346,6 +351,7 @@ Item {
         subText: root.isConnecting
                  ? "…"
                  : (root.isConnected && root.connectedBattery >= 0 ? (root.connectedBattery + "%") : "")
+        showText: root.activePopupId === "bluetooth" || root.isConnecting
         pulsingIcon: root.isConnecting || root.isScanning
         customPadding: root.pillText !== "" ? 10 : 8
         accentColor: theme.blue
@@ -619,105 +625,124 @@ Item {
                     }
                 }
 
-                // 2. Active Device Battery Bar (matches WifiWidget signal bar & BatteryWidget bar)
-                RetroWell {
+                // 2. Active Device Battery Meter (iOS 6 glossy segmented in Retro)
+                RetroBatteryMeter {
                     visible: root.isConnected && root.connectedBattery >= 0
                     width: parent.width
-                    height: 5
+                    value: root.connectedBattery
                     isRetro: root.isRetro
                     isLight: theme.isLight
-                    flatColor: theme.surface
-                    flatRadius: 2.5
-                    flatBorderWidth: 0
-
-                    Rectangle {
-                        width: Math.max(4, parent.width * (Math.min(100, root.connectedBattery) / 100.0))
-                        height: parent.height
-                        radius: 2.5
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: root.connectedBattery <= 15 ? theme.red : theme.blueDeep }
-                            GradientStop { position: 1.0; color: root.connectedBattery <= 15 ? theme.red : (root.connectedBattery <= 30 ? theme.peach : theme.blue) }
-                        }
-                        Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-                    }
+                    flatTrackColor: theme.surface
+                    flatFillStart: root.connectedBattery <= 15 ? theme.red : theme.blueDeep
+                    flatFillEnd: root.connectedBattery <= 15 ? theme.red : (root.connectedBattery <= 30 ? theme.peach : theme.blue)
                 }
 
-                // 3. Connected Device Telemetry Card (matches WifiWidget & BatteryWidget)
-                RetroWell {
+                // 3. Connected Device Telemetry Card — grouped iOS 6 table in Retro
+                Rectangle {
+                    id: activeCard
                     visible: root.isConnected
                     width: parent.width
-                    height: activeDetailsCol.implicitHeight + 18
-                    isRetro: root.isRetro
-                    isLight: theme.isLight
-                    flatColor: theme.surface
-                    flatBorder: theme.borderSubtle
-                    flatRadius: theme.radiusSmall
+                    height: activeDetailsCol.implicitHeight + (root.isRetro ? 2 : 18)
+                    radius: root.isRetro ? 10 : theme.radiusSmall
+                    color: root.isRetro ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
+                    border.color: root.isRetro ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
+                    border.width: 1
+                    clip: true
+
+                    readonly property color divCol: theme.isLight ? "#e2e6ec" : "#233042"
 
                     Column {
                         id: activeDetailsCol
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.margins: 10
-                        spacing: 6
+                        anchors.margins: root.isRetro ? 1 : 10
+                        spacing: root.isRetro ? 0 : 6
 
                         RowLayout {
                             width: parent.width
+                            height: root.isRetro ? 32 : implicitHeight
                             spacing: 8
                             Text {
+                                Layout.leftMargin: root.isRetro ? 11 : 0
                                 text: "Device Type:"
                                 color: theme.textSub
                                 font.family: theme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: root.isRetro ? 12 : 11
+                                font.weight: root.isRetro ? Font.Medium : Font.Normal
                             }
                             Text {
                                 Layout.fillWidth: true
+                                Layout.rightMargin: root.isRetro ? 11 : 0
                                 horizontalAlignment: Text.AlignRight
                                 text: root.deviceTypeLabel(root.connectedType)
                                 color: theme.text
                                 font.family: theme.fontFamily
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
+                                font.pixelSize: root.isRetro ? 12 : 11
+                                font.weight: root.isRetro ? Font.DemiBold : Font.Medium
                             }
                         }
 
+                        Rectangle {
+                            visible: root.isRetro && (batRow.visible || macRowWrap.visible)
+                            width: parent.width
+                            height: 1
+                            color: activeCard.divCol
+                        }
+
                         RowLayout {
+                            id: batRow
                             visible: root.connectedBattery >= 0
                             width: parent.width
+                            height: root.isRetro ? 32 : implicitHeight
                             spacing: 8
                             Text {
+                                Layout.leftMargin: root.isRetro ? 11 : 0
                                 text: "Battery:"
                                 color: theme.textSub
                                 font.family: theme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: root.isRetro ? 12 : 11
+                                font.weight: root.isRetro ? Font.Medium : Font.Normal
                             }
                             Text {
                                 Layout.fillWidth: true
+                                Layout.rightMargin: root.isRetro ? 11 : 0
                                 horizontalAlignment: Text.AlignRight
                                 text: root.connectedBattery + "%"
-                                color: root.connectedBattery <= 15 ? theme.red : (root.connectedBattery <= 30 ? theme.peach : theme.blueLight)
+                                color: root.connectedBattery <= 15 ? theme.red : (root.connectedBattery <= 30 ? theme.peach : (root.isRetro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.blueLight))
                                 font.family: theme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: root.isRetro ? 12 : 11
                                 font.weight: Font.DemiBold
                             }
                         }
 
+                        Rectangle {
+                            visible: root.isRetro && macRowWrap.visible
+                            width: parent.width
+                            height: 1
+                            color: activeCard.divCol
+                        }
+
                         // MAC Address with Click-to-Copy (matches Wi-Fi IPv4 copy)
                         RowLayout {
+                            id: macRowWrap
                             visible: root.connectedMac !== ""
                             width: parent.width
+                            height: root.isRetro ? 32 : implicitHeight
                             spacing: 8
                             Text {
+                                Layout.leftMargin: root.isRetro ? 11 : 0
                                 text: "Address:"
                                 color: theme.textSub
                                 font.family: theme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: root.isRetro ? 12 : 11
+                                font.weight: root.isRetro ? Font.Medium : Font.Normal
                             }
                             Item { Layout.fillWidth: true }
                             Rectangle {
                                 Layout.preferredWidth: macRow.implicitWidth + 10
                                 Layout.preferredHeight: 18
+                                Layout.rightMargin: root.isRetro ? 11 : 0
                                 radius: 4
                                 color: copyMacMa.containsMouse ? theme.surfaceHover : "transparent"
 
@@ -726,14 +751,14 @@ Item {
                                     anchors.centerIn: parent
                                     spacing: 4
                                     Text {
-                                        text: root.isCopied ? "Copied!" : root.connectedMac
-                                        color: root.isCopied ? theme.green : theme.text
+                                        text: root.copiedMac === root.connectedMac ? "Copied!" : root.connectedMac
+                                        color: root.copiedMac === root.connectedMac ? theme.green : theme.text
                                         font.family: theme.fontFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: root.isRetro ? 12 : 11
                                         font.weight: Font.Medium
                                     }
                                     Text {
-                                        visible: !root.isCopied
+                                        visible: root.copiedMac !== root.connectedMac
                                         text: "󰅍"
                                         font.family: "GeistMono Nerd Font Propo"
                                         font.pixelSize: 10
@@ -750,7 +775,7 @@ Item {
                                     onClicked: {
                                         if (root.connectedMac !== "") {
                                             Quickshell.execDetached(["wl-copy", "--", root.connectedMac]);
-                                            root.isCopied = true;
+                                            root.copiedMac = root.connectedMac;
                                             copyFeedbackTimer.restart();
                                         }
                                     }
@@ -865,151 +890,303 @@ Item {
 
                             Repeater {
                                 model: root.visibleDevices
-                                delegate: Rectangle {
-                                    id: deviceRow
+                                delegate: Column {
+                                    id: deviceCell
                                     required property var modelData
                                     required property int index
                                     readonly property bool pending: root.isConnecting && root.connectingMac === modelData.mac
+                                    readonly property bool isExp: root.expandedMac === modelData.mac
                                     width: deviceList.width
-                                    height: root.isRetro ? 42 : 40
-                                    radius: root.isRetro ? 0 : 7
-                                    color: rowHover.containsMouse
-                                           ? (root.isRetro ? (theme.isLight ? "#eef2f8" : "#1d293a") : theme.surfaceHover)
-                                           : (modelData.connected && !root.isRetro ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.12) : "transparent")
-                                    border.color: (!root.isRetro && (modelData.connected || pending)) ? theme.blueDeep : "transparent"
-                                    border.width: root.isRetro ? 0 : 1
+                                    spacing: 0
 
                                     Rectangle {
-                                        visible: root.isRetro && deviceRow.index > 0
-                                        anchors.top: parent.top
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        height: 1
-                                        color: theme.isLight ? "#e2e6ec" : "#233042"
-                                    }
+                                        id: deviceRow
+                                        width: deviceCell.width
+                                        height: root.isRetro ? 42 : 40
+                                        radius: root.isRetro ? 0 : 7
+                                        color: rowHover.containsMouse
+                                               ? (root.isRetro ? (theme.isLight ? "#eef2f8" : "#1d293a") : theme.surfaceHover)
+                                               : (deviceCell.modelData.connected && !root.isRetro ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.12) : "transparent")
+                                        border.color: (!root.isRetro && (deviceCell.modelData.connected || deviceCell.pending)) ? theme.blueDeep : "transparent"
+                                        border.width: root.isRetro ? 0 : 1
 
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-
-                                    MouseArea {
-                                        id: rowHover
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        enabled: !root.busy
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            let act = deviceRow.modelData.discovered
-                                                ? "pair"
-                                                : (deviceRow.modelData.connected ? "disconnect" : "connect");
-                                            root.startDeviceAction(act, deviceRow.modelData.mac, deviceRow.modelData.name);
-                                        }
-                                    }
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: root.isRetro ? 10 : 8
-                                        anchors.rightMargin: root.isRetro ? 10 : 8
-                                        spacing: 8
-
-                                        Text {
-                                            visible: root.isRetro && deviceRow.modelData.connected
-                                            text: "✓"
-                                            color: theme.isLight ? "#324f85" : "#60a5fa"
-                                            font.family: theme.fontFamily
-                                            font.pixelSize: 13
-                                            font.weight: Font.Bold
-                                        }
-
-                                        Text {
-                                            text: root.deviceIcon(deviceRow.modelData.type)
-                                            font.family: "GeistMono Nerd Font Propo"
-                                            font.pixelSize: 14
-                                            color: deviceRow.modelData.connected
-                                                   ? (root.isRetro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.blueLight)
-                                                   : theme.textMuted
-                                        }
-
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 1
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: deviceRow.modelData.name
-                                                elide: Text.ElideRight
-                                                color: deviceRow.modelData.connected
-                                                       ? (root.isRetro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.blueLight)
-                                                       : theme.text
-                                                font.family: theme.fontFamily
-                                                font.pixelSize: root.isRetro ? 12 : 11
-                                                font.weight: deviceRow.modelData.connected ? Font.Bold : Font.Medium
-                                            }
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: deviceRow.pending
-                                                      ? (root.pendingAction === "pair" ? "Pairing…" : root.pendingAction === "disconnect" ? "Disconnecting…" : root.pendingAction === "remove" ? "Removing…" : "Connecting…")
-                                                      : deviceRow.modelData.connected
-                                                      ? ("Connected" + (deviceRow.modelData.battery >= 0 ? "  ·  " + deviceRow.modelData.battery + "%" : ""))
-                                                      : deviceRow.modelData.discovered
-                                                      ? "Nearby · Click to pair"
-                                                      : "Paired"
-                                                elide: Text.ElideRight
-                                                color: deviceRow.pending ? (root.isRetro ? theme.textSub : theme.blueLight) : theme.textDim
-                                                font.family: theme.fontFamily
-                                                font.pixelSize: 9
-                                            }
-                                        }
-
-                                        // Quick action badge
-                                        Text {
-                                            visible: !deviceRow.pending && !root.isRetro
-                                            text: deviceRow.modelData.discovered
-                                                  ? "Pair"
-                                                  : (deviceRow.modelData.connected ? "Disconnect" : "Connect")
-                                            color: deviceRow.modelData.connected
-                                                   ? (rowHover.containsMouse ? theme.red : theme.textMuted)
-                                                   : theme.blueLight
-                                            font.family: theme.fontFamily
-                                            font.pixelSize: 10
-                                            font.weight: Font.Medium
-                                        }
-
-                                        // Forget / Unpair icon button for paired devices
                                         Rectangle {
-                                            visible: !deviceRow.modelData.discovered && !deviceRow.pending
-                                            Layout.preferredWidth: 22
-                                            Layout.preferredHeight: 22
-                                            radius: 5
-                                            color: forgetMa.containsMouse ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.22) : "transparent"
+                                            visible: root.isRetro && deviceCell.index > 0
+                                            anchors.top: parent.top
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            height: 1
+                                            color: theme.isLight ? "#e2e6ec" : "#233042"
+                                        }
+
+                                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                                        MouseArea {
+                                            id: rowHover
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                root.expandedMac = (root.expandedMac === deviceCell.modelData.mac) ? "" : deviceCell.modelData.mac;
+                                            }
+                                        }
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: root.isRetro ? 10 : 8
+                                            anchors.rightMargin: root.isRetro ? 10 : 8
+                                            spacing: 8
 
                                             Text {
-                                                anchors.centerIn: parent
-                                                text: "󰆴"
-                                                font.family: "GeistMono Nerd Font Propo"
-                                                font.pixelSize: 11
-                                                color: forgetMa.containsMouse ? theme.red : theme.textDim
+                                                visible: root.isRetro && deviceCell.modelData.connected
+                                                text: "✓"
+                                                color: theme.isLight ? "#324f85" : "#60a5fa"
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 13
+                                                font.weight: Font.Bold
                                             }
 
-                                            MouseArea {
-                                                id: forgetMa
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                enabled: !root.busy
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: (mouse) => {
-                                                    mouse.accepted = true;
-                                                    root.startDeviceAction("remove", deviceRow.modelData.mac, deviceRow.modelData.name);
+                                            Text {
+                                                text: root.deviceIcon(deviceCell.modelData.type)
+                                                font.family: "GeistMono Nerd Font Propo"
+                                                font.pixelSize: 14
+                                                color: deviceCell.modelData.connected
+                                                       ? (root.isRetro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.blueLight)
+                                                       : theme.textMuted
+                                            }
+
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 1
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: deviceCell.modelData.name
+                                                    elide: Text.ElideRight
+                                                    color: deviceCell.modelData.connected
+                                                           ? (root.isRetro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.blueLight)
+                                                           : theme.text
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: root.isRetro ? 12 : 11
+                                                    font.weight: deviceCell.modelData.connected ? Font.Bold : Font.Medium
+                                                }
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: deviceCell.pending
+                                                          ? (root.pendingAction === "pair" ? "Pairing…" : root.pendingAction === "disconnect" ? "Disconnecting…" : root.pendingAction === "remove" ? "Removing…" : "Connecting…")
+                                                          : deviceCell.modelData.connected
+                                                          ? ("Connected" + (deviceCell.modelData.battery >= 0 ? "  ·  " + deviceCell.modelData.battery + "%" : ""))
+                                                          : deviceCell.modelData.discovered
+                                                          ? "Nearby"
+                                                          : "Paired"
+                                                    elide: Text.ElideRight
+                                                    color: deviceCell.pending ? (root.isRetro ? theme.textSub : theme.blueLight) : theme.textDim
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 9
                                                 }
                                             }
+
+                                            Text {
+                                                visible: !deviceCell.pending
+                                                text: ">"
+                                                rotation: deviceCell.isExp ? 90 : 0
+                                                Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                                color: root.isRetro ? (theme.isLight ? "#9aa5b4" : "#64748b") : theme.textDim
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 12
+                                                font.weight: Font.Bold
+                                            }
+                                        }
+                                    }
+
+                                    // Expanded device details dropdown
+                                    Rectangle {
+                                        width: deviceCell.width
+                                        height: deviceCell.isExp ? devDetailsCol.implicitHeight + 16 : 0
+                                        clip: true
+                                        color: root.isRetro ? (theme.isLight ? "#f4f7fb" : "#0e1520") : theme.surface
+
+                                        Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+                                        Rectangle {
+                                            anchors.top: parent.top
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            height: 1
+                                            color: root.isRetro ? (theme.isLight ? "#e2e6ec" : "#233042") : theme.borderSubtle
                                         }
 
-                                        Text {
-                                            visible: root.isRetro && !deviceRow.pending
-                                            text: ">"
-                                            color: theme.isLight ? "#9aa5b4" : "#64748b"
-                                            font.family: theme.fontFamily
-                                            font.pixelSize: 12
-                                            font.weight: Font.Bold
+                                        Column {
+                                            id: devDetailsCol
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.top: parent.top
+                                            anchors.margins: 10
+                                            spacing: 6
+
+                                            Repeater {
+                                                model: [
+                                                    { label: "Type:",    value: root.deviceTypeLabel(deviceCell.modelData.type) },
+                                                    { label: "Status:",  value: deviceCell.pending ? "Working…" : deviceCell.modelData.connected ? "Connected" : deviceCell.modelData.discovered ? "Nearby" : "Paired" },
+                                                    { label: "Trusted:", value: deviceCell.modelData.trusted ? "Yes" : "No" },
+                                                    { label: "Battery:", value: deviceCell.modelData.battery >= 0 ? deviceCell.modelData.battery + "%" : "" }
+                                                ]
+                                                delegate: RowLayout {
+                                                    required property var modelData
+                                                    visible: modelData.value !== ""
+                                                    width: devDetailsCol.width
+                                                    spacing: 8
+                                                    Text {
+                                                        text: modelData.label
+                                                        color: theme.textSub
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: root.isRetro ? 12 : 11
+                                                        font.weight: root.isRetro ? Font.Medium : Font.Normal
+                                                    }
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        horizontalAlignment: Text.AlignRight
+                                                        text: modelData.value
+                                                        color: theme.text
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: root.isRetro ? 12 : 11
+                                                        font.weight: root.isRetro ? Font.DemiBold : Font.Medium
+                                                    }
+                                                }
+                                            }
+
+                                            // Address with click-to-copy
+                                            RowLayout {
+                                                width: devDetailsCol.width
+                                                spacing: 8
+                                                Text {
+                                                    text: "Address:"
+                                                    color: theme.textSub
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: root.isRetro ? 12 : 11
+                                                    font.weight: root.isRetro ? Font.Medium : Font.Normal
+                                                }
+                                                Item { Layout.fillWidth: true }
+                                                Rectangle {
+                                                    Layout.preferredWidth: devMacRow.implicitWidth + 10
+                                                    Layout.preferredHeight: 18
+                                                    radius: 4
+                                                    color: copyDevMacMa.containsMouse ? theme.surfaceHover : "transparent"
+                                                    Row {
+                                                        id: devMacRow
+                                                        anchors.centerIn: parent
+                                                        spacing: 4
+                                                        Text {
+                                                            text: root.copiedMac === deviceCell.modelData.mac ? "Copied!" : deviceCell.modelData.mac
+                                                            color: root.copiedMac === deviceCell.modelData.mac ? theme.green : theme.text
+                                                            font.family: theme.fontFamily
+                                                            font.pixelSize: root.isRetro ? 12 : 11
+                                                            font.weight: Font.Medium
+                                                        }
+                                                        Text {
+                                                            visible: root.copiedMac !== deviceCell.modelData.mac
+                                                            text: "󰅍"
+                                                            font.family: "GeistMono Nerd Font Propo"
+                                                            font.pixelSize: 10
+                                                            color: theme.textDim
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                        }
+                                                    }
+                                                    MouseArea {
+                                                        id: copyDevMacMa
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            Quickshell.execDetached(["wl-copy", "--", deviceCell.modelData.mac]);
+                                                            root.copiedMac = deviceCell.modelData.mac;
+                                                            copyFeedbackTimer.restart();
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            // Action buttons
+                                            RowLayout {
+                                                width: devDetailsCol.width
+                                                spacing: 8
+
+                                                RetroMetalButton {
+                                                    Layout.fillWidth: true
+                                                    Layout.preferredHeight: 26
+                                                    isRetro: root.isRetro
+                                                    isLight: theme.isLight
+                                                    hovered: actMa.containsMouse
+                                                    pressed: actMa.pressed
+                                                    retroRadius: 6
+                                                    flatColor: actMa.containsMouse ? theme.surfaceHover : theme.surface
+                                                    flatBorder: actMa.containsMouse ? theme.blue : theme.blueDeep
+                                                    flatRadius: 7
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: deviceCell.modelData.discovered
+                                                              ? "Pair"
+                                                              : (deviceCell.modelData.connected ? "Disconnect" : "Connect")
+                                                        color: root.isRetro ? theme.text : theme.blueLight
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 11
+                                                        font.weight: Font.DemiBold
+                                                    }
+
+                                                    MouseArea {
+                                                        id: actMa
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        enabled: !root.busy
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            let act = deviceCell.modelData.discovered
+                                                                ? "pair"
+                                                                : (deviceCell.modelData.connected ? "disconnect" : "connect");
+                                                            root.startDeviceAction(act, deviceCell.modelData.mac, deviceCell.modelData.name);
+                                                        }
+                                                    }
+                                                }
+
+                                                RetroMetalButton {
+                                                    visible: !deviceCell.modelData.discovered
+                                                    Layout.fillWidth: true
+                                                    Layout.preferredHeight: 26
+                                                    isRetro: root.isRetro
+                                                    isLight: theme.isLight
+                                                    danger: true
+                                                    accentEdge: "#8c2b21"
+                                                    hovered: unpairMa.containsMouse
+                                                    pressed: unpairMa.pressed
+                                                    retroRadius: 6
+                                                    flatColor: unpairMa.containsMouse ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.22) : Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.14)
+                                                    flatBorder: Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.45)
+                                                    flatRadius: 7
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: "Unpair"
+                                                        color: root.isRetro ? "#ffffff" : theme.red
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 11
+                                                        font.weight: Font.DemiBold
+                                                    }
+
+                                                    MouseArea {
+                                                        id: unpairMa
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        enabled: !root.busy
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            root.expandedMac = "";
+                                                            root.startDeviceAction("remove", deviceCell.modelData.mac, deviceCell.modelData.name);
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -1019,16 +1196,15 @@ Item {
                     }
                 }
 
-                // 6. Empty / Off State Card
-                RetroWell {
+                // 6. Empty / Off State Card — grouped iOS 6 style in Retro
+                Rectangle {
                     visible: !root.isPowered || root.visibleDevices.length === 0
                     width: parent.width
-                    height: emptyText.implicitHeight + 20
-                    isRetro: root.isRetro
-                    isLight: theme.isLight
-                    flatColor: theme.surface
-                    flatBorder: theme.borderSubtle
-                    flatRadius: theme.radiusSmall
+                    height: emptyText.implicitHeight + (root.isRetro ? 24 : 20)
+                    radius: root.isRetro ? 10 : theme.radiusSmall
+                    color: root.isRetro ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
+                    border.color: root.isRetro ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
+                    border.width: 1
 
                     Text {
                         id: emptyText
@@ -1042,7 +1218,8 @@ Item {
                         wrapMode: Text.WordWrap
                         color: theme.textMuted
                         font.family: theme.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: root.isRetro ? 12 : 11
+                        font.weight: root.isRetro ? Font.Medium : Font.Normal
                     }
                 }
 
