@@ -734,12 +734,46 @@ PanelWindow {
                             };
                         }
 
+                        if (fullTxt.includes("nba") || fullTxt.includes("basketball")) {
+                            return {
+                                primary: "#1d428a",
+                                secondary: "#c9082a",
+                                accent: "#4a7ad4",
+                                label: "REMINDERS • NBA",
+                                isAntigravity: false,
+                                isNightLight: false,
+                                isNba: true
+                            };
+                        }
+
                         if (fullTxt.includes("colgate")) {
                             return {
                                 primary: "#0067fe",
                                 secondary: "#0052fe",
                                 accent: "#60a5fa",
                                 label: "REMINDERS • COLGATE",
+                                isAntigravity: false,
+                                isNightLight: false
+                            };
+                        }
+
+                        if (fullTxt.includes("cumpleaños") || fullTxt.includes("cumpleanos") || fullTxt.includes("birthday")) {
+                            return {
+                                primary: "#ec4899",
+                                secondary: "#db2777",
+                                accent: "#f472b6",
+                                label: "REMINDERS • BIRTHDAY",
+                                isAntigravity: false,
+                                isNightLight: false
+                            };
+                        }
+
+                        if (fullTxt.includes("friends") || fullTxt.includes("amigos")) {
+                            return {
+                                primary: "#22c55e",
+                                secondary: "#16a34a",
+                                accent: "#4ade80",
+                                label: "REMINDERS • FRIENDS",
                                 isAntigravity: false,
                                 isNightLight: false
                             };
@@ -758,9 +792,9 @@ PanelWindow {
 
                         if (fullTxt.includes("project")) {
                             return {
-                                primary: "#10b981",
-                                secondary: "#059669",
-                                accent: "#34d399",
+                                primary: "#14b8a6",
+                                secondary: "#0d9488",
+                                accent: "#2dd4bf",
                                 label: "REMINDERS • PROJECTS",
                                 isAntigravity: false,
                                 isNightLight: false
@@ -769,9 +803,9 @@ PanelWindow {
 
                         if (fullTxt.includes("free lance") || fullTxt.includes("free-lance") || fullTxt.includes("freelance")) {
                             return {
-                                primary: "#06b6d4",
-                                secondary: "#0891b2",
-                                accent: "#22d3ee",
+                                primary: "#84cc16",
+                                secondary: "#65a30d",
+                                accent: "#a3e635",
                                 label: "REMINDERS • FREE LANCE",
                                 isAntigravity: false,
                                 isNightLight: false
@@ -1122,9 +1156,16 @@ PanelWindow {
                         if (remCtx.includes("sara")) return "file:///home/ferram/.local/share/icons/heart.svg";
                         if (remCtx.includes("marvel") || remCtx.includes("doomsday")) return "file:///home/ferram/.local/share/icons/marvel.svg";
                         if (remCtx.includes("f1") || remCtx.includes("formula 1") || remCtx.includes("formula1") || remCtx.includes("grand prix")) return "file:///home/ferram/.local/share/icons/f1.svg";
+                        if (remCtx.includes("nba") || remCtx.includes("basketball")) return "file:///home/ferram/.local/share/icons/nba.svg";
                         if (remCtx.includes("colgate")) return "file:///home/ferram/.local/share/icons/cp.svg";
                         if (remCtx.includes("school") || remCtx.includes("escuela") || remCtx.includes("troyanos") || remCtx.includes("uaq")) return "file:///home/ferram/.local/share/icons/troyanos.svg";
                         if (remCtx.includes("bean")) return "file:///home/ferram/.local/share/icons/bean.svg";
+                        if (remCtx.includes("cumpleaños") || remCtx.includes("cumpleanos") || remCtx.includes("birthday")) {
+                            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23ec4899' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8'/><path d='M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1'/><path d='M2 21h20'/><path d='M7 8v3'/><path d='M12 8v3'/><path d='M17 8v3'/><path d='M7 4h.01'/><path d='M12 4h.01'/><path d='M17 4h.01'/></svg>";
+                        }
+                        if (remCtx.includes("friends") || remCtx.includes("amigos")) {
+                            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2322c55e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M22 21v-2a4 4 0 0 0-3-3.87'/><path d='M16 3.13a4 4 0 0 1 0 7.75'/></svg>";
+                        }
                         if (remCtx.includes("personal")) {
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23f97316' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
                         }
@@ -1135,12 +1176,12 @@ PanelWindow {
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2314b8a6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>";
                         }
                         if (remCtx.includes("free lance") || remCtx.includes("free-lance") || remCtx.includes("freelance")) {
-                            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2306b6d4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>";
+                            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2384cc16' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>";
                         }
                         if (remCtx.includes("community") || remCtx.includes("figma") || remCtx.includes("fof") || remCtx.includes("meetup") || remCtx.includes("claude") || remCtx.includes("anthropic") || remCtx.includes("devin") || remCtx.includes("cognition") || remCtx.includes("gdg") || remCtx.includes("devfest")) {
                             if (remCtx.includes("figma") || remCtx.includes("fof")) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-fof-qro.svg";
                             if (remCtx.includes("claude") || remCtx.includes("anthropic")) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/claude.svg";
-                            if (remCtx.includes("devin") || remCtx.includes("cognition")) return "file:///usr/share/pixmaps/devin-desktop.png";
+                            if (remCtx.includes("devin") || remCtx.includes("cognition")) return "file:///home/ferram/.local/share/icons/devin-desktop.png";
                             if (remCtx.includes("gdg") || remCtx.includes("google developer") || remCtx.includes("devfest") || remCtx.includes("google")) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-gdg.svg";
                             return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-default.svg";
                         }
@@ -1153,7 +1194,7 @@ PanelWindow {
 
                     // Devin official desktop logo
                     if (lowerApp.includes("devin") || desktopEntry.includes("devin") || lowerIcon.includes("devin") || ctx.includes("devin")) {
-                        return "file:///usr/share/pixmaps/devin-desktop.png";
+                        return "file:///home/ferram/.local/share/icons/devin-desktop.png";
                     }
 
                     // ChatGPT / OpenAI Codex
@@ -1183,9 +1224,11 @@ PanelWindow {
                         return "file:///home/ferram/.local/share/icons/whatsapp.svg";
                     }
 
-                    // Instagram official SVG icon
+                    // Instagram official SVG icon (retro glossy tile in iOS 6 mode)
                     if (card.isInstagram) {
-                        return "file:///home/ferram/.local/share/icons/instagram.svg";
+                        return notifWindow.isRetro
+                            ? Quickshell.shellPath("icons/instagram-retro.png")
+                            : "file:///home/ferram/.local/share/icons/instagram.svg";
                     }
 
                     // GitHub official SVG icon
@@ -1445,6 +1488,27 @@ PanelWindow {
                     }
                 }
 
+                // NBA navy/red border glow (static)
+                Rectangle {
+                    visible: !!(card.palette && card.palette.isNba)
+                    anchors.fill: parent
+                    radius: theme.windowRadius
+                    color: "transparent"
+                    border.color: "#1d428a"
+                    border.width: 1.5
+                    opacity: 0.85
+                }
+                Rectangle {
+                    visible: !!(card.palette && card.palette.isNba)
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    radius: Math.max(0, theme.windowRadius - 2)
+                    color: "transparent"
+                    border.color: "#c9082a"
+                    border.width: 1
+                    opacity: 0.55
+                }
+
                 // 3. Inner Card Surface (Smoked Obsidian Liquid Glass or Retro Aqua Brushed Metal)
                 Rectangle {
                     id: cardInner
@@ -1509,22 +1573,28 @@ PanelWindow {
                         // App Icon / Logo Container
                         Rectangle {
                             id: notifIconBox
+                            readonly property bool iconIsBakedTile: ("" + card.resolvedIcon).indexOf("-retro") !== -1
                             Layout.preferredWidth: 34
                             Layout.preferredHeight: 34
                             radius: 8
+                            clip: notifWindow.isRetro
                             color: (card.palette && card.palette.isF1)
                                 ? Qt.rgba(225/255, 6/255, 0/255, 0.20)
-                                : (notifWindow.isRetro ? (notifWindow.isLight ? "#cbd5e1" : "#1e293b") : theme.surface)
+                                : (card.palette && card.palette.isNba)
+                                    ? Qt.rgba(29/255, 66/255, 138/255, 0.25)
+                                    : (notifWindow.isRetro ? (notifWindow.isLight ? "#cbd5e1" : "#1e293b") : theme.surface)
                             border.color: (card.palette && card.palette.isF1)
                                 ? "#E10600"
-                                : (notifWindow.isRetro ? (notifWindow.isLight ? "#94a3b8" : "#475569") : theme.borderSubtle)
+                                : (card.palette && card.palette.isNba)
+                                    ? "#1d428a"
+                                    : (notifWindow.isRetro ? (notifWindow.isLight ? "#94a3b8" : "#475569") : theme.borderSubtle)
                             border.width: 1
 
                             Image {
                                 id: iconImg
                                 anchors.centerIn: parent
-                                width: (card.palette && card.palette.isF1) ? 26 : (card.palette.isAntigravity ? 22 : 18)
-                                height: (card.palette && card.palette.isF1) ? 18 : width
+                                width: (notifWindow.isRetro && notifIconBox.iconIsBakedTile) ? parent.width - 4 : ((card.palette && card.palette.isF1) ? 26 : (card.palette.isAntigravity ? 22 : 18))
+                                height: (notifWindow.isRetro && notifIconBox.iconIsBakedTile) ? parent.height - 4 : ((card.palette && card.palette.isF1) ? 18 : width)
                                 source: card.resolvedIcon
                                 fillMode: Image.PreserveAspectFit
                                 mipmap: true
@@ -1553,6 +1623,21 @@ PanelWindow {
                                 sourceSize.height: 36
                                 fillMode: Image.PreserveAspectFit
                                 mipmap: true
+                            }
+
+                            // iOS 6 curved specular gloss cap (retro)
+                            Image {
+                                anchors.fill: parent
+                                visible: notifWindow.isRetro
+                                fillMode: Image.Stretch
+                                smooth: true
+                                source: "data:image/svg+xml;utf8," +
+                                        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>" +
+                                        "<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'>" +
+                                        "<stop offset='0' stop-color='%23ffffff' stop-opacity='0.32'/>" +
+                                        "<stop offset='0.62' stop-color='%23ffffff' stop-opacity='0.08'/>" +
+                                        "<stop offset='1' stop-color='%23ffffff' stop-opacity='0.0'/></linearGradient></defs>" +
+                                        "<ellipse cx='50' cy='-38' rx='70' ry='95' fill='url(%23g)'/></svg>"
                             }
                         }
 

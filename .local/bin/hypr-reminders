@@ -354,7 +354,7 @@ ICON_BEAN_CUSTOM = Path.home() / ".local" / "share" / "icons" / "bean.svg"
 ICON_BEAN = str(ICON_BEAN_CUSTOM) if ICON_BEAN_CUSTOM.exists() else (str(QS_ICONS_DIR / "bean.svg") if (QS_ICONS_DIR / "bean.svg").exists() else ICON_REMINDER)
 ICON_COMM_FOF = str(QS_ICONS_DIR / "community-fof-qro.svg") if (QS_ICONS_DIR / "community-fof-qro.svg").exists() else ICON_REMINDER
 ICON_COMM_CLAUDE = str(QS_ICONS_DIR / "claude.svg") if (QS_ICONS_DIR / "claude.svg").exists() else ICON_REMINDER
-ICON_COMM_DEVIN = "/usr/share/pixmaps/devin-desktop.png" if Path("/usr/share/pixmaps/devin-desktop.png").exists() else ICON_REMINDER
+ICON_COMM_DEVIN = str(Path.home() / ".local" / "share" / "icons" / "devin-desktop.png") if (Path.home() / ".local" / "share" / "icons" / "devin-desktop.png").exists() else ICON_REMINDER
 ICON_COMM_GDG = str(QS_ICONS_DIR / "community-gdg.svg") if (QS_ICONS_DIR / "community-gdg.svg").exists() else ICON_REMINDER
 ICON_COMM_DEFAULT = str(QS_ICONS_DIR / "community-default.svg") if (QS_ICONS_DIR / "community-default.svg").exists() else ICON_REMINDER
 
