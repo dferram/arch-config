@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 import "../theme"
@@ -1099,31 +1100,48 @@ Rectangle {
     }
 
     // Diagonal Corner-to-Corner Off-Season Banner (bottom-left to top-right)
-    Rectangle {
+    // Masked to the rounded card so the ribbon tips never poke out with sharp corners
+    Item {
+        id: offBanner
         visible: root.countdownStr === "OFF-SEASON"
         z: 50
-        anchors.centerIn: parent
-        width: Math.hypot(root.width, root.height) + 60
-        height: 36
-        rotation: -Math.atan2(root.height, root.width) * 180 / Math.PI
-        antialiasing: true
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: "#b91c1c" }
-            GradientStop { position: 0.5; color: "#dc2626" }
-            GradientStop { position: 1.0; color: "#b91c1c" }
-        }
-        border.color: Qt.rgba(1, 1, 1, 0.35)
-        border.width: 1
+        anchors.fill: parent
+        clip: true
 
-        Text {
+        layer.enabled: visible
+        layer.effect: OpacityMask {
+            maskSource: Rectangle {
+                width: offBanner.width
+                height: offBanner.height
+                radius: root.radius
+            }
+        }
+
+        Rectangle {
             anchors.centerIn: parent
-            text: "OFF SEASON"
-            font.family: theme.fontFamily
-            font.pixelSize: 16
-            font.weight: Font.Black
-            font.letterSpacing: 5
-            color: "#FFFFFF"
+            width: Math.hypot(root.width, root.height) + 60
+            height: 36
+            radius: 17
+            rotation: -Math.atan2(root.height, root.width) * 180 / Math.PI
+            antialiasing: true
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "#b91c1c" }
+                GradientStop { position: 0.5; color: "#dc2626" }
+                GradientStop { position: 1.0; color: "#b91c1c" }
+            }
+            border.color: Qt.rgba(1, 1, 1, 0.35)
+            border.width: 1
+
+            Text {
+                anchors.centerIn: parent
+                text: "OFF SEASON"
+                font.family: theme.fontFamily
+                font.pixelSize: 16
+                font.weight: Font.Black
+                font.letterSpacing: 5
+                color: "#FFFFFF"
+            }
         }
     }
 }
