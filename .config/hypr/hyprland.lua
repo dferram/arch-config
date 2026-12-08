@@ -111,7 +111,7 @@ gaps_out = 8,
 border_size = 2,
 
 col = {
-    active_border   = { colors = {'rgba(bf3f09ee)', 'rgba(db7c54ee)'}, angle = 45 },
+    active_border   = { colors = {'rgba(f20c2eee)', 'rgba(ff6179ee)'}, angle = 45 },
     inactive_border = "rgba(151a2455)",
 },
 
@@ -302,6 +302,7 @@ hl.define_submap("frozen", function()
   hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-freeze off"))
 end)
 
+
 -- Terminal opacity interactive submap (Super + Shift + O)
 hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("/home/ferram/.local/bin/kitty-opacity enter"))
 hl.define_submap("terminal_opacity", function()
@@ -472,31 +473,30 @@ hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Laptop multimedia keys for volume and LCD brightness with OSD notifications
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume up"),      { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume down"),    { locked = true, repeating = true })
-hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume mute"),    { locked = true })
-hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-mic toggle"), { locked = true })
-hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-brightness up"),   { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-brightness down"), { locked = true, repeating = true })
-hl.bind("XF86KbdBrightnessUp",  hl.dsp.exec_cmd("/home/ferram/Personal/dotfiles/.local/bin/hypr-kbd-brightness up"),    { locked = true })
-hl.bind("XF86KbdBrightnessDown",hl.dsp.exec_cmd("/home/ferram/Personal/dotfiles/.local/bin/hypr-kbd-brightness down"),  { locked = true })
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume up"),      { repeating = true, locked = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume down"),    { repeating = true, locked = true })
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume mute"), { locked = true })
+hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-mic toggle"),       { locked = true })
+hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-brightness up"),   { repeating = true, locked = true })
+hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-brightness down"), { repeating = true, locked = true })
+hl.bind("XF86KbdBrightnessUp",  hl.dsp.exec_cmd("/home/ferram/Personal/dotfiles/.local/bin/hypr-kbd-brightness up"), { locked = true })
+hl.bind("XF86KbdBrightnessDown",hl.dsp.exec_cmd("/home/ferram/Personal/dotfiles/.local/bin/hypr-kbd-brightness down"), { locked = true })
 hl.bind("XF86KbdLightOnOff",    hl.dsp.exec_cmd("/home/ferram/Personal/dotfiles/.local/bin/hypr-kbd-brightness cycle"), { locked = true })
-
 -- Additional keyboard convenience shortcuts for Volume and Brightness
-hl.bind(mainMod .. " + equal",         hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume up"),      { locked = true, repeating = true })
-hl.bind(mainMod .. " + minus",         hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume down"),    { locked = true, repeating = true })
-hl.bind(mainMod .. " + m",             hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume mute"),    { locked = true, repeating = true })
-hl.bind(mainMod .. " + F8",            hl.dsp.exec_cmd("/home/ferram/.local/bin/headphone-jack-autoswitch toggle"), { locked = true })
-hl.bind(mainMod .. " + SHIFT + equal", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-brightness up"),   { locked = true, repeating = true })
-hl.bind(mainMod .. " + SHIFT + minus", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-brightness down"), { locked = true, repeating = true })
+hl.bind(mainMod .. " + equal",         hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume up"),      { repeating = true })
+hl.bind(mainMod .. " + minus",         hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume down"),    { repeating = true })
+hl.bind(mainMod .. " + m",             hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume mute"),    { repeating = true })
+hl.bind(mainMod .. " + F8",            hl.dsp.exec_cmd("/home/ferram/.local/bin/headphone-jack-autoswitch toggle"))
+hl.bind(mainMod .. " + SHIFT + equal", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-brightness up"),   { repeating = true })
+hl.bind(mainMod .. " + SHIFT + minus", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-brightness down"), { repeating = true })
 
 -- Toggle Night Mode (warm blue light filter) - bound to uncommon keys (SUPER + F10 and SUPER + Pause)
-hl.bind(mainMod .. " + F10",   hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-night-mode toggle"), { locked = true })
-hl.bind(mainMod .. " + Pause", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-night-mode toggle"), { locked = true })
+hl.bind(mainMod .. " + F10",   hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-night-mode toggle"))
+hl.bind(mainMod .. " + Pause", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-night-mode toggle"))
 
 -- Clamshell: lid shut + HDMI -> external monitor takes workspace 1; lid open -> back to 6
-hl.bind("switch:on:Lid Switch",  hl.dsp.exec_cmd("/home/ferram/.local/bin/lid-workspace close"), { locked = true })
-hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("/home/ferram/.local/bin/lid-workspace open"),  { locked = true })
+hl.bind("switch:on:Lid Switch",  hl.dsp.exec_cmd("/home/ferram/.local/bin/lid-workspace close"))
+hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("/home/ferram/.local/bin/lid-workspace open"))
 
 -- Safety net: if the external monitor is unplugged while the lid is shut,
 -- never leave the session with zero active outputs. Run asynchronously so
@@ -506,15 +506,14 @@ pcall(hl.on, "monitor.removed", function()
 end)
 
 -- Toggle Do Not Disturb (DND focus mode) - bound to SUPER + F9 and SUPER + D
-hl.bind(mainMod .. " + F9", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-dnd toggle"), { locked = true })
+hl.bind(mainMod .. " + F9", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-dnd toggle"))
 hl.bind(mainMod .. " + D",  hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-dnd toggle"))
 
 -- Media player controls (requires playerctl)
-hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
+hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"), { locked = true })
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
-
+hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 -- Screenshot controls (Print Screen and F11 laptop key)
 hl.bind("Print",         hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-screenshot area"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-screenshot full"))

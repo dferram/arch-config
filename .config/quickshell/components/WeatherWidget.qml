@@ -433,9 +433,11 @@ Item {
                 // 2. Hero Temperature Block
                 Item {
                     width: parent.width
-                    height: 62
+                    height: (root.parentWindow && root.parentWindow.isRetro) ? 96 : 62
 
+                    // Glass hero — flat
                     Row {
+                        visible: !(root.parentWindow && root.parentWindow.isRetro)
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 14
@@ -457,6 +459,99 @@ Item {
                             font.family: theme.fontFamily
                             font.pixelSize: 42
                             font.weight: Font.Light
+                        }
+                    }
+
+                    // iOS 6 Weather "sky" hero — glossy gradient card, white text
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+                        radius: 10
+                        border.width: 1
+                        border.color: root.isNightTime ? "#0d1524" : "#24497e"
+
+                        gradient: Gradient {
+                            GradientStop { position: 0.0;  color: root.isNightTime ? "#33415e" : "#8fbde9" }
+                            GradientStop { position: 0.49; color: root.isNightTime ? "#26324a" : "#6aa1d8" }
+                            GradientStop { position: 0.5;  color: root.isNightTime ? "#1f2a42" : "#5b8fd0" }
+                            GradientStop { position: 1.0;  color: root.isNightTime ? "#141e33" : "#38639e" }
+                        }
+
+                        Row {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 12
+
+                            Image {
+                                width: 62
+                                height: 62
+                                sourceSize: Qt.size(124, 124)
+                                anchors.verticalCenter: parent.verticalCenter
+                                source: root.weatherIconUri
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                            }
+
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 0
+
+                                // Engraved white temp — 1px dark underlay = iOS 6 text shadow
+                                Item {
+                                    width: heroTempText.implicitWidth
+                                    height: heroTempText.implicitHeight
+
+                                    Text {
+                                        x: 0
+                                        y: 1.5
+                                        text: heroTempText.text
+                                        font: heroTempText.font
+                                        color: Qt.rgba(0, 0, 0, 0.35)
+                                    }
+
+                                    Text {
+                                        id: heroTempText
+                                        text: root.currentTemp + "°"
+                                        color: "#ffffff"
+                                        font.family: theme.fontFamily
+                                        font.pixelSize: 38
+                                        font.weight: Font.DemiBold
+                                    }
+                                }
+
+                                Text {
+                                    text: root.currentDesc + "  ·  Feels like " + root.feelsLike + "°"
+                                    color: Qt.rgba(1, 1, 1, 0.85)
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 11
+                                    font.weight: Font.Medium
+                                }
+                            }
+                        }
+
+                        // H / L column like the iOS 6 Weather app
+                        Column {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+
+                            Text {
+                                text: "H  " + root.highTemp + "°"
+                                color: "#ffffff"
+                                font.family: theme.fontFamily
+                                font.pixelSize: 13
+                                font.weight: Font.Bold
+                            }
+
+                            Text {
+                                text: "L  " + root.lowTemp + "°"
+                                color: Qt.rgba(1, 1, 1, 0.65)
+                                font.family: theme.fontFamily
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                            }
                         }
                     }
                 }
