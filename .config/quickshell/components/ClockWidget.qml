@@ -150,6 +150,7 @@ Item {
         if (c === "bean") return "#d98a3c";
         if (c === "cumpleaños" || c === "cumpleanos" || c === "birthday" || c === "birthdays" || t.indexOf("cumpleaños") !== -1 || t.indexOf("cumpleanos") !== -1 || t.indexOf("birthday") !== -1) return "#ec4899";
         if (c === "friends" || c === "amigos" || t.indexOf("friends") !== -1 || t.indexOf("amigos") !== -1) return "#22c55e";
+        if (c === "sport" || c === "sports" || c === "deporte" || c === "deportes" || t.indexOf("basketball") !== -1 || t.indexOf("soccer") !== -1 || t.indexOf("gym") !== -1) return "#10b981";
         return categoryColors[cat] || "#38bdf8";
     }
 
@@ -219,6 +220,16 @@ Item {
                "</svg>";
     }
 
+    function sportIconUri() {
+        let col = theme.urlColor("#10b981");
+        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>" +
+               "<path d='M6 9H4.5a2.5 2.5 0 0 1 0-5H6'/><path d='M18 9h1.5a2.5 2.5 0 0 0 0-5H18'/><path d='M4 22h16'/>" +
+               "<path d='M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22'/>" +
+               "<path d='M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22'/>" +
+               "<path d='M18 2H6v7a6 6 0 0 0 12 0V2Z'/>" +
+               "</svg>";
+    }
+
     function resolveCommunityLogo(logoKey, title, notes) {
         let k = (logoKey || "").toLowerCase().trim();
         for (let i = 0; i < communityLogos.length; i++) {
@@ -261,10 +272,11 @@ Item {
         if (cLow === "workshops" || cLow === "workshop") return { source: workshopsIconUri(), width: 13, height: 13 };
         if (cLow === "community") return { source: resolveCommunityLogo(logoKey, title, notes), width: 13, height: 13 };
         if (cLow === "bean") return { source: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/bean.svg", width: 13, height: 13 };
+        if (cLow === "sport" || cLow === "sports" || cLow === "deporte" || cLow === "deportes") return { source: sportIconUri(), width: 13, height: 13 };
         return { source: "", width: 8, height: 8 };
     }
 
-    property var baseCategories: ["F1", "NBA", "Colgate-Palmolive", "Projects", "Free Lance", "Workshops", "Community", "School", "Personal", "Sara", "Marvel", "Bean"]
+    property var baseCategories: ["F1", "NBA", "Colgate-Palmolive", "Projects", "Free Lance", "Workshops", "Community", "School", "Personal", "Sara", "Marvel", "Bean", "Sport"]
     property var customCategories: []
     property var availableCategories: {
         let list = baseCategories.concat(customCategories);

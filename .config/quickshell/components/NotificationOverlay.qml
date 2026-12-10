@@ -1570,19 +1570,18 @@ PanelWindow {
                         anchors.margins: 10
                         spacing: 10
 
-                        // App Icon / Logo Container
+                        // App Icon / Logo Container (Uniform compact iOS 6 squircle)
                         Rectangle {
                             id: notifIconBox
-                            readonly property bool iconIsBakedTile: ("" + card.resolvedIcon).indexOf("-retro") !== -1
-                            Layout.preferredWidth: 34
-                            Layout.preferredHeight: 34
-                            radius: 8
-                            clip: notifWindow.isRetro
+                            Layout.preferredWidth: 28
+                            Layout.preferredHeight: 28
+                            radius: 7
+                            clip: true
                             color: (card.palette && card.palette.isF1)
-                                ? Qt.rgba(225/255, 6/255, 0/255, 0.20)
+                                ? Qt.rgba(225/255, 6/255, 0/255, 0.22)
                                 : (card.palette && card.palette.isNba)
-                                    ? Qt.rgba(29/255, 66/255, 138/255, 0.25)
-                                    : (notifWindow.isRetro ? (notifWindow.isLight ? "#cbd5e1" : "#1e293b") : theme.surface)
+                                    ? Qt.rgba(29/255, 66/255, 138/255, 0.28)
+                                    : (notifWindow.isRetro ? (notifWindow.isLight ? "#dce4ee" : "#1a2434") : theme.surface)
                             border.color: (card.palette && card.palette.isF1)
                                 ? "#E10600"
                                 : (card.palette && card.palette.isNba)
@@ -1593,14 +1592,14 @@ PanelWindow {
                             Image {
                                 id: iconImg
                                 anchors.centerIn: parent
-                                width: (notifWindow.isRetro && notifIconBox.iconIsBakedTile) ? parent.width - 4 : ((card.palette && card.palette.isF1) ? 26 : (card.palette.isAntigravity ? 22 : 18))
-                                height: (notifWindow.isRetro && notifIconBox.iconIsBakedTile) ? parent.height - 4 : ((card.palette && card.palette.isF1) ? 18 : width)
+                                width: 18
+                                height: 18
                                 source: card.resolvedIcon
                                 fillMode: Image.PreserveAspectFit
                                 mipmap: true
                                 smooth: true
-                                sourceSize.width: 48
-                                sourceSize.height: 48
+                                sourceSize.width: 36
+                                sourceSize.height: 36
                                 visible: status === Image.Ready && card.resolvedIcon !== ""
 
                                 scale: 1.0
@@ -1612,7 +1611,7 @@ PanelWindow {
                                 }
                             }
 
-                            // Pure vector logo fallback (Arch Linux logo) - never letters
+                            // Pure vector logo fallback (Arch Linux logo) - uniform size
                             Image {
                                 anchors.centerIn: parent
                                 visible: !iconImg.visible
