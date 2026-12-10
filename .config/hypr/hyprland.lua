@@ -111,7 +111,7 @@ gaps_out = 8,
 border_size = 2,
 
 col = {
-    active_border   = { colors = {'rgba(f20c2eee)', 'rgba(ff6179ee)'}, angle = 45 },
+    active_border   = { colors = {'rgba(0fbf1bee)', 'rgba(58db61ee)'}, angle = 45 },
     inactive_border = "rgba(151a2455)",
 },
 
@@ -293,6 +293,7 @@ hl.bind(mainMod .. " + W",        hl.dsp.exec_cmd("chromium"))
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("/home/ferram/.local/bin/desktop-widgets customize"))
 hl.bind(mainMod .. " + ALT + W",  hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-wallpaper random"))
 hl.bind(mainMod .. " + CTRL + W", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-wallpaper menu"))
+hl.bind(mainMod .. " + comma",    hl.dsp.exec_cmd("/home/ferram/.local/bin/settings"))
 -- GitHub opens as a regular Chromium tab.  Workspaces still recognize its title
 -- and render the GitHub Octocat instead of the browser icon.
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd('/usr/bin/chromium "--profile-directory=Profile 1" "https://github.com/"'))
@@ -709,5 +710,12 @@ hl.window_rule({
     match  = { title = "Sound & Alert Preferences" },
     float  = true,
     center = true,
-    size   = "560 460",
+    size   = "1060 720",
+})
+hl.window_rule({
+    name   = "float-settings-hub",
+    match  = { title = "Settings" },
+    float  = true,
+    center = true,
+    size   = "980 640",
 })

@@ -312,13 +312,66 @@ Rectangle {
                     property bool isChristmasEve: root.isDecember && isCurrentMonth && (dayNumber === 24)
                     property bool isChristmasDay: root.isDecember && isCurrentMonth && (dayNumber === 25)
 
+                    // iOS Liquid Glass: floating accent-glass bubble behind "today"
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: Math.min(24, Math.min(parent.width, cell.height) - 2) + 8
+                        height: width
+                        radius: width / 2
+                        visible: cell.isToday && root.widgetTheme !== "retro"
+                        color: "transparent"
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.30) }
+                            GradientStop { position: 0.55; color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.10) }
+                            GradientStop { position: 1.0; color: "transparent" }
+                        }
+                    }
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: Math.min(24, Math.min(parent.width, cell.height) - 2)
+                        height: width
+                        radius: width / 2
+                        visible: cell.isToday && root.widgetTheme !== "retro"
+                        border.color: Qt.rgba(1, 1, 1, 0.42)
+                        border.width: 1
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.lighter(theme.blue, 1.38) }
+                            GradientStop { position: 0.45; color: theme.blue }
+                            GradientStop { position: 1.0; color: Qt.darker(theme.blue, 1.32) }
+                        }
+                        // Specular pool on the bubble crown
+                        Rectangle {
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.margins: 2
+                            height: parent.height * 0.52
+                            radius: width / 2
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
+                                GradientStop { position: 0.75; color: Qt.rgba(1, 1, 1, 0.10) }
+                                GradientStop { position: 1.0; color: "transparent" }
+                            }
+                        }
+                        // Bottom refractive crescent
+                        Rectangle {
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 1.5
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: parent.width * 0.62
+                            height: 2.5
+                            radius: 1.25
+                            color: Qt.rgba(1, 1, 1, 0.30)
+                        }
+                    }
+
                     // Dynamic Today Indicator (Minimalist Blue Tile)
                     CalendarDayTile {
                         id: todayTile
                         anchors.centerIn: parent
                         width: Math.min(24, Math.min(parent.width, cell.height) - 2)
                         height: width
-                        visible: cell.isToday
+                        visible: cell.isToday && root.widgetTheme === "retro"
                         accentColor: "#4c70a1"
                     }
 

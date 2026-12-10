@@ -716,7 +716,7 @@ Item {
     // Retro YouTube app icon (classic 2005 "You/Tube" badge)
     property string youtubeSvgUri: root.retroCard
         ? Quickshell.shellPath("icons/youtube-retro.svg")
-        : "file:///home/ferram/.local/share/icons/youtube.png"
+        : Quickshell.shellPath("icons/youtube-glass.svg")
 
     // Generic clean audio note SVG vector
     property string defaultMediaSvgUri: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><g transform='translate(12, 12) scale(0.78) translate(-12, -12)'><path d='M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z' fill='%2394a3b8'/></g></svg>"

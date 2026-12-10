@@ -64,9 +64,9 @@ Item {
         }
 
         function spawnSpeck(randomLife) {
-            let palette = ["#020604", "#020604", "#020604", "#052e16", "#ffffff", "#a5f3fc", "#4ade80"];
+            let palette = ["#020604", "#020604", "#020604", "#020604", "#052e16", "#04120a", "#ffffff", "#a5f3fc", "#4ade80"];
             let c = palette[Math.floor(Math.random() * palette.length)];
-            let dark = (c === "#020604" || c === "#052e16");
+            let dark = (c === "#020604" || c === "#052e16" || c === "#04120a");
             return {
                 theta: Math.random() * Math.PI * 2,
                 life: randomLife ? Math.random() : 0.0,
@@ -94,15 +94,15 @@ Item {
 
         Component.onCompleted: {
             let pArr = [];
-            for (let i = 0; i < 22; i++) pArr.push(spawnPlume(true));
+            for (let i = 0; i < 30; i++) pArr.push(spawnPlume(true));
             plumes = pArr;
 
             let sArr = [];
-            for (let j = 0; j < 120; j++) sArr.push(spawnSpeck(true));
+            for (let j = 0; j < 175; j++) sArr.push(spawnSpeck(true));
             specks = sArr;
 
             let mArr = [];
-            for (let k = 0; k < 24; k++) mArr.push(spawnMote());
+            for (let k = 0; k < 30; k++) mArr.push(spawnMote());
             motes = mArr;
         }
 
@@ -115,9 +115,12 @@ Item {
             let ch = height - pad * 2;
             if (cw <= 0 || ch <= 0) return;
             let intensity = 0.35 + auraRoot.auraIntensity * 0.65;
+            // Doom power grows with intensity: more debris fields ignite
+            let activePlumes = Math.max(10, Math.round(plumes.length * (0.50 + 0.50 * auraRoot.auraIntensity)));
+            let activeSpecks = Math.max(44, Math.round(specks.length * (0.42 + 0.58 * auraRoot.auraIntensity)));
 
             // 1. Doctor Doom emerald-chartreuse arcane plumes
-            for (let i = 0; i < plumes.length; i++) {
+            for (let i = 0; i < activePlumes; i++) {
                 let p = plumes[i];
                 let env = Math.sin(p.life * Math.PI);
                 if (env <= 0.02) continue;
@@ -166,7 +169,7 @@ Item {
             }
 
             // 3. White-cyan plasma & black Kirby Krackle debris specks
-            for (let j = 0; j < specks.length; j++) {
+            for (let j = 0; j < activeSpecks; j++) {
                 let s = specks[j];
                 let env = Math.sin(s.life * Math.PI);
                 if (env <= 0.02) continue;
@@ -176,7 +179,7 @@ Item {
                 let out = (-1.5 + easeOut * s.maxOut) * dir;
                 let sx = ray.x + ray.dx * out - ray.dy * (s.tangDrift * easeOut);
                 let sy = ray.y + ray.dy * out + ray.dx * (s.tangDrift * easeOut);
-                let sr = s.r * (0.55 + 0.55 * env);
+                let sr = s.r * (0.55 + 0.55 * env) * (0.85 + 0.45 * auraRoot.auraIntensity);
 
                 if (s.color === "#ffffff" || s.color === "#a5f3fc") {
                     ctx.globalAlpha = env * 0.60 * intensity;
@@ -214,19 +217,20 @@ Item {
         running: auraRoot.active && auraRoot.visible
         repeat: true
         onTriggered: {
-            let base = 0.18 + auraRoot.auraIntensity * 0.28;
+            let base = 0.16 + auraRoot.auraIntensity * 0.40;
             doomGlowState.alpha = base + (Math.random() - 0.45) * 0.08;
-            doomGlowState.rad = 16 + Math.round(auraRoot.auraIntensity * 14) + Math.round((Math.random() - 0.5) * 4);
-            doomEdgeCanvas.ringPhase += 0.04 + auraRoot.auraIntensity * 0.05;
+            doomGlowState.rad = 15 + Math.round(auraRoot.auraIntensity * 20) + Math.round((Math.random() - 0.5) * 4);
+            doomEdgeCanvas.ringPhase += 0.04 + auraRoot.auraIntensity * 0.09;
 
+            let speedBoost = 0.70 + auraRoot.auraIntensity * 0.70;
             for (let i = 0; i < doomEdgeCanvas.plumes.length; i++) {
                 let p = doomEdgeCanvas.plumes[i];
-                p.life += p.speed;
+                p.life += p.speed * speedBoost;
                 if (p.life >= 1.0) doomEdgeCanvas.plumes[i] = doomEdgeCanvas.spawnPlume(false);
             }
             for (let j = 0; j < doomEdgeCanvas.specks.length; j++) {
                 let s = doomEdgeCanvas.specks[j];
-                s.life += s.speed;
+                s.life += s.speed * speedBoost;
                 if (s.life >= 1.0) doomEdgeCanvas.specks[j] = doomEdgeCanvas.spawnSpeck(false);
             }
             for (let k = 0; k < doomEdgeCanvas.motes.length; k++) {

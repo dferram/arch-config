@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import "../theme"
 
 Item {
@@ -29,8 +30,34 @@ Item {
     readonly property bool isChristmasSeason: new Date().getMonth() === 11
 
     property color accent: "#10b981" // Refined Doctor Doom Emerald
-    readonly property string defaultPosterPath: "file://" + Quickshell.shellPath("assets/doom-christmas.jpeg")
-    property string posterPath: defaultPosterPath
+    // Rotating poster pool — the stained-glass Avengers "A" stays out on purpose: it reads weak at this size
+    readonly property var posterPool: [
+        "file://" + Quickshell.shellPath("assets/doomsday-desktop.jpg"),
+        "file://" + Quickshell.shellPath("assets/doom-christmas.jpeg"),
+        "file://" + Quickshell.shellPath("assets/doom-mask.jpeg"),
+        "file://" + Quickshell.env("HOME") + "/Pictures/Wallpapers/doctor-doom-the-supreme-5k-mt.jpg"
+    ]
+    // Posters whose subject sits high in frame (keep the mask in view under PreserveAspectCrop)
+    readonly property var posterAlignTop: [false, false, true, false]
+    property int posterIndex: 0
+    property string posterShownOn: "A"
+    property bool posterOverrideActive: false
+    property string overridePosterPath: ""
+    readonly property string posterPath: posterOverrideActive ? overridePosterPath : posterPool[posterIndex]
+    // Snow only falls while the Santa Doom poster is actually on screen
+    readonly property bool christmasPosterShown: posterOverrideActive
+        ? (overridePosterPath.indexOf("christmas") !== -1)
+        : (posterIndex === 1)
+
+    // Poster changes only on workspace switch
+    property int lastWorkspaceId: -1
+    readonly property int currentWorkspaceId: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id !== undefined) ? Hyprland.focusedWorkspace.id : -1
+    onCurrentWorkspaceIdChanged: {
+        if (root.lastWorkspaceId !== -1 && root.currentWorkspaceId !== root.lastWorkspaceId && !root.posterOverrideActive) {
+            root.rotatePoster();
+        }
+        root.lastWorkspaceId = root.currentWorkspaceId;
+    }
 
     property int months: 0
     property int days: 0
@@ -44,16 +71,41 @@ Item {
     readonly property real auraIntensity: {
         if (eventPassed) return 1.0;
         let h = remainingHours;
-        if (h >= 720) return 0.0;
-        if (h >= 168) return 0.55 * (1.0 - (h - 168) / (720 - 168));
-        if (h >= 24)  return 0.55 + 0.30 * (1.0 - (h - 24) / (168 - 24));
-        return 0.85 + 0.15 * (1.0 - Math.max(0, h) / 24.0);
+        if (h >= 720) return 0.10;
+        if (h >= 168) return 0.10 + 0.45 * (1.0 - (h - 168) / (720 - 168));
+        if (h >= 24)  return 0.55 + 0.33 * (1.0 - (h - 24) / (168 - 24));
+        return 0.88 + 0.12 * (1.0 - Math.max(0, h) / 24.0);
     }
 
     property var reminders: []
 
     function pad2(n) {
         return (n < 10 ? "0" : "") + Math.max(0, n);
+    }
+
+    // Crossfade to the next poster in the pool
+    function rotatePoster() {
+        let next = (root.posterIndex + 1) % root.posterPool.length;
+        let nxt = (root.posterShownOn === "A") ? posterImgB : posterImgA;
+        let cur = (root.posterShownOn === "A") ? posterImgA : posterImgB;
+        nxt.source = root.posterPool[next];
+        nxt.verticalAlignment = root.posterAlignTop[next] ? Image.AlignTop : Image.AlignVCenter;
+        nxt.opacity = 0.72;
+        cur.opacity = 0.0;
+        root.posterShownOn = (root.posterShownOn === "A") ? "B" : "A";
+        root.posterIndex = next;
+    }
+
+    // Reminder-photo override wins over the pool: hard-swap the visible image, stop the rotation
+    onPosterPathChanged: {
+        if (!posterImgA) return;
+        let cur = (root.posterShownOn === "A") ? posterImgA : posterImgB;
+        cur.source = root.posterPath;
+        if (root.posterOverrideActive) {
+            cur.verticalAlignment = Image.AlignVCenter;
+            cur.opacity = 0.72;
+            ((root.posterShownOn === "A") ? posterImgB : posterImgA).opacity = 0.0;
+        }
     }
 
     function resolveTargetDate() {
@@ -77,7 +129,8 @@ Item {
                             mn = parseInt(tparts[1], 10) || 0;
                         }
                         if (r.photo && r.photo.trim() && r.photo.indexOf("doomsday.jpg") === -1) {
-                            root.posterPath = (r.photo.startsWith("http") || r.photo.startsWith("file://")) ? r.photo : ("file://" + r.photo);
+                            root.overridePosterPath = (r.photo.startsWith("http") || r.photo.startsWith("file://")) ? r.photo : ("file://" + r.photo);
+                            root.posterOverrideActive = true;
                         }
                         let candidate = new Date(y, m, d, hr, mn, 0);
                         if (candidate.getTime() > now.getTime()) {
@@ -223,9 +276,9 @@ Item {
             }
 
             function spawnSpeck(randomLife) {
-                let palette = ["#020604", "#020604", "#020604", "#052e16", "#ffffff", "#a5f3fc", "#4ade80"];
+                let palette = ["#020604", "#020604", "#020604", "#020604", "#052e16", "#04120a", "#ffffff", "#a5f3fc", "#4ade80"];
                 let isDark = palette[Math.floor(Math.random() * palette.length)];
-                let dark = (isDark === "#020604" || isDark === "#052e16");
+                let dark = (isDark === "#020604" || isDark === "#052e16" || isDark === "#04120a");
                 return {
                     theta: Math.random() * Math.PI * 2,
                     life: randomLife ? Math.random() : 0.0,
@@ -241,11 +294,11 @@ Item {
 
             Component.onCompleted: {
                 let pArr = [];
-                for (let i = 0; i < 22; i++) pArr.push(spawnPlume(true));
+                for (let i = 0; i < 32; i++) pArr.push(spawnPlume(true));
                 plumes = pArr;
 
                 let sArr = [];
-                for (let j = 0; j < 120; j++) sArr.push(spawnSpeck(true));
+                for (let j = 0; j < 190; j++) sArr.push(spawnSpeck(true));
                 specks = sArr;
             }
 
@@ -256,9 +309,12 @@ Item {
                 let cw = width - pad * 2;
                 let ch = height - pad * 2;
                 let intensity = root.eventPassed ? 1.0 : (0.35 + root.auraIntensity * 0.65);
+                // Doom power grows as the premiere nears: more debris fields ignite
+                let activePlumes = Math.max(10, Math.round(plumes.length * (0.50 + 0.50 * root.auraIntensity)));
+                let activeSpecks = Math.max(48, Math.round(specks.length * (0.42 + 0.58 * root.auraIntensity)));
 
                 // 1. Random outward-radiating Doctor Doom emerald-chartreuse arcane plumes
-                for (let i = 0; i < plumes.length; i++) {
+                for (let i = 0; i < activePlumes; i++) {
                     let p = plumes[i];
                     let env = Math.sin(p.life * Math.PI);
                     if (env <= 0.02) continue;
@@ -307,7 +363,7 @@ Item {
                 }
 
                 // 3. White-cyan plasma & black crackling debris specks (MvC3 / Doom beam style)
-                for (let j = 0; j < specks.length; j++) {
+                for (let j = 0; j < activeSpecks; j++) {
                     let s = specks[j];
                     let env = Math.sin(s.life * Math.PI);
                     if (env <= 0.02) continue;
@@ -317,7 +373,7 @@ Item {
                     let out = -1.5 + easeOut * s.maxOut;
                     let sx = ray.x + ray.dx * out - ray.dy * (s.tangDrift * easeOut);
                     let sy = ray.y + ray.dy * out + ray.dx * (s.tangDrift * easeOut);
-                    let sr = s.r * (0.55 + 0.55 * env);
+                    let sr = s.r * (0.55 + 0.55 * env) * (0.85 + 0.45 * root.auraIntensity);
 
                     if (s.color === "#ffffff" || s.color === "#a5f3fc") {
                         ctx.globalAlpha = env * 0.60 * intensity;
@@ -342,19 +398,20 @@ Item {
             running: (root.isLive || root.eventPassed) && root.visible
             repeat: true
             onTriggered: {
-                let base = 0.18 + root.auraIntensity * 0.28;
+                let base = 0.16 + root.auraIntensity * 0.42;
                 doomGlowState.alpha = base + (Math.random() - 0.45) * 0.08;
-                doomGlowState.rad = 16 + Math.round(root.auraIntensity * 14) + Math.round((Math.random() - 0.5) * 4);
-                doomBehindEdgeCanvas.ringPhase += 0.04 + root.auraIntensity * 0.05;
+                doomGlowState.rad = 15 + Math.round(root.auraIntensity * 22) + Math.round((Math.random() - 0.5) * 4);
+                doomBehindEdgeCanvas.ringPhase += 0.04 + root.auraIntensity * 0.09;
 
+                let speedBoost = 0.70 + root.auraIntensity * 0.70;
                 for (let i = 0; i < doomBehindEdgeCanvas.plumes.length; i++) {
                     let p = doomBehindEdgeCanvas.plumes[i];
-                    p.life += p.speed;
+                    p.life += p.speed * speedBoost;
                     if (p.life >= 1.0) doomBehindEdgeCanvas.plumes[i] = doomBehindEdgeCanvas.spawnPlume(false);
                 }
                 for (let j = 0; j < doomBehindEdgeCanvas.specks.length; j++) {
                     let s = doomBehindEdgeCanvas.specks[j];
-                    s.life += s.speed;
+                    s.life += s.speed * speedBoost;
                     if (s.life >= 1.0) doomBehindEdgeCanvas.specks[j] = doomBehindEdgeCanvas.spawnSpeck(false);
                 }
                 doomBehindEdgeCanvas.requestPaint();
@@ -391,29 +448,44 @@ Item {
             }
 
             Image {
+                id: posterImgA
                 anchors.fill: parent
                 source: root.posterPath
                 fillMode: Image.PreserveAspectCrop
+                verticalAlignment: (!root.posterOverrideActive && root.posterAlignTop[root.posterIndex]) ? Image.AlignTop : Image.AlignVCenter
                 asynchronous: true
-                opacity: 0.52
+                smooth: true
+                opacity: 0.72
+                Behavior on opacity { NumberAnimation { duration: 1200; easing.type: Easing.InOutQuad } }
+            }
 
-                Rectangle {
-                    anchors.fill: parent
-                    gradient: Gradient {
-                        orientation: Gradient.Vertical
-                        GradientStop { position: 0.0; color: Qt.rgba(0.02, 0.03, 0.04, 0.45) }
-                        GradientStop { position: 0.50; color: Qt.rgba(0.01, 0.02, 0.03, 0.60) }
-                        GradientStop { position: 1.0; color: Qt.rgba(0.01, 0.02, 0.02, 0.82) }
-                    }
+            Image {
+                id: posterImgB
+                anchors.fill: parent
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                smooth: true
+                opacity: 0.0
+                Behavior on opacity { NumberAnimation { duration: 1200; easing.type: Easing.InOutQuad } }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    orientation: Gradient.Vertical
+                    GradientStop { position: 0.0; color: Qt.rgba(0.02, 0.03, 0.04, 0.18) }
+                    GradientStop { position: 0.50; color: Qt.rgba(0.01, 0.02, 0.03, 0.32) }
+                    GradientStop { position: 1.0; color: Qt.rgba(0.01, 0.02, 0.02, 0.58) }
                 }
             }
+
         }
 
-        // Soft December snowfall over the Doomsday poster
+        // Snowfall only while the Santa Doom poster is on screen
         Canvas {
             id: doomsdaySnowCanvas
             anchors.fill: parent
-            visible: root.isChristmasSeason
+            visible: root.christmasPosterShown
             z: 2
             property var flakes: []
             property real lastInitW: 0
@@ -457,7 +529,7 @@ Item {
             Timer {
                 interval: 120
                 repeat: true
-                running: root.isLive && root.isChristmasSeason && doomsdaySnowCanvas.visible
+                running: root.isLive && root.christmasPosterShown && doomsdaySnowCanvas.visible
                 onTriggered: {
                     if (doomsdaySnowCanvas.flakes.length === 0) doomsdaySnowCanvas.initFlakes();
                     let list = doomsdaySnowCanvas.flakes;
@@ -481,7 +553,7 @@ Item {
         Canvas {
             id: doomsdayEmbersCanvas
             anchors.fill: parent
-            visible: !root.isChristmasSeason
+            visible: !root.christmasPosterShown
             z: 2
             property var motes: []
             property real lastInitW: 0
@@ -536,7 +608,7 @@ Item {
             Timer {
                 interval: 100
                 repeat: true
-                running: root.isLive && !root.isChristmasSeason && doomsdayEmbersCanvas.visible
+                running: root.isLive && !root.christmasPosterShown && doomsdayEmbersCanvas.visible
                 onTriggered: {
                     if (doomsdayEmbersCanvas.motes.length === 0) doomsdayEmbersCanvas.initMotes();
                     let list = doomsdayEmbersCanvas.motes;
@@ -781,6 +853,7 @@ Item {
 
             onClicked: (mouse) => {
                 if (mouse.button !== Qt.LeftButton || isDragging) return;
+                root.rotatePoster();
                 if (!readRemindersProc.running) readRemindersProc.running = true;
             }
         }

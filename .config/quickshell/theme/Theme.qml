@@ -12,7 +12,7 @@ QtObject {
     readonly property color bgCrust: isLight ? "#cbd4e1" : "#b8090b12"
     readonly property color bgGlass: isLight ? "#96f2f6fc" : "#7d10131d"
     readonly property color popupBg: isLight ? "#dce8f0f8" : "#c8121520"
-    readonly property color widgetGlass: isLight ? "#8ff2f6fc" : "#7810131d"
+    readonly property color widgetGlass: isLight ? "#aef2f6fc" : "#9e10131d"
 
     // Surfaces: Clean specular frosted layers
     readonly property color surface: isLight ? "#140f172a" : "#19ffffff"
@@ -29,17 +29,17 @@ QtObject {
     readonly property color text: isLight ? "#0f172a" : "#ffffff"
     readonly property color textSub: isLight ? "#1e293b" : "#e2e8f0"
     readonly property color textMuted: isLight ? "#334155" : "#b8c2d0"
-    readonly property color textDim: isLight ? "#475569" : "#8b95a5"
+    readonly property color textDim: isLight ? "#475569" : "#9aa4b3"
     readonly property string fontFamily: "sans-serif"
 
     // Luminous Accent Palette (Dynamic Wallpaper Accents in Dark; crisp Black/Slate in Light)
-    readonly property color blue: isLight ? "#0f172a" : "#f20c2e"       // Primary Dynamic Accent
-    readonly property color blueLight: isLight ? "#1e293b" : "#ff6179"  // Highlights & Glow
-    readonly property color blueDeep: isLight ? "#334155" : "#910015"   // Deep State
-    readonly property color blueMuted: isLight ? "#475569" : "#e56d7f"  // Soft Accent
-    readonly property color cyan: isLight ? "#1e293b" : "#ff6179"       // Secondary Glow
+    readonly property color blue: isLight ? "#0f172a" : "#0fbf1b"       // Primary Dynamic Accent
+    readonly property color blueLight: isLight ? "#1e293b" : "#58db61"  // Highlights & Glow
+    readonly property color blueDeep: isLight ? "#334155" : "#007208"   // Deep State
+    readonly property color blueMuted: isLight ? "#475569" : "#59b560"  // Soft Accent
+    readonly property color cyan: isLight ? "#1e293b" : "#58db61"       // Secondary Glow
     readonly property color frost: isLight ? "#0f172a" : "#f1f5f9"      // Crystalline Contrast
-    readonly property color indigo: isLight ? "#334155" : "#910015"     // Sub-accent
+    readonly property color indigo: isLight ? "#334155" : "#007208"     // Sub-accent
     readonly property color sky: blueLight
     readonly property color mauve: blue
 

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="ytGlassRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff5f57"/>
+      <stop offset="0.55" stop-color="#f03128"/>
+      <stop offset="1" stop-color="#d1201c"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="10" width="42" height="28" rx="8.5" fill="url(#ytGlassRed)"/>
+  <path d="M20.5 17.75 L32.5 24 L20.5 30.25 Z" fill="#ffffff"/>
+</svg>

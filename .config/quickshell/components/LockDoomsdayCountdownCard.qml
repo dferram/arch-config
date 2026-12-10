@@ -25,8 +25,11 @@ Item {
     readonly property var posterImages: [
         "file://" + Quickshell.shellPath("assets/doomsday.jpg"),
         "file://" + Quickshell.shellPath("assets/doom-christmas.jpeg"),
-        "file://" + Quickshell.env("HOME") + "/Pictures/Wallpapers/doctor-doom-the-supreme-5k-mt.jpg"
+        "file://" + Quickshell.env("HOME") + "/Pictures/Wallpapers/doctor-doom-the-supreme-5k-mt.jpg",
+        "file://" + Quickshell.shellPath("assets/doom-mask.jpeg")
     ]
+    // Posters whose subject sits high in frame (keep the mask in view under PreserveAspectCrop)
+    readonly property var posterAlignTop: [false, false, false, true]
     property int posterIndex: 0
     property bool posterInitialized: false
     readonly property bool isChristmasPoster: posterIndex === 1
@@ -405,6 +408,7 @@ Item {
                 anchors.fill: parent
                 source: root.posterPath
                 fillMode: Image.PreserveAspectCrop
+                verticalAlignment: root.posterAlignTop[root.posterIndex] ? Image.AlignTop : Image.AlignVCenter
                 sourceSize.width: root.fullscreen ? 1316 : 480
                 smooth: true
                 asynchronous: true
