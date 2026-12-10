@@ -22,23 +22,32 @@ Item {
 
     property string widgetTheme: "glass"
     property string widgetColorMode: "dark"
+    property string glassClockStyle: "tahoe"
     readonly property bool isRetro: widgetTheme === "retro"
     readonly property bool isLight: widgetColorMode === "light"
 
+    function setGlassClockStyle(st) {
+        root.glassClockStyle = st;
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + st + "' > ~/.cache/quickshell-lock-clock-style"]);
+    }
+
     Process {
         id: lockThemeProc
-        command: ["sh", "-c", "printf '%s|%s' \"$(cat ~/.cache/quickshell-widget-theme 2>/dev/null || echo glass)\" \"$(cat ~/.cache/quickshell-widget-color-mode 2>/dev/null || echo dark)\""]
+        command: ["sh", "-c", "printf '%s|%s|%s' \"$(cat ~/.cache/quickshell-widget-theme 2>/dev/null || echo glass)\" \"$(cat ~/.cache/quickshell-widget-color-mode 2>/dev/null || echo dark)\" \"$(cat ~/.cache/quickshell-lock-clock-style 2>/dev/null || echo tahoe)\""]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
                 let parts = text.trim().split("|");
                 if (parts.length >= 1 && (parts[0] === "retro" || parts[0] === "glass" || parts[0] === "dynamic")) root.widgetTheme = parts[0];
                 if (parts.length >= 2 && (parts[1] === "light" || parts[1] === "dark")) root.widgetColorMode = parts[1];
+                if (parts.length >= 3 && (parts[2] === "tahoe" || parts[2] === "thin" || parts[2] === "serif" || parts[2] === "mono")) root.glassClockStyle = parts[2];
             }
         }
     }
 
-    onRevealedChanged: if (revealed && !lockThemeProc.running) lockThemeProc.running = true
+    onRevealedChanged: {
+        if (revealed && !lockThemeProc.running) lockThemeProc.running = true;
+    }
 
     readonly property string iconFont: "GeistMono Nerd Font Propo"
     readonly property color glass: "#d90f0f14"
@@ -61,7 +70,7 @@ Item {
     }
     readonly property bool countdownFocused: root.revealed && root.ctx.focusedCountdown !== ""
     readonly property bool showFocusedCountdown: countdownFocused && (root.ctx.focusedScreen !== "" ? root.ctx.focusedScreen === root.screenName : isLaptopScreen)
-    readonly property bool showControlPanel: root.revealed && !countdownFocused
+    readonly property bool showControlPanel: root.revealed && !countdownFocused && root.isLaptopScreen
     readonly property color accent: lockMedia.hasTrack ? lockMedia.mediaAccentColor : theme.blue
     readonly property string artUrl: lockMedia.hasTrack ? lockMedia.artUrl : ""
     readonly property bool hasArt: artUrl !== ""
@@ -145,7 +154,7 @@ Item {
     Item {
         id: backdrop
         anchors.fill: parent
-        opacity: root.ctx.wallpaperMode ? 0.0 : (root.showControlPanel ? 1.0 : ((root.hasArt && !root.showFocusedCountdown) ? 0.75 : 0.0))
+        opacity: root.ctx.wallpaperMode ? 0.0 : (root.showControlPanel ? 1.0 : (((!root.isRetro || root.hasArt) && !root.showFocusedCountdown) ? (root.isRetro ? 0.75 : 1.0) : 0.0))
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutCubic } }
 
@@ -165,11 +174,11 @@ Item {
             source: wallImg
             visible: opacity > 0.01
             blurEnabled: true
-            blur: 1.0
-            blurMax: 64
-            saturation: 0.15
-            brightness: -0.15
-            opacity: (!root.hasArt && wallImg.status === Image.Ready) ? 0.55 : 0.0
+            blur: 0.72
+            blurMax: 48
+            saturation: 0.35
+            brightness: 0.0
+            opacity: (!root.hasArt && wallImg.status === Image.Ready) ? 0.92 : 0.0
             Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
         }
 
@@ -270,21 +279,22 @@ Item {
     // ==========================================================================
     // FLIP CLOCK — authored at 1308x820 (hyprlock geometry) and scaled
     // ==========================================================================
-    readonly property real baseScale: Math.min(1, (height * 0.86) / 820, (width * 0.92) / 1308)
-    readonly property real miniHeight: Math.min(150, height * 0.16)
+    readonly property real baseScale: root.isLaptopScreen
+        ? Math.min(1, (height * 0.86) / 820, (width * 0.92) / 1308)
+        : Math.min(1.15, (height * 0.92) / 820, (width * 0.94) / 1308)
+    readonly property real miniHeight: 82
     readonly property real miniScale: miniHeight / 820
-    readonly property real miniTop: Math.max(28, height * 0.05)
+    readonly property real miniTop: Math.max(24, height * 0.04)
 
     Item {
         id: flipClock
         width: 1308
         height: 820
         x: (root.width - width) / 2
-        y: root.showControlPanel ? (root.miniTop + root.miniHeight / 2 - height / 2)
-                                 : (root.height / 2 - height / 2 - (lockMedia.hasTrack ? 16 : 8) * root.baseScale)
-        scale: root.showControlPanel ? root.miniScale : root.baseScale
-        opacity: (root.showFocusedCountdown || (root.ctx.wallpaperMode && !root.showControlPanel)) ? 0.0 : 1.0
-        visible: opacity > 0.01
+        y: root.height / 2 - height / 2 - (lockMedia.hasTrack ? 16 : 8) * root.baseScale
+        scale: root.baseScale
+        opacity: (root.showControlPanel || root.showFocusedCountdown || (root.ctx.wallpaperMode && !root.showControlPanel)) ? 0.0 : 1.0
+        visible: root.isRetro && opacity > 0.01
         transformOrigin: Item.Center
 
         Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
@@ -316,6 +326,219 @@ Item {
             font.pixelSize: 90
             opacity: root.showControlPanel ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 250 } }
+        }
+    }
+
+    // ==========================================================================
+    // MODERN macOS LIQUID GLASS LOCK CLOCK (Tahoe Bold / Sonoma Light / Tall — click to cycle)
+    // ==========================================================================
+    Item {
+        id: liquidGlassClock
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: root.showControlPanel
+            ? root.miniTop
+            : (root.isLaptopScreen ? Math.max(36, root.height * 0.12) : Math.max(48, (root.height - height) * 0.30))
+        width: Math.max(glassDateTxt.implicitWidth, glassTimeMaskSrc.implicitWidth) + 32
+        height: glassDateTxt.implicitHeight + glassTimeMaskSrc.implicitHeight + 8
+        z: 25
+        transformOrigin: Item.Top
+        scale: root.showControlPanel ? Math.min(0.42, root.miniHeight / Math.max(1, height)) : 1.0
+        opacity: (!root.isRetro && !root.showFocusedCountdown && !(root.ctx.wallpaperMode && !root.showControlPanel)) ? 1.0 : 0.0
+        visible: !root.isRetro && opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
+        Behavior on scale { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
+
+        readonly property int timePx: root.isLaptopScreen
+            ? Math.round(Math.min(root.width * 0.27, root.height * 0.33))
+            : Math.round(Math.min(root.width * 0.33, root.height * 0.40))
+        readonly property string timeFont: {
+            if (root.glassClockStyle === "serif") return "serif";
+            if (root.glassClockStyle === "mono") return "JetBrainsMono Nerd Font";
+            return theme.fontFamily;
+        }
+        readonly property int timeWeight: {
+            if (root.glassClockStyle === "thin") return Font.Light;
+            if (root.glassClockStyle === "mono") return Font.DemiBold;
+            return Font.Bold;
+        }
+        readonly property real timeSpacing: root.glassClockStyle === "thin" ? -1 : (root.glassClockStyle === "tahoe" ? -3 : -1.5)
+
+        Text {
+            id: glassDateTxt
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: Qt.formatDateTime(root.ctx.now, "dddd, MMMM d")
+            color: Qt.rgba(1, 1, 1, 0.88)
+            font.family: liquidGlassClock.timeFont
+            font.pixelSize: Math.max(18, Math.round(root.height * 0.025))
+            font.weight: Font.DemiBold
+        }
+
+        // Depth shadow + crisp Liquid Glass numerals (native anti-aliased OpacityMask)
+        Item {
+            id: glassTimeStage
+            anchors.top: glassDateTxt.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: glassTimeMaskSrc.implicitWidth
+            height: glassTimeMaskSrc.implicitHeight
+
+            // Soft depth shadow behind Liquid Glass numerals
+            Text {
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: 4
+                text: Qt.formatDateTime(root.ctx.now, "h:mm")
+                color: Qt.rgba(0, 0, 0, 0.28)
+                font.family: liquidGlassClock.timeFont
+                font.pixelSize: liquidGlassClock.timePx
+                font.weight: liquidGlassClock.timeWeight
+                font.letterSpacing: liquidGlassClock.timeSpacing
+            }
+
+            // Crisp top-left specular glass rim (creates 3D Liquid Glass bevel)
+            Text {
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: -1.5
+                anchors.verticalCenterOffset: -1.5
+                text: Qt.formatDateTime(root.ctx.now, "h:mm")
+                color: Qt.rgba(1, 1, 1, 0.52)
+                font.family: liquidGlassClock.timeFont
+                font.pixelSize: liquidGlassClock.timePx
+                font.weight: liquidGlassClock.timeWeight
+                font.letterSpacing: liquidGlassClock.timeSpacing
+            }
+
+            // Subtle bottom-right inner dark edge for glass thickness
+            Text {
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: 1
+                anchors.verticalCenterOffset: 1
+                text: Qt.formatDateTime(root.ctx.now, "h:mm")
+                color: Qt.rgba(0, 0, 0, 0.16)
+                font.family: liquidGlassClock.timeFont
+                font.pixelSize: liquidGlassClock.timePx
+                font.weight: liquidGlassClock.timeWeight
+                font.letterSpacing: liquidGlassClock.timeSpacing
+            }
+
+            Text {
+                id: glassTimeMaskSrc
+                anchors.centerIn: parent
+                text: Qt.formatDateTime(root.ctx.now, "h:mm")
+                color: "#ffffff"
+                font.family: liquidGlassClock.timeFont
+                font.pixelSize: liquidGlassClock.timePx
+                font.weight: liquidGlassClock.timeWeight
+                font.letterSpacing: liquidGlassClock.timeSpacing
+                visible: false
+            }
+
+            Rectangle {
+                id: glassTimeFill
+                anchors.fill: parent
+                visible: false
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.92) }
+                    GradientStop { position: 0.28; color: Qt.rgba(1, 1, 1, 0.34) }
+                    GradientStop { position: 0.54; color: Qt.rgba(1, 1, 1, 0.16) }
+                    GradientStop { position: 0.80; color: Qt.rgba(1, 1, 1, 0.44) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.86) }
+                }
+            }
+
+            OpacityMask {
+                anchors.fill: parent
+                source: glassTimeFill
+                maskSource: glassTimeMaskSrc
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                root.ctx.poke();
+                let order = ["tahoe", "thin", "serif", "mono"];
+                let idx = order.indexOf(root.glassClockStyle);
+                root.setGlassClockStyle(order[(idx + 1) % order.length]);
+            }
+        }
+    }
+
+    // ==========================================================================
+    // REVEALED MINI CLOCK (iOS 6 Retro glossy bar — Retro mode only)
+    // ==========================================================================
+    Rectangle {
+        id: miniClockCard
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: root.miniTop + (root.showControlPanel ? 0 : -12)
+        width: Math.max(240, miniClockCol.implicitWidth + 48)
+        height: root.miniHeight
+        radius: 14
+        clip: true
+        opacity: (root.isRetro && root.showControlPanel) ? 1.0 : 0.0
+        visible: root.isRetro && opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
+
+        color: root.isRetro
+            ? "transparent"
+            : (root.isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.68) : Qt.rgba(0.05, 0.06, 0.09, 0.72))
+        border.width: root.isRetro ? 1.5 : 1
+        border.color: root.isRetro
+            ? (root.isLight ? "#43648f" : "#3b4c63")
+            : (root.isLight ? Qt.rgba(1, 1, 1, 0.78) : Qt.rgba(1, 1, 1, 0.20))
+
+        // Retro iOS 6 glossy gradient
+        Rectangle {
+            visible: root.isRetro
+            anchors.fill: parent
+            radius: parent.radius
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: root.isLight ? "#9ebae0" : "#334357" }
+                GradientStop { position: 0.49; color: root.isLight ? "#6e93c2" : "#222f40" }
+                GradientStop { position: 0.50; color: root.isLight ? "#5b81b3" : "#1a2533" }
+                GradientStop { position: 1.0; color: root.isLight ? "#4c70a1" : "#131c27" }
+            }
+        }
+
+        // Specular top sheen (Glass & Retro)
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: root.isRetro ? parent.height * 0.48 : 1
+            color: root.isRetro ? "transparent" : Qt.rgba(1, 1, 1, 0.28)
+            gradient: root.isRetro ? miniRetroGloss : null
+            Gradient {
+                id: miniRetroGloss
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.36 : 0.22) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.02) }
+            }
+        }
+
+        Column {
+            id: miniClockCol
+            anchors.centerIn: parent
+            spacing: 2
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: Qt.formatDateTime(root.ctx.now, "h:mm AP")
+                color: root.isRetro ? "#ffffff" : (root.isLight ? "#0f172a" : "#ffffff")
+                font.family: theme.fontFamily
+                font.pixelSize: 32
+                font.weight: Font.Bold
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: Qt.formatDateTime(root.ctx.now, "dddd, MMMM d")
+                color: root.isRetro ? Qt.rgba(1, 1, 1, 0.88) : (root.isLight ? "#475569" : theme.textSub)
+                font.family: theme.fontFamily
+                font.pixelSize: 11
+                font.weight: Font.Medium
+            }
         }
     }
 
@@ -1048,7 +1271,7 @@ Item {
             ? Qt.rgba(255/255, 45/255, 85/255, 0.55)
             : (lockMedia.isDoomsday ? Qt.rgba(16/255, 185/255, 129/255, 0.48) : Qt.rgba(255, 255, 255, 0.10))
 
-        opacity: (!root.showControlPanel && !root.showFocusedCountdown && !root.ctx.wallpaperMode && lockMedia.hasTrack) ? 1.0 : 0.0
+        opacity: 0.0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
 

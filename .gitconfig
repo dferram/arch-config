@@ -17,3 +17,9 @@
 [color]
     ui = auto
 
+[credential "https://github.com"]
+	helper = 
+	helper = !/home/ferram/.local/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/home/ferram/.local/bin/gh auth git-credential
