@@ -474,28 +474,12 @@ Item {
                             color: retroSndMa.containsMouse ? (theme.isLight ? "#eef2f8" : "#1d293a") : "transparent"
                             RowLayout {
                                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
-                                Text { Layout.fillWidth: true; text: "Sounds"; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
+                                Text { Layout.fillWidth: true; text: "Settings"; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
                                 Text { text: ">"; color: theme.isLight ? "#9aa5b4" : "#64748b"; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
                             }
                             MouseArea {
                                 id: retroSndMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: { root.togglePopup(""); Quickshell.execDetached(["/home/ferram/.local/bin/notif-sounds"]); }
-                            }
-                        }
-                        Rectangle { width: parent.width; height: 1; color: parent.parent.divCol }
-
-                        Rectangle {
-                            width: parent.width
-                            height: 34
-                            color: retroDspMa.containsMouse ? (theme.isLight ? "#eef2f8" : "#1d293a") : "transparent"
-                            RowLayout {
-                                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
-                                Text { Layout.fillWidth: true; text: "Display"; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
-                                Text { text: ">"; color: theme.isLight ? "#9aa5b4" : "#64748b"; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
-                            }
-                            MouseArea {
-                                id: retroDspMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: { root.togglePopup(""); Quickshell.execDetached(["/home/ferram/.local/bin/display-settings"]); }
+                                onClicked: { root.togglePopup(""); Quickshell.execDetached(["/home/ferram/.local/bin/settings"]); }
                             }
                         }
                         Rectangle { width: parent.width; height: 1; color: parent.parent.divCol }
@@ -988,7 +972,7 @@ Item {
                         spacing: 6
 
                         RetroMetalButton {
-                            width: (parent.width - 12) / 3
+                            width: parent.width - 6 - (parent.width - 12) / 3
                             height: 30
                             isRetro: root.isRetro
                             isLight: theme.isLight
@@ -1000,7 +984,7 @@ Item {
                             retroRadius: 7
                             Text {
                                 anchors.centerIn: parent
-                                text: "Sounds"
+                                text: "Settings"
                                 color: theme.text
                                 font.family: theme.fontFamily
                                 font.pixelSize: 11
@@ -1011,36 +995,7 @@ Item {
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     root.togglePopup("");
-                                    Quickshell.execDetached(["/home/ferram/.local/bin/notif-sounds"]);
-                                }
-                            }
-                        }
-
-                        RetroMetalButton {
-                            width: (parent.width - 12) / 3
-                            height: 30
-                            isRetro: root.isRetro
-                            isLight: theme.isLight
-                            hovered: dspMa.containsMouse
-                            pressed: dspMa.pressed
-                            flatColor: dspMa.containsMouse ? theme.surfaceHover : theme.surface
-                            flatBorder: theme.borderSubtle
-                            flatRadius: theme.radiusSmall
-                            retroRadius: 7
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Display"
-                                color: theme.text
-                                font.family: theme.fontFamily
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                            }
-                            MouseArea {
-                                id: dspMa
-                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.togglePopup("");
-                                    Quickshell.execDetached(["/home/ferram/.local/bin/display-settings"]);
+                                    Quickshell.execDetached(["/home/ferram/.local/bin/settings"]);
                                 }
                             }
                         }

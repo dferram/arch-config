@@ -9,12 +9,15 @@ ShellRoot {
     FloatingWindow {
         id: win
         title: "Sound & Alert Preferences"
-        implicitWidth: 780
-        implicitHeight: 580
+        implicitWidth: 1060
+        implicitHeight: 720
         visible: true
-        color: "#090d14"
+        color: isRetro ? "#090d14" : "#080b12"
 
         Theme { id: theme; isLight: false }
+
+        property string widgetTheme: "glass"
+        readonly property bool isRetro: widgetTheme === "retro"
 
         property string selectedSlot: "bat_warn"
         property string searchQuery: ""
@@ -52,32 +55,32 @@ ShellRoot {
         property string statusMsg: ""
 
         readonly property var slots: [
-            { id: "bat_warn",    label: "Battery 10%",          sub: "Low level",            target: "bat",   key: "warning",         color: "#f59e0b" },
-            { id: "bat_crit",    label: "Battery 5%",           sub: "Critical level",       target: "bat",   key: "critical",        color: "#ef4444" },
-            { id: "bat_ac_in",   label: "Charger Connected",    sub: "AC power plugged",     target: "bat",   key: "ac_connected",    color: "#22c55e" },
-            { id: "bat_ac_out",  label: "Charger Disconnected", sub: "Switched to battery",  target: "bat",   key: "ac_disconnected", color: "#fb923c" },
-            { id: "n_login",     label: "Login / Startup",      sub: "On session login",     target: "notif", key: "login",           color: "#38bdf8" },
-            { id: "n_timer",     label: "Timers / Alarms",      sub: "Countdown finished",   target: "notif", key: "timer",           color: "#eab308" },
-            { id: "n_sara",      label: "Cal: Sara",            sub: "Sara reminders",       target: "notif", key: "cal_sara",        color: "#ff2d55" },
-            { id: "n_marvel",    label: "Cal: Marvel",          sub: "Marvel & Doomsday",    target: "notif", key: "cal_marvel",      color: "#10b981" },
-            { id: "n_colgate",   label: "Cal: Colgate",         sub: "Colgate reminders",    target: "notif", key: "cal_colgate",     color: "#ef4444" },
-            { id: "n_personal",  label: "Cal: Personal",        sub: "Personal reminders",   target: "notif", key: "cal_personal",    color: "#f97316" },
-            { id: "n_projects",  label: "Cal: Projects",        sub: "Project milestones",   target: "notif", key: "cal_projects",    color: "#14b8a6" },
-            { id: "n_health",    label: "Cal: Health",          sub: "Doctor & health",      target: "notif", key: "cal_health",      color: "#10b981" },
-            { id: "n_workshops", label: "Cal: Workshops",       sub: "Workshops & classes",  target: "notif", key: "cal_workshops",   color: "#8b5cf6" },
-            { id: "n_community", label: "Cal: Community",       sub: "Meetups & events",     target: "notif", key: "cal_community",   color: "#f59e0b" },
-            { id: "n_freelance", label: "Cal: Freelance",       sub: "Client work",          target: "notif", key: "cal_freelance",   color: "#06b6d4" },
-            { id: "n_school",    label: "Cal: School",          sub: "School & Troyanos",    target: "notif", key: "cal_school",      color: "#a855f7" },
-            { id: "n_bean",      label: "Cal: Bean",            sub: "Bean reminders",       target: "notif", key: "cal_bean",        color: "#d98a3c" },
-            { id: "n_nba",       label: "Cal: NBA",             sub: "NBA game reminders",   target: "notif", key: "cal_nba",         color: "#1d428a" },
-            { id: "n_calgen",    label: "Cal: General",         sub: "Other calendar events",target: "notif", key: "cal_general",     color: "#60a5fa" },
-            { id: "n_msg",       label: "Social / Messages",    sub: "WhatsApp, IG, TG, DC", target: "notif", key: "message",         color: "#25d366" },
-            { id: "n_agent",     label: "AI Agents",            sub: "Claude / Agy / Devin", target: "notif", key: "agent",           color: "#8b5cf6" },
-            { id: "n_media",     label: "Browsers / Media",     sub: "Chrome, Spotify, YT",  target: "notif", key: "media_browser",   color: "#ec4899" },
-            { id: "n_sys",       label: "System / Hyprland",    sub: "BT, WiFi, Audio, WS",  target: "notif", key: "system",          color: "#06b6d4" },
-            { id: "n_f1",        label: "F1 / Sports",          sub: "Grand Prix & sessions",target: "notif", key: "f1",              color: "#e10600" },
-            { id: "n_crit",      label: "Critical Alerts",      sub: "High urgency",         target: "notif", key: "critical",        color: "#f97316" },
-            { id: "n_default",   label: "General / Fallback",   sub: "Other applications",   target: "notif", key: "default",         color: "#94a3b8" }
+            { id: "bat_warn",    label: "Battery 10%",          sub: "Low level",            target: "bat",   key: "warning",         color: "#f59e0b", icon: "󱐋" },
+            { id: "bat_crit",    label: "Battery 5%",           sub: "Critical level",       target: "bat",   key: "critical",        color: "#ef4444", icon: "󰂃" },
+            { id: "bat_ac_in",   label: "Charger Connected",    sub: "AC power plugged",     target: "bat",   key: "ac_connected",    color: "#22c55e", icon: "󰚥" },
+            { id: "bat_ac_out",  label: "Charger Disconnected", sub: "Switched to battery",  target: "bat",   key: "ac_disconnected", color: "#fb923c", icon: "󰚧" },
+            { id: "n_login",     label: "Login / Startup",      sub: "On session login",     target: "notif", key: "login",           color: "#38bdf8", icon: "󰗼" },
+            { id: "n_timer",     label: "Timers / Alarms",      sub: "Countdown finished",   target: "notif", key: "timer",           color: "#eab308", icon: "󱎫" },
+            { id: "n_sara",      label: "Cal: Sara",            sub: "Sara reminders",       target: "notif", key: "cal_sara",        color: "#ff2d55", icon: "󰀄" },
+            { id: "n_marvel",    label: "Cal: Marvel",          sub: "Marvel & Doomsday",    target: "notif", key: "cal_marvel",      color: "#10b981", icon: "󰚌" },
+            { id: "n_colgate",   label: "Cal: Colgate",         sub: "Colgate reminders",    target: "notif", key: "cal_colgate",     color: "#ef4444", icon: "󰦑" },
+            { id: "n_personal",  label: "Cal: Personal",        sub: "Personal reminders",   target: "notif", key: "cal_personal",    color: "#f97316", icon: "󰋑" },
+            { id: "n_projects",  label: "Cal: Projects",        sub: "Project milestones",   target: "notif", key: "cal_projects",    color: "#14b8a6", icon: "󰉋" },
+            { id: "n_health",    label: "Cal: Health",          sub: "Doctor & health",      target: "notif", key: "cal_health",      color: "#10b981", icon: "󰗷" },
+            { id: "n_workshops", label: "Cal: Workshops",       sub: "Workshops & classes",  target: "notif", key: "cal_workshops",   color: "#8b5cf6", icon: "󰦬" },
+            { id: "n_community", label: "Cal: Community",       sub: "Meetups & events",     target: "notif", key: "cal_community",   color: "#f59e0b", icon: "󰡉" },
+            { id: "n_freelance", label: "Cal: Freelance",       sub: "Client work",          target: "notif", key: "cal_freelance",   color: "#06b6d4", icon: "󰌢" },
+            { id: "n_school",    label: "Cal: School",          sub: "School & Troyanos",    target: "notif", key: "cal_school",      color: "#a855f7", icon: "󰑴" },
+            { id: "n_bean",      label: "Cal: Bean",            sub: "Bean reminders",       target: "notif", key: "cal_bean",        color: "#d98a3c", icon: "󰏩" },
+            { id: "n_nba",       label: "Cal: NBA",             sub: "NBA game reminders",   target: "notif", key: "cal_nba",         color: "#1d428a", icon: "󰠆" },
+            { id: "n_calgen",    label: "Cal: General",         sub: "Other calendar events",target: "notif", key: "cal_general",     color: "#60a5fa", icon: "󰸗" },
+            { id: "n_msg",       label: "Social / Messages",    sub: "WhatsApp, IG, TG, DC", target: "notif", key: "message",         color: "#25d366", icon: "󰍡" },
+            { id: "n_agent",     label: "AI Agents",            sub: "Claude / Agy / Devin", target: "notif", key: "agent",           color: "#8b5cf6", icon: "󰚩" },
+            { id: "n_media",     label: "Browsers / Media",     sub: "Chrome, Spotify, YT",  target: "notif", key: "media_browser",   color: "#ec4899", icon: "󰎈" },
+            { id: "n_sys",       label: "System / Hyprland",    sub: "BT, WiFi, Audio, WS",  target: "notif", key: "system",          color: "#06b6d4", icon: "󰒍" },
+            { id: "n_f1",        label: "F1 / Sports",          sub: "Grand Prix & sessions",target: "notif", key: "f1",              color: "#e10600", icon: "󰈼" },
+            { id: "n_crit",      label: "Critical Alerts",      sub: "High urgency",         target: "notif", key: "critical",        color: "#f97316", icon: "󰀦" },
+            { id: "n_default",   label: "General / Fallback",   sub: "Other applications",   target: "notif", key: "default",         color: "#94a3b8", icon: "󰀻" }
         ]
 
         readonly property var activeSlotObj: {
@@ -100,10 +103,35 @@ ShellRoot {
             return res;
         }
 
+        function slotColor(s, a) {
+            let c = Qt.color(s.color);
+            return Qt.rgba(c.r, c.g, c.b, a);
+        }
+
         function currentPathForSlot(slotObj) {
             if (!slotObj) return "";
             let v = (slotObj.target === "bat") ? batCfg[slotObj.key] : notifCfg[slotObj.key];
             return v || "";
+        }
+
+        // Mirrors NotificationOverlay's runtime chain: cal_* -> cal_general -> default
+        function resolvedPathForSlot(slotObj) {
+            if (!slotObj) return "";
+            let v = currentPathForSlot(slotObj);
+            if (slotObj.target === "notif") {
+                if (v === "" && slotObj.key.indexOf("cal_") === 0 && slotObj.key !== "cal_general") v = notifCfg["cal_general"] || "";
+                if (v === "") v = notifCfg["default"] || "";
+            }
+            return v;
+        }
+
+        function slotInherits(slotObj) {
+            return slotObj && slotObj.target === "notif" && currentPathForSlot(slotObj) === "";
+        }
+
+        function inheritSourceLabel(slotObj) {
+            if (slotObj.key.indexOf("cal_") === 0 && slotObj.key !== "cal_general" && notifCfg["cal_general"]) return "Cal: General";
+            return "Default";
         }
 
         function shortSoundName(path) {
@@ -227,6 +255,18 @@ ShellRoot {
         }
 
         Process {
+            id: themeProc
+            command: ["cat", Quickshell.env("HOME") + "/.cache/quickshell-widget-theme"]
+            running: true
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    let v = text.trim();
+                    if (v === "retro" || v === "glass") win.widgetTheme = v;
+                }
+            }
+        }
+
+        Process {
             id: listProc
             command: [
                 "python3", "-c",
@@ -237,9 +277,11 @@ ShellRoot {
                 "dirs = [(" +
                     "'Apple / Custom', pathlib.Path.home()/'.local/share/sounds'), " +
                     "('macOS', pathlib.Path.home()/'.local/share/sounds/macos'), " +
+                    "('Alerts', pathlib.Path.home()/'.local/share/sounds/alerts'), " +
                     "('System', pathlib.Path('/usr/share/sounds/freedesktop/stereo'))" +
                 "]; " +
-                "items = [{'name': 'Mute (No sound)', 'group': 'Mute', 'path': 'none'}]; " +
+                "items = [{'name': 'Mute (No sound)', 'group': 'Mute', 'path': 'none'}, " +
+                    "{'name': 'Inherit (Cal: General / Default)', 'group': 'Fallback', 'path': ''}]; " +
                 "seen = set(); " +
                 "[(items.append({'name': f.name, 'group': grp, 'path': str(f)}), seen.add(str(f))) for grp, d in dirs if d.exists() for f in sorted(d.iterdir()) if f.is_file() and f.suffix in ('.oga', '.wav', '.ogg') and not f.name.startswith('audio-channel') and not f.name.startswith('button-pressed') and str(f) not in seen]; " +
                 "print(json.dumps({'bat': bcfg, 'notif': ncfg, 'items': items}))"
@@ -265,14 +307,110 @@ ShellRoot {
             command: ["/home/ferram/.local/bin/test-all-notifications"]
         }
 
-        // Mac OS X Brushed Metal / Aqua Retro Window Frame
+        // Shared inline components for the glass skin
+        component GlassPanel: Rectangle {
+            property real r: 14
+            radius: r
+            color: Qt.rgba(1, 1, 1, 0.045)
+            border.color: Qt.rgba(1, 1, 1, 0.09)
+            border.width: 1
+            // top sheen
+            Rectangle {
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                anchors.leftMargin: parent.radius * 0.6; anchors.rightMargin: parent.radius * 0.6
+                height: 1; radius: 0.5
+                color: Qt.rgba(1, 1, 1, 0.16)
+            }
+        }
+
+        component GlassPill: Rectangle {
+            property bool hovered: false
+            property bool pressed: false
+            property color accent: "#3b82f6"
+            property bool active: false
+            radius: height / 2
+            color: active ? win.slotColor({ "color": accent }, 0.85)
+                : pressed ? Qt.rgba(1, 1, 1, 0.14)
+                : hovered ? Qt.rgba(1, 1, 1, 0.10)
+                : Qt.rgba(1, 1, 1, 0.055)
+            border.color: active ? accent : (hovered ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.12))
+            border.width: 1
+            Behavior on color { ColorAnimation { duration: 120 } }
+        }
+
+        component ActionButton: Item {
+            property string label: ""
+            property string glyph: ""
+            property color accent: "#3b82f6"
+            property bool active: false
+            signal clicked()
+            implicitHeight: 32
+            GlassPill {
+                anchors.fill: parent
+                visible: !win.isRetro
+                hovered: btnMa.containsMouse; pressed: btnMa.pressed
+                accent: parent.accent; active: parent.active
+            }
+            RetroMetalButton {
+                anchors.fill: parent
+                visible: win.isRetro
+                isRetro: true; isLight: false
+                hovered: btnMa.containsMouse; pressed: btnMa.pressed
+                retroRadius: 7
+                accentEdge: parent.active ? parent.accent : (btnMa.containsMouse ? "#3b82f6" : "#475569")
+            }
+            Row {
+                anchors.centerIn: parent
+                spacing: 5
+                Text {
+                    visible: parent.parent.glyph !== ""
+                    text: parent.parent.glyph
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 12
+                    color: parent.parent.active || !win.isRetro ? "#ffffff" : "#f8fafc"
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Text {
+                    text: parent.parent.label
+                    color: parent.parent.active || !win.isRetro ? "#ffffff" : "#f8fafc"
+                    font.family: theme.fontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+            MouseArea {
+                id: btnMa
+                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: parent.clicked()
+            }
+        }
+
+        // Panel background: glass card or retro well depending on mode
+        component Panel: Item {
+            property real r: 14
+            default property alias content: holder.data
+            GlassPanel { anchors.fill: parent; r: parent.r; visible: !win.isRetro }
+            RetroWell {
+                anchors.fill: parent
+                visible: win.isRetro
+                isRetro: true; isLight: false
+                radius: parent.r
+            }
+            Item { id: holder; anchors.fill: parent }
+        }
+
+        // =====================  FRAME  =====================
         Rectangle {
             anchors.fill: parent
-            radius: 16
+            anchors.margins: win.isRetro ? 0 : 8
+            radius: win.isRetro ? 16 : 20
             color: "transparent"
             clip: true
 
+            // Retro brushed-metal frame
             WidgetThemeBackdrop {
+                visible: win.isRetro
                 widgetTheme: "retro"
                 widgetColorMode: "dark"
                 cardRadius: 16
@@ -281,26 +419,56 @@ ShellRoot {
                 retroHeaderBot: "#1e324a"
             }
 
+            // Glass body
+            Rectangle {
+                anchors.fill: parent
+                visible: !win.isRetro
+                radius: parent.radius
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(0.10, 0.12, 0.19, 0.94) }
+                    GradientStop { position: 0.5; color: Qt.rgba(0.07, 0.08, 0.13, 0.95) }
+                    GradientStop { position: 1.0; color: Qt.rgba(0.05, 0.06, 0.10, 0.96) }
+                }
+                border.color: Qt.rgba(1, 1, 1, 0.14)
+                border.width: 1
+            }
+            // Glass top hairline sheen
+            Rectangle {
+                visible: !win.isRetro
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                anchors.leftMargin: 24; anchors.rightMargin: 24
+                height: 1
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.35) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+
             ColumnLayout {
                 anchors.fill: parent
                 spacing: 0
                 z: 2
 
-                // Retro Title Bar (46px)
+                // =====================  TITLE BAR  =====================
                 Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 46
+                    Layout.preferredHeight: win.isRetro ? 46 : 60
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 16
-                        anchors.rightMargin: 14
-                        spacing: 10
+                        anchors.leftMargin: 18
+                        anchors.rightMargin: 16
+                        spacing: 12
 
-                        // Glossy Aqua Sound Icon Badge
+                        // Icon badge
                         Rectangle {
-                            width: 26; height: 26; radius: 7
-                            border.color: "#94a3b8"; border.width: 1
+                            width: win.isRetro ? 26 : 36
+                            height: win.isRetro ? 26 : 36
+                            radius: win.isRetro ? 7 : 11
+                            border.color: win.isRetro ? "#94a3b8" : Qt.rgba(1, 1, 1, 0.22)
+                            border.width: 1
                             gradient: Gradient {
                                 GradientStop { position: 0.0; color: "#60a5fa" }
                                 GradientStop { position: 0.5; color: "#2563eb" }
@@ -308,20 +476,30 @@ ShellRoot {
                             }
                             Text {
                                 anchors.centerIn: parent
-                                text: "󰕾"
+                                text: "󰑐"
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 14
+                                font.pixelSize: win.isRetro ? 14 : 18
                                 color: "#ffffff"
                             }
                         }
 
-                        Text {
-                            text: "Sound & Alert Preferences"
-                            color: "#ffffff"
-                            font.family: theme.fontFamily
-                            font.pixelSize: 14
-                            font.weight: Font.Bold
+                        Column {
+                            spacing: 0
                             Layout.fillWidth: true
+                            Text {
+                                text: "Sound & Alert Preferences"
+                                color: "#ffffff"
+                                font.family: theme.fontFamily
+                                font.pixelSize: win.isRetro ? 14 : 16
+                                font.weight: Font.Bold
+                            }
+                            Text {
+                                visible: !win.isRetro
+                                text: "Per-category alert sounds · empty slots inherit Cal: General → Default"
+                                color: "#8b95a5"
+                                font.family: theme.fontFamily
+                                font.pixelSize: 11
+                            }
                         }
 
                         Text {
@@ -333,75 +511,116 @@ ShellRoot {
                             font.weight: Font.Bold
                         }
 
-                        RetroMetalButton {
-                            width: 26; height: 26
-                            isRetro: true; isLight: false
-                            hovered: closeMa.containsMouse; pressed: closeMa.pressed
-                            retroRadius: 13
-                            accentEdge: closeMa.containsMouse ? "#ef4444" : "#475569"
+                        Item {
+                            width: win.isRetro ? 26 : 32
+                            height: win.isRetro ? 26 : 32
+                            GlassPill {
+                                anchors.fill: parent
+                                visible: !win.isRetro
+                                hovered: closeMa.containsMouse; pressed: closeMa.pressed
+                                accent: "#ef4444"
+                                border.color: closeMa.containsMouse ? Qt.rgba(0.96, 0.42, 0.42, 0.65) : Qt.rgba(1, 1, 1, 0.14)
+                                color: closeMa.containsMouse ? Qt.rgba(0.94, 0.27, 0.27, 0.30) : Qt.rgba(1, 1, 1, 0.055)
+                            }
+                            RetroMetalButton {
+                                anchors.fill: parent
+                                visible: win.isRetro
+                                isRetro: true; isLight: false
+                                hovered: closeMa.containsMouse; pressed: closeMa.pressed
+                                retroRadius: 13
+                                accentEdge: closeMa.containsMouse ? "#ef4444" : "#475569"
+                            }
                             Text { anchors.centerIn: parent; text: "✕"; color: "#ffffff"; font.pixelSize: 11; font.weight: Font.Bold }
                             MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Qt.quit() }
                         }
                     }
                 }
 
-                // Main Content Area
+                // Divider under title (glass only; retro frame already has one)
+                Rectangle {
+                    visible: !win.isRetro
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 18; Layout.rightMargin: 18
+                    height: 1
+                    color: Qt.rgba(1, 1, 1, 0.07)
+                }
+
+                // =====================  MAIN CONTENT  =====================
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.margins: 14
-                    spacing: 12
+                    Layout.margins: win.isRetro ? 14 : 16
+                    Layout.topMargin: win.isRetro ? 14 : 12
+                    spacing: 14
 
-                    // LEFT SIDEBAR: Recessed RetroWell for Categories
-                    RetroWell {
-                        Layout.preferredWidth: 238
+                    // ---------- LEFT: categories ----------
+                    Panel {
+                        Layout.preferredWidth: win.isRetro ? 238 : 306
                         Layout.fillHeight: true
-                        isRetro: true
-                        isLight: false
-                        radius: 10
+                        r: win.isRetro ? 10 : 14
 
                         ColumnLayout {
                             anchors.fill: parent
-                            anchors.margins: 10
+                            anchors.margins: win.isRetro ? 10 : 12
                             spacing: 8
 
                             Text {
                                 text: "CATEGORIES"
-                                color: "#94a3b8"
+                                color: win.isRetro ? "#94a3b8" : "#7c8aa0"
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 10
                                 font.weight: Font.Bold
-                                font.letterSpacing: 1.0
-                                Layout.leftMargin: 4
+                                font.letterSpacing: 1.2
+                                Layout.leftMargin: 6
                             }
 
                             ListView {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 clip: true
-                                spacing: 4
+                                spacing: 3
                                 model: win.slots
                                 delegate: Rectangle {
                                     required property var modelData
                                     readonly property bool isSel: modelData.id === win.selectedSlot
                                     readonly property string curPath: win.currentPathForSlot(modelData)
+                                    readonly property string resolvedPath: win.resolvedPathForSlot(modelData)
+                                    readonly property bool inherits: win.slotInherits(modelData)
                                     width: ListView.view.width
-                                    height: 44
-                                    radius: 7
+                                    height: win.isRetro ? 44 : 50
+                                    radius: win.isRetro ? 7 : 10
                                     color: isSel
-                                        ? Qt.rgba(Qt.color(modelData.color).r, Qt.color(modelData.color).g, Qt.color(modelData.color).b, 0.22)
-                                        : (slotMa.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
-                                    border.color: isSel ? modelData.color : (slotMa.containsMouse ? "#334155" : "transparent")
+                                        ? (win.isRetro
+                                            ? win.slotColor(modelData, 0.22)
+                                            : win.slotColor(modelData, 0.16))
+                                        : (slotMa.containsMouse ? Qt.rgba(1, 1, 1, 0.055) : "transparent")
+                                    border.color: isSel ? win.slotColor(modelData, win.isRetro ? 1.0 : 0.55) : (slotMa.containsMouse && win.isRetro ? "#334155" : "transparent")
                                     border.width: 1
 
                                     RowLayout {
                                         anchors.fill: parent
                                         anchors.leftMargin: 10
-                                        anchors.rightMargin: 8
+                                        anchors.rightMargin: 10
                                         spacing: 10
 
-                                        // Category accent dot (color-coded, no decorative icons)
+                                        // Glass: tinted icon chip · Retro: accent dot
                                         Rectangle {
+                                            visible: !win.isRetro
+                                            width: 32; height: 32; radius: 9
+                                            color: win.slotColor(modelData, isSel ? 0.30 : 0.16)
+                                            border.color: win.slotColor(modelData, isSel ? 0.75 : 0.35)
+                                            border.width: 1
+                                            Layout.alignment: Qt.AlignVCenter
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: modelData.icon || "󰝖"
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 16
+                                                color: isSel ? "#ffffff" : modelData.color
+                                            }
+                                        }
+                                        Rectangle {
+                                            visible: win.isRetro
                                             width: 10; height: 10; radius: 5
                                             color: modelData.color
                                             Layout.alignment: Qt.AlignVCenter
@@ -416,10 +635,15 @@ ShellRoot {
                                                 font.family: theme.fontFamily
                                                 font.pixelSize: 12
                                                 font.weight: isSel ? Font.Bold : Font.DemiBold
+                                                elide: Text.ElideRight
+                                                width: parent.width
                                             }
                                             Text {
-                                                text: win.shortSoundName(curPath)
-                                                color: curPath ? "#94a3b8" : "#64748b"
+                                                text: inherits
+                                                    ? ("Inherit · " + win.shortSoundName(resolvedPath))
+                                                    : win.shortSoundName(curPath)
+                                                color: curPath ? "#94a3b8" : (inherits && resolvedPath ? "#7c8db0" : "#5b6678")
+                                                font.italic: inherits
                                                 font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 10
                                                 elide: Text.ElideRight
@@ -438,74 +662,63 @@ ShellRoot {
                                 }
                             }
 
-                            Rectangle { Layout.fillWidth: true; height: 1; color: "#1e293b" }
+                            Rectangle { Layout.fillWidth: true; height: 1; color: win.isRetro ? "#1e293b" : Qt.rgba(1, 1, 1, 0.07) }
 
-                            RetroMetalButton {
+                            ActionButton {
                                 Layout.fillWidth: true
-                                height: 32
-                                isRetro: true; isLight: false
-                                hovered: testOneMa.containsMouse; pressed: testOneMa.pressed
-                                retroRadius: 7
-                                accentEdge: win.activeSlotObj.color
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "Test Category"
-                                    color: "#f8fafc"
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 12
-                                    font.weight: Font.DemiBold
-                                }
-                                MouseArea {
-                                    id: testOneMa
-                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: win.testSelectedNotification()
-                                }
+                                Layout.preferredHeight: win.isRetro ? 32 : 36
+                                label: "Test Category"
+                                glyph: "󰝖"
+                                accent: win.activeSlotObj.color
+                                onClicked: win.testSelectedNotification()
                             }
 
-                            RetroMetalButton {
+                            ActionButton {
                                 Layout.fillWidth: true
-                                height: 32
-                                isRetro: true; isLight: false
-                                hovered: testAllMa.containsMouse; pressed: testAllMa.pressed
-                                retroRadius: 7
-                                accentEdge: "#3b82f6"
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "Test All (Demo)"
-                                    color: "#93c5fd"
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 12
-                                    font.weight: Font.Bold
-                                }
-                                MouseArea {
-                                    id: testAllMa
-                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: win.testAllNotifications()
-                                }
+                                Layout.preferredHeight: win.isRetro ? 32 : 36
+                                label: "Test All (Demo)"
+                                glyph: "󰑐"
+                                accent: "#3b82f6"
+                                onClicked: win.testAllNotifications()
                             }
                         }
                     }
 
-                    // RIGHT PANEL: Active Category Summary + Search + Sound List
+                    // ---------- RIGHT: header + search + sounds ----------
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         spacing: 10
 
-                        // Selected category header well
-                        RetroWell {
+                        // Selected category header
+                        Panel {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 52
-                            isRetro: true; isLight: false
-                            radius: 9
+                            Layout.preferredHeight: win.isRetro ? 52 : 66
+                            r: win.isRetro ? 9 : 14
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 10
+                                anchors.leftMargin: 14
+                                anchors.rightMargin: 14
+                                spacing: 12
 
                                 Rectangle {
+                                    visible: !win.isRetro
+                                    width: 40; height: 40; radius: 11
+                                    color: win.slotColor(win.activeSlotObj, 0.22)
+                                    border.color: win.slotColor(win.activeSlotObj, 0.6)
+                                    border.width: 1
+                                    Layout.alignment: Qt.AlignVCenter
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: win.activeSlotObj.icon || "󰝖"
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 20
+                                        color: "#ffffff"
+                                    }
+                                }
+                                Rectangle {
+                                    visible: win.isRetro
                                     width: 12; height: 12; radius: 6
                                     color: win.activeSlotObj.color
                                     Layout.alignment: Qt.AlignVCenter
@@ -518,33 +731,58 @@ ShellRoot {
                                         text: win.activeSlotObj.label
                                         color: "#f8fafc"
                                         font.family: theme.fontFamily
-                                        font.pixelSize: 14
+                                        font.pixelSize: win.isRetro ? 14 : 15
                                         font.weight: Font.Bold
                                     }
                                     Text {
-                                        text: win.activeSlotObj.sub + "  ·  Current: " + win.shortSoundName(win.currentPathForSlot(win.activeSlotObj))
+                                        text: win.activeSlotObj.sub + "  ·  " + (win.slotInherits(win.activeSlotObj)
+                                            ? ("Inherits " + win.inheritSourceLabel(win.activeSlotObj) + ": " + win.shortSoundName(win.resolvedPathForSlot(win.activeSlotObj)))
+                                            : ("Current: " + win.shortSoundName(win.currentPathForSlot(win.activeSlotObj))))
                                         color: "#94a3b8"
                                         font.family: theme.fontFamily
                                         font.pixelSize: 11
+                                        elide: Text.ElideRight
+                                        width: parent.width
+                                    }
+                                }
+
+                                // Active sound chip (glass only)
+                                Rectangle {
+                                    visible: !win.isRetro
+                                    height: 26
+                                    width: chipTxt.implicitWidth + 26
+                                    radius: 13
+                                    color: win.slotColor(win.activeSlotObj, 0.18)
+                                    border.color: win.slotColor(win.activeSlotObj, 0.5)
+                                    border.width: 1
+                                    Layout.alignment: Qt.AlignVCenter
+                                    Text {
+                                        id: chipTxt
+                                        anchors.centerIn: parent
+                                        text: win.slotInherits(win.activeSlotObj) ? "INHERITED" : "CUSTOM"
+                                        color: win.activeSlotObj.color
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 9
+                                        font.weight: Font.Bold
+                                        font.letterSpacing: 0.8
                                     }
                                 }
                             }
                         }
 
-                        // Search bar well
-                        RetroWell {
+                        // Search
+                        Panel {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 36
-                            isRetro: true; isLight: false
-                            radius: 8
+                            Layout.preferredHeight: win.isRetro ? 36 : 42
+                            r: win.isRetro ? 8 : 21
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 8
+                                anchors.leftMargin: 14
+                                anchors.rightMargin: 14
+                                spacing: 9
 
-                                Text { text: "󰍉"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14; color: "#64748b" }
+                                Text { text: "󰍉"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15; color: "#64748b" }
 
                                 TextInput {
                                     id: searchBox
@@ -563,57 +801,100 @@ ShellRoot {
                                         font.pixelSize: 12
                                     }
                                 }
+
+                                Text {
+                                    visible: searchBox.text.length > 0
+                                    text: "✕"
+                                    color: "#64748b"
+                                    font.pixelSize: 11
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: searchBox.text = ""
+                                    }
+                                }
                             }
                         }
 
-                        // Sound List well
-                        RetroWell {
+                        // Sound list
+                        Panel {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            isRetro: true; isLight: false
-                            radius: 10
+                            r: win.isRetro ? 10 : 14
                             clip: true
 
                             ListView {
                                 anchors.fill: parent
-                                anchors.margins: 8
+                                anchors.margins: win.isRetro ? 8 : 8
                                 clip: true
-                                spacing: 5
+                                spacing: 4
                                 model: win.filteredSounds
                                 delegate: Rectangle {
                                     required property var modelData
                                     readonly property string activePath: win.currentPathForSlot(win.activeSlotObj)
                                     readonly property bool isAssigned: modelData.path === activePath
+                                    readonly property bool isMuteRow: modelData.path === "none"
                                     width: ListView.view.width
-                                    height: 40
-                                    radius: 7
+                                    height: win.isRetro ? 40 : 44
+                                    radius: win.isRetro ? 7 : 10
                                     color: isAssigned
-                                        ? Qt.rgba(Qt.color(win.activeSlotObj.color).r, Qt.color(win.activeSlotObj.color).g, Qt.color(win.activeSlotObj.color).b, 0.18)
-                                        : (rowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.02))
-                                    border.color: isAssigned ? win.activeSlotObj.color : (rowMa.containsMouse ? "#334155" : "transparent")
+                                        ? win.slotColor(win.activeSlotObj, win.isRetro ? 0.18 : 0.15)
+                                        : (rowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : (win.isRetro ? Qt.rgba(1, 1, 1, 0.02) : "transparent"))
+                                    border.color: isAssigned ? win.slotColor(win.activeSlotObj, win.isRetro ? 1.0 : 0.55) : (rowMa.containsMouse && win.isRetro ? "#334155" : "transparent")
                                     border.width: 1
 
                                     MouseArea { id: rowMa; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 8
-                                        spacing: 8
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 10
+                                        spacing: 10
 
-                                        RetroMetalButton {
+                                        // Play button (hidden for Inherit row)
+                                        Item {
                                             visible: modelData.path !== ""
-                                            width: 28; height: 26
-                                            isRetro: true; isLight: false
-                                            hovered: playMa.containsMouse; pressed: playMa.pressed
-                                            retroRadius: 6
-                                            accentEdge: playMa.containsMouse ? "#3b82f6" : "#475569"
+                                            width: 30; height: 30
+                                            GlassPill {
+                                                anchors.fill: parent
+                                                visible: !win.isRetro
+                                                hovered: playMa.containsMouse; pressed: playMa.pressed
+                                                accent: "#60a5fa"
+                                            }
+                                            RetroMetalButton {
+                                                visible: win.isRetro
+                                                anchors.fill: parent
+                                                isRetro: true; isLight: false
+                                                hovered: playMa.containsMouse; pressed: playMa.pressed
+                                                retroRadius: 6
+                                                accentEdge: playMa.containsMouse ? "#3b82f6" : "#475569"
+                                            }
                                             Text { anchors.centerIn: parent; text: "▶"; color: "#f8fafc"; font.pixelSize: 10 }
                                             MouseArea {
                                                 id: playMa
                                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                 onClicked: win.playFile(modelData.path)
                                             }
+                                        }
+                                        // Mute glyph
+                                        Text {
+                                            visible: modelData.path === "none"
+                                            text: "󰖁"
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 15
+                                            color: "#64748b"
+                                            Layout.preferredWidth: 30
+                                            horizontalAlignment: Text.AlignHCenter
+                                        }
+                                        // Inherit glyph
+                                        Text {
+                                            visible: modelData.path === ""
+                                            text: "󰌷"
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 15
+                                            color: "#7c8db0"
+                                            Layout.preferredWidth: 30
+                                            horizontalAlignment: Text.AlignHCenter
                                         }
 
                                         Text {
@@ -627,10 +908,10 @@ ShellRoot {
 
                                         Rectangle {
                                             height: 20
-                                            width: grpTxt.implicitWidth + 12
-                                            radius: 5
-                                            color: "#1e293b"
-                                            border.color: "#334155"
+                                            width: grpTxt.implicitWidth + 14
+                                            radius: win.isRetro ? 5 : 10
+                                            color: win.isRetro ? "#1e293b" : Qt.rgba(1, 1, 1, 0.06)
+                                            border.color: win.isRetro ? "#334155" : Qt.rgba(1, 1, 1, 0.10)
                                             border.width: 1
                                             Text {
                                                 id: grpTxt
@@ -642,25 +923,13 @@ ShellRoot {
                                             }
                                         }
 
-                                        RetroMetalButton {
-                                            width: 78; height: 26
-                                            isRetro: true; isLight: false
-                                            hovered: assignMa.containsMouse; pressed: assignMa.pressed
-                                            retroRadius: 6
-                                            accentEdge: isAssigned ? win.activeSlotObj.color : "#475569"
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: isAssigned ? "Active ✓" : "Assign"
-                                                color: isAssigned ? "#ffffff" : "#e2e8f0"
-                                                font.family: theme.fontFamily
-                                                font.pixelSize: 11
-                                                font.weight: Font.Bold
-                                            }
-                                            MouseArea {
-                                                id: assignMa
-                                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onClicked: win.assignToSelected(modelData.path)
-                                            }
+                                        ActionButton {
+                                            Layout.preferredWidth: 86
+                                            Layout.preferredHeight: 30
+                                            label: isAssigned ? "Active ✓" : "Assign"
+                                            accent: win.activeSlotObj.color
+                                            active: isAssigned
+                                            onClicked: win.assignToSelected(modelData.path)
                                         }
                                     }
                                 }

@@ -335,23 +335,37 @@ Item {
     Item {
         id: liquidGlassClock
         anchors.horizontalCenter: parent.horizontalCenter
-        y: root.showControlPanel
+        y: (root.showControlPanel
             ? root.miniTop
-            : (root.isLaptopScreen ? Math.max(36, root.height * 0.12) : Math.max(48, (root.height - height) * 0.30))
-        width: Math.max(glassDateTxt.implicitWidth, glassTimeMaskSrc.implicitWidth) + 32
-        height: glassDateTxt.implicitHeight + glassTimeMaskSrc.implicitHeight + 8
+            : Math.max(24, (root.height - height) / 2)) + (1 - liquidGlassClock.intro) * 36
+        width: digitRow.implicitWidth + 32
+        height: digitRow.implicitHeight
         z: 25
         transformOrigin: Item.Top
-        scale: root.showControlPanel ? Math.min(0.42, root.miniHeight / Math.max(1, height)) : 1.0
-        opacity: (!root.isRetro && !root.showFocusedCountdown && !(root.ctx.wallpaperMode && !root.showControlPanel)) ? 1.0 : 0.0
+        scale: (root.showControlPanel ? Math.min(0.36, root.miniHeight / Math.max(1, height)) : 1.0) * (0.92 + 0.08 * liquidGlassClock.intro)
+        opacity: ((!root.isRetro && !root.showFocusedCountdown && !(root.ctx.wallpaperMode && !root.showControlPanel)) ? 1.0 : 0.0) * liquidGlassClock.intro
         visible: !root.isRetro && opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
         Behavior on scale { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
+        Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+
+        // Gentle rise-and-settle when the lock engages
+        property real intro: 0.0
+        Component.onCompleted: introAnim.restart()
+        NumberAnimation {
+            id: introAnim
+            target: liquidGlassClock
+            property: "intro"
+            from: 0.0
+            to: 1.0
+            duration: 950
+            easing.type: Easing.OutCubic
+        }
 
         readonly property int timePx: root.isLaptopScreen
-            ? Math.round(Math.min(root.width * 0.27, root.height * 0.33))
-            : Math.round(Math.min(root.width * 0.33, root.height * 0.40))
+            ? Math.round(Math.min(root.width * 0.34, root.height * 0.42))
+            : Math.round(Math.min(root.width * 0.40, root.height * 0.50))
         readonly property string timeFont: {
             if (root.glassClockStyle === "serif") return "serif";
             if (root.glassClockStyle === "mono") return "JetBrainsMono Nerd Font";
@@ -364,92 +378,227 @@ Item {
         }
         readonly property real timeSpacing: root.glassClockStyle === "thin" ? -1 : (root.glassClockStyle === "tahoe" ? -3 : -1.5)
 
-        Text {
-            id: glassDateTxt
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDateTime(root.ctx.now, "dddd, MMMM d")
-            color: Qt.rgba(1, 1, 1, 0.88)
-            font.family: liquidGlassClock.timeFont
-            font.pixelSize: Math.max(18, Math.round(root.height * 0.025))
-            font.weight: Font.DemiBold
-        }
-
-        // Depth shadow + crisp Liquid Glass numerals (native anti-aliased OpacityMask)
+        // WWDC25 Liquid Glass lens numerals — every digit is its own glass lens that
+        // truly refracts whatever sits behind it (blurred wallpaper / album art),
+        // specular rims + soft depth shadow, per-digit roll on each tick
         Item {
             id: glassTimeStage
-            anchors.top: glassDateTxt.bottom
+            anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
-            width: glassTimeMaskSrc.implicitWidth
-            height: glassTimeMaskSrc.implicitHeight
+            width: digitRow.implicitWidth
+            height: digitRow.implicitHeight
+            Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
-            // Soft depth shadow behind Liquid Glass numerals
-            Text {
-                anchors.centerIn: parent
-                anchors.verticalCenterOffset: 4
-                text: Qt.formatDateTime(root.ctx.now, "h:mm")
-                color: Qt.rgba(0, 0, 0, 0.28)
-                font.family: liquidGlassClock.timeFont
-                font.pixelSize: liquidGlassClock.timePx
-                font.weight: liquidGlassClock.timeWeight
-                font.letterSpacing: liquidGlassClock.timeSpacing
+            property string timeStr: Qt.formatDateTime(root.ctx.now, "h:mm")
+            onTimeStrChanged: syncChars()
+            Component.onCompleted: syncChars()
+
+            ListModel { id: charModel }
+
+            function syncChars() {
+                const s = timeStr;
+                const keep = Math.min(s.length, charModel.count);
+                for (let i = 0; i < keep; i++)
+                    if (charModel.get(i).ch !== s.charAt(i)) charModel.setProperty(i, "ch", s.charAt(i));
+                for (let i = keep; i < s.length; i++) charModel.append({ "ch": s.charAt(i) });
+                while (charModel.count > s.length) charModel.remove(charModel.count - 1);
             }
 
-            // Crisp top-left specular glass rim (creates 3D Liquid Glass bevel)
-            Text {
-                anchors.centerIn: parent
-                anchors.horizontalCenterOffset: -1.5
-                anchors.verticalCenterOffset: -1.5
-                text: Qt.formatDateTime(root.ctx.now, "h:mm")
-                color: Qt.rgba(1, 1, 1, 0.52)
-                font.family: liquidGlassClock.timeFont
-                font.pixelSize: liquidGlassClock.timePx
-                font.weight: liquidGlassClock.timeWeight
-                font.letterSpacing: liquidGlassClock.timeSpacing
-            }
+            Row {
+                id: digitRow
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Math.round(liquidGlassClock.timeSpacing * 0.6)
 
-            // Subtle bottom-right inner dark edge for glass thickness
-            Text {
-                anchors.centerIn: parent
-                anchors.horizontalCenterOffset: 1
-                anchors.verticalCenterOffset: 1
-                text: Qt.formatDateTime(root.ctx.now, "h:mm")
-                color: Qt.rgba(0, 0, 0, 0.16)
-                font.family: liquidGlassClock.timeFont
-                font.pixelSize: liquidGlassClock.timePx
-                font.weight: liquidGlassClock.timeWeight
-                font.letterSpacing: liquidGlassClock.timeSpacing
-            }
-
-            Text {
-                id: glassTimeMaskSrc
-                anchors.centerIn: parent
-                text: Qt.formatDateTime(root.ctx.now, "h:mm")
-                color: "#ffffff"
-                font.family: liquidGlassClock.timeFont
-                font.pixelSize: liquidGlassClock.timePx
-                font.weight: liquidGlassClock.timeWeight
-                font.letterSpacing: liquidGlassClock.timeSpacing
-                visible: false
-            }
-
-            Rectangle {
-                id: glassTimeFill
-                anchors.fill: parent
-                visible: false
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.92) }
-                    GradientStop { position: 0.28; color: Qt.rgba(1, 1, 1, 0.34) }
-                    GradientStop { position: 0.54; color: Qt.rgba(1, 1, 1, 0.16) }
-                    GradientStop { position: 0.80; color: Qt.rgba(1, 1, 1, 0.44) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.86) }
+                move: Transition {
+                    NumberAnimation { properties: "x"; duration: 300; easing.type: Easing.OutCubic }
                 }
-            }
+                add: Transition {
+                    ParallelAnimation {
+                        NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 260; easing.type: Easing.OutCubic }
+                        NumberAnimation { property: "scale"; from: 0.6; to: 1.0; duration: 340; easing.type: Easing.OutBack }
+                    }
+                }
 
-            OpacityMask {
-                anchors.fill: parent
-                source: glassTimeFill
-                maskSource: glassTimeMaskSrc
+                Repeater {
+                    model: charModel
+
+                    delegate: Item {
+                        id: digit
+                        width: digitMask.implicitWidth
+                        height: digitMask.implicitHeight
+                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+                        readonly property string targetCh: model.ch
+                        property string shownCh: model.ch
+                        property real rollY: 0.0
+
+                        // Screen-space region behind this digit — sampled slightly
+                        // inset so the glass reads as a mild magnifying lens
+                        readonly property rect lensRect: {
+                            const w = width * 0.94, h = height * 0.94;
+                            const rx = liquidGlassClock.x + glassTimeStage.x + digitRow.x + digit.x;
+                            const ry = liquidGlassClock.y + glassTimeStage.y + digitRow.y + digit.y;
+                            return Qt.rect(rx + (width - w) / 2, ry + (height - h) / 2, w, h);
+                        }
+
+                        onTargetChChanged: if (shownCh !== targetCh) rollAnim.restart()
+
+                        SequentialAnimation {
+                            id: rollAnim
+                            ParallelAnimation {
+                                NumberAnimation { target: digit; property: "rollY"; to: -16; duration: 150; easing.type: Easing.InQuad }
+                                NumberAnimation { target: rollStack; property: "opacity"; to: 0.0; duration: 150; easing.type: Easing.InQuad }
+                            }
+                            ScriptAction { script: { digit.shownCh = digit.targetCh; digit.rollY = 18; } }
+                            ParallelAnimation {
+                                NumberAnimation { target: digit; property: "rollY"; to: 0.0; duration: 330; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: rollStack; property: "opacity"; to: 1.0; duration: 260; easing.type: Easing.OutCubic }
+                            }
+                        }
+
+                        Item {
+                            id: rollStack
+                            anchors.fill: parent
+                            transform: Translate { y: digit.rollY }
+
+                            // Soft depth shadow — blurred black digit silhouette
+                            MultiEffect {
+                                anchors.fill: parent
+                                source: digitMask
+                                blurEnabled: true
+                                blur: 0.55
+                                blurMax: 44
+                                colorization: 1.0
+                                colorizationColor: "black"
+                                opacity: 0.42
+                                transform: Translate { x: 2; y: 9 }
+                            }
+
+                            // Specular rims — only the sliver outside the lens silhouette shows
+                            // Top-left key light catching the glass edge
+                            Text {
+                                anchors.centerIn: parent
+                                anchors.horizontalCenterOffset: -1.6
+                                anchors.verticalCenterOffset: -1.6
+                                text: digit.shownCh
+                                color: Qt.rgba(1, 1, 1, root.isLight ? 0.95 : 0.85)
+                                font.family: liquidGlassClock.timeFont
+                                font.pixelSize: liquidGlassClock.timePx
+                                font.weight: liquidGlassClock.timeWeight
+                            }
+
+                            // Bottom-right dark refraction edge (glass thickness)
+                            Text {
+                                anchors.centerIn: parent
+                                anchors.horizontalCenterOffset: 1.6
+                                anchors.verticalCenterOffset: 1.8
+                                text: digit.shownCh
+                                color: Qt.rgba(0, 0, 0, root.isLight ? 0.40 : 0.55)
+                                font.family: liquidGlassClock.timeFont
+                                font.pixelSize: liquidGlassClock.timePx
+                                font.weight: liquidGlassClock.timeWeight
+                            }
+
+                            // Faint bounce light along the bottom rim
+                            Text {
+                                anchors.centerIn: parent
+                                anchors.verticalCenterOffset: 2.4
+                                text: digit.shownCh
+                                color: Qt.rgba(1, 1, 1, 0.16)
+                                font.family: liquidGlassClock.timeFont
+                                font.pixelSize: liquidGlassClock.timePx
+                                font.weight: liquidGlassClock.timeWeight
+                            }
+
+                            Text {
+                                id: digitMask
+                                anchors.centerIn: parent
+                                text: digit.shownCh
+                                color: "#ffffff"
+                                font.family: liquidGlassClock.timeFont
+                                font.pixelSize: liquidGlassClock.timePx
+                                font.weight: liquidGlassClock.timeWeight
+                                visible: false
+                            }
+
+                            // The lens: live capture of the REAL backdrop region behind
+                            // this digit — blurred wallpaper, album art, whatever shows
+                            Item {
+                                id: lensClip
+                                anchors.fill: parent
+                                visible: false
+
+                                ShaderEffectSource {
+                                    anchors.fill: parent
+                                    sourceItem: root.ctx.wallpaperMode ? wallOnly : backdrop
+                                    sourceRect: digit.lensRect
+                                    live: true
+                                }
+
+                                // Glass body tint — smoked obsidian in dark, milky mist in light
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: root.isLight ? Qt.rgba(0.94, 0.96, 1.0, 0.15) : Qt.rgba(0.03, 0.05, 0.09, 0.30)
+                                }
+
+                                // Specular sheen falling off from the digit crown
+                                Rectangle {
+                                    anchors.fill: parent
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.34) }
+                                        GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.05) }
+                                        GradientStop { position: 0.8; color: Qt.rgba(1, 1, 1, 0.12) }
+                                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+                                    }
+                                }
+
+                                // Density shadow pooling toward the digit base
+                                Rectangle {
+                                    anchors.fill: parent
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.0) }
+                                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, root.isLight ? 0.14 : 0.30) }
+                                    }
+                                }
+                            }
+
+                            OpacityMask {
+                                anchors.fill: parent
+                                source: lensClip
+                                maskSource: digitMask
+                                opacity: ((root.ctx.wallpaperUrl !== "" || root.hasArt) && !root.showControlPanel) ? 1.0 : 0.0
+                                visible: opacity > 0.01
+                                Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                            }
+
+                            // Flat fallback fill — revealed mini clock or missing wallpaper
+                            Rectangle {
+                                id: flatFill
+                                anchors.fill: parent
+                                visible: false
+                                color: root.isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.18) : Qt.rgba(0.06, 0.08, 0.12, 0.26)
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
+                                        GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.06) }
+                                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.18) }
+                                    }
+                                }
+                            }
+
+                            OpacityMask {
+                                anchors.fill: parent
+                                source: flatFill
+                                maskSource: digitMask
+                                opacity: ((root.ctx.wallpaperUrl !== "" || root.hasArt) && !root.showControlPanel) ? 0.0 : 1.0
+                                visible: opacity > 0.01
+                                Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -542,362 +691,6 @@ Item {
         }
     }
 
-    // ==========================================================================
-    // TOP-RIGHT SYSTEM STATUS PILL (CPU, Wi-Fi, Battery)
-    // Only visible when revealed (hidden in clean clock view)
-    // ==========================================================================
-    Rectangle {
-        id: topStatusPill
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.topMargin: Math.max(18, Math.round(root.height * 0.024))
-        anchors.rightMargin: Math.max(20, Math.round(root.width * 0.020))
-        height: 38
-        width: statusRow.implicitWidth + 12
-        radius: root.isRetro ? 11 : theme.radius
-        clip: true
-        color: root.isRetro ? "transparent" : (statusPillMa.containsMouse ? Qt.rgba(0.06, 0.07, 0.10, 0.92) : Qt.rgba(0.04, 0.045, 0.07, 0.86))
-        border.width: root.isRetro ? 1.5 : 1
-        border.color: root.isRetro
-            ? (root.isLight ? "#43648f" : "#475569")
-            : (statusPillMa.containsMouse ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.45) : Qt.rgba(255, 255, 255, 0.10))
-
-        Rectangle {
-            visible: root.isRetro
-            anchors.fill: parent
-            radius: parent.radius
-            z: 0
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: root.isLight ? "#9ebae0" : "#424c5c" }
-                GradientStop { position: 0.49; color: root.isLight ? "#6e93c2" : "#242c38" }
-                GradientStop { position: 0.50; color: root.isLight ? "#5b81b3" : "#0e131b" }
-                GradientStop { position: 1.0; color: root.isLight ? "#4c70a1" : "#1c232e" }
-            }
-        }
-        z: 30
-
-        opacity: root.showControlPanel ? 1.0 : 0.0
-        visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-
-        transform: Translate {
-            y: root.showControlPanel ? 0 : -10
-            Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
-        }
-
-        scale: statusPillMa.pressed ? 0.96 : (statusPillMa.containsMouse ? 1.02 : 1.0)
-        Behavior on scale { NumberAnimation { duration: 120 } }
-        Behavior on color { ColorAnimation { duration: 150 } }
-        Behavior on border.color { ColorAnimation { duration: 150 } }
-
-        // Telemetry properties
-        property int cpuPct: 0
-        property bool wifiConnected: false
-        property string wifiSsid: "Disconnected"
-        property int wifiSignal: 0
-        property int batteryFallbackPercent: 100
-        property string batteryFallbackStatus: "Discharging"
-
-        property int batteryPct: {
-            if (UPower.displayDevice && UPower.displayDevice.ready && UPower.displayDevice.percentage > 0) {
-                return Math.round(UPower.displayDevice.percentage * 100);
-            }
-            return batteryFallbackPercent;
-        }
-
-        property bool isCharging: {
-            if (UPower.displayDevice && UPower.displayDevice.ready) {
-                let s = UPower.displayDevice.state;
-                return s === 1 || s === 4 || s === 5 || (!UPower.onBattery && batteryPct < 100);
-            }
-            return batteryFallbackStatus.toLowerCase().indexOf("charging") !== -1;
-        }
-
-        property color cpuColor: {
-            if (cpuPct > 80) return theme.red;
-            if (cpuPct > 55) return theme.peach;
-            return theme.cyan;
-        }
-
-        property color wifiColor: wifiConnected ? theme.blue : theme.textMuted
-
-        property color batteryColor: {
-            if (batteryPct <= 15 && !isCharging) return theme.red;
-            if (isCharging) return theme.green;
-            return theme.blue;
-        }
-
-        // SVG Icons
-        property string cpuIconUri: {
-            let col = theme.urlColor(cpuColor);
-            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>" +
-                   "<rect x='4' y='4' width='16' height='16' rx='2.5'/>" +
-                   "<rect x='9' y='9' width='6' height='6' rx='1' fill='" + col + "' stroke='none'/>" +
-                   "<path d='M9 1v3 M15 1v3 M9 20v3 M15 20v3 M20 9h3 M20 15h3 M1 9h3 M1 15h3'/>" +
-                   "</svg>";
-        }
-
-        property string wifiIconUri: {
-            let col = theme.urlColor(wifiColor);
-            if (!wifiConnected) {
-                return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>" +
-                       "<line x1='2' y1='2' x2='22' y2='22'/>" +
-                       "<path d='M12 20h.01'/>" +
-                       "<path d='M8.5 16.4a5 5 0 0 1 7 0'/>" +
-                       "<path d='M4.9 12.8a10 10 0 0 1 3.2 -2.1'/>" +
-                       "<path d='M14.5 11.5a10 10 0 0 1 4.6 1.3'/>" +
-                       "<path d='M1.5 8.5a15 15 0 0 1 4.2 -2.6'/>" +
-                       "<path d='M10.7 5a15 15 0 0 1 11.8 3.5'/>" +
-                       "</svg>";
-            }
-            let outerOp = wifiSignal >= 70 ? "1" : "0.25";
-            let midOp = wifiSignal >= 35 ? "1" : "0.25";
-            let dotOp = "1";
-            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'>" +
-                   "<path d='M1.5 8.5a15 15 0 0 1 21 0' stroke='" + col + "' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='" + outerOp + "'/>" +
-                   "<path d='M5 12.5a10 10 0 0 1 14 0' stroke='" + col + "' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='" + midOp + "'/>" +
-                   "<path d='M8.5 16.5a5 5 0 0 1 7 0' stroke='" + col + "' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='" + dotOp + "'/>" +
-                   "<circle cx='12' cy='20' r='1.3' fill='" + col + "' fill-opacity='" + dotOp + "'/>" +
-                   "</svg>";
-        }
-
-        property string batteryIconUri: {
-            let col = theme.urlColor(batteryColor);
-            let fillW = Math.max(1.8, Math.min(12.0, (batteryPct / 100.0) * 12.0));
-            let nub = "<path d='M19 10.2 h1.2 c0.6 0 1.0 0.4 1.0 1.0 v1.6 c0 0.6 -0.4 1.0 -1.0 1.0 H19' fill='" + col + "'/>";
-            if (isCharging) {
-                return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'>" +
-                       "<rect x='2.5' y='6.5' width='16' height='11' rx='2.5' stroke='" + col + "' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/>" + nub +
-                       "<path d='M11.5 7 L8 12 h3.5 L9.5 17 L14 11.5 h-3 z' fill='" + col + "'/></svg>";
-            } else {
-                return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'>" +
-                       "<rect x='2.5' y='6.5' width='16' height='11' rx='2.5' stroke='" + col + "' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/>" + nub +
-                       "<rect x='4.5' y='8.5' width='12' height='7' rx='1.2' fill='" + col + "' fill-opacity='0.16'/>" +
-                       "<rect x='4.5' y='8.5' width='" + fillW + "' height='7' rx='1.2' fill='" + col + "'/></svg>";
-            }
-        }
-
-        // Processes & Timers
-        Process {
-            id: cpuTelemetryProc
-            command: ["/home/ferram/.local/bin/hypr-resources"]
-            running: true
-            stdout: StdioCollector {
-                onTextChanged: {
-                    let txt = text.trim();
-                    if (!txt) return;
-                    try {
-                        let d = JSON.parse(txt);
-                        topStatusPill.cpuPct = d.cpu || 0;
-                    } catch(e) {}
-                }
-            }
-        }
-
-        Process {
-            id: wifiTelemetryProc
-            command: ["python3", Quickshell.shellPath("scripts/wifi-details.py")]
-            running: true
-            stdout: StdioCollector {
-                onTextChanged: {
-                    let txt = text.trim();
-                    if (!txt) return;
-                    try {
-                        let d = JSON.parse(txt);
-                        topStatusPill.wifiConnected = d.connected || false;
-                        topStatusPill.wifiSsid = d.ssid || "Disconnected";
-                        topStatusPill.wifiSignal = d.signal || 0;
-                    } catch(e) {}
-                }
-            }
-        }
-
-        Process {
-            id: batteryFallbackProc
-            command: ["python3", Quickshell.shellPath("scripts/battery-details.py")]
-            running: true
-            stdout: StdioCollector {
-                onTextChanged: {
-                    let txt = text.trim();
-                    if (!txt) return;
-                    try {
-                        let d = JSON.parse(txt);
-                        if (d.capacity !== undefined && d.capacity > 0)
-                            topStatusPill.batteryFallbackPercent = d.capacity;
-                        if (d.status)
-                            topStatusPill.batteryFallbackStatus = d.status;
-                    } catch(e) {}
-                }
-            }
-        }
-
-        Connections {
-            target: root
-            function onShowControlPanelChanged() {
-                if (root.showControlPanel) {
-                    if (!cpuTelemetryProc.running) cpuTelemetryProc.running = true;
-                    if (!wifiTelemetryProc.running) wifiTelemetryProc.running = true;
-                    if (!batteryFallbackProc.running) batteryFallbackProc.running = true;
-                }
-            }
-        }
-
-        Timer {
-            interval: 3000
-            running: root.showControlPanel
-            repeat: true
-            onTriggered: {
-                if (!cpuTelemetryProc.running) cpuTelemetryProc.running = true;
-            }
-        }
-
-        Timer {
-            interval: 6000
-            running: root.showControlPanel
-            repeat: true
-            onTriggered: {
-                if (!wifiTelemetryProc.running) wifiTelemetryProc.running = true;
-                if (!batteryFallbackProc.running) batteryFallbackProc.running = true;
-            }
-        }
-
-        // Segmented Obsidian Telemetry Content
-        Row {
-            id: statusRow
-            anchors.centerIn: parent
-            spacing: 6
-
-            // 1. CPU Chip
-            Rectangle {
-                height: 28
-                width: cpuChipRow.implicitWidth + 16
-                radius: theme.radiusSmall
-                anchors.verticalCenter: parent.verticalCenter
-                color: topStatusPill.cpuPct > 80
-                    ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.16)
-                    : Qt.rgba(255, 255, 255, 0.045)
-                border.width: 1
-                border.color: topStatusPill.cpuPct > 80
-                    ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.35)
-                    : Qt.rgba(255, 255, 255, 0.07)
-
-                Row {
-                    id: cpuChipRow
-                    anchors.centerIn: parent
-                    spacing: 5
-
-                    Image {
-                        width: 13
-                        height: 13
-                        anchors.verticalCenter: parent.verticalCenter
-                        source: topStatusPill.cpuIconUri
-                        fillMode: Image.PreserveAspectFit
-                    }
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: topStatusPill.cpuPct + "%"
-                        color: theme.text
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                    }
-                }
-            }
-
-            // 2. Wi-Fi Chip
-            Rectangle {
-                height: 28
-                width: wifiChipRow.implicitWidth + 16
-                radius: theme.radiusSmall
-                anchors.verticalCenter: parent.verticalCenter
-                color: topStatusPill.wifiConnected
-                    ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.11)
-                    : Qt.rgba(255, 255, 255, 0.04)
-                border.width: 1
-                border.color: topStatusPill.wifiConnected
-                    ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.24)
-                    : Qt.rgba(255, 255, 255, 0.06)
-
-                Row {
-                    id: wifiChipRow
-                    anchors.centerIn: parent
-                    spacing: 6
-
-                    Image {
-                        width: 13
-                        height: 13
-                        anchors.verticalCenter: parent.verticalCenter
-                        source: topStatusPill.wifiIconUri
-                        fillMode: Image.PreserveAspectFit
-                    }
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: topStatusPill.wifiConnected ? topStatusPill.wifiSsid : "Sin Wi-Fi"
-                        color: topStatusPill.wifiConnected ? theme.text : theme.textMuted
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                        maximumLineCount: 1
-                        width: Math.min(implicitWidth, 118)
-                    }
-                }
-            }
-
-            // 3. Battery Chip
-            Rectangle {
-                height: 28
-                width: batChipRow.implicitWidth + 16
-                radius: theme.radiusSmall
-                anchors.verticalCenter: parent.verticalCenter
-                color: topStatusPill.isCharging
-                    ? Qt.rgba(theme.green.r, theme.green.g, theme.green.b, 0.13)
-                    : (topStatusPill.batteryPct <= 15
-                        ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.18)
-                        : Qt.rgba(255, 255, 255, 0.045))
-                border.width: 1
-                border.color: topStatusPill.isCharging
-                    ? Qt.rgba(theme.green.r, theme.green.g, theme.green.b, 0.28)
-                    : (topStatusPill.batteryPct <= 15
-                        ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.36)
-                        : Qt.rgba(255, 255, 255, 0.07))
-
-                Row {
-                    id: batChipRow
-                    anchors.centerIn: parent
-                    spacing: 5
-
-                    Image {
-                        width: 14
-                        height: 14
-                        anchors.verticalCenter: parent.verticalCenter
-                        source: topStatusPill.batteryIconUri
-                        fillMode: Image.PreserveAspectFit
-                    }
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: topStatusPill.batteryPct + "%"
-                        color: topStatusPill.isCharging ? theme.green : (topStatusPill.batteryPct <= 15 ? theme.red : theme.text)
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                    }
-                }
-            }
-        }
-
-        MouseArea {
-            id: statusPillMa
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            preventStealing: true
-            onClicked: root.ctx.poke()
-        }
-    }
 
     // ==========================================================================
     // POWER ACTIONS — Restart & Shutdown (Bottom right segmented obsidian capsule)
@@ -928,7 +721,7 @@ Item {
         width: powerActionsRow.implicitWidth + 12
         radius: root.isRetro ? 9 : 19
         clip: true
-        color: root.isRetro ? "transparent" : Qt.rgba(0.04, 0.045, 0.07, 0.86)
+        color: root.isRetro ? "transparent" : (root.isLight ? Qt.rgba(0.93, 0.96, 1.0, 0.48) : Qt.rgba(0.05, 0.06, 0.10, 0.50))
         gradient: root.isRetro ? powerTrayGrad : null
         border.width: 1
         border.color: (rebootConfirmTimer.running || shutdownConfirmTimer.running)
@@ -959,6 +752,19 @@ Item {
             Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
         }
 
+        // Liquid Glass crown sheen
+        Rectangle {
+            visible: !root.isRetro
+            anchors.fill: parent
+            radius: parent.radius
+            color: "transparent"
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.10) }
+                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.02) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.05) }
+            }
+        }
+
         // Specular top hairline
         Rectangle {
             anchors.top: parent.top
@@ -970,8 +776,8 @@ Item {
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.3; color: Qt.rgba(255, 255, 255, 0.18) }
-                GradientStop { position: 0.7; color: Qt.rgba(255, 255, 255, 0.18) }
+                GradientStop { position: 0.3; color: Qt.rgba(255, 255, 255, 0.30) }
+                GradientStop { position: 0.7; color: Qt.rgba(255, 255, 255, 0.30) }
                 GradientStop { position: 1.0; color: "transparent" }
             }
         }
@@ -1172,7 +978,11 @@ Item {
         width: modeRow.implicitWidth + 20
         radius: root.isRetro ? 9 : 19
         clip: true
-        color: root.isRetro ? "transparent" : (modeMa.containsMouse ? Qt.rgba(0.06, 0.07, 0.10, 0.92) : Qt.rgba(0.04, 0.045, 0.07, 0.86))
+        color: root.isRetro
+            ? "transparent"
+            : (modeMa.containsMouse
+                ? (root.isLight ? Qt.rgba(0.93, 0.96, 1.0, 0.62) : Qt.rgba(0.07, 0.08, 0.12, 0.62))
+                : (root.isLight ? Qt.rgba(0.93, 0.96, 1.0, 0.48) : Qt.rgba(0.05, 0.06, 0.10, 0.50)))
         gradient: root.isRetro ? modeGrad : null
         border.width: 1
         border.color: root.isRetro ? "#32527e" : (modeMa.containsMouse ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.45) : Qt.rgba(255, 255, 255, 0.10))
@@ -1210,6 +1020,19 @@ Item {
             Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
         }
 
+        // Liquid Glass crown sheen
+        Rectangle {
+            visible: !root.isRetro
+            anchors.fill: parent
+            radius: parent.radius
+            color: "transparent"
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.10) }
+                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.02) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.05) }
+            }
+        }
+
         // Specular top hairline
         Rectangle {
             anchors.top: parent.top
@@ -1221,8 +1044,8 @@ Item {
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.3; color: Qt.rgba(255, 255, 255, 0.18) }
-                GradientStop { position: 0.7; color: Qt.rgba(255, 255, 255, 0.18) }
+                GradientStop { position: 0.3; color: Qt.rgba(255, 255, 255, 0.30) }
+                GradientStop { position: 0.7; color: Qt.rgba(255, 255, 255, 0.30) }
                 GradientStop { position: 1.0; color: "transparent" }
             }
         }
@@ -1630,12 +1453,29 @@ Item {
         id: panel
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.miniTop + root.miniHeight + 24 + slide
-        scale: Math.min(1, (root.width - 40) / Math.max(646, cardsRow.implicitWidth), (root.height - y - 24) / Math.max(1, implicitHeight))
+        scale: Math.min(1, (root.width - 40) / Math.max(646, cardsRow.implicitWidth), (root.height - y - 24) / Math.max(1, implicitHeight)) * pop
         transformOrigin: Item.Top
         spacing: 24
 
         property real slide: root.showControlPanel ? 0 : 40
+        // Elastic settle when the panel rises
+        property real pop: 1.0
         Behavior on slide { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
+        Connections {
+            target: root
+            function onShowControlPanelChanged() {
+                if (root.showControlPanel) { panel.pop = 0.88; popAnim.restart(); }
+            }
+        }
+        NumberAnimation {
+            id: popAnim
+            target: panel
+            property: "pop"
+            to: 1.0
+            duration: 720
+            easing.type: Easing.OutBack
+            easing.overshoot: 1.15
+        }
         opacity: root.showControlPanel ? 1 : 0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
@@ -1808,7 +1648,9 @@ Item {
                 clip: true
                 color: root.isRetro
                     ? (root.ctx.authFailed ? Qt.rgba(0.28, 0.06, 0.08, 0.94) : (root.isLight ? "#eef4fa" : "#151e2b"))
-                    : (root.ctx.authFailed ? Qt.rgba(0.14, 0.04, 0.05, 0.90) : Qt.rgba(0.04, 0.045, 0.07, 0.88))
+                    : (root.ctx.authFailed
+                        ? Qt.rgba(0.16, 0.05, 0.06, 0.72)
+                        : (root.isLight ? Qt.rgba(0.93, 0.96, 1.0, 0.50) : Qt.rgba(0.05, 0.06, 0.10, 0.52)))
                 border.width: root.isRetro ? 1.5 : 1
                 border.color: root.ctx.authFailed
                     ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.85)
@@ -1859,6 +1701,19 @@ Item {
                     }
                 }
 
+                // Liquid Glass crown sheen
+                Rectangle {
+                    visible: !root.isRetro
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: "transparent"
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.10) }
+                        GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.02) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.05) }
+                    }
+                }
+
                 // Specular top hairline
                 Rectangle {
                     anchors.top: parent.top
@@ -1870,8 +1725,8 @@ Item {
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 0.3; color: Qt.rgba(255, 255, 255, 0.22) }
-                        GradientStop { position: 0.7; color: Qt.rgba(255, 255, 255, 0.22) }
+                        GradientStop { position: 0.3; color: Qt.rgba(255, 255, 255, 0.32) }
+                        GradientStop { position: 0.7; color: Qt.rgba(255, 255, 255, 0.32) }
                         GradientStop { position: 1.0; color: "transparent" }
                     }
                 }

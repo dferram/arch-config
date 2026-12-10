@@ -572,6 +572,15 @@ ShellRoot {
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + mode + "' > '" + shell.widgetThemeCachePath + "'"]);
     }
 
+    // Live theme control for external tools (Settings hub): qs ipc call theme setTheme glass
+    IpcHandler {
+        target: "theme"
+        function setTheme(mode: string) { shell.setWidgetTheme(mode); }
+        function setColorMode(mode: string) { shell.setWidgetColorMode(mode); }
+        function getTheme(): string { return shell.widgetTheme; }
+        function getColorMode(): string { return shell.widgetColorMode; }
+    }
+
     function setWidgetColorMode(mode) {
         if (mode !== "dark" && mode !== "light") return;
         shell.widgetColorMode = mode;

@@ -243,7 +243,7 @@ Item {
         { keywords: ["colgate", "colpal"], icon: root.cpSvgUri },
         { keywords: ["troyanos", "uaq"], icon: root.troyanosSvgUri },
         { keywords: ["swagger", "swagger-ui", "api-docs", "/docs", "openapi"], icon: root.swaggerSvgUri },
-        { keywords: ["youtube", "youtu.be", "music.youtube"], icon: root.isRetro ? Quickshell.shellPath("icons/youtube-retro.svg") : "file:///home/ferram/.local/share/icons/youtube.png" },
+        { keywords: ["youtube", "youtu.be", "music.youtube"], icon: root.isRetro ? Quickshell.shellPath("icons/youtube-retro.svg") : Quickshell.shellPath("icons/youtube-glass.svg") },
         { keywords: ["whatsapp", "web.whatsapp"], icon: "file:///home/ferram/.local/share/icons/whatsapp.svg" },
         { keywords: ["instagram"], icon: root.instagramSvgUri },
         { keywords: ["chatgpt", "openai"], icon: "file:///home/ferram/.local/share/icons/chatgpt.svg" },

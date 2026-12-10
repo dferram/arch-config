@@ -588,14 +588,6 @@ Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 5
 
-                Rectangle {
-                    width: 8
-                    height: 8
-                    radius: 4
-                    color: root.gaugeColor
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
                 Text {
                     text: root.isCharging ? "CHARGING" : "BATTERY"
                     color: root.isLight ? "#475569" : theme.textDim

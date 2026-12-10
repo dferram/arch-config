@@ -310,7 +310,7 @@ Rectangle {
     }
     readonly property string youtubeSvgUri: root.isRetro
         ? Quickshell.shellPath("icons/youtube-retro.svg")
-        : "file:///home/ferram/.local/share/icons/youtube.png"
+        : Quickshell.shellPath("icons/youtube-glass.svg")
     readonly property string defaultMediaSvgUri: {
         let col = root.isRetro ? "%23ffffff" : "%2394a3b8";
         return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><g transform='translate(12, 12) scale(0.78) translate(-12, -12)'><path d='M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z' fill='" + col + "'/></g></svg>";
@@ -1623,6 +1623,71 @@ Rectangle {
                     }
                 }
 
+                // Black Kirby-krackle embers drifting up through the EQ bars while Doom holds the widget
+                Canvas {
+                    id: barsKrackleCanvas
+                    anchors.fill: parent
+                    visible: root.isDoomsday
+                    z: 4
+                    property var dots: []
+
+                    function seedDots() {
+                        let arr = [];
+                        for (let i = 0; i < 30; i++) {
+                            arr.push({
+                                x: Math.random(),
+                                y: Math.random(),
+                                r: 0.7 + Math.random() * 1.5,
+                                vy: 0.0016 + Math.random() * 0.0030,
+                                vx: (Math.random() - 0.5) * 0.0010,
+                                a: 0.35 + Math.random() * 0.50,
+                                ph: Math.random() * Math.PI * 2
+                            });
+                        }
+                        dots = arr;
+                    }
+
+                    Component.onCompleted: seedDots()
+
+                    onPaint: {
+                        let ctx = getContext("2d");
+                        ctx.clearRect(0, 0, width, height);
+                        for (let i = 0; i < dots.length; i++) {
+                            let d = dots[i];
+                            let pulse = 0.55 + 0.45 * Math.sin(d.ph);
+                            ctx.globalAlpha = d.a * pulse;
+                            ctx.fillStyle = "#020604";
+                            ctx.beginPath();
+                            ctx.arc(d.x * width, d.y * height, d.r, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        ctx.globalAlpha = 1.0;
+                    }
+
+                    Timer {
+                        interval: 55
+                        repeat: true
+                        running: barsKrackleCanvas.visible && root.isLive
+                        onTriggered: {
+                            if (barsKrackleCanvas.dots.length === 0) barsKrackleCanvas.seedDots();
+                            let list = barsKrackleCanvas.dots;
+                            for (let i = 0; i < list.length; i++) {
+                                let d = list[i];
+                                d.y -= d.vy;
+                                d.x += d.vx + Math.sin(d.ph * 0.4) * 0.0006;
+                                d.ph += 0.11;
+                                if (d.y < -0.05) {
+                                    d.y = 1.05;
+                                    d.x = Math.random();
+                                }
+                                if (d.x < -0.05) d.x = 1.05;
+                                if (d.x > 1.05) d.x = -0.05;
+                            }
+                            barsKrackleCanvas.requestPaint();
+                        }
+                    }
+                }
+
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -1638,6 +1703,7 @@ Rectangle {
                 visible: root.isVideoMode
                 width: parent.width
                 height: 36
+                clip: true
 
                 readonly property color barAccent: root.isDoomsday
                     ? "#10b981"
@@ -1704,6 +1770,66 @@ Rectangle {
                             color: "#ffffff"
                             border.color: videoProgressBox.barAccent
                             border.width: 1.5
+                        }
+
+                        // Black Kirby-krackle embers riding the seek bar while Doom holds the widget
+                        Canvas {
+                            id: seekKrackleCanvas
+                            anchors.fill: parent
+                            visible: root.isDoomsday
+                            z: 4
+                            property var dots: barsKrackleCanvas.dots.length > 0 ? barsKrackleCanvas.dots : []
+
+                            Component.onCompleted: {
+                                if (dots.length === 0) {
+                                    let arr = [];
+                                    for (let i = 0; i < 26; i++) {
+                                        arr.push({
+                                            x: Math.random(), y: Math.random(),
+                                            r: 0.7 + Math.random() * 1.4,
+                                            vy: 0.0014 + Math.random() * 0.0026,
+                                            vx: (Math.random() - 0.5) * 0.0009,
+                                            a: 0.35 + Math.random() * 0.50,
+                                            ph: Math.random() * Math.PI * 2
+                                        });
+                                    }
+                                    dots = arr;
+                                }
+                            }
+
+                            onPaint: {
+                                let ctx = getContext("2d");
+                                ctx.clearRect(0, 0, width, height);
+                                for (let i = 0; i < dots.length; i++) {
+                                    let d = dots[i];
+                                    let pulse = 0.55 + 0.45 * Math.sin(d.ph);
+                                    ctx.globalAlpha = d.a * pulse;
+                                    ctx.fillStyle = "#020604";
+                                    ctx.beginPath();
+                                    ctx.arc(d.x * width, d.y * height, d.r, 0, Math.PI * 2);
+                                    ctx.fill();
+                                }
+                                ctx.globalAlpha = 1.0;
+                            }
+
+                            Timer {
+                                interval: 55
+                                repeat: true
+                                running: seekKrackleCanvas.visible && root.isLive
+                                onTriggered: {
+                                    let list = seekKrackleCanvas.dots;
+                                    for (let i = 0; i < list.length; i++) {
+                                        let d = list[i];
+                                        d.y -= d.vy;
+                                        d.x += d.vx + Math.sin(d.ph * 0.4) * 0.0006;
+                                        d.ph += 0.11;
+                                        if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); }
+                                        if (d.x < -0.05) d.x = 1.05;
+                                        if (d.x > 1.05) d.x = -0.05;
+                                    }
+                                    seekKrackleCanvas.requestPaint();
+                                }
+                            }
                         }
 
                         MouseArea {

@@ -319,6 +319,82 @@ Item {
         function endDrag() { wrapper.endDrag(); }
     }
 
+    // =========================================================================
+    // iOS 26 Liquid Glass universal finish (glass mode only)
+    // Specular top rim + soft sheen + inner edge light + bottom density shadow.
+    // Renders above widget content but never intercepts input.
+    // =========================================================================
+    readonly property bool isGlassMode: !overlay || overlay.widgetTheme !== "retro"
+    readonly property bool isLightMode: !!(overlay && overlay.widgetColorMode === "light")
+    readonly property real glassRadius: {
+        let r12 = { "media": 1, "f1": 1, "moon": 1, "nba": 1, "stocks": 1, "technews": 1 };
+        if (wrapper.widgetKey === "nsqk") return 13;
+        return r12[wrapper.widgetKey] ? 12 : 20;
+    }
+    Item {
+        id: liquidGlassEdge
+        anchors.fill: parent
+        z: 2
+        visible: wrapper.isGlassMode
+
+        // Specular crown sheen (rounded top corners; bottom corners fade out)
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: Math.min(52, parent.height * 0.30)
+            radius: wrapper.glassRadius
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, wrapper.isLightMode ? 0.20 : 0.14) }
+                GradientStop { position: 0.55; color: Qt.rgba(1, 1, 1, wrapper.isLightMode ? 0.07 : 0.05) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+            }
+        }
+
+        // Bright refractive top hairline
+        Rectangle {
+            anchors.top: parent.top
+            anchors.topMargin: 0.5
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: wrapper.glassRadius * 0.9
+            anchors.rightMargin: wrapper.glassRadius * 0.9
+            height: 1.2
+            radius: 0.6
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.15; color: Qt.rgba(1, 1, 1, wrapper.isLightMode ? 0.40 : 0.30) }
+                GradientStop { position: 0.50; color: Qt.rgba(1, 1, 1, wrapper.isLightMode ? 0.55 : 0.42) }
+                GradientStop { position: 0.85; color: Qt.rgba(1, 1, 1, wrapper.isLightMode ? 0.40 : 0.30) }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+        }
+
+        // Inner refractive rim all around
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 0.5
+            radius: wrapper.glassRadius
+            color: "transparent"
+            border.color: Qt.rgba(1, 1, 1, wrapper.isLightMode ? 0.16 : 0.10)
+            border.width: 1
+        }
+
+        // Density shadow along the bottom edge
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: Math.min(40, parent.height * 0.22)
+            radius: wrapper.glassRadius
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.0) }
+                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, wrapper.isLightMode ? 0.08 : 0.16) }
+            }
+        }
+    }
+
     // Edit Mode universal drag & menu layer: guarantees EVERY widget (even ones with TextAreas/Lists) moves cleanly in Edit Mode
     MouseArea {
         id: editDragOverlay

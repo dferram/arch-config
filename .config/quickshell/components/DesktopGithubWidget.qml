@@ -512,13 +512,13 @@ Rectangle {
                         Layout.preferredHeight: 16
                         Layout.preferredWidth: yearBadgeText.implicitWidth + 10
                         radius: 4
-                        color: root.isRetro ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(48, 209, 88, 0.18)
+                        color: root.isRetro ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(255, 255, 255, 0.10)
 
                         Text {
                             id: yearBadgeText
                             anchors.centerIn: parent
                             text: String(root.currentYear)
-                            color: root.isRetro ? "#ffffff" : "#30d158"
+                            color: "#ffffff"
                             font.family: "sans-serif"
                             font.pixelSize: 10
                             font.bold: true
@@ -544,7 +544,7 @@ Rectangle {
 
                 Text {
                     text: root.totalContributions.toLocaleString() + " contributions"
-                    color: root.widgetTheme === "retro" ? Qt.rgba(1, 1, 1, 0.90) : root.accentMain
+                    color: Qt.rgba(1, 1, 1, 0.92)
                     font.family: "sans-serif"
                     font.pixelSize: 12
                     font.bold: true
@@ -564,7 +564,7 @@ Rectangle {
                 color: root.isRetro ? (root.isLight ? "#e2e8f0" : "#0b111a") : Qt.rgba(255, 255, 255, 0.05)
                 border.color: root.isRetro
                     ? (root.isLight ? "#94a3b8" : "#475569")
-                    : (root.isChristmasSeason ? Qt.rgba(239, 68, 68, 0.42) : Qt.rgba(48, 209, 88, 0.35))
+                    : (root.isChristmasSeason ? Qt.rgba(239, 68, 68, 0.42) : Qt.rgba(255, 255, 255, 0.16))
                 border.width: root.isRetro ? 1.2 : 1
 
                 Rectangle {
@@ -584,7 +584,7 @@ Rectangle {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: String(root.currentMonthCount)
-                        color: root.isRetro ? (root.isLight ? "#0f172a" : "#ffffff") : "#30d158"
+                        color: root.isLight && root.isRetro ? "#0f172a" : "#ffffff"
                         font.family: "sans-serif"
                         font.pixelSize: 15
                         font.bold: true
@@ -836,7 +836,7 @@ Rectangle {
                         Layout.preferredWidth: 4
                         Layout.preferredHeight: 4
                         radius: 2
-                        color: (root.hoveredDay && root.hoveredDay.count === 0) ? theme.textDim : root.accentMain
+                        color: (root.hoveredDay && root.hoveredDay.count === 0) ? theme.textDim : "#ffffff"
                     }
 
                     Text {

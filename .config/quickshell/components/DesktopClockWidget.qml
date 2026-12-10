@@ -102,9 +102,10 @@ Rectangle {
     readonly property var wrapper: findWrapper()
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
 
-    // 0 = Classic Light, 1 = Minimal City, 2 = Digital Ticks, 3 = World Clock, 4 = Flip, 5 = Typographic
+    // 0 = Classic Light, 1 = Minimal City, 2 = Digital Ticks, 3 = World Clock, 4 = Flip, 5 = Typographic,
+    // 6 = Midnight (iOS smoked-glass analog)
     property int clockStyle: 0
-    readonly property var styleNames: ["Classic", "Minimal", "Digital", "World", "Flip", "Typographic"]
+    readonly property var styleNames: ["Classic", "Minimal", "Digital", "World", "Flip", "Typographic", "Midnight"]
     readonly property string styleCachePath: Quickshell.env("HOME") + "/.cache/quickshell-clock-style"
 
     Process {
@@ -114,13 +115,13 @@ Rectangle {
         stdout: StdioCollector {
             onStreamFinished: {
                 let v = parseInt(text.trim(), 10);
-                if (!isNaN(v) && v >= 0 && v <= 5) root.clockStyle = v;
+                if (!isNaN(v) && v >= 0 && v <= 6) root.clockStyle = v;
             }
         }
     }
 
     function cycleStyle() {
-        root.clockStyle = (root.clockStyle + 1) % 6;
+        root.clockStyle = (root.clockStyle + 1) % 7;
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + root.clockStyle + "' > '" + root.styleCachePath + "'"]);
         styleBadgeTimer.restart();
         styleBadge.opacity = 1.0;
@@ -203,7 +204,7 @@ Rectangle {
     }
 
     // =========================================================================
-    // STYLE 0: Classic Light Analog Dial
+    // STYLE 0: Classic Ceramic Analog Dial (iOS watch-face finish)
     // =========================================================================
     Rectangle {
         id: classicDial
@@ -212,9 +213,43 @@ Rectangle {
         width: root.widgetTheme === "retro" ? root.dialSize * 0.88 : root.dialSize
         height: width
         radius: width / 2
-        color: root.widgetTheme === "retro" ? "#f5efe0" : "#f8f9fc"
-        border.color: root.widgetTheme === "retro" ? "#94a3b8" : "#e2e8f0"
+        color: root.widgetTheme === "retro" ? "#f5efe0" : "transparent"
+        border.color: root.widgetTheme === "retro" ? "#94a3b8" : Qt.rgba(0, 0, 0, 0.10)
         border.width: root.widgetTheme === "retro" ? 5 : 1
+
+        // Ceramic face: soft radial depth (bright core, denser rim)
+        gradient: root.widgetTheme === "retro" ? null : ceramicFace
+        Gradient {
+            id: ceramicFace
+            GradientStop { position: 0.0; color: "#ffffff" }
+            GradientStop { position: 0.55; color: "#f5f6fa" }
+            GradientStop { position: 1.0; color: "#e7eaf1" }
+        }
+
+        // Inner bezel rail
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: Math.max(3, classicDial.width * 0.028)
+            radius: width / 2
+            color: "transparent"
+            border.color: root.widgetTheme === "retro" ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(0, 0, 0, 0.07)
+            border.width: 1
+        }
+
+        // Crown sheen (glass light falling on the ceramic)
+        Rectangle {
+            visible: root.widgetTheme !== "retro"
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 2
+            height: parent.height * 0.46
+            radius: width / 2
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.95) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+            }
+        }
 
         // Subtle Retro Dial Label ("PM" / "AM")
         Text {
@@ -229,14 +264,30 @@ Rectangle {
             font.letterSpacing: 1.0
         }
 
-        Rectangle {
-            anchors.fill: parent
-            radius: parent.radius
-            color: "transparent"
-            border.color: "#0a000000"
-            border.width: 2
+        // Minute track: 60 fine ticks, bold every 5
+        Repeater {
+            model: 60
+            delegate: Item {
+                required property int index
+                anchors.centerIn: classicDial
+                width: classicDial.width
+                height: classicDial.height
+                rotation: index * 6
+
+                Rectangle {
+                    readonly property bool major: (index % 5) === 0
+                    width: major ? Math.max(1.5, classicDial.width * 0.014) : 1
+                    height: major ? Math.max(6, classicDial.height * 0.052) : Math.max(3, classicDial.height * 0.024)
+                    color: major ? "#2c2c2e" : Qt.rgba(0, 0, 0, 0.22)
+                    radius: width / 2
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: Math.max(4, classicDial.width * 0.03)
+                }
+            }
         }
 
+        // Numerals inside the tick ring
         Repeater {
             model: 12
             delegate: Item {
@@ -249,93 +300,103 @@ Rectangle {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
-                    anchors.topMargin: Math.max(4, classicDial.width * 0.04)
+                    anchors.topMargin: Math.max(8, classicDial.width * 0.085)
                     rotation: -parent.rotation
                     text: (index === 0 ? 12 : index).toString()
                     color: "#1c1c1e"
                     font.family: theme.fontFamily
-                    font.pixelSize: Math.max(9, Math.round(classicDial.width * 0.085))
-                    font.weight: Font.DemiBold
-                }
-
-                Repeater {
-                    model: 4
-                    delegate: Rectangle {
-                        required property int index
-                        width: 1
-                        height: 3
-                        color: "#94a3b8"
-                        x: classicDial.width / 2 - 0.5
-                        y: 3
-                        transformOrigin: Item.Bottom
-                        rotation: (index + 1) * 6
-                    }
+                    font.pixelSize: Math.max(9, Math.round(classicDial.width * 0.092))
+                    font.weight: Font.Bold
                 }
             }
         }
 
-        Rectangle {
-            width: Math.max(3, classicDial.width * 0.025)
-            height: classicDial.height * 0.25
-            radius: 2
-            color: "#1c1c1e"
-            x: classicDial.width / 2 - width / 2
-            y: classicDial.height / 2 - height + 4
-            transformOrigin: Item.Bottom
+        // Hour hand — broad, tapered feel via stacked segments
+        Item {
+            anchors.fill: parent
             rotation: root.hourAngle
             Behavior on rotation { RotationAnimation { duration: 200; direction: RotationAnimation.Shortest } }
+
+            Rectangle {
+                width: Math.max(4, classicDial.width * 0.032)
+                height: classicDial.height * 0.24
+                radius: width / 2
+                color: "#1c1c1e"
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: classicDial.height / 2 - height + Math.max(3, classicDial.height * 0.028)
+            }
+            Rectangle {
+                width: Math.max(4, classicDial.width * 0.032)
+                height: Math.max(4, classicDial.height * 0.045)
+                radius: width / 2
+                color: "#1c1c1e"
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: classicDial.height / 2 - height / 2 + 2
+            }
         }
 
-        Rectangle {
-            width: Math.max(2, classicDial.width * 0.018)
-            height: classicDial.height * 0.35
-            radius: 1.5
-            color: "#1c1c1e"
-            x: classicDial.width / 2 - width / 2
-            y: classicDial.height / 2 - height + 4
-            transformOrigin: Item.Bottom
+        // Minute hand — slimmer, longer
+        Item {
+            anchors.fill: parent
             rotation: root.minuteAngle
             Behavior on rotation { RotationAnimation { duration: 150; direction: RotationAnimation.Shortest } }
+
+            Rectangle {
+                width: Math.max(2.5, classicDial.width * 0.022)
+                height: classicDial.height * 0.35
+                radius: width / 2
+                color: "#1c1c1e"
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: classicDial.height / 2 - height + Math.max(3, classicDial.height * 0.028)
+            }
+            Rectangle {
+                width: Math.max(2.5, classicDial.width * 0.022)
+                height: Math.max(4, classicDial.height * 0.05)
+                radius: width / 2
+                color: "#1c1c1e"
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: classicDial.height / 2 - height / 2 + 2
+            }
         }
 
+        // Second hand — iOS orange needle with counterweight tail
         Item {
             anchors.fill: parent
             rotation: root.secondAngle
             Behavior on rotation { RotationAnimation { duration: 150; direction: RotationAnimation.Shortest } }
 
             Rectangle {
-                width: 1.5
-                height: classicDial.height * 0.40
-                radius: 0.75
+                width: 1.2
+                height: classicDial.height * 0.42
+                radius: 0.6
                 color: "#ff9500"
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: classicDial.height / 2 - height + 10
+                y: classicDial.height / 2 - height + Math.max(2, classicDial.height * 0.02)
             }
             Rectangle {
-                width: 2
-                height: 12
-                radius: 1
+                width: 1.6
+                height: classicDial.height * 0.14
+                radius: 0.8
                 color: "#ff9500"
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: classicDial.height / 2
             }
-            Rectangle {
-                width: 6
-                height: 6
-                radius: 3
-                color: "#ff9500"
-                anchors.centerIn: parent
-                border.color: "#ffffff"
-                border.width: 1
-            }
         }
 
+        // Center cap: orange ring over graphite hub
         Rectangle {
-            width: 2
-            height: 2
-            radius: 1
-            color: "#1c1c1e"
+            width: Math.max(8, classicDial.width * 0.055)
+            height: width
+            radius: width / 2
+            color: "#ff9500"
             anchors.centerIn: parent
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width * 0.62
+                height: width
+                radius: width / 2
+                color: "#1c1c1e"
+            }
         }
     }
 
@@ -813,6 +874,127 @@ Rectangle {
                     radius: 1.5
                     color: root.isLight ? theme.blue : (theme.blueLight != "" ? theme.blueLight : theme.blue)
                 }
+            }
+        }
+    }
+
+    // =========================================================================
+    // STYLE 6: Midnight — iOS 26 smoked-glass analog (white on dark lens)
+    // =========================================================================
+    Rectangle {
+        id: midnightDial
+        visible: root.clockStyle === 6
+        anchors.centerIn: parent
+        width: root.dialSize
+        height: width
+        radius: width / 2
+        color: root.isLight ? Qt.rgba(0.10, 0.12, 0.16, 0.55) : Qt.rgba(0.02, 0.03, 0.06, 0.42)
+        border.color: Qt.rgba(1, 1, 1, 0.24)
+        border.width: 1
+
+        // Specular sheen — light pools top-left like the iOS glass lens
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.14) }
+                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.03) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+            }
+        }
+
+        // Numerals + minute ticks (white on smoked glass)
+        Repeater {
+            model: 12
+            delegate: Item {
+                required property int index
+                anchors.centerIn: midnightDial
+                width: midnightDial.width
+                height: midnightDial.height
+                rotation: index * 30
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: Math.max(5, midnightDial.width * 0.045)
+                    rotation: -parent.rotation
+                    text: (index === 0 ? 12 : index).toString()
+                    color: "#f8fafc"
+                    font.family: theme.fontFamily
+                    font.pixelSize: Math.max(9, Math.round(midnightDial.width * 0.085))
+                    font.weight: Font.DemiBold
+                }
+
+                Repeater {
+                    model: 4
+                    delegate: Rectangle {
+                        required property int index
+                        width: 1
+                        height: 3
+                        color: Qt.rgba(1, 1, 1, 0.40)
+                        x: midnightDial.width / 2 - 0.5
+                        y: 3
+                        transformOrigin: Item.Bottom
+                        rotation: (index + 1) * 6
+                    }
+                }
+            }
+        }
+
+        // Hour hand — white
+        Rectangle {
+            width: Math.max(3.5, midnightDial.width * 0.028)
+            height: midnightDial.height * 0.26
+            radius: 2
+            color: "#f8fafc"
+            x: midnightDial.width / 2 - width / 2
+            y: midnightDial.height / 2 - height + 5
+            transformOrigin: Item.Bottom
+            rotation: root.hourAngle
+            Behavior on rotation { RotationAnimation { duration: 200; direction: RotationAnimation.Shortest } }
+        }
+
+        // Minute hand — white
+        Rectangle {
+            width: Math.max(2.5, midnightDial.width * 0.020)
+            height: midnightDial.height * 0.36
+            radius: 1.5
+            color: "#f8fafc"
+            x: midnightDial.width / 2 - width / 2
+            y: midnightDial.height / 2 - height + 5
+            transformOrigin: Item.Bottom
+            rotation: root.minuteAngle
+            Behavior on rotation { RotationAnimation { duration: 150; direction: RotationAnimation.Shortest } }
+        }
+
+        // Second hand — thin white with counterweight, iOS style
+        Item {
+            anchors.fill: parent
+            rotation: root.secondAngle
+            Behavior on rotation { RotationAnimation { duration: 150; direction: RotationAnimation.Shortest } }
+
+            Rectangle {
+                width: 1.2
+                height: midnightDial.height * 0.42
+                radius: 0.6
+                color: Qt.rgba(1, 1, 1, 0.92)
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: midnightDial.height / 2 - height + 8
+            }
+            Rectangle {
+                width: 1.6
+                height: midnightDial.height * 0.13
+                radius: 0.8
+                color: Qt.rgba(1, 1, 1, 0.85)
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: midnightDial.height / 2
+            }
+            Rectangle {
+                width: 5
+                height: 5
+                radius: 2.5
+                color: "#f8fafc"
+                anchors.centerIn: parent
             }
         }
     }

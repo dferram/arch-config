@@ -14,7 +14,7 @@ Rectangle {
     property bool isRetro: false
     property bool isLight: false
     radius: root.isRetro ? 12 : 16
-    color: root.isRetro ? "transparent" : theme.popupBg
+    color: root.isRetro ? "transparent" : (root.isLight ? Qt.rgba(0.90, 0.94, 1.0, 0.42) : Qt.rgba(0.05, 0.06, 0.10, 0.55))
     border.width: root.isRetro ? 0 : 1
     border.color: theme.border
     clip: true
@@ -26,6 +26,37 @@ Rectangle {
         isLight: theme.isLight
         cardRadius: root.radius
         retroHeaderHeight: 44
+    }
+
+    // Liquid Glass body — crown sheen falling off over the translucent smoked base
+    Rectangle {
+        visible: !root.isRetro
+        anchors.fill: parent
+        radius: root.radius
+        color: "transparent"
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.11 : 0.085) }
+            GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.015) }
+            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.05) }
+        }
+    }
+
+    // Specular top hairline catching the key light
+    Rectangle {
+        visible: !root.isRetro
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
+        height: 1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 0.25; color: Qt.rgba(1, 1, 1, 0.32) }
+            GradientStop { position: 0.75; color: Qt.rgba(1, 1, 1, 0.32) }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
     }
 
     readonly property int year: now.getFullYear()

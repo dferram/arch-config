@@ -1248,7 +1248,9 @@ PanelWindow {
 
                     // YouTube official SVG icon
                     if (lowerApp.includes("youtube") || ctx.includes("youtube") || ctx.includes("youtu.be")) {
-                        return "file:///home/ferram/.local/share/icons/youtube.png";
+                        return notifWindow.isRetro
+                            ? Quickshell.shellPath("icons/youtube-retro.svg")
+                            : Quickshell.shellPath("icons/youtube-glass.svg");
                     }
 
                     // Google Classroom official SVG icon

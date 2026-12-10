@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec quickshell -p /home/ferram/Personal/dotfiles/.config/quickshell/settings_hub.qml "$@"
