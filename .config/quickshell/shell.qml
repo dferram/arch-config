@@ -471,24 +471,62 @@ ShellRoot {
         }
     }
 
-    // Dynamic Top Bar visibility state and IPC controller
+    // Dynamic Top Bar & Desktop Widgets visibility state and IPC controllers
     property bool barVisible: true
     property bool widgetsVisible: true
     property bool showGridGuide: false
+    readonly property string barVisibleCachePath: Quickshell.env("HOME") + "/.cache/quickshell-bar-visible"
+    readonly property string widgetsVisibleCachePath: Quickshell.env("HOME") + "/.cache/quickshell-widgets-visible"
+
+    function setBarVisibleState(v) {
+        shell.barVisible = v;
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + (v ? "true" : "false") + "' > '" + shell.barVisibleCachePath + "'"]);
+    }
+
+    function setWidgetsVisibleState(v) {
+        shell.widgetsVisible = v;
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + (v ? "true" : "false") + "' > '" + shell.widgetsVisibleCachePath + "'"]);
+    }
+
+    Process {
+        id: loadBarVisibleProc
+        command: ["sh", "-c", "cat '" + shell.barVisibleCachePath + "' 2>/dev/null || cat ~/.local/state/hypr-bar 2>/dev/null"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let v = text.trim().toLowerCase();
+                if (v === "false" || v === "hidden") shell.barVisible = false;
+                else if (v === "true" || v === "visible") shell.barVisible = true;
+            }
+        }
+    }
+
+    Process {
+        id: loadWidgetsVisibleProc
+        command: ["sh", "-c", "cat '" + shell.widgetsVisibleCachePath + "' 2>/dev/null || cat ~/.local/state/hypr-bar 2>/dev/null"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let v = text.trim().toLowerCase();
+                if (v === "false" || v === "hidden") shell.widgetsVisible = false;
+                else if (v === "true" || v === "visible") shell.widgetsVisible = true;
+            }
+        }
+    }
 
     IpcHandler {
         target: "bar"
         function toggle() {
-            shell.barVisible = !shell.barVisible;
+            shell.setBarVisibleState(!shell.barVisible);
         }
         function open() {
-            shell.barVisible = true;
+            shell.setBarVisibleState(true);
         }
         function close() {
-            shell.barVisible = false;
+            shell.setBarVisibleState(false);
         }
         function setVisible(v: bool) {
-            shell.barVisible = v;
+            shell.setBarVisibleState(v);
         }
         function isVisible(): bool {
             return shell.barVisible;
@@ -499,16 +537,16 @@ ShellRoot {
     IpcHandler {
         target: "widgets"
         function toggle() {
-            shell.widgetsVisible = !shell.widgetsVisible;
+            shell.setWidgetsVisibleState(!shell.widgetsVisible);
         }
         function open() {
-            shell.widgetsVisible = true;
+            shell.setWidgetsVisibleState(true);
         }
         function close() {
-            shell.widgetsVisible = false;
+            shell.setWidgetsVisibleState(false);
         }
         function setVisible(v: bool) {
-            shell.widgetsVisible = v;
+            shell.setWidgetsVisibleState(v);
         }
         function isVisible(): bool {
             return shell.widgetsVisible;

@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# hypr-wallpaper-slideshow: rotates wallpapers from a user-picked list.
+#
+# Config: ~/.local/state/wallpaper-rotation.json
+#   {"enabled": true, "interval_min": 15, "list": ["...","..."], "index": 0}
+#
+# The Settings hub (settings_hub.qml -> Wallpaper page) writes that file;
+# this loop only advances the index and calls hypr-wallpaper <path>.
+# Start once at login (hyprland.lua guards with pgrep).
+
+CONF="$HOME/.local/state/wallpaper-rotation.json"
+ROTATE="$HOME/.local/bin/hypr-wallpaper"
+
+step() {
+    python3 - "$CONF" <<'PY'
+import json, os, sys
+conf = sys.argv[1]
+bak = conf + ".bak"
+
+def load_conf(path):
+    with open(path, "r") as f:
+        d = json.load(f)
+    if not isinstance(d, dict):
+        raise ValueError("invalid config")
+    return d
+
+d = None
+for p in (conf, bak):
+    try:
+        d = load_conf(p)
+        break
+    except Exception:
+        d = None
+
+if d is None:
+    print("IDLE|30")
+    sys.exit(0)
+
+lst = [p for p in (d.get("list") or []) if p and os.path.isfile(p)]
+if not d.get("enabled") or len(lst) == 0:
+    print("IDLE|30")
+    sys.exit(0)
+
+i = int(d.get("index", -1)) + 1
+if i >= len(lst):
+    i = 0
+d["index"] = i
+try:
+    tmp = conf + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(d, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, conf)
+    with open(bak + ".tmp", "w") as f:
+        json.dump(d, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(bak + ".tmp", bak)
+except Exception:
+    pass
+mins = max(1, int(d.get("interval_min", 15) or 15))
+print("APPLY|%d|%s" % (mins, lst[i]))
+PY
+}
+
+while true; do
+    out="$(step 2>/dev/null)"
+    case "$out" in
+        APPLY*)
+            mins="$(printf '%s' "$out" | cut -d'|' -f2)"
+            path="$(printf '%s' "$out" | cut -d'|' -f3-)"
+            [ -n "$path" ] && [ -f "$path" ] && "$ROTATE" "$path" >/dev/null 2>&1 &
+            mins="${mins:-15}"
+            sleep "$(( mins * 60 ))"
+            ;;
+        IDLE*)
+            secs="$(printf '%s' "$out" | cut -d'|' -f2)"
+            sleep "${secs:-30}"
+            ;;
+        *)
+            sleep 30
+            ;;
+    esac
+done

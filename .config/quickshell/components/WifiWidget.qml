@@ -409,7 +409,12 @@ Item {
                             busy: root.busy
                             onToggled: {
                                 if (!toggleProc.running) {
-                                    toggleProc.command = ["nmcli", "radio", "wifi", root.wifiRadioOn ? "off" : "on"];
+                                    let turnOn = !root.wifiRadioOn;
+                                    toggleProc.command = [
+                                        "sh", "-c",
+                                        "nmcli radio wifi " + (turnOn ? "on" : "off") +
+                                        " && systemctl --user " + (turnOn ? "start" : "stop") + " wifi-guard.service >/dev/null 2>&1 || true"
+                                    ];
                                     toggleProc.running = true;
                                 }
                             }

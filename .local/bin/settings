@@ -1,2 +1,6 @@
 #!/usr/bin/env bash
+# Singleton: kill any previous settings hub instance (including zombie
+# qs -p processes left behind by theme hot-reloads) before opening a fresh one.
+pkill -f "quickshell -p.*settings_hub.qml" 2>/dev/null || true
+sleep 0.2
 exec quickshell -p /home/ferram/Personal/dotfiles/.config/quickshell/settings_hub.qml "$@"

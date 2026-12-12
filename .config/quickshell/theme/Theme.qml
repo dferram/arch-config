@@ -1,4 +1,5 @@
 import QtQuick
+import "../theme"
 
 QtObject {
     id: root
@@ -32,14 +33,14 @@ QtObject {
     readonly property color textDim: isLight ? "#475569" : "#9aa4b3"
     readonly property string fontFamily: "sans-serif"
 
-    // Luminous Accent Palette (Dynamic Wallpaper Accents in Dark; crisp Black/Slate in Light)
-    readonly property color blue: isLight ? "#0f172a" : "#0fbf1b"       // Primary Dynamic Accent
-    readonly property color blueLight: isLight ? "#1e293b" : "#58db61"  // Highlights & Glow
-    readonly property color blueDeep: isLight ? "#334155" : "#007208"   // Deep State
-    readonly property color blueMuted: isLight ? "#475569" : "#59b560"  // Soft Accent
-    readonly property color cyan: isLight ? "#1e293b" : "#58db61"       // Secondary Glow
+    // Luminous Accent Palette (Live from Palette singleton; never rewrites Theme.qml)
+    readonly property color blue: isLight ? "#0f172a" : ((Palette && Palette.acc) ? Palette.acc : "#c8b234")       // Primary Dynamic Accent
+    readonly property color blueLight: isLight ? "#1e293b" : ((Palette && Palette.light) ? Palette.light : "#e5d577")  // Highlights & Glow
+    readonly property color blueDeep: isLight ? "#334155" : ((Palette && Palette.deep) ? Palette.deep : "#786916")   // Deep State
+    readonly property color blueMuted: isLight ? "#475569" : ((Palette && Palette.muted) ? Palette.muted : "#bdb270")  // Soft Accent
+    readonly property color cyan: isLight ? "#1e293b" : ((Palette && Palette.light) ? Palette.light : "#e5d577")       // Secondary Glow
     readonly property color frost: isLight ? "#0f172a" : "#f1f5f9"      // Crystalline Contrast
-    readonly property color indigo: isLight ? "#334155" : "#007208"     // Sub-accent
+    readonly property color indigo: isLight ? "#334155" : ((Palette && Palette.deep) ? Palette.deep : "#786916")     // Sub-accent
     readonly property color sky: blueLight
     readonly property color mauve: blue
 

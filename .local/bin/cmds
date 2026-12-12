@@ -64,7 +64,7 @@ SECTIONS = [
         ('Super + Print', 'Select area and open in Swappy annotation editor'),
         ('Super + V', 'Open clipboard history menu'),
         ('Super + Alt + W', 'Cycle to a random wallpaper from collection'),
-        ('Super + Ctrl + W', 'Open interactive wallpaper selection menu'),
+        ('Super + ,', 'Open Settings (wallpapers, displays, sound, system)'),
         ('Super + F10 / Super + Pause', 'Toggle warm night light filter'),
         ('Super + D / Super + F9', 'Toggle Do Not Disturb (DND notifications silence)'),
     ]),

@@ -34,6 +34,7 @@ Item {
     readonly property bool isWorkshops: catLow === "workshops" || catLow === "workshop" || titleLow.indexOf("workshop") !== -1
     readonly property bool isCommunity: catLow === "community" || titleLow.indexOf("figma") !== -1 || titleLow.indexOf("meetup") !== -1
     readonly property bool isBean: catLow === "bean"
+    readonly property bool isSport: catLow === "sport" || catLow === "sports" || catLow === "health" || catLow === "gym" || catLow === "fitness" || catLow === "workout" || titleLow.indexOf("gym") !== -1 || titleLow.indexOf("workout") !== -1 || titleLow.indexOf("run") !== -1
 
     readonly property string iconSource: {
         if (isSara) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg";
@@ -58,6 +59,9 @@ Item {
         if (isProjects || isFreelance) {
             const hex = isProjects ? "%2314b8a6" : "%2384cc16";
             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + hex + "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>";
+        }
+        if (isSport) {
+            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2384cc16' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9v6'/><path d='M6.5 6.5v11'/><path d='M6.5 12h11'/><path d='M17.5 6.5v11'/><path d='M20 9v6'/></svg>";
         }
         if (isCommunity) {
             if (logoLow === "fof-qro") return "file://" + Quickshell.shellPath("icons/community-fof-qro.svg");
