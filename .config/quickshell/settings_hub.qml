@@ -2,8 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import "./theme"
-import "./components"
 
 ShellRoot {
     FloatingWindow {
@@ -14,17 +12,38 @@ ShellRoot {
         visible: true
         color: "#080b12"
 
-        Theme { id: theme; isLight: false }
+        // Static palette — deliberately NOT imported from Theme.qml so this
+        // window's qs -p instance is never in the hot-reload path when
+        // hypr-wallpaper rewrites the theme (that respawned a new process
+        // every apply, piling up zombie windows).
+        QtObject {
+            id: theme
+            property color blue: "#42b2bf"
+            property color blueLight: "#7fd2db"
+            property color textDim: "#9aa4b3"
+            property string fontFamily: "sans-serif"
+        }
 
         property string widgetTheme: "glass"
         readonly property bool isRetro: widgetTheme === "retro"
         property string widgetColorMode: "dark"
-        property string currentPage: "appearance"
+        readonly property bool isLight: widgetColorMode === "light"
+        property string lockClockMode: "auto"
+        property string glassClockStyle: "tahoe"
+        property string currentPage: "wallpaper"
+        onCurrentPageChanged: {
+            pageSaveProc.command = ["sh", "-c", "printf '%s' '" + win.currentPage + "' > ~/.cache/quickshell-settings-page"];
+            pageSaveProc.running = false;
+            pageSaveProc.running = true;
+        }
         property string statusMsg: ""
 
         // ---------------- Data state ----------------
         property var wallList: []
         property string currentWall: ""
+        property bool slideEnabled: false
+        property int slideMins: 15
+        property var wallSelection: []
         property bool hasExternal: false
         property string primaryName: "eDP-1"
         property string externalName: "HDMI-A-1"
@@ -33,15 +52,23 @@ ShellRoot {
         property bool dndOn: false
         property bool nightOn: false
         property int nightTemp: 4200
+        property string hostName: "—"
+        property string kernelVer: "—"
+        property string deviceModel: "—"
+        property string uptimeStr: "—"
+        property int cpuPct: 0
+        property int memPct: 0
+        property int diskPct: 0
+        property string memText: ""
+        property string diskText: ""
+        property string powerProfile: "balanced"
+        property int updatesPending: -1
+        property bool idleLockOn: true
 
         readonly property var navItems: [
-            { id: "appearance",    label: "Appearance",      icon: "󰏘", color: "#8b5cf6" },
             { id: "wallpaper",     label: "Wallpaper",       icon: "󰸉", color: "#38bdf8" },
             { id: "displays",      label: "Displays",        icon: "󰍹", color: "#22d3ee" },
             { id: "sound",         label: "Sound & Alerts",  icon: "󰂞", color: "#f59e0b" },
-            { id: "notifications", label: "Notifications",   icon: "󰂚", color: "#ef4444" },
-            { id: "night",         label: "Night Light",     icon: "󰖔", color: "#fb923c" },
-            { id: "widgets",       label: "Widgets",         icon: "󱇙", color: "#10b981" },
             { id: "system",        label: "System",          icon: "󰒓", color: "#94a3b8" }
         ]
 
@@ -53,11 +80,39 @@ ShellRoot {
             { id: "mirror", label: "Mirror", glyph: "󰹑" }
         ]
 
-        function surfColor(a) { return isRetro ? Qt.rgba(1, 1, 1, a + 0.01) : Qt.rgba(1, 1, 1, a) }
+        function surfColor(a) {
+            if (isLight && !isRetro) return Qt.rgba(0, 0, 0, a * 0.85);
+            return isRetro ? Qt.rgba(1, 1, 1, a + 0.015) : Qt.rgba(1, 1, 1, a);
+        }
+        function textMain() { return (isLight && !isRetro) ? "#0f172a" : "#f8fafc"; }
+        function textMuted() { return (isLight && !isRetro) ? "#475569" : "#9aa4b3"; }
+        function cardBg() {
+            if (isRetro) return isLight ? "#f4f6fa" : Qt.rgba(1, 1, 1, 0.055);
+            return isLight ? Qt.rgba(1, 1, 1, 0.62) : Qt.rgba(1, 1, 1, 0.048);
+        }
+        function cardBorder() {
+            if (isRetro) return isLight ? Qt.rgba(0, 0, 0, 0.16) : Qt.rgba(1, 1, 1, 0.14);
+            return isLight ? Qt.rgba(255, 255, 255, 0.72) : Qt.rgba(255, 255, 255, 0.12);
+        }
         function flash(msg) { statusMsg = msg; clearTimer.restart(); }
         Timer { id: clearTimer; interval: 2600; onTriggered: win.statusMsg = "" }
 
         // ---------------- Actions ----------------
+        function applyLockClockMode(m) {
+            win.lockClockMode = m;
+            Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + m + "' > ~/.cache/quickshell-lock-clock-mode"]);
+            flash("Lock clock: " + m);
+        }
+        function applyGlassClockStyle(st) {
+            win.glassClockStyle = st;
+            Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + st + "' > ~/.cache/quickshell-lock-clock-style"]);
+            flash("Clock font updated");
+        }
+        function setIdleLock(on) {
+            win.idleLockOn = on;
+            Quickshell.execDetached(["sh", "-c", on ? "(pgrep -x hypridle >/dev/null || setsid -f hypridle >/dev/null 2>&1)" : "pkill -x hypridle >/dev/null 2>&1 || true"]);
+            flash(on ? "Idle lock enabled" : "Idle lock paused");
+        }
         function applyTheme(mode) {
             win.widgetTheme = mode;
             Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + mode + "' > ~/.cache/quickshell-widget-theme && qs ipc call theme setTheme " + mode + " 2>/dev/null || true"]);
@@ -96,6 +151,52 @@ ShellRoot {
             win.nightTemp = k;
             Quickshell.execDetached(["/home/ferram/.local/bin/hypr-night-mode", "temp", String(k)]);
         }
+        function setPower(p) {
+            win.powerProfile = p;
+            setPowerProc.command = ["powerprofilesctl", "set", p];
+            setPowerProc.running = false;
+            setPowerProc.running = true;
+            flash("Power profile: " + p);
+        }
+        function refreshSystem() {
+            sysInfoProc.running = false; sysInfoProc.running = true;
+            updatesProc.running = false; updatesProc.running = true;
+            powerProc.running = false; powerProc.running = true;
+        }
+        function saveRotation() {
+            let mins = Math.max(1, parseInt(win.slideMins, 10) || 15);
+            win.slideMins = mins;
+            let d = { "enabled": win.slideEnabled, "interval_min": mins, "list": win.wallSelection, "index": -1 };
+            saveRotProc.command = ["python3", "-c",
+                "import json,os,sys\n" +
+                "p=os.path.expanduser('~/.local/state');os.makedirs(p,exist_ok=True)\n" +
+                "conf=p+'/wallpaper-rotation.json';bak=conf+'.bak'\n" +
+                "d=json.loads(sys.argv[1])\n" +
+                "for src in (conf,bak):\n" +
+                "  try:\n" +
+                "    old=json.load(open(src))\n" +
+                "    if isinstance(old,dict) and isinstance(old.get('index'),int): d['index']=old['index']; break\n" +
+                "  except Exception: pass\n" +
+                "for target in (conf,bak):\n" +
+                "  tmp=target+'.tmp'\n" +
+                "  with open(tmp,'w') as f: json.dump(d,f); f.flush(); os.fsync(f.fileno())\n" +
+                "  os.replace(tmp,target)",
+                JSON.stringify(d)];
+            saveRotProc.running = false;
+            saveRotProc.running = true;
+        }
+        function setSlide(on) {
+            win.slideEnabled = on;
+            win.saveRotation();
+            flash(on ? "Slideshow on — pick wallpapers below" : "Slideshow off");
+        }
+        function toggleWallSelection(p) {
+            let sel = win.wallSelection.slice();
+            let i = sel.indexOf(p);
+            if (i === -1) sel.push(p); else sel.splice(i, 1);
+            win.wallSelection = sel;
+            win.saveRotation();
+        }
 
         // ---------------- Processes ----------------
         Process {
@@ -103,6 +204,25 @@ ShellRoot {
             command: ["cat", Quickshell.env("HOME") + "/.cache/quickshell-widget-theme"]
             running: true
             stdout: StdioCollector { onStreamFinished: { let v = text.trim(); if (v === "glass" || v === "retro") win.widgetTheme = v; } }
+        }
+        Process {
+            id: paletteProc
+            command: ["cat", Quickshell.env("HOME") + "/.config/quickshell/theme/Theme.qml"]
+            running: true
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    function grab(name, dflt) {
+                        let m = text.match(new RegExp('property (?:color|string) ' + name + ':([^\\n]+)'));
+                        if (!m) return dflt;
+                        let q = m[1].match(/"([^"]+)"/g);
+                        return q && q.length ? q[q.length - 1].replace(/"/g, '') : dflt;
+                    }
+                    theme.blue = grab('blue', theme.blue);
+                    theme.blueLight = grab('blueLight', theme.blueLight);
+                    theme.textDim = grab('textDim', theme.textDim);
+                    theme.fontFamily = grab('fontFamily', theme.fontFamily);
+                }
+            }
         }
         Process {
             id: colorCat
@@ -170,14 +290,121 @@ ShellRoot {
             running: true
             stdout: StdioCollector { onStreamFinished: { let v = parseInt(text.trim(), 10); if (!isNaN(v)) win.nightTemp = v; } }
         }
+        Process { id: saveRotProc }
+        Process {
+            id: idleLockCheckProc
+            command: ["sh", "-c", "pgrep -x hypridle >/dev/null && echo 1 || echo 0"]
+            running: true
+            stdout: StdioCollector { onStreamFinished: win.idleLockOn = (text.trim() === "1") }
+        }
+        Process {
+            id: lockClockLoadProc
+            command: ["sh", "-c", "printf '%s|%s' \"$(cat ~/.cache/quickshell-lock-clock-mode 2>/dev/null || echo auto)\" \"$(cat ~/.cache/quickshell-lock-clock-style 2>/dev/null || echo tahoe)\""]
+            running: true
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    let parts = text.trim().split("|");
+                    if (parts.length >= 1 && (parts[0] === "auto" || parts[0] === "glass" || parts[0] === "retro")) win.lockClockMode = parts[0];
+                    if (parts.length >= 2 && parts[1] !== "") win.glassClockStyle = parts[1];
+                }
+            }
+        }
+        Process { id: pageSaveProc }
+        Process {
+            id: pageCat
+            command: ["cat", Quickshell.env("HOME") + "/.cache/quickshell-settings-page"]
+            running: true
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    let v = text.trim();
+                    for (let i = 0; i < win.navItems.length; i++)
+                        if (win.navItems[i].id === v) { win.currentPage = v; return; }
+                }
+            }
+        }
+        Process {
+            id: rotCat
+            command: ["sh", "-c", "cat ~/.local/state/wallpaper-rotation.json 2>/dev/null || cat ~/.local/state/wallpaper-rotation.json.bak 2>/dev/null"]
+            running: true
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    try {
+                        let d = JSON.parse(text.trim());
+                        win.slideEnabled = !!d.enabled;
+                        if (d.interval_min) win.slideMins = Math.max(1, parseInt(d.interval_min, 10) || 15);
+                        if (Array.isArray(d.list)) win.wallSelection = d.list;
+                    } catch(e) {}
+                }
+            }
+        }
+        Process {
+            id: sysInfoProc
+            command: ["sh", "-c", "hostname; uname -r; cat /sys/class/dmi/id/product_name 2>/dev/null; uptime -p 2>/dev/null | sed 's/^up //'"]
+            running: true
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    let l = text.trim().split("\n");
+                    if (l.length > 0 && l[0]) win.hostName = l[0].trim();
+                    if (l.length > 1 && l[1]) win.kernelVer = "Linux " + l[1].trim();
+                    if (l.length > 2 && l[2]) win.deviceModel = l[2].trim();
+                    if (l.length > 3 && l[3]) win.uptimeStr = l[3].trim();
+                }
+            }
+        }
+        Process {
+            id: resProc
+            running: true
+            command: ["python3", "-c",
+                "import time,shutil,json\n" +
+                "def s():\n" +
+                "    f=open('/proc/stat').readline().split()[1:]\n" +
+                "    return sum(map(int,f)),int(f[3])\n" +
+                "a=s();time.sleep(0.2);b=s()\n" +
+                "cpu=round(100*(1-(b[1]-a[1])/(b[0]-a[0])))\n" +
+                "m=open('/proc/meminfo').read().split()\n" +
+                "mt=float(m[m.index('MemTotal:')+1]);ma=float(m[m.index('MemAvailable:')+1])\n" +
+                "d=shutil.disk_usage('/')\n" +
+                "print(json.dumps({'cpu':cpu,'mem':round(100*(1-ma/mt)),'disk':round(100*d.used/d.total),'memgb':round((mt-ma)/1048576,1),'memtot':round(mt/1048576,1),'diskfree':round(d.free/1073741824)}))"]
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    try {
+                        let d = JSON.parse(text.trim());
+                        win.cpuPct = d.cpu; win.memPct = d.mem; win.diskPct = d.disk;
+                        win.memText = d.memgb + " / " + d.memtot + " GB";
+                        win.diskText = d.diskfree + " GB free";
+                    } catch(e) {}
+                }
+            }
+        }
+        Timer {
+            interval: 4000
+            repeat: true
+            running: true
+            onTriggered: { resProc.running = false; resProc.running = true; }
+        }
+        Process {
+            id: powerProc
+            command: ["powerprofilesctl", "get"]
+            running: true
+            stdout: StdioCollector { onStreamFinished: { let v = text.trim(); if (v) win.powerProfile = v; } }
+        }
+        Process { id: setPowerProc }
+        Process {
+            id: updatesProc
+            command: ["sh", "-c", "checkupdates 2>/dev/null | wc -l"]
+            running: true
+            stdout: StdioCollector { onStreamFinished: { let v = parseInt(text.trim(), 10); win.updatesPending = isNaN(v) ? -1 : v; } }
+        }
 
         // ---------------- Inline components ----------------
         component GlassSwitch: Rectangle {
             property bool checked: false
             signal toggled(bool on)
             width: 46; height: 26; radius: 13
-            color: checked ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.85) : Qt.rgba(1, 1, 1, 0.12)
-            border.color: checked ? Qt.rgba(1, 1, 1, 0.35) : Qt.rgba(1, 1, 1, 0.14)
+            color: checked
+                ? (win.isRetro ? "#2d6cb5" : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.88))
+                : (win.isLight && !win.isRetro ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.14))
+            border.color: checked ? Qt.rgba(1, 1, 1, 0.42) : (win.isLight && !win.isRetro ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.18))
             border.width: 1
             Behavior on color { ColorAnimation { duration: 160 } }
             Rectangle {
@@ -185,6 +412,8 @@ ShellRoot {
                 y: 3
                 x: checked ? parent.width - width - 3 : 3
                 color: "#ffffff"
+                border.color: Qt.rgba(0, 0, 0, 0.12)
+                border.width: 1
                 Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.toggled(!parent.checked) }
@@ -194,16 +423,19 @@ ShellRoot {
             property string label: "Open"
             property string glyph: ""
             signal activated()
-            width: btnRow.implicitWidth + 22; height: 30; radius: 15
-            color: btnMa.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.30) : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.18)
-            border.color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.45)
+            width: btnRow.implicitWidth + 20; height: 28; radius: win.isRetro ? 7 : 14
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: btnMa.containsMouse ? Qt.rgba(1, 1, 1, win.isLight ? 0.85 : 0.16) : Qt.rgba(1, 1, 1, win.isLight ? 0.72 : 0.10) }
+                GradientStop { position: 1.0; color: btnMa.containsMouse ? Qt.rgba(1, 1, 1, win.isLight ? 0.65 : 0.09) : Qt.rgba(1, 1, 1, win.isLight ? 0.50 : 0.04) }
+            }
+            border.color: win.cardBorder()
             border.width: 1
             Row {
                 id: btnRow
                 anchors.centerIn: parent
                 spacing: 6
-                Text { visible: glyph !== ""; text: glyph; color: "#fff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: label; color: "#fff"; font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+                Text { visible: glyph !== ""; text: glyph; color: win.textMain(); font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: label; color: win.textMain(); font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
             }
             MouseArea { id: btnMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.activated() }
         }
@@ -213,10 +445,10 @@ ShellRoot {
             property string sub: ""
             default property alias content: rowContent.data
             Layout.fillWidth: true
-            height: 56
-            radius: 12
-            color: win.surfColor(0.045)
-            border.color: win.surfColor(0.08)
+            height: 54
+            radius: win.isRetro ? 10 : 14
+            color: win.cardBg()
+            border.color: win.cardBorder()
             border.width: 1
             RowLayout {
                 anchors.fill: parent
@@ -226,8 +458,8 @@ ShellRoot {
                 Column {
                     Layout.fillWidth: true
                     spacing: 1
-                    Text { text: title; color: "#f1f5f9"; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold }
-                    Text { visible: sub !== ""; text: sub; color: theme.textDim; font.family: theme.fontFamily; font.pixelSize: 10 }
+                    Text { text: title; color: (win.isRetro && win.isLight) ? "#0f172a" : win.textMain(); font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    Text { visible: sub !== ""; text: sub; color: win.textMuted(); font.family: theme.fontFamily; font.pixelSize: 10 }
                 }
                 RowLayout { id: rowContent; spacing: 8 }
             }
@@ -237,29 +469,77 @@ ShellRoot {
             property string title: ""
             property string sub: ""
             spacing: 2
-            Text { text: title; color: "#ffffff"; font.family: theme.fontFamily; font.pixelSize: 20; font.weight: Font.Bold }
-            Text { visible: sub !== ""; text: sub; color: theme.textDim; font.family: theme.fontFamily; font.pixelSize: 11 }
+            Text { text: title; color: win.textMain(); font.family: theme.fontFamily; font.pixelSize: 19; font.weight: Font.Bold }
+            Text { visible: sub !== ""; text: sub; color: win.textMuted(); font.family: theme.fontFamily; font.pixelSize: 11 }
+        }
+
+        component MeterBar: Item {
+            property string label: ""
+            property string valueText: ""
+            property int pct: 0
+            property color barColor: theme.blue
+            Layout.fillWidth: true
+            height: 30
+            Column {
+                anchors.fill: parent
+                spacing: 5
+                Row {
+                    width: parent.width
+                    Text { text: label; color: theme.textDim; font.family: theme.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.1 }
+                    Text { anchors.right: parent.right; text: valueText; color: "#e2e8f0"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; font.weight: Font.Bold }
+                }
+                Rectangle {
+                    width: parent.width
+                    height: 6
+                    radius: 3
+                    color: win.surfColor(0.08)
+                    Rectangle {
+                        width: Math.max(6, parent.width * Math.min(100, Math.max(0, pct)) / 100)
+                        height: parent.height
+                        radius: 3
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: barColor }
+                            GradientStop { position: 1.0; color: Qt.rgba(barColor.r, barColor.g, barColor.b, 0.55) }
+                        }
+                        Behavior on width { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
+                    }
+                }
+            }
         }
 
         // ============================= UI =============================
         Rectangle {
             anchors.fill: parent
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: win.isRetro ? "#141b26" : "#0d1320" }
-                GradientStop { position: 1.0; color: "#070a10" }
+            radius: win.isRetro ? 10 : 18
+            color: (win.isLight && !win.isRetro) ? Qt.rgba(0.92, 0.94, 0.97, 0.86) : Qt.rgba(0.06, 0.08, 0.12, 0.84)
+            border.color: win.isRetro ? Qt.rgba(1, 1, 1, 0.16) : (win.isLight ? Qt.rgba(1, 1, 1, 0.65) : Qt.rgba(1, 1, 1, 0.16))
+            border.width: 1
+            clip: true
+
+            // Liquid Glass translucent gradient overlay
+            Rectangle {
+                visible: !win.isRetro
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: win.isLight ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(1, 1, 1, 0.07) }
+                    GradientStop { position: 0.35; color: win.isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.18) : Qt.rgba(1, 1, 1, 0.02) }
+                    GradientStop { position: 1.0; color: win.isLight ? Qt.rgba(0.85, 0.89, 0.95, 0.25) : Qt.rgba(0, 0, 0, 0.22) }
+                }
             }
 
             // Retro brushed-metal backing when the global theme is retro
-            WidgetThemeBackdrop {
+            Rectangle {
                 visible: win.isRetro
                 anchors.fill: parent
-                widgetTheme: "retro"
-                widgetColorMode: "dark"
-                cardRadius: 0
-                retroHeaderHeight: 0
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: win.isLight ? "#e6ecf3" : "#253140" }
+                    GradientStop { position: 0.5; color: win.isLight ? "#d9e1ec" : "#18212c" }
+                    GradientStop { position: 1.0; color: win.isLight ? "#cbd5e3" : "#0e151e" }
+                }
             }
 
-            // Glass top hairline
+            // Glass top specular hairline
             Rectangle {
                 visible: !win.isRetro
                 anchors.top: parent.top
@@ -269,7 +549,7 @@ ShellRoot {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.25) }
+                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, win.isLight ? 0.85 : 0.32) }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }
@@ -281,8 +561,10 @@ ShellRoot {
                 // -------------------- Sidebar --------------------
                 Rectangle {
                     Layout.fillHeight: true
-                    Layout.preferredWidth: 216
-                    color: win.isRetro ? Qt.rgba(0, 0, 0, 0.18) : Qt.rgba(1, 1, 1, 0.025)
+                    Layout.preferredWidth: 204
+                    color: win.isRetro
+                        ? (win.isLight ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(0, 0, 0, 0.22))
+                        : (win.isLight ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(0, 0, 0, 0.18))
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -291,20 +573,22 @@ ShellRoot {
 
                         Row {
                             spacing: 9
-                            Layout.bottomMargin: 8
+                            Layout.bottomMargin: 10
 
                             Rectangle {
-                                width: 30; height: 30; radius: 9
+                                width: 30; height: 30; radius: win.isRetro ? 7 : 9
                                 gradient: Gradient {
-                                    GradientStop { position: 0.0; color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.95) }
-                                    GradientStop { position: 1.0; color: Qt.rgba(theme.blue.r * 0.5, theme.blue.g * 0.5, theme.blue.b * 0.6, 0.95) }
+                                    GradientStop { position: 0.0; color: win.isRetro ? "#4b7fb5" : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.90) }
+                                    GradientStop { position: 1.0; color: win.isRetro ? "#244970" : Qt.rgba(theme.blue.r * 0.55, theme.blue.g * 0.55, theme.blue.b * 0.65, 0.90) }
                                 }
+                                border.color: Qt.rgba(1, 1, 1, 0.28)
+                                border.width: 1
                                 Text { anchors.centerIn: parent; text: "󰒓"; color: "#fff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
                             }
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter
-                                Text { text: "Settings"; color: "#fff"; font.family: theme.fontFamily; font.pixelSize: 15; font.weight: Font.Bold }
-                                Text { text: "Quickshell Control"; color: theme.textDim; font.family: theme.fontFamily; font.pixelSize: 9 }
+                                Text { text: "Settings"; color: (win.isRetro && win.isLight) ? "#0f172a" : win.textMain(); font.family: theme.fontFamily; font.pixelSize: 15; font.weight: Font.Bold }
+                                Text { text: win.isRetro ? "Retro Control" : "Liquid Glass"; color: win.textMuted(); font.family: theme.fontFamily; font.pixelSize: 9 }
                             }
                         }
 
@@ -315,11 +599,13 @@ ShellRoot {
                                 readonly property bool isSel: win.currentPage === modelData.id
                                 Layout.fillWidth: true
                                 height: 34
-                                radius: 9
+                                radius: win.isRetro ? 7 : 10
                                 color: isSel
-                                    ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, win.isRetro ? 0.42 : 0.24)
+                                    ? (win.isRetro
+                                        ? "#2d6cb5"
+                                        : (win.isLight ? Qt.rgba(1, 1, 1, 0.65) : Qt.rgba(1, 1, 1, 0.13)))
                                     : (navMa.containsMouse ? win.surfColor(0.06) : "transparent")
-                                border.color: isSel ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+                                border.color: isSel ? (win.isLight && !win.isRetro ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(1, 1, 1, 0.18)) : "transparent"
                                 border.width: isSel ? 1 : 0
 
                                 Row {
@@ -330,18 +616,20 @@ ShellRoot {
                                     Rectangle {
                                         width: 22; height: 22; radius: 6
                                         anchors.verticalCenter: parent.verticalCenter
-                                        color: Qt.rgba(modelData.color.r, modelData.color.g, modelData.color.b, 0.22)
+                                        color: (win.isRetro && isSel) ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(modelData.color.r, modelData.color.g, modelData.color.b, 0.20)
                                         Text {
                                             anchors.centerIn: parent
                                             text: modelData.icon
-                                            color: modelData.color
+                                            color: (win.isRetro && isSel) ? "#ffffff" : modelData.color
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 12
                                         }
                                     }
                                     Text {
                                         text: modelData.label
-                                        color: isSel ? "#ffffff" : "#cbd5e1"
+                                        color: isSel
+                                            ? ((win.isLight && !win.isRetro) ? "#0f172a" : "#ffffff")
+                                            : ((win.isLight && !win.isRetro) ? "#334155" : (win.isRetro && win.isLight ? "#1e293b" : "#cbd5e1"))
                                         font.family: theme.fontFamily
                                         font.pixelSize: 12
                                         font.weight: isSel ? Font.Bold : Font.Medium
@@ -390,127 +678,163 @@ ShellRoot {
                             return 0;
                         }
 
-                        // ================= Appearance =================
-                        ColumnLayout {
-                            spacing: 14
-
-                            PageHeader { title: "Appearance"; sub: "Widget shell theme and color mode" }
-
-                            Text { text: "WIDGET THEME"; color: theme.textDim; font.family: theme.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2 }
-
-                            RowLayout {
-                                spacing: 12
-
-                                Repeater {
-                                    model: [
-                                        { id: "glass", name: "Liquid Glass", desc: "Translucent obsidian panels", grad1: "#1a2436", grad2: "#0a0f18" },
-                                        { id: "retro", name: "Retro Aqua",   desc: "Mac OS X brushed metal",    grad1: "#9fb2c8", grad2: "#4a5b70" }
-                                    ]
-                                    delegate: Rectangle {
-                                        required property var modelData
-                                        readonly property bool isSel: win.widgetTheme === modelData.id
-                                        Layout.preferredWidth: 200
-                                        Layout.preferredHeight: 96
-                                        radius: 12
-                                        color: win.surfColor(0.04)
-                                        border.color: isSel ? theme.blue : win.surfColor(0.10)
-                                        border.width: isSel ? 2 : 1
-
-                                        Rectangle {
-                                            anchors.top: parent.top
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.margins: 8
-                                            height: 52
-                                            radius: 8
-                                            gradient: Gradient {
-                                                GradientStop { position: 0.0; color: modelData.grad1 }
-                                                GradientStop { position: 1.0; color: modelData.grad2 }
-                                            }
-                                            Rectangle {
-                                                anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                                                height: parent.height * 0.4; radius: 8
-                                                gradient: Gradient {
-                                                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.30) }
-                                                    GradientStop { position: 1.0; color: "transparent" }
-                                                }
-                                            }
-                                        }
-
-                                        Column {
-                                            anchors.bottom: parent.bottom
-                                            anchors.left: parent.left
-                                            anchors.margins: 8
-                                            spacing: 0
-                                            Text { text: modelData.name; color: "#fff"; font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.Bold }
-                                        }
-
-                                        Rectangle {
-                                            visible: isSel
-                                            anchors.top: parent.top
-                                            anchors.right: parent.right
-                                            anchors.margins: 6
-                                            width: 16; height: 16; radius: 8
-                                            color: theme.blue
-                                            Text { anchors.centerIn: parent; text: "󰄬"; color: "#fff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
-                                        }
-
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.applyTheme(modelData.id) }
-                                    }
-                                }
-                            }
-
-                            Text { text: "COLOR MODE"; color: theme.textDim; font.family: theme.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2 }
-
-                            Rectangle {
-                                Layout.preferredWidth: 240
-                                height: 34
-                                radius: 17
-                                color: win.surfColor(0.06)
-                                border.color: win.surfColor(0.10)
-                                border.width: 1
-
-                                Row {
-                                    anchors.centerIn: parent
-                                    spacing: 3
-                                    Repeater {
-                                        model: [
-                                            { id: "dark",  label: "󰖙 Dark" },
-                                            { id: "light", label: "󰖨 Light" }
-                                        ]
-                                        delegate: Rectangle {
-                                            required property var modelData
-                                            readonly property bool isSel: win.widgetColorMode === modelData.id
-                                            width: 112; height: 26; radius: 13
-                                            color: isSel ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.55) : "transparent"
-                                            Text { anchors.centerIn: parent; text: modelData.label; color: isSel ? "#fff" : theme.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.weight: Font.Bold }
-                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.applyColorMode(modelData.id) }
-                                        }
-                                    }
-                                }
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: "Applied live to the bar, widgets and lock screen via IPC. Retro keeps the brushed-metal skin everywhere."
-                                color: theme.textDim
-                                font.family: theme.fontFamily
-                                font.pixelSize: 10
-                                wrapMode: Text.WordWrap
-                            }
-
-                            Item { Layout.fillHeight: true }
-                        }
-
                         // ================= Wallpaper =================
                         ColumnLayout {
                             spacing: 12
 
-                            RowLayout {
+                            PageHeader {
+                                title: "Wallpaper"
+                                sub: win.slideEnabled ? "Slideshow on — tap thumbnails to add/remove them" : "Click to apply — accents are extracted automatically"
                                 Layout.fillWidth: true
-                                PageHeader { title: "Wallpaper"; sub: "Click to apply — accents are extracted automatically"; Layout.fillWidth: true }
-                                ActionBtn { label: "Random"; glyph: "󰒝"; onActivated: win.randomWall() }
-                                ActionBtn { label: "Refresh"; glyph: "󰑐"; onActivated: { wallListProc.running = false; wallListProc.running = true; currentWallProc.running = false; currentWallProc.running = true; } }
+                            }
+
+                            // Slideshow controls
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 46
+                                radius: win.isRetro ? 10 : 14
+                                color: win.cardBg()
+                                border.color: win.slideEnabled ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.45) : win.cardBorder()
+                                border.width: 1
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 14
+                                    anchors.rightMargin: 12
+                                    spacing: 10
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: "Slideshow"
+                                        color: (win.isRetro && win.isLight) ? "#0f172a" : win.textMain()
+                                        font.family: theme.fontFamily
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
+                                    }
+
+                                    // Interval chips + custom minutes input (visible while enabled)
+                                    Row {
+                                        visible: win.slideEnabled
+                                        spacing: 4
+                                        anchors.verticalCenter: parent.verticalCenter
+
+                                        Repeater {
+                                            model: [
+                                                { label: "10m", v: 10 }, { label: "15m", v: 15 },
+                                                { label: "30m", v: 30 }, { label: "1h", v: 60 },
+                                                { label: "3h", v: 180 }
+                                            ]
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                readonly property bool isSel: win.slideMins === modelData.v
+                                                width: 32; height: 22; radius: win.isRetro ? 6 : 11
+                                                color: isSel ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.65) : win.surfColor(0.08)
+                                                border.color: isSel ? Qt.rgba(1, 1, 1, 0.28) : "transparent"
+                                                border.width: 1
+                                                Text { anchors.centerIn: parent; text: modelData.label; color: isSel ? "#ffffff" : win.textMuted(); font.family: theme.fontFamily; font.pixelSize: 9; font.weight: Font.Bold }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.slideMins = modelData.v; win.saveRotation(); } }
+                                            }
+                                        }
+
+                                        // Custom minutes stepper + input
+                                        Rectangle {
+                                            width: 82; height: 22; radius: win.isRetro ? 6 : 11
+                                            color: win.surfColor(0.08)
+                                            border.color: customMinInput.activeFocus ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.65) : win.cardBorder()
+                                            border.width: 1
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 4
+                                                anchors.rightMargin: 4
+                                                spacing: 2
+
+                                                Text {
+                                                    text: "−"
+                                                    color: win.textMuted()
+                                                    font.pixelSize: 11
+                                                    font.weight: Font.Bold
+                                                    Layout.preferredWidth: 14
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            win.slideMins = Math.max(1, win.slideMins - 5);
+                                                            win.saveRotation();
+                                                        }
+                                                    }
+                                                }
+
+                                                TextInput {
+                                                    id: customMinInput
+                                                    Layout.fillWidth: true
+                                                    text: String(win.slideMins)
+                                                    color: win.textMain()
+                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.pixelSize: 10
+                                                    font.weight: Font.Bold
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                    verticalAlignment: TextInput.AlignVCenter
+                                                    validator: IntValidator { bottom: 1; top: 1440 }
+                                                    selectByMouse: true
+                                                    function commitMins() {
+                                                        let v = parseInt(text, 10);
+                                                        if (!isNaN(v) && v >= 1) {
+                                                            win.slideMins = v;
+                                                            win.saveRotation();
+                                                        } else {
+                                                            text = String(win.slideMins);
+                                                        }
+                                                    }
+                                                    onAccepted: { commitMins(); focus = false; }
+                                                    onActiveFocusChanged: { if (!activeFocus) commitMins(); }
+                                                }
+
+                                                Text {
+                                                    text: "m"
+                                                    color: win.textMuted()
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 9
+                                                }
+
+                                                Text {
+                                                    text: "+"
+                                                    color: win.textMuted()
+                                                    font.pixelSize: 11
+                                                    font.weight: Font.Bold
+                                                    Layout.preferredWidth: 14
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            win.slideMins = Math.min(1440, win.slideMins + 5);
+                                                            win.saveRotation();
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Text {
+                                        visible: win.slideEnabled && win.wallSelection.length > 0
+                                        text: "Clear"
+                                        color: theme.textDim
+                                        font.family: theme.fontFamily
+                                        font.pixelSize: 10
+                                        font.weight: Font.DemiBold
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.wallSelection = []; win.saveRotation(); } }
+                                    }
+
+                                    GlassSwitch {
+                                        checked: win.slideEnabled
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        onToggled: (on) => win.setSlide(on)
+                                    }
+                                }
                             }
 
                             GridView {
@@ -527,14 +851,15 @@ ShellRoot {
                                     width: wallGrid.cellWidth
                                     height: wallGrid.cellHeight
                                     readonly property bool isCurrent: modelData === win.currentWall || (win.currentWall !== "" && modelData.indexOf(win.currentWall) !== -1)
+                                    readonly property bool isSelected: win.slideEnabled && win.wallSelection.indexOf(modelData) !== -1
 
                                     Rectangle {
                                         anchors.fill: parent
                                         anchors.margins: 5
                                         radius: 10
                                         color: "#11151d"
-                                        border.color: parent.isCurrent ? theme.blue : Qt.rgba(1, 1, 1, 0.08)
-                                        border.width: parent.isCurrent ? 2 : 1
+                                        border.color: parent.isCurrent ? theme.blue : (parent.isSelected ? "#4ade80" : Qt.rgba(1, 1, 1, 0.08))
+                                        border.width: (parent.isCurrent || parent.isSelected) ? 2 : 1
                                         clip: true
 
                                         Image {
@@ -549,6 +874,17 @@ ShellRoot {
                                         Rectangle {
                                             anchors.fill: parent
                                             color: thumbMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                                        }
+
+                                        // "In rotation" check (slideshow mode)
+                                        Rectangle {
+                                            visible: parent.parent.isSelected
+                                            anchors.left: parent.left
+                                            anchors.top: parent.top
+                                            anchors.margins: 6
+                                            width: 18; height: 18; radius: 9
+                                            color: "#16a34a"
+                                            Text { anchors.centerIn: parent; text: "󰄬"; color: "#fff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
                                         }
 
                                         Rectangle {
@@ -567,7 +903,7 @@ ShellRoot {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: win.applyWall(modelData)
+                                        onClicked: win.slideEnabled ? win.toggleWallSelection(modelData) : win.applyWall(modelData)
                                     }
                                 }
                             }
@@ -658,128 +994,9 @@ ShellRoot {
                                 ActionBtn { label: "Open"; glyph: "󰂞"; onActivated: Quickshell.execDetached(["/home/ferram/.local/bin/notif-sounds"]) }
                             }
                             SettingRow {
-                                title: "Alert tone library"
-                                sub: "~/.local/share/sounds/alerts — 10 synthesized tones"
-                                ActionBtn { label: "Reveal"; glyph: "󰉋"; onActivated: Quickshell.execDetached(["xdg-open", Quickshell.env("HOME") + "/.local/share/sounds/alerts"]) }
-                            }
-
-                            Item { Layout.fillHeight: true }
-                        }
-
-                        // ================= Notifications =================
-                        ColumnLayout {
-                            spacing: 12
-
-                            PageHeader { title: "Notifications"; sub: "Focus and interruption controls" }
-
-                            SettingRow {
                                 title: "Do Not Disturb"
                                 sub: "Silences social & non-essential notifications"
                                 GlassSwitch { checked: win.dndOn; onToggled: (on) => win.setDnd(on) }
-                            }
-                            SettingRow {
-                                title: "Notification sounds"
-                                sub: "Configure per-app tones in Sound & Alerts"
-                                ActionBtn { label: "Configure"; onActivated: Quickshell.execDetached(["/home/ferram/.local/bin/notif-sounds"]) }
-                            }
-
-                            Item { Layout.fillHeight: true }
-                        }
-
-                        // ================= Night Light =================
-                        ColumnLayout {
-                            spacing: 12
-
-                            PageHeader { title: "Night Light"; sub: "Warm blue-light filter via hyprsunset" }
-
-                            SettingRow {
-                                title: "Night Light"
-                                sub: win.nightOn ? "Active — " + win.nightTemp + "K" : "Off"
-                                GlassSwitch { checked: win.nightOn; onToggled: (on) => win.setNight(on) }
-                            }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                height: 76
-                                radius: 12
-                                color: win.surfColor(0.045)
-                                border.color: win.surfColor(0.08)
-                                border.width: 1
-
-                                Column {
-                                    anchors.fill: parent
-                                    anchors.margins: 14
-                                    spacing: 8
-
-                                    Row {
-                                        width: parent.width
-                                        Text { text: "WARMTH"; color: theme.textDim; font.family: theme.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2 }
-                                        Item { width: parent.width - warmLbl.width - 54; height: 1 }
-                                        Text { id: warmLbl; text: win.nightTemp + "K"; color: "#fb923c"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.weight: Font.Bold }
-                                    }
-
-                                    // Custom slider
-                                    Rectangle {
-                                        width: parent.width
-                                        height: 22
-                                        color: "transparent"
-
-                                        Rectangle {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: parent.width
-                                            height: 6
-                                            radius: 3
-                                            gradient: Gradient {
-                                                orientation: Gradient.Horizontal
-                                                GradientStop { position: 0.0; color: "#ff9a3c" }
-                                                GradientStop { position: 1.0; color: "#7dd3fc" }
-                                            }
-                                            opacity: 0.55
-                                        }
-                                        Rectangle {
-                                            width: 18; height: 18; radius: 9
-                                            color: "#ffffff"
-                                            border.color: Qt.rgba(0, 0, 0, 0.2)
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            x: Math.max(0, Math.min(parent.width - width, (parent.width - width) * (1.0 - (win.nightTemp - 2500) / 4000.0)))
-                                        }
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            function applyX(mx) {
-                                                let k = Math.round(6500 - Math.max(0, Math.min(1, mx / width)) * 4000);
-                                                win.setNightTemp(k);
-                                            }
-                                            onPositionChanged: (mouse) => { if (pressed) applyX(mouse.x); }
-                                            onPressed: (mouse) => applyX(mouse.x)
-                                        }
-                                    }
-                                }
-                            }
-
-                            Item { Layout.fillHeight: true }
-                        }
-
-                        // ================= Widgets =================
-                        ColumnLayout {
-                            spacing: 12
-
-                            PageHeader { title: "Desktop Widgets"; sub: "Grid layout and visibility" }
-
-                            SettingRow {
-                                title: "Customize layout"
-                                sub: "Edit mode — drag, resize, add & remove (Super+Shift+W)"
-                                ActionBtn { label: "Customize"; glyph: "󱇙"; onActivated: Quickshell.execDetached(["/home/ferram/.local/bin/desktop-widgets", "customize"]) }
-                            }
-                            SettingRow {
-                                title: "Show widgets"
-                                sub: "Toggle the whole desktop layer"
-                                GlassSwitch { checked: true; onToggled: (on) => Quickshell.execDetached(["qs", "ipc", "call", "widgets", on ? "open" : "close"]) }
-                            }
-                            SettingRow {
-                                title: "Widget theme"
-                                sub: "Same switch lives in Appearance"
-                                ActionBtn { label: "Appearance"; onActivated: win.currentPage = "appearance" }
                             }
 
                             Item { Layout.fillHeight: true }
@@ -789,22 +1006,141 @@ ShellRoot {
                         ColumnLayout {
                             spacing: 12
 
-                            PageHeader { title: "System"; sub: "Utilities and diagnostics" }
+                            PageHeader { title: "System"; sub: "Device info & lockscreen customization"; Layout.fillWidth: true }
+
+                            // Device info card
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 70
+                                radius: win.isRetro ? 10 : 14
+                                color: win.cardBg()
+                                border.color: win.cardBorder()
+                                border.width: 1
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 14
+                                    spacing: 12
+
+                                    Rectangle {
+                                        width: 40; height: 40; radius: win.isRetro ? 8 : 11
+                                        gradient: Gradient {
+                                            GradientStop { position: 0.0; color: win.isRetro ? "#4b7fb5" : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.85) }
+                                            GradientStop { position: 1.0; color: win.isRetro ? "#244970" : Qt.rgba(theme.blue.r * 0.5, theme.blue.g * 0.5, theme.blue.b * 0.6, 0.85) }
+                                        }
+                                        Text { anchors.centerIn: parent; text: "󰌢"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 19; color: "#fff" }
+                                    }
+                                    Column {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Text { text: win.deviceModel; color: win.textMain(); font.family: theme.fontFamily; font.pixelSize: 13; font.weight: Font.Bold }
+                                        Text { text: win.hostName + "  •  " + win.kernelVer; color: win.textMuted(); font.family: theme.fontFamily; font.pixelSize: 10 }
+                                    }
+                                    Column {
+                                        spacing: 2
+                                        Layout.alignment: Qt.AlignRight
+                                        Text { text: "UPTIME"; color: win.textMuted(); font.family: theme.fontFamily; font.pixelSize: 8; font.weight: Font.Bold; font.letterSpacing: 1.2; horizontalAlignment: Text.AlignRight; anchors.right: parent.right }
+                                        Text { text: win.uptimeStr; color: win.textMain(); font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold; anchors.right: parent.right }
+                                    }
+                                }
+                            }
+
+                            // Lock Screen Clock (independent of widget theme)
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: win.lockClockMode === "retro" ? 56 : 94
+                                radius: win.isRetro ? 10 : 14
+                                color: win.cardBg()
+                                border.color: win.cardBorder()
+                                border.width: 1
+
+                                Column {
+                                    anchors.fill: parent
+                                    anchors.margins: 12
+                                    spacing: 8
+
+                                    RowLayout {
+                                        width: parent.width
+                                        spacing: 8
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: "LOCK SCREEN CLOCK"
+                                            color: win.textMuted()
+                                            font.family: theme.fontFamily
+                                            font.pixelSize: 9
+                                            font.weight: Font.Bold
+                                            font.letterSpacing: 1.2
+                                        }
+                                        Row {
+                                            spacing: 5
+                                            Repeater {
+                                                model: [
+                                                    { id: "auto",  label: "Auto" },
+                                                    { id: "glass", label: "Glass" },
+                                                    { id: "retro", label: "Retro" }
+                                                ]
+                                                delegate: Rectangle {
+                                                    required property var modelData
+                                                    readonly property bool isSel: win.lockClockMode === modelData.id
+                                                    width: 46; height: 22; radius: win.isRetro ? 6 : 11
+                                                    color: isSel ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.65) : win.surfColor(0.08)
+                                                    border.color: isSel ? Qt.rgba(1, 1, 1, 0.28) : "transparent"
+                                                    border.width: 1
+                                                    Text { anchors.centerIn: parent; text: modelData.label; color: isSel ? "#fff" : win.textMuted(); font.family: theme.fontFamily; font.pixelSize: 10; font.weight: Font.Bold }
+                                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.applyLockClockMode(modelData.id) }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Flow {
+                                        visible: win.lockClockMode !== "retro"
+                                        width: parent.width
+                                        spacing: 5
+                                        Repeater {
+                                            model: [
+                                                { id: "tahoe",        label: "Tahoe" },
+                                                { id: "stencil",      label: "Stencil" },
+                                                { id: "rails",        label: "Rails" },
+                                                { id: "outline",      label: "Outline" },
+                                                { id: "tall",         label: "Tall" },
+                                                { id: "prism",        label: "Prism" },
+                                                { id: "serif",        label: "Serif" },
+                                                { id: "serif_italic", label: "Italic" },
+                                                { id: "ios_thin",     label: "Thin" }
+                                            ]
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                readonly property bool isSel: win.glassClockStyle === modelData.id
+                                                width: fontChipLbl.implicitWidth + 14; height: 22; radius: win.isRetro ? 6 : 11
+                                                color: isSel ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.65) : win.surfColor(0.08)
+                                                border.color: isSel ? Qt.rgba(1, 1, 1, 0.28) : "transparent"
+                                                border.width: 1
+                                                Text { id: fontChipLbl; anchors.centerIn: parent; text: modelData.label; color: isSel ? "#fff" : win.textMuted(); font.family: theme.fontFamily; font.pixelSize: 9; font.weight: Font.Bold }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.applyGlassClockStyle(modelData.id) }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
 
                             SettingRow {
-                                title: "Screen Time"
-                                sub: "Per-app usage dashboard"
-                                ActionBtn { label: "Open"; glyph: "󰔟"; onActivated: Quickshell.execDetached(["/home/ferram/.local/bin/hypr-screentime-gui"]) }
+                                title: "Auto-Lock on Idle"
+                                sub: "Pause hypridle when watching media or presenting"
+                                GlassSwitch {
+                                    checked: win.idleLockOn
+                                    onToggled: (on) => win.setIdleLock(on)
+                                }
                             }
+
                             SettingRow {
-                                title: "Bluetooth"
-                                sub: "Device manager"
-                                ActionBtn { label: "Open"; glyph: "󰂯"; onActivated: Quickshell.execDetached(["/home/ferram/.local/bin/bt"]) }
-                            }
-                            SettingRow {
-                                title: "Display manager (standalone)"
-                                sub: "Classic display window"
-                                ActionBtn { label: "Open"; glyph: "󰍹"; onActivated: Quickshell.execDetached(["/home/ferram/.local/bin/display-settings"]) }
+                                title: "Quickshell"
+                                sub: "Restart shell widgets"
+                                ActionBtn {
+                                    label: "Restart"
+                                    glyph: "󰜉"
+                                    onActivated: Quickshell.execDetached(["sh", "-c", "qs kill >/dev/null 2>&1; setsid -f qs >/dev/null 2>&1"])
+                                }
                             }
 
                             Item { Layout.fillHeight: true }

@@ -22,9 +22,16 @@ Item {
 
     property string widgetTheme: "glass"
     property string widgetColorMode: "dark"
+    property string lockClockMode: "auto"
     property string glassClockStyle: "tahoe"
     readonly property bool isRetro: widgetTheme === "retro"
+    readonly property bool isClockRetro: lockClockMode === "retro" ? true : (lockClockMode === "glass" ? false : isRetro)
     readonly property bool isLight: widgetColorMode === "light"
+
+    function setLockClockMode(m) {
+        root.lockClockMode = m;
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + m + "' > ~/.cache/quickshell-lock-clock-mode"]);
+    }
 
     function setGlassClockStyle(st) {
         root.glassClockStyle = st;
@@ -33,14 +40,16 @@ Item {
 
     Process {
         id: lockThemeProc
-        command: ["sh", "-c", "printf '%s|%s|%s' \"$(cat ~/.cache/quickshell-widget-theme 2>/dev/null || echo glass)\" \"$(cat ~/.cache/quickshell-widget-color-mode 2>/dev/null || echo dark)\" \"$(cat ~/.cache/quickshell-lock-clock-style 2>/dev/null || echo tahoe)\""]
+        command: ["sh", "-c", "printf '%s|%s|%s|%s' \"$(cat ~/.cache/quickshell-widget-theme 2>/dev/null || echo glass)\" \"$(cat ~/.cache/quickshell-widget-color-mode 2>/dev/null || echo dark)\" \"$(cat ~/.cache/quickshell-lock-clock-style 2>/dev/null || echo tahoe)\" \"$(cat ~/.cache/quickshell-lock-clock-mode 2>/dev/null || echo auto)\""]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
                 let parts = text.trim().split("|");
                 if (parts.length >= 1 && (parts[0] === "retro" || parts[0] === "glass" || parts[0] === "dynamic")) root.widgetTheme = parts[0];
                 if (parts.length >= 2 && (parts[1] === "light" || parts[1] === "dark")) root.widgetColorMode = parts[1];
-                if (parts.length >= 3 && (parts[2] === "tahoe" || parts[2] === "thin" || parts[2] === "serif" || parts[2] === "mono")) root.glassClockStyle = parts[2];
+                const validStyles = ["tahoe", "stencil", "rails", "outline", "tall", "prism", "serif", "serif_italic", "ios_thin"];
+                if (parts.length >= 3 && validStyles.indexOf(parts[2]) !== -1) root.glassClockStyle = parts[2];
+                if (parts.length >= 4 && (parts[3] === "auto" || parts[3] === "glass" || parts[3] === "retro")) root.lockClockMode = parts[3];
             }
         }
     }
@@ -294,7 +303,7 @@ Item {
         y: root.height / 2 - height / 2 - (lockMedia.hasTrack ? 16 : 8) * root.baseScale
         scale: root.baseScale
         opacity: (root.showControlPanel || root.showFocusedCountdown || (root.ctx.wallpaperMode && !root.showControlPanel)) ? 0.0 : 1.0
-        visible: root.isRetro && opacity > 0.01
+        visible: root.isClockRetro && opacity > 0.01
         transformOrigin: Item.Center
 
         Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
@@ -327,6 +336,16 @@ Item {
             opacity: root.showControlPanel ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 250 } }
         }
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.RightButton
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                root.ctx.poke();
+                root.setLockClockMode("glass");
+            }
+        }
     }
 
     // ==========================================================================
@@ -343,8 +362,8 @@ Item {
         z: 25
         transformOrigin: Item.Top
         scale: (root.showControlPanel ? Math.min(0.36, root.miniHeight / Math.max(1, height)) : 1.0) * (0.92 + 0.08 * liquidGlassClock.intro)
-        opacity: ((!root.isRetro && !root.showFocusedCountdown && !(root.ctx.wallpaperMode && !root.showControlPanel)) ? 1.0 : 0.0) * liquidGlassClock.intro
-        visible: !root.isRetro && opacity > 0.01
+        opacity: ((!root.isClockRetro && !root.showFocusedCountdown && !(root.ctx.wallpaperMode && !root.showControlPanel)) ? 1.0 : 0.0) * liquidGlassClock.intro
+        visible: !root.isClockRetro && opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
         Behavior on scale { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
@@ -363,20 +382,52 @@ Item {
             easing.type: Easing.OutCubic
         }
 
-        readonly property int timePx: root.isLaptopScreen
-            ? Math.round(Math.min(root.width * 0.34, root.height * 0.42))
-            : Math.round(Math.min(root.width * 0.40, root.height * 0.50))
+        readonly property int timePx: {
+            let base = root.isLaptopScreen
+                ? Math.round(Math.min(root.width * 0.34, root.height * 0.42))
+                : Math.round(Math.min(root.width * 0.40, root.height * 0.50));
+            return root.glassClockStyle === "tall" ? Math.round(base * 1.16) : base;
+        }
         readonly property string timeFont: {
-            if (root.glassClockStyle === "serif") return "serif";
-            if (root.glassClockStyle === "mono") return "JetBrainsMono Nerd Font";
-            return theme.fontFamily;
+            switch (root.glassClockStyle) {
+                case "ios_thin":     return "Adwaita Sans";
+                case "tall":         return "Bebas Neue";
+                case "serif":        return "FreeSerif";
+                case "serif_italic": return "Liberation Serif";
+                default:             return theme.fontFamily;
+            }
         }
         readonly property int timeWeight: {
-            if (root.glassClockStyle === "thin") return Font.Light;
-            if (root.glassClockStyle === "mono") return Font.DemiBold;
-            return Font.Bold;
+            switch (root.glassClockStyle) {
+                case "tahoe":
+                case "stencil":
+                case "prism":        return Font.Black;
+                case "rails":
+                case "outline":      return Font.Bold;
+                case "ios_thin":     return Font.ExtraLight;
+                case "tall":         return Font.Normal;
+                case "serif":        return Font.Bold;
+                case "serif_italic": return Font.Bold;
+                default:             return Font.Bold;
+            }
         }
-        readonly property real timeSpacing: root.glassClockStyle === "thin" ? -1 : (root.glassClockStyle === "tahoe" ? -3 : -1.5)
+        readonly property bool timeItalic: root.glassClockStyle === "serif_italic"
+        readonly property bool isCanvasMask: root.glassClockStyle === "stencil" || root.glassClockStyle === "rails" || root.glassClockStyle === "outline"
+        readonly property bool isPrism: root.glassClockStyle === "prism"
+        readonly property real timeSpacing: {
+            switch (root.glassClockStyle) {
+                case "tahoe":        return -3;
+                case "stencil":      return 2;
+                case "rails":        return 3;
+                case "outline":      return 2;
+                case "tall":         return 3;
+                case "prism":        return -2;
+                case "serif":        return -1;
+                case "serif_italic": return 0;
+                case "ios_thin":     return 1;
+                default:             return -1.5;
+            }
+        }
 
         // WWDC25 Liquid Glass lens numerals — every digit is its own glass lens that
         // truly refracts whatever sits behind it (blurred wallpaper / album art),
@@ -424,8 +475,8 @@ Item {
 
                     delegate: Item {
                         id: digit
-                        width: digitMask.implicitWidth
-                        height: digitMask.implicitHeight
+                        width: digitMetric.implicitWidth + 8
+                        height: digitMetric.implicitHeight + 4
                         Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
                         readonly property string targetCh: model.ch
@@ -475,32 +526,37 @@ Item {
                             }
 
                             // Specular rims — only the sliver outside the lens silhouette shows
-                            // Top-left key light catching the glass edge
+                            // Top-left key light catching the glass edge (cyan tint in Prism)
                             Text {
+                                visible: !liquidGlassClock.isCanvasMask
                                 anchors.centerIn: parent
-                                anchors.horizontalCenterOffset: -1.6
-                                anchors.verticalCenterOffset: -1.6
+                                anchors.horizontalCenterOffset: liquidGlassClock.isPrism ? -2.6 : -1.6
+                                anchors.verticalCenterOffset: liquidGlassClock.isPrism ? -2.2 : -1.6
                                 text: digit.shownCh
-                                color: Qt.rgba(1, 1, 1, root.isLight ? 0.95 : 0.85)
+                                color: liquidGlassClock.isPrism ? Qt.rgba(0.40, 0.91, 0.98, 0.85) : Qt.rgba(1, 1, 1, root.isLight ? 0.95 : 0.85)
                                 font.family: liquidGlassClock.timeFont
                                 font.pixelSize: liquidGlassClock.timePx
                                 font.weight: liquidGlassClock.timeWeight
+                                font.italic: liquidGlassClock.timeItalic
                             }
 
-                            // Bottom-right dark refraction edge (glass thickness)
+                            // Bottom-right dark refraction edge (violet tint in Prism)
                             Text {
+                                visible: !liquidGlassClock.isCanvasMask
                                 anchors.centerIn: parent
-                                anchors.horizontalCenterOffset: 1.6
-                                anchors.verticalCenterOffset: 1.8
+                                anchors.horizontalCenterOffset: liquidGlassClock.isPrism ? 2.6 : 1.6
+                                anchors.verticalCenterOffset: liquidGlassClock.isPrism ? 2.2 : 1.8
                                 text: digit.shownCh
-                                color: Qt.rgba(0, 0, 0, root.isLight ? 0.40 : 0.55)
+                                color: liquidGlassClock.isPrism ? Qt.rgba(0.91, 0.47, 0.98, 0.72) : Qt.rgba(0, 0, 0, root.isLight ? 0.40 : 0.55)
                                 font.family: liquidGlassClock.timeFont
                                 font.pixelSize: liquidGlassClock.timePx
                                 font.weight: liquidGlassClock.timeWeight
+                                font.italic: liquidGlassClock.timeItalic
                             }
 
                             // Faint bounce light along the bottom rim
                             Text {
+                                visible: !liquidGlassClock.isCanvasMask
                                 anchors.centerIn: parent
                                 anchors.verticalCenterOffset: 2.4
                                 text: digit.shownCh
@@ -508,17 +564,93 @@ Item {
                                 font.family: liquidGlassClock.timeFont
                                 font.pixelSize: liquidGlassClock.timePx
                                 font.weight: liquidGlassClock.timeWeight
+                                font.italic: liquidGlassClock.timeItalic
                             }
 
+                            // Metric source for sizing
                             Text {
-                                id: digitMask
+                                id: digitMetric
                                 anchors.centerIn: parent
                                 text: digit.shownCh
-                                color: "#ffffff"
                                 font.family: liquidGlassClock.timeFont
                                 font.pixelSize: liquidGlassClock.timePx
                                 font.weight: liquidGlassClock.timeWeight
+                                font.italic: liquidGlassClock.timeItalic
                                 visible: false
+                            }
+
+                            // Mask item supporting solid Text AND creative Canvas styles (Stencil / Rails / Outline)
+                            Item {
+                                id: digitMask
+                                anchors.centerIn: parent
+                                width: Math.ceil(digitMetric.implicitWidth + 16)
+                                height: Math.ceil(digitMetric.implicitHeight + 12)
+                                layer.enabled: true
+                                visible: false
+
+                                Text {
+                                    visible: !liquidGlassClock.isCanvasMask
+                                    anchors.centerIn: parent
+                                    text: digit.shownCh
+                                    color: "#ffffff"
+                                    font.family: liquidGlassClock.timeFont
+                                    font.pixelSize: liquidGlassClock.timePx
+                                    font.weight: liquidGlassClock.timeWeight
+                                    font.italic: liquidGlassClock.timeItalic
+                                }
+
+                                Canvas {
+                                    id: creativeMaskCanvas
+                                    visible: liquidGlassClock.isCanvasMask
+                                    anchors.fill: parent
+                                    property string ch: digit.shownCh
+                                    property string st: root.glassClockStyle
+                                    onChChanged: requestPaint()
+                                    onStChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    onHeightChanged: requestPaint()
+                                    onPaint: {
+                                        let ctx = getContext("2d");
+                                        ctx.clearRect(0, 0, width, height);
+                                        if (!liquidGlassClock.isCanvasMask || width <= 0 || height <= 0) return;
+                                        let px = liquidGlassClock.timePx;
+                                        ctx.font = "700 " + px + "px \"" + liquidGlassClock.timeFont + "\"";
+                                        ctx.textAlign = "center";
+                                        ctx.textBaseline = "middle";
+                                        let cx = width / 2;
+                                        let cy = height / 2;
+
+                                        if (st === "stencil") {
+                                            ctx.globalCompositeOperation = "source-over";
+                                            ctx.fillStyle = "#ffffff";
+                                            ctx.fillText(ch, cx, cy);
+                                            // Crisp architectural stencil slits
+                                            ctx.globalCompositeOperation = "destination-out";
+                                            let gap = Math.max(4, Math.round(px * 0.032));
+                                            ctx.fillRect(cx - gap / 2, 0, gap, height);
+                                            if (ch !== ":") {
+                                                ctx.fillRect(0, cy - gap / 2, width, gap);
+                                            }
+                                            ctx.globalCompositeOperation = "source-over";
+                                        } else if (st === "rails") {
+                                            ctx.globalCompositeOperation = "source-over";
+                                            ctx.strokeStyle = "#ffffff";
+                                            ctx.lineJoin = "round";
+                                            ctx.lineWidth = Math.max(12, px * 0.085);
+                                            ctx.strokeText(ch, cx, cy);
+                                            ctx.globalCompositeOperation = "destination-out";
+                                            ctx.lineWidth = Math.max(5, px * 0.036);
+                                            ctx.strokeText(ch, cx, cy);
+                                            ctx.globalCompositeOperation = "source-over";
+                                        } else if (st === "outline") {
+                                            ctx.globalCompositeOperation = "source-over";
+                                            ctx.strokeStyle = "#ffffff";
+                                            ctx.lineJoin = "round";
+                                            ctx.lineWidth = Math.max(3, px * 0.025);
+                                            ctx.strokeText(ch, cx, cy);
+                                        }
+                                    }
+                                }
                             }
 
                             // The lens: live capture of the REAL backdrop region behind
@@ -604,10 +736,15 @@ Item {
 
         MouseArea {
             anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
-            onClicked: {
+            onClicked: (mouse) => {
                 root.ctx.poke();
-                let order = ["tahoe", "thin", "serif", "mono"];
+                if (mouse.button === Qt.RightButton) {
+                    root.setLockClockMode("retro");
+                    return;
+                }
+                let order = ["tahoe", "stencil", "rails", "outline", "tall", "prism", "serif", "serif_italic", "ios_thin"];
                 let idx = order.indexOf(root.glassClockStyle);
                 root.setGlassClockStyle(order[(idx + 1) % order.length]);
             }

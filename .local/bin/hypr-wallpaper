@@ -7,17 +7,13 @@ while preserving the Apple-style Liquid Glass Obsidian frosted base 100% intact.
 """
 
 import sys
-import os
 import subprocess
 import colorsys
 import re
 import random
-import hashlib
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HOME = Path.home()
-PREVIEW_CACHE_DIR = HOME / ".cache/hypr-wallpaper/previews"
 THEME_QML = HOME / ".config/quickshell/theme/Theme.qml"
 HYPRPAPER_CONF = HOME / ".config/hypr/hyprpaper.conf"
 HYPRLAND_LUA = HOME / ".config/hypr/hyprland.lua"
@@ -130,28 +126,18 @@ wallpaper {{
     HYPRPAPER_CONF.write_text(hyprpaper_content)
     subprocess.run(["systemctl", "--user", "restart", "hyprpaper.service"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    # 2. Update Theme.qml keeping Liquid Glass obsidian base intact
-    if THEME_QML.exists():
-        qml_text = THEME_QML.read_text()
-        palette_block = f"""    // Luminous Accent Palette (Dynamic Wallpaper Accents in Dark; crisp Black/Slate in Light)
-    readonly property color blue: isLight ? "#0f172a" : "{hex_acc}"       // Primary Dynamic Accent
-    readonly property color blueLight: isLight ? "#1e293b" : "{hex_light}"  // Highlights & Glow
-    readonly property color blueDeep: isLight ? "#334155" : "{hex_deep}"   // Deep State
-    readonly property color blueMuted: isLight ? "#475569" : "{hex_muted}"  // Soft Accent
-    readonly property color cyan: isLight ? "#1e293b" : "{hex_light}"       // Secondary Glow
-    readonly property color frost: isLight ? "#0f172a" : "#f1f5f9"      // Crystalline Contrast
-    readonly property color indigo: isLight ? "#334155" : "{hex_deep}"     // Sub-accent
-    readonly property color sky: blueLight
-    readonly property color mauve: blue"""
-
-        # Replace palette
-        pattern = r"    // [^\n]*(?:Apple Accent Palette|Accent Palette).*?\n    readonly property color mauve: blue"
-        if re.search(pattern, qml_text, flags=re.DOTALL):
-            new_qml = re.sub(pattern, palette_block, qml_text, flags=re.DOTALL)
-            THEME_QML.write_text(new_qml)
-            print("  [OK] Theme.qml updated (Liquid Glass 100% preserved)")
-        else:
-            print("  [WARN] Theme.qml accent palette block not found", file=sys.stderr)
+    # 2. Update live Quickshell palette JSON (no Theme.qml rewrite -> zero Quickshell restart)
+    palette_cache = HOME / ".cache" / "quickshell-palette.json"
+    palette_cache.parent.mkdir(parents=True, exist_ok=True)
+    palette_tmp = palette_cache.with_suffix(".json.tmp")
+    palette_tmp.write_text(json.dumps({
+        "acc": hex_acc,
+        "light": hex_light,
+        "deep": hex_deep,
+        "muted": hex_muted,
+    }))
+    os.replace(palette_tmp, palette_cache)
+    print("  [OK] Quickshell live palette updated (no restart)")
 
     # 3. Update window borders in Hyprland
     border_lua = f"hl.config({{ general = {{ col = {{ active_border = {{ colors = {{'rgba({hex_acc[1:]}ee)', 'rgba({hex_light[1:]}ee)'}}, angle = 45 }} }} }} }})"
@@ -227,9 +213,10 @@ wallpaper {{
     except Exception:
         pass
 
-    # 9. Restart Quickshell service to instantly reload the desktop bar
-    subprocess.run(["systemctl", "--user", "restart", "quickshell.service"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    print("  [OK] Quickshell bar reloaded successfully!")
+    # 9. Quickshell picks up the Theme.qml palette via its own hot-reload —
+    # no service restart needed (it would also kill qs -p windows like
+    # the Settings hub and the sound picker).
+    print("  [OK] Quickshell theme hot-reloads automatically")
 
 def get_wallpaper_list():
     wall_dir = PICTURES_DIR / "Wallpapers"
@@ -263,214 +250,6 @@ def get_current_wallpaper():
     except Exception:
         return None
 
-def get_preview_path(image_path: Path) -> str:
-    """Return a cached medium-res JPEG preview path for fast, uniform Rofi rendering."""
-    try:
-        resolved = image_path.resolve()
-        st = resolved.stat()
-        key = hashlib.sha256(f"{resolved}|{st.st_mtime_ns}|{st.st_size}".encode()).hexdigest()[:16]
-        PREVIEW_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        cached = PREVIEW_CACHE_DIR / f"{key}.jpg"
-        if cached.exists():
-            return str(cached)
-
-        from PIL import Image, ImageOps
-        with Image.open(resolved) as im:
-            im = ImageOps.exif_transpose(im)
-            if im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):
-                bg = Image.new("RGB", im.size, (12, 14, 20))
-                rgba = im.convert("RGBA")
-                bg.paste(rgba, mask=rgba.split()[3])
-                im = bg
-            elif im.mode != "RGB":
-                im = im.convert("RGB")
-            im.thumbnail((960, 600), Image.Resampling.LANCZOS)
-            tmp = PREVIEW_CACHE_DIR / f".{key}.{os.getpid()}.tmp.jpg"
-            im.save(tmp, "JPEG", quality=88)
-            tmp.replace(cached)
-        return str(cached)
-    except Exception:
-        return str(image_path.resolve())
-
-def load_theme_colors():
-    """Read current dynamic accent colors from Theme.qml."""
-    acc, light, deep = "#38bdf8", "#7dd3fc", "#0c4a6e"
-    for p in (THEME_QML, Path(__file__).resolve().parent.parent.parent / ".config/quickshell/theme/Theme.qml"):
-        if p.exists():
-            txt = p.read_text(encoding="utf-8", errors="ignore")
-            m_acc = re.search(r'readonly property color blue:[^"\n]*"(#[0-9a-fA-F]{6})"', txt)
-            m_light = re.search(r'readonly property color blueLight:[^"\n]*"(#[0-9a-fA-F]{6})"', txt)
-            m_deep = re.search(r'readonly property color blueDeep:[^"\n]*"(#[0-9a-fA-F]{6})"', txt)
-            if m_acc:
-                acc = m_acc.group(1)
-            if m_light:
-                light = m_light.group(1)
-            if m_deep:
-                deep = m_deep.group(1)
-            break
-    return acc, light, deep
-
-_ACC, _LIGHT, _DEEP = load_theme_colors()
-
-ROFI_MENU_THEME = f"""
-* {{
-    background-color: transparent;
-    text-color: #f1f5f9;
-}}
-window {{
-    width: 64%;
-    border: 1px;
-    border-color: {_ACC}88;
-    border-radius: 12px;
-    background-color: #0c0e14f2;
-    padding: 14px;
-    children: [ mainbox ];
-}}
-mainbox {{
-    orientation: vertical;
-    spacing: 12px;
-    children: [ inputbar, content-box ];
-}}
-inputbar {{
-    children: [ prompt, entry ];
-    text-color: {_ACC};
-    margin: 0;
-    padding: 4px 6px;
-    border: 0;
-}}
-prompt {{
-    text-color: {_ACC};
-    font: "sans-serif bold 11";
-    margin: 0 8px 0 0;
-}}
-entry {{
-    text-color: #f1f5f9;
-    placeholder: "Search wallpaper...";
-    placeholder-color: #64748b;
-}}
-content-box {{
-    orientation: horizontal;
-    spacing: 14px;
-    children: [ listview, preview-box ];
-}}
-listview {{
-    expand: true;
-    lines: 10;
-    fixed-height: true;
-    dynamic: false;
-    spacing: 4px;
-    scrollbar: true;
-    border: 0;
-    padding: 0;
-}}
-scrollbar {{
-    width: 4px;
-    handle-width: 4px;
-    handle-color: #334155;
-    border: 0;
-    padding: 0 0 0 4px;
-}}
-element {{
-    orientation: horizontal;
-    spacing: 10px;
-    border: 1px;
-    border-color: transparent;
-    border-radius: 8px;
-    padding: 6px 10px;
-    text-color: #f1f5f9;
-    cursor: pointer;
-    children: [ element-icon, element-text ];
-}}
-element normal.normal,
-element alternate.normal {{
-    background-color: transparent;
-    text-color: #f1f5f9;
-}}
-element normal.active,
-element alternate.active {{
-    background-color: #161a26;
-    text-color: #f1f5f9;
-}}
-element selected.normal,
-element selected.active {{
-    background-color: {_DEEP}55;
-    text-color: #ffffff;
-    border: 1px;
-    border-color: {_ACC};
-}}
-element-icon {{
-    size: 2.0em;
-    vertical-align: 0.5;
-    cursor: inherit;
-}}
-element-text {{
-    expand: true;
-    vertical-align: 0.5;
-    text-color: inherit;
-    highlight: bold {_LIGHT};
-    cursor: inherit;
-}}
-preview-box {{
-    expand: true;
-    orientation: vertical;
-    spacing: 8px;
-    padding: 10px;
-    border: 1px;
-    border-color: #262b3a;
-    border-radius: 10px;
-    background-color: #121520cc;
-    children: [ icon-current-entry, textbox-current-entry ];
-}}
-icon-current-entry {{
-    expand: true;
-    squared: false;
-    size: 20em;
-    horizontal-align: 0.5;
-    vertical-align: 0.5;
-}}
-textbox-current-entry {{
-    expand: false;
-    horizontal-align: 0.5;
-    text-color: #94a3b8;
-    font: "sans-serif 10";
-}}
-"""
-
-def choose_wallpaper_menu():
-    walls = sorted(get_wallpaper_list(), key=lambda x: x.name.lower())
-    if not walls:
-        return
-
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        previews = list(pool.map(get_preview_path, walls))
-
-    lines = "\n".join(
-        f"{w.name}\0icon\x1f{preview}"
-        for w, preview in zip(walls, previews)
-    )
-
-    rofi_cmd = [
-        "rofi", "-dmenu", "-i", "-show-icons",
-        "-no-custom", "-format", "i",
-        "-p", "Wallpaper",
-        "-theme-str", ROFI_MENU_THEME,
-    ]
-
-    cur_path = get_current_wallpaper()
-    if cur_path is not None:
-        for idx, w in enumerate(walls):
-            if w.resolve() == cur_path:
-                rofi_cmd.extend(["-selected-row", str(idx), "-a", str(idx)])
-                break
-
-    try:
-        proc = subprocess.run(rofi_cmd, input=lines.encode(), stdout=subprocess.PIPE, check=True)
-        selected = proc.stdout.decode().strip()
-        if selected:
-            apply_wallpaper(walls[int(selected)])
-    except Exception:
-        pass
-
 def main():
     if len(sys.argv) > 1:
         arg = sys.argv[1].strip()
@@ -481,9 +260,6 @@ def main():
                 choices = [w for w in walls if w.resolve() != cur_path] or walls
                 target = random.choice(choices)
                 apply_wallpaper(target)
-            return
-        elif arg in ["menu", "select", "-m"]:
-            choose_wallpaper_menu()
             return
         elif arg in ["list", "-l"]:
             for w in get_wallpaper_list():

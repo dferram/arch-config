@@ -58,6 +58,7 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("systemctl --user start quickshell")
   hl.exec_cmd("systemctl --user start hyprpolkitagent")
   hl.exec_cmd("hypridle")
+  hl.exec_cmd("bash -c 'pgrep -x hypr-wallpaper-slideshow >/dev/null 2>&1 || /home/ferram/.local/bin/hypr-wallpaper-slideshow >/dev/null 2>&1 &'")
   hl.exec_cmd("/home/ferram/.local/bin/hypr-clipboard daemon")
   hl.exec_cmd("wl-clip-persist --clipboard regular")
   hl.exec_cmd("/home/ferram/.local/bin/hypr-capslock")
@@ -111,7 +112,7 @@ gaps_out = 8,
 border_size = 2,
 
 col = {
-    active_border   = { colors = {'rgba(0fbf1bee)', 'rgba(58db61ee)'}, angle = 45 },
+    active_border   = { colors = {'rgba(c8b234ee)', 'rgba(e5d577ee)'}, angle = 45 },
     inactive_border = "rgba(151a2455)",
 },
 
@@ -292,7 +293,6 @@ hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + W",        hl.dsp.exec_cmd("chromium"))
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("/home/ferram/.local/bin/desktop-widgets customize"))
 hl.bind(mainMod .. " + ALT + W",  hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-wallpaper random"))
-hl.bind(mainMod .. " + CTRL + W", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-wallpaper menu"))
 hl.bind(mainMod .. " + comma",    hl.dsp.exec_cmd("/home/ferram/.local/bin/settings"))
 -- GitHub opens as a regular Chromium tab.  Workspaces still recognize its title
 -- and render the GitHub Octocat instead of the browser icon.

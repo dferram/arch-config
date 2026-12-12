@@ -236,21 +236,6 @@ Rectangle {
             border.width: 1
         }
 
-        // Crown sheen (glass light falling on the ceramic)
-        Rectangle {
-            visible: root.widgetTheme !== "retro"
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 2
-            height: parent.height * 0.46
-            radius: width / 2
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.95) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
-            }
-        }
-
         // Subtle Retro Dial Label ("PM" / "AM")
         Text {
             visible: root.widgetTheme === "retro"

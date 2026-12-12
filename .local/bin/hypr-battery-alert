@@ -244,8 +244,14 @@ def daemon_loop():
                     if capacity > 7 and not (capacity <= 5):
                         notified_5 = False
 
-            # Poll every 1s so AC plug/unplug and battery alerts trigger immediately
-            time.sleep(1)
+            # On AC: battery alerts aren't needed, sleep 15s (zero churn).
+            # On battery: 10s when >15%, 2s when <=15%.
+            if is_charging:
+                time.sleep(15)
+            elif capacity >= 0 and capacity <= 15:
+                time.sleep(2)
+            else:
+                time.sleep(10)
 
         except Exception as e:
             sys.stderr.write(f"[hypr-battery-alert] Unexpected error: {e}\n")

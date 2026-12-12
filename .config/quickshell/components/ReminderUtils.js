@@ -62,6 +62,7 @@ function categoryColor(cat, title) {
     if (c === "bean") return "#d98a3c";
     if (c === "cumpleaños" || c === "cumpleanos" || c === "birthday" || c === "birthdays" || t.indexOf("cumpleaños") !== -1 || t.indexOf("cumpleanos") !== -1 || t.indexOf("birthday") !== -1) return "#ec4899";
     if (c === "friends" || c === "amigos" || t.indexOf("friends") !== -1 || t.indexOf("amigos") !== -1) return "#22c55e";
+    if (c === "sport" || c === "sports" || c === "health" || c === "gym" || c === "fitness" || c === "workout" || t.indexOf("gym") !== -1 || t.indexOf("workout") !== -1 || t.indexOf("run") !== -1) return "#84cc16";
     return "#38bdf8";
 }
 
