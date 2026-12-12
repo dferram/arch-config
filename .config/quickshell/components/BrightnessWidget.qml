@@ -77,9 +77,15 @@ Item {
 
     Timer {
         interval: 2500
-        running: true
+        running: root.activePopupId === "brightness"
         repeat: true
         onTriggered: {
+            if (!queryProc.running) queryProc.running = true;
+            if (!queryNightProc.running) queryNightProc.running = true;
+        }
+    }
+    onActivePopupIdChanged: {
+        if (activePopupId === "brightness") {
             if (!queryProc.running) queryProc.running = true;
             if (!queryNightProc.running) queryNightProc.running = true;
         }
