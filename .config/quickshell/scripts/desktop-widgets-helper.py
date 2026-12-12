@@ -1523,12 +1523,33 @@ def get_nba_data():
         # 1. Fetch live scoreboard games from ESPN API
         got_scoreboard = False
         games = []
+        top_stage = "regular"
         raw = _fetch_json("https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard", timeout=8)
         if isinstance(raw, dict) and "events" in raw:
             got_scoreboard = True
+            season_type = (raw.get("season") or {}).get("type", 2)
             events = raw.get("events", [])
             for ev in events:
                 comp = ev.get("competitions", [{}])[0]
+                ev_season_type = (ev.get("season") or {}).get("type", season_type)
+                notes_list = comp.get("notes") or []
+                note_headline = " ".join(str(n.get("headline", "")) for n in notes_list if isinstance(n, dict)).lower()
+                ev_name_low = str(ev.get("name", "")).lower()
+                stage_text = f"{note_headline} {ev_name_low}"
+                if ("nba finals" in stage_text) or ("finals" in stage_text and "conference" not in stage_text):
+                    ev_stage = "finals"
+                elif ev_season_type == 5 or "play-in" in stage_text or "playin" in stage_text:
+                    ev_stage = "playin"
+                elif ev_season_type == 3 or "playoff" in stage_text or "conference finals" in stage_text or "semifinal" in stage_text or "first round" in stage_text:
+                    ev_stage = "playoffs"
+                else:
+                    ev_stage = "regular"
+                if ev_stage == "finals":
+                    top_stage = "finals"
+                elif ev_stage == "playoffs" and top_stage not in ("finals",):
+                    top_stage = "playoffs"
+                elif ev_stage == "playin" and top_stage == "regular":
+                    top_stage = "playin"
                 status_obj = comp.get("status", {})
                 detail = status_obj.get("type", {}).get("shortDetail", "Scheduled")
                 state = status_obj.get("type", {}).get("state", "pre")
@@ -1539,6 +1560,7 @@ def get_nba_data():
                     games.append({
                         "id": ev.get("id"),
                         "name": ev.get("name"),
+                        "stage": ev_stage,
                         "status": detail,
                         "state": state,
                         "home": {
@@ -1592,6 +1614,7 @@ def get_nba_data():
             payload = {
                 "status": "ok",
                 "sport": "nba",
+                "stage": top_stage,
                 "source": "espn_live_api",
                 "games": games,
                 "standings": {

@@ -259,7 +259,17 @@ Item {
         let tLow = (title || "").toLowerCase();
         if (c === "All") return { source: "", width: 8, height: 8 };
         if (c === "F1") return { source: "file:///home/ferram/.local/share/icons/f1.svg", width: 14, height: 10 };
-        if (c === "NBA") return { source: "file:///home/ferram/.local/share/icons/nba.svg", width: 10, height: 13 };
+        if (c === "NBA") {
+            let nLow = (notes || "").toLowerCase();
+            let hay = tLow + " " + nLow;
+            if (hay.indexOf("nba finals") !== -1 || hay.indexOf("finales") !== -1 || (hay.indexOf("finals") !== -1 && hay.indexOf("conference") === -1))
+                return { source: "file:///home/ferram/.local/share/icons/nba-finals.svg", width: 13, height: 13 };
+            if (hay.indexOf("play-in") !== -1 || hay.indexOf("playin") !== -1 || hay.indexOf("play in") !== -1)
+                return { source: "file:///home/ferram/.local/share/icons/nba-playin.svg", width: 13, height: 13 };
+            if (hay.indexOf("playoff") !== -1 || hay.indexOf("conference finals") !== -1 || hay.indexOf("semifinal") !== -1)
+                return { source: "file:///home/ferram/.local/share/icons/nba-playoffs.svg", width: 13, height: 13 };
+            return { source: "file:///home/ferram/.local/share/icons/nba.svg", width: 10, height: 13 };
+        }
         if (c === "Colgate-Palmolive") return { source: "file:///home/ferram/.local/share/icons/cp.svg", width: 13, height: 9 };
         if (c === "School") return { source: "file:///home/ferram/.local/share/icons/troyanos.svg", width: 12, height: 12 };
         if (cLow === "sara" || tLow.indexOf("sara") !== -1) return { source: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg", width: 12, height: 12 };
@@ -3331,7 +3341,7 @@ Item {
 
                                                 Image {
                                                     anchors.centerIn: parent
-                                                    source: "file:///home/ferram/.local/share/icons/nba.svg"
+                                                    source: root.getCategoryIconMeta("NBA", nbaEventCard.game.title || "", nbaEventCard.game.notes || "", "").source
                                                     sourceSize.width: 22
                                                     sourceSize.height: 30
                                                     width: 16
