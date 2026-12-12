@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import QtQuick.Effects
 import Qt5Compat.GraphicalEffects
 import Quickshell
@@ -24,9 +25,13 @@ Item {
     property string widgetColorMode: "dark"
     property string lockClockMode: "auto"
     property string glassClockStyle: "tahoe"
+    property real glassFrost: 0.36
+    property bool clockCustomizing: false
     readonly property bool isRetro: widgetTheme === "retro"
     readonly property bool isClockRetro: lockClockMode === "retro" ? true : (lockClockMode === "glass" ? false : isRetro)
-    readonly property bool isLight: widgetColorMode === "light"
+    readonly property bool isLight: isRetro && widgetColorMode === "light"
+
+    onShowControlPanelChanged: if (showControlPanel) clockCustomizing = false
 
     function setLockClockMode(m) {
         root.lockClockMode = m;
@@ -38,24 +43,47 @@ Item {
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + st + "' > ~/.cache/quickshell-lock-clock-style"]);
     }
 
-    Process {
-        id: lockThemeProc
-        command: ["sh", "-c", "printf '%s|%s|%s|%s' \"$(cat ~/.cache/quickshell-widget-theme 2>/dev/null || echo glass)\" \"$(cat ~/.cache/quickshell-widget-color-mode 2>/dev/null || echo dark)\" \"$(cat ~/.cache/quickshell-lock-clock-style 2>/dev/null || echo tahoe)\" \"$(cat ~/.cache/quickshell-lock-clock-mode 2>/dev/null || echo auto)\""]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let parts = text.trim().split("|");
-                if (parts.length >= 1 && (parts[0] === "retro" || parts[0] === "glass" || parts[0] === "dynamic")) root.widgetTheme = parts[0];
-                if (parts.length >= 2 && (parts[1] === "light" || parts[1] === "dark")) root.widgetColorMode = parts[1];
-                const validStyles = ["tahoe", "stencil", "rails", "outline", "tall", "prism", "serif", "serif_italic", "ios_thin"];
-                if (parts.length >= 3 && validStyles.indexOf(parts[2]) !== -1) root.glassClockStyle = parts[2];
-                if (parts.length >= 4 && (parts[3] === "auto" || parts[3] === "glass" || parts[3] === "retro")) root.lockClockMode = parts[3];
-            }
-        }
+    function setGlassFrost(v) {
+        root.glassFrost = Math.max(0.10, Math.min(0.80, v));
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + root.glassFrost.toFixed(2) + "' > ~/.cache/quickshell-lock-clock-frost"]);
     }
 
-    onRevealedChanged: {
-        if (revealed && !lockThemeProc.running) lockThemeProc.running = true;
+    FileView {
+        path: Quickshell.env("HOME") + "/.cache/quickshell-widget-theme"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            let v = text().trim();
+            if (v === "retro" || v === "glass" || v === "dynamic") root.widgetTheme = v;
+        }
+    }
+    FileView {
+        path: Quickshell.env("HOME") + "/.cache/quickshell-widget-color-mode"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            let v = text().trim();
+            if (v === "light" || v === "dark") root.widgetColorMode = v;
+        }
+    }
+    FileView {
+        path: Quickshell.env("HOME") + "/.cache/quickshell-lock-clock-style"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            let v = text().trim();
+            const validStyles = ["tahoe", "ios_bold", "ios_thin", "tall", "freesans", "serif", "serif_italic", "serif_light", "outline", "rails", "mono", "fira"];
+            if (validStyles.indexOf(v) !== -1) root.glassClockStyle = v;
+        }
+    }
+    FileView {
+        path: Quickshell.env("HOME") + "/.cache/quickshell-lock-clock-mode"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            let v = text().trim();
+            if (v === "auto" || v === "glass" || v === "retro") root.lockClockMode = v;
+        }
     }
 
     readonly property string iconFont: "GeistMono Nerd Font Propo"
@@ -163,7 +191,7 @@ Item {
     Item {
         id: backdrop
         anchors.fill: parent
-        opacity: root.ctx.wallpaperMode ? 0.0 : (root.showControlPanel ? 1.0 : (((!root.isRetro || root.hasArt) && !root.showFocusedCountdown) ? (root.isRetro ? 0.75 : 1.0) : 0.0))
+        opacity: root.ctx.wallpaperMode ? 0.0 : (root.showControlPanel ? 1.0 : (((!root.isClockRetro || root.hasArt) && !root.showFocusedCountdown) ? (root.isClockRetro ? 0.75 : 1.0) : 0.0))
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutCubic } }
 
@@ -339,11 +367,74 @@ Item {
 
         MouseArea {
             anchors.fill: parent
-            acceptedButtons: Qt.RightButton
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
-            onClicked: {
+            onClicked: (mouse) => {
                 root.ctx.poke();
-                root.setLockClockMode("glass");
+                if (mouse.button === Qt.RightButton) {
+                    root.setLockClockMode("glass");
+                    root.clockCustomizing = false;
+                    return;
+                }
+                if (!root.showControlPanel) {
+                    root.clockCustomizing = !root.clockCustomizing;
+                }
+            }
+        }
+    }
+
+    // Retro Clock switcher pill (appears on click when in Retro clock mode)
+    Rectangle {
+        visible: opacity > 0.01
+        opacity: (root.clockCustomizing && root.isClockRetro && !root.showControlPanel) ? 1.0 : 0.0
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.min(root.height - 90, flipClock.y + flipClock.height * flipClock.scale + 18)
+        width: 256
+        height: 44
+        radius: 22
+        z: 35
+        color: Qt.rgba(0.14, 0.17, 0.23, 0.78)
+        border.color: Qt.rgba(1, 1, 1, 0.28)
+        border.width: 1
+        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
+        MouseArea { anchors.fill: parent }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 14
+            anchors.rightMargin: 10
+            spacing: 8
+            Text {
+                Layout.fillWidth: true
+                text: "Retro Clock"
+                color: "#ffffff"
+                font.family: theme.fontFamily
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+            }
+            Rectangle {
+                width: 92; height: 26; radius: 13
+                color: Qt.rgba(1, 1, 1, 0.88)
+                Text { anchors.centerIn: parent; text: "Use Glass"; color: "#0f172a"; font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.Bold }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.setLockClockMode("glass");
+                        root.clockCustomizing = true;
+                    }
+                }
+            }
+            Rectangle {
+                width: 26; height: 26; radius: 13
+                color: Qt.rgba(1, 1, 1, 0.14)
+                Text { anchors.centerIn: parent; text: "✕"; color: "#ffffff"; font.pixelSize: 11; font.weight: Font.Bold }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.clockCustomizing = false
+                }
             }
         }
     }
@@ -356,7 +447,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: (root.showControlPanel
             ? root.miniTop
-            : Math.max(24, (root.height - height) / 2)) + (1 - liquidGlassClock.intro) * 36
+            : (root.clockCustomizing ? Math.max(24, root.height * 0.14) : Math.max(24, (root.height - height) / 2))) + (1 - liquidGlassClock.intro) * 36
         width: digitRow.implicitWidth + 32
         height: digitRow.implicitHeight
         z: 25
@@ -390,41 +481,53 @@ Item {
         }
         readonly property string timeFont: {
             switch (root.glassClockStyle) {
+                case "ios_bold":
                 case "ios_thin":     return "Adwaita Sans";
                 case "tall":         return "Bebas Neue";
+                case "freesans":     return "FreeSans";
                 case "serif":        return "FreeSerif";
-                case "serif_italic": return "Liberation Serif";
+                case "serif_italic":
+                case "serif_light":  return "Liberation Serif";
+                case "mono":         return "JetBrainsMono Nerd Font";
+                case "fira":         return "FiraCode Nerd Font";
                 default:             return theme.fontFamily;
             }
         }
         readonly property int timeWeight: {
             switch (root.glassClockStyle) {
-                case "tahoe":
-                case "stencil":
-                case "prism":        return Font.Black;
+                case "tahoe":        return Font.Black;
+                case "ios_bold":
+                case "freesans":
+                case "serif":
+                case "serif_italic":
                 case "rails":
                 case "outline":      return Font.Bold;
-                case "ios_thin":     return Font.ExtraLight;
-                case "tall":         return Font.Normal;
-                case "serif":        return Font.Bold;
-                case "serif_italic": return Font.Bold;
+                case "mono":         return Font.DemiBold;
+                case "tall":
+                case "serif_light":  return Font.Normal;
+                case "ios_thin":
+                case "fira":         return Font.ExtraLight;
                 default:             return Font.Bold;
             }
         }
         readonly property bool timeItalic: root.glassClockStyle === "serif_italic"
-        readonly property bool isCanvasMask: root.glassClockStyle === "stencil" || root.glassClockStyle === "rails" || root.glassClockStyle === "outline"
-        readonly property bool isPrism: root.glassClockStyle === "prism"
+        readonly property bool isHollow: root.glassClockStyle === "outline" || root.glassClockStyle === "rails"
+        readonly property bool isRails: root.glassClockStyle === "rails"
+        readonly property bool isPrism: false
         readonly property real timeSpacing: {
             switch (root.glassClockStyle) {
                 case "tahoe":        return -3;
-                case "stencil":      return 2;
+                case "ios_bold":     return -2;
+                case "ios_thin":     return 1;
+                case "tall":         return 3;
+                case "freesans":     return -1;
                 case "rails":        return 3;
                 case "outline":      return 2;
-                case "tall":         return 3;
-                case "prism":        return -2;
                 case "serif":        return -1;
                 case "serif_italic": return 0;
-                case "ios_thin":     return 1;
+                case "serif_light":  return 1;
+                case "mono":         return -2;
+                case "fira":         return -1;
                 default:             return -1.5;
             }
         }
@@ -458,7 +561,7 @@ Item {
             Row {
                 id: digitRow
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Math.round(liquidGlassClock.timeSpacing * 0.6)
+                spacing: Math.round(liquidGlassClock.timeSpacing * 1.4)
 
                 move: Transition {
                     NumberAnimation { properties: "x"; duration: 300; easing.type: Easing.OutCubic }
@@ -475,8 +578,8 @@ Item {
 
                     delegate: Item {
                         id: digit
-                        width: digitMetric.implicitWidth + 8
-                        height: digitMetric.implicitHeight + 4
+                        width: digitMask.implicitWidth
+                        height: digitMask.implicitHeight
                         Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
                         readonly property string targetCh: model.ch
@@ -512,226 +615,126 @@ Item {
                             anchors.fill: parent
                             transform: Translate { y: digit.rollY }
 
-                            // Soft depth shadow — blurred black digit silhouette
+                            // Soft depth shadow — blurred digit silhouette
                             MultiEffect {
                                 anchors.fill: parent
                                 source: digitMask
                                 blurEnabled: true
                                 blur: 0.55
-                                blurMax: 44
+                                blurMax: 36
                                 colorization: 1.0
                                 colorizationColor: "black"
-                                opacity: 0.42
-                                transform: Translate { x: 2; y: 9 }
+                                opacity: 0.48
+                                transform: Translate { x: 1.5; y: 4.5 }
                             }
 
-                            // Specular rims — only the sliver outside the lens silhouette shows
-                            // Top-left key light catching the glass edge (cyan tint in Prism)
+                            // Subtle prism chromatic glow ONLY when Prism style is active (no harsh Text.Outline)
                             Text {
-                                visible: !liquidGlassClock.isCanvasMask
+                                visible: liquidGlassClock.isPrism
                                 anchors.centerIn: parent
-                                anchors.horizontalCenterOffset: liquidGlassClock.isPrism ? -2.6 : -1.6
-                                anchors.verticalCenterOffset: liquidGlassClock.isPrism ? -2.2 : -1.6
+                                anchors.horizontalCenterOffset: -1.8
+                                anchors.verticalCenterOffset: -1.4
                                 text: digit.shownCh
-                                color: liquidGlassClock.isPrism ? Qt.rgba(0.40, 0.91, 0.98, 0.85) : Qt.rgba(1, 1, 1, root.isLight ? 0.95 : 0.85)
+                                color: Qt.rgba(0.40, 0.91, 0.98, 0.35)
+                                font.family: liquidGlassClock.timeFont
+                                font.pixelSize: liquidGlassClock.timePx
+                                font.weight: liquidGlassClock.timeWeight
+                                font.italic: liquidGlassClock.timeItalic
+                            }
+                            Text {
+                                visible: liquidGlassClock.isPrism
+                                anchors.centerIn: parent
+                                anchors.horizontalCenterOffset: 1.8
+                                anchors.verticalCenterOffset: 1.4
+                                text: digit.shownCh
+                                color: Qt.rgba(0.91, 0.47, 0.98, 0.30)
                                 font.family: liquidGlassClock.timeFont
                                 font.pixelSize: liquidGlassClock.timePx
                                 font.weight: liquidGlassClock.timeWeight
                                 font.italic: liquidGlassClock.timeItalic
                             }
 
-                            // Bottom-right dark refraction edge (violet tint in Prism)
+                            // Hollow glass styles (Outline & Double-Rail) using native Text.Outline
                             Text {
-                                visible: !liquidGlassClock.isCanvasMask
+                                visible: liquidGlassClock.isRails
                                 anchors.centerIn: parent
-                                anchors.horizontalCenterOffset: liquidGlassClock.isPrism ? 2.6 : 1.6
-                                anchors.verticalCenterOffset: liquidGlassClock.isPrism ? 2.2 : 1.8
+                                scale: 1.03
                                 text: digit.shownCh
-                                color: liquidGlassClock.isPrism ? Qt.rgba(0.91, 0.47, 0.98, 0.72) : Qt.rgba(0, 0, 0, root.isLight ? 0.40 : 0.55)
+                                color: "transparent"
+                                style: Text.Outline
+                                styleColor: Qt.rgba(1, 1, 1, 0.36)
                                 font.family: liquidGlassClock.timeFont
                                 font.pixelSize: liquidGlassClock.timePx
                                 font.weight: liquidGlassClock.timeWeight
                                 font.italic: liquidGlassClock.timeItalic
                             }
 
-                            // Faint bounce light along the bottom rim
                             Text {
-                                visible: !liquidGlassClock.isCanvasMask
+                                visible: liquidGlassClock.isHollow
                                 anchors.centerIn: parent
-                                anchors.verticalCenterOffset: 2.4
                                 text: digit.shownCh
-                                color: Qt.rgba(1, 1, 1, 0.16)
+                                color: Qt.rgba(1, 1, 1, 0.06)
+                                style: Text.Outline
+                                styleColor: Qt.rgba(1, 1, 1, root.isLight ? 0.92 : 0.85)
                                 font.family: liquidGlassClock.timeFont
                                 font.pixelSize: liquidGlassClock.timePx
                                 font.weight: liquidGlassClock.timeWeight
                                 font.italic: liquidGlassClock.timeItalic
                             }
 
-                            // Metric source for sizing
+                            // Direct Text mask (always renders reliably in OpacityMask & MultiEffect)
                             Text {
-                                id: digitMetric
-                                anchors.centerIn: parent
-                                text: digit.shownCh
-                                font.family: liquidGlassClock.timeFont
-                                font.pixelSize: liquidGlassClock.timePx
-                                font.weight: liquidGlassClock.timeWeight
-                                font.italic: liquidGlassClock.timeItalic
-                                visible: false
-                            }
-
-                            // Mask item supporting solid Text AND creative Canvas styles (Stencil / Rails / Outline)
-                            Item {
                                 id: digitMask
                                 anchors.centerIn: parent
-                                width: Math.ceil(digitMetric.implicitWidth + 16)
-                                height: Math.ceil(digitMetric.implicitHeight + 12)
-                                layer.enabled: true
+                                text: digit.shownCh
+                                color: "#ffffff"
+                                font.family: liquidGlassClock.timeFont
+                                font.pixelSize: liquidGlassClock.timePx
+                                font.weight: liquidGlassClock.timeWeight
+                                font.italic: liquidGlassClock.timeItalic
                                 visible: false
-
-                                Text {
-                                    visible: !liquidGlassClock.isCanvasMask
-                                    anchors.centerIn: parent
-                                    text: digit.shownCh
-                                    color: "#ffffff"
-                                    font.family: liquidGlassClock.timeFont
-                                    font.pixelSize: liquidGlassClock.timePx
-                                    font.weight: liquidGlassClock.timeWeight
-                                    font.italic: liquidGlassClock.timeItalic
-                                }
-
-                                Canvas {
-                                    id: creativeMaskCanvas
-                                    visible: liquidGlassClock.isCanvasMask
-                                    anchors.fill: parent
-                                    property string ch: digit.shownCh
-                                    property string st: root.glassClockStyle
-                                    onChChanged: requestPaint()
-                                    onStChanged: requestPaint()
-                                    onWidthChanged: requestPaint()
-                                    onHeightChanged: requestPaint()
-                                    onPaint: {
-                                        let ctx = getContext("2d");
-                                        ctx.clearRect(0, 0, width, height);
-                                        if (!liquidGlassClock.isCanvasMask || width <= 0 || height <= 0) return;
-                                        let px = liquidGlassClock.timePx;
-                                        ctx.font = "700 " + px + "px \"" + liquidGlassClock.timeFont + "\"";
-                                        ctx.textAlign = "center";
-                                        ctx.textBaseline = "middle";
-                                        let cx = width / 2;
-                                        let cy = height / 2;
-
-                                        if (st === "stencil") {
-                                            ctx.globalCompositeOperation = "source-over";
-                                            ctx.fillStyle = "#ffffff";
-                                            ctx.fillText(ch, cx, cy);
-                                            // Crisp architectural stencil slits
-                                            ctx.globalCompositeOperation = "destination-out";
-                                            let gap = Math.max(4, Math.round(px * 0.032));
-                                            ctx.fillRect(cx - gap / 2, 0, gap, height);
-                                            if (ch !== ":") {
-                                                ctx.fillRect(0, cy - gap / 2, width, gap);
-                                            }
-                                            ctx.globalCompositeOperation = "source-over";
-                                        } else if (st === "rails") {
-                                            ctx.globalCompositeOperation = "source-over";
-                                            ctx.strokeStyle = "#ffffff";
-                                            ctx.lineJoin = "round";
-                                            ctx.lineWidth = Math.max(12, px * 0.085);
-                                            ctx.strokeText(ch, cx, cy);
-                                            ctx.globalCompositeOperation = "destination-out";
-                                            ctx.lineWidth = Math.max(5, px * 0.036);
-                                            ctx.strokeText(ch, cx, cy);
-                                            ctx.globalCompositeOperation = "source-over";
-                                        } else if (st === "outline") {
-                                            ctx.globalCompositeOperation = "source-over";
-                                            ctx.strokeStyle = "#ffffff";
-                                            ctx.lineJoin = "round";
-                                            ctx.lineWidth = Math.max(3, px * 0.025);
-                                            ctx.strokeText(ch, cx, cy);
-                                        }
-                                    }
-                                }
                             }
 
-                            // The lens: live capture of the REAL backdrop region behind
-                            // this digit — blurred wallpaper, album art, whatever shows
-                            Item {
-                                id: lensClip
-                                anchors.fill: parent
-                                visible: false
-
-                                ShaderEffectSource {
-                                    anchors.fill: parent
-                                    sourceItem: root.ctx.wallpaperMode ? wallOnly : backdrop
-                                    sourceRect: digit.lensRect
-                                    live: true
-                                }
-
-                                // Glass body tint — smoked obsidian in dark, milky mist in light
-                                Rectangle {
-                                    anchors.fill: parent
-                                    color: root.isLight ? Qt.rgba(0.94, 0.96, 1.0, 0.15) : Qt.rgba(0.03, 0.05, 0.09, 0.30)
-                                }
-
-                                // Specular sheen falling off from the digit crown
-                                Rectangle {
-                                    anchors.fill: parent
-                                    gradient: Gradient {
-                                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.34) }
-                                        GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.05) }
-                                        GradientStop { position: 0.8; color: Qt.rgba(1, 1, 1, 0.12) }
-                                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
-                                    }
-                                }
-
-                                // Density shadow pooling toward the digit base
-                                Rectangle {
-                                    anchors.fill: parent
-                                    gradient: Gradient {
-                                        GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.0) }
-                                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, root.isLight ? 0.14 : 0.30) }
-                                    }
-                                }
-                            }
-
-                            OpacityMask {
-                                anchors.fill: parent
-                                source: lensClip
-                                maskSource: digitMask
-                                opacity: ((root.ctx.wallpaperUrl !== "" || root.hasArt) && !root.showControlPanel) ? 1.0 : 0.0
-                                visible: opacity > 0.01
-                                Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-                            }
-
-                            // Flat fallback fill — revealed mini clock or missing wallpaper
+                            // Pure neutral semitransparent Liquid Glass (no yellow/accent tint, no opaque white)
                             Rectangle {
-                                id: flatFill
+                                id: glassFill
                                 anchors.fill: parent
                                 visible: false
-                                color: root.isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.18) : Qt.rgba(0.06, 0.08, 0.12, 0.26)
+                                color: "transparent"
 
                                 Rectangle {
                                     anchors.fill: parent
                                     gradient: Gradient {
-                                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
-                                        GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.06) }
-                                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.18) }
+                                        GradientStop { position: 0.0; color: Qt.rgba(1.0, 1.0, 1.0, 0.40) }
+                                        GradientStop { position: 0.48; color: Qt.rgba(1.0, 1.0, 1.0, 0.18) }
+                                        GradientStop { position: 1.0; color: Qt.rgba(1.0, 1.0, 1.0, 0.28) }
                                     }
                                 }
                             }
 
                             OpacityMask {
                                 anchors.fill: parent
-                                source: flatFill
+                                source: glassFill
                                 maskSource: digitMask
-                                opacity: ((root.ctx.wallpaperUrl !== "" || root.hasArt) && !root.showControlPanel) ? 0.0 : 1.0
+                                opacity: liquidGlassClock.isHollow ? 0.0 : 1.0
                                 visible: opacity > 0.01
-                                Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                             }
                         }
                     }
                 }
             }
+        }
+
+        // Crisp selection frame when customizing clock
+        Rectangle {
+            visible: root.clockCustomizing && !root.showControlPanel
+            anchors.fill: parent
+            anchors.margins: -8
+            radius: 22
+            color: "transparent"
+            border.color: Qt.rgba(1, 1, 1, 0.65)
+            border.width: 1.5
         }
 
         MouseArea {
@@ -742,11 +745,141 @@ Item {
                 root.ctx.poke();
                 if (mouse.button === Qt.RightButton) {
                     root.setLockClockMode("retro");
+                    root.clockCustomizing = false;
                     return;
                 }
-                let order = ["tahoe", "stencil", "rails", "outline", "tall", "prism", "serif", "serif_italic", "ios_thin"];
-                let idx = order.indexOf(root.glassClockStyle);
-                root.setGlassClockStyle(order[(idx + 1) % order.length]);
+                if (!root.showControlPanel) {
+                    root.clockCustomizing = !root.clockCustomizing;
+                }
+            }
+        }
+    }
+
+    // ==========================================================================
+    // iOS 26 / macOS "FONT & COLOR" CUSTOMIZATION SHEET (on clock click)
+    // ==========================================================================
+    Rectangle {
+        id: fontColorSheet
+        visible: opacity > 0.01
+        opacity: (root.clockCustomizing && !root.showControlPanel && !root.isClockRetro) ? 1.0 : 0.0
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: liquidGlassClock.y + liquidGlassClock.height + 24
+        width: 396
+        height: 190
+        radius: 24
+        z: 35
+        color: Qt.rgba(0.14, 0.16, 0.22, 0.72)
+        border.color: Qt.rgba(1, 1, 1, 0.26)
+        border.width: 1
+        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+        MouseArea { anchors.fill: parent } // absorb clicks inside sheet
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 18
+            spacing: 14
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text {
+                    text: "󰖟"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 16
+                    color: Qt.rgba(1, 1, 1, 0.85)
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: "Font & Style"
+                    color: "#ffffff"
+                    font.family: theme.fontFamily
+                    font.pixelSize: 15
+                    font.weight: Font.Bold
+                }
+
+                // Switch to Retro clock
+                Rectangle {
+                    width: 58; height: 26; radius: 13
+                    color: Qt.rgba(1, 1, 1, 0.14)
+                    border.color: Qt.rgba(1, 1, 1, 0.22)
+                    border.width: 1
+                    Text { anchors.centerIn: parent; text: "Retro"; color: "#fff"; font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.setLockClockMode("retro");
+                            root.clockCustomizing = false;
+                        }
+                    }
+                }
+
+                // Done button
+                Rectangle {
+                    width: 56; height: 26; radius: 13
+                    color: Qt.rgba(1, 1, 1, 0.88)
+                    Text { anchors.centerIn: parent; text: "Done"; color: "#0f172a"; font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.Bold }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.clockCustomizing = false
+                    }
+                }
+            }
+
+            // 12 distinct "12" preview tiles (2 rows x 6)
+            Grid {
+                Layout.fillWidth: true
+                columns: 6
+                columnSpacing: 10
+                rowSpacing: 10
+                Repeater {
+                    model: [
+                        { id: "tahoe",        fontFam: theme.fontFamily,          wt: Font.Black,      it: false, hol: false },
+                        { id: "ios_bold",     fontFam: "Adwaita Sans",            wt: Font.Bold,       it: false, hol: false },
+                        { id: "ios_thin",     fontFam: "Adwaita Sans",            wt: Font.ExtraLight, it: false, hol: false },
+                        { id: "tall",         fontFam: "Bebas Neue",              wt: Font.Normal,     it: false, hol: false },
+                        { id: "freesans",     fontFam: "FreeSans",                wt: Font.Bold,       it: false, hol: false },
+                        { id: "serif",        fontFam: "FreeSerif",               wt: Font.Bold,       it: false, hol: false },
+                        { id: "serif_italic", fontFam: "Liberation Serif",        wt: Font.Bold,       it: true,  hol: false },
+                        { id: "serif_light",  fontFam: "Liberation Serif",        wt: Font.Normal,     it: false, hol: false },
+                        { id: "outline",      fontFam: theme.fontFamily,          wt: Font.Bold,       it: false, hol: true  },
+                        { id: "rails",        fontFam: theme.fontFamily,          wt: Font.Bold,       it: false, hol: true  },
+                        { id: "mono",         fontFam: "JetBrainsMono Nerd Font", wt: Font.DemiBold,   it: false, hol: false },
+                        { id: "fira",         fontFam: "FiraCode Nerd Font",      wt: Font.ExtraLight, it: false, hol: false }
+                    ]
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property bool isSel: root.glassClockStyle === modelData.id
+                        width: 52; height: 48; radius: 12
+                        color: isSel ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.06)
+                        border.color: isSel ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(1, 1, 1, 0.14)
+                        border.width: isSel ? 1.5 : 1
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "12"
+                            color: modelData.hol ? "transparent" : "#ffffff"
+                            style: modelData.hol ? Text.Outline : Text.Normal
+                            styleColor: "#ffffff"
+                            font.family: modelData.fontFam
+                            font.pixelSize: modelData.id === "tall" ? 26 : 21
+                            font.weight: modelData.wt
+                            font.italic: modelData.it
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.ctx.poke();
+                                root.setGlassClockStyle(modelData.id);
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -762,8 +895,8 @@ Item {
         height: root.miniHeight
         radius: 14
         clip: true
-        opacity: (root.isRetro && root.showControlPanel) ? 1.0 : 0.0
-        visible: root.isRetro && opacity > 0.01
+        opacity: (root.isClockRetro && root.showControlPanel) ? 1.0 : 0.0
+        visible: root.isClockRetro && opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
         Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
 

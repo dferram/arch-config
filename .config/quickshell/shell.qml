@@ -581,6 +581,7 @@ ShellRoot {
                 let v = text.trim();
                 if (v === "glass" || v === "retro") {
                     shell.widgetTheme = v;
+                    if (v === "glass" && shell.widgetColorMode === "light") shell.setWidgetColorMode("dark");
                 } else {
                     shell.widgetTheme = "glass";
                 }
@@ -595,7 +596,7 @@ ShellRoot {
         stdout: StdioCollector {
             onStreamFinished: {
                 let v = text.trim();
-                if (v === "dark" || v === "light") {
+                if (shell.widgetTheme === "retro" && (v === "dark" || v === "light")) {
                     shell.widgetColorMode = v;
                 } else {
                     shell.widgetColorMode = "dark";
@@ -608,6 +609,9 @@ ShellRoot {
         if (mode !== "glass" && mode !== "retro") return;
         shell.widgetTheme = mode;
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + mode + "' > '" + shell.widgetThemeCachePath + "'"]);
+        if (mode === "glass" && shell.widgetColorMode === "light") {
+            shell.setWidgetColorMode("dark");
+        }
     }
 
     // Live theme control for external tools (Settings hub): qs ipc call theme setTheme glass
@@ -621,6 +625,7 @@ ShellRoot {
 
     function setWidgetColorMode(mode) {
         if (mode !== "dark" && mode !== "light") return;
+        if (shell.widgetTheme !== "retro") mode = "dark";
         shell.widgetColorMode = mode;
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + mode + "' > '" + shell.widgetColorModeCachePath + "' && ST=\"$HOME/.local/bin/system-theme\"; [ -x \"$ST\" ] || ST=\"$HOME/Personal/dotfiles/.local/bin/system-theme\"; [ -x \"$ST\" ] && \"$ST\" '" + mode + "' || true"]);
     }

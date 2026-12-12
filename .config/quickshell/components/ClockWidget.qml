@@ -438,11 +438,16 @@ Item {
     }
 
     Timer {
-        interval: 10000
+        interval: root.activePopupId === "clock" ? 10000 : 60000
         running: true
         repeat: true
         onTriggered: {
             if (!loadRemindersProc.running) loadRemindersProc.running = true;
+        }
+    }
+    onActivePopupIdChanged: {
+        if (activePopupId === "clock" && !loadRemindersProc.running) {
+            loadRemindersProc.running = true;
         }
     }
 

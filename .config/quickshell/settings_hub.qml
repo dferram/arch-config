@@ -1100,14 +1100,17 @@ ShellRoot {
                                         Repeater {
                                             model: [
                                                 { id: "tahoe",        label: "Tahoe" },
-                                                { id: "stencil",      label: "Stencil" },
-                                                { id: "rails",        label: "Rails" },
-                                                { id: "outline",      label: "Outline" },
+                                                { id: "ios_bold",     label: "iOS Bold" },
+                                                { id: "ios_thin",     label: "Thin" },
                                                 { id: "tall",         label: "Tall" },
-                                                { id: "prism",        label: "Prism" },
+                                                { id: "freesans",     label: "Geometric" },
                                                 { id: "serif",        label: "Serif" },
                                                 { id: "serif_italic", label: "Italic" },
-                                                { id: "ios_thin",     label: "Thin" }
+                                                { id: "serif_light",  label: "Classic" },
+                                                { id: "outline",      label: "Outline" },
+                                                { id: "rails",        label: "Rails" },
+                                                { id: "mono",         label: "Mono" },
+                                                { id: "fira",         label: "Code" }
                                             ]
                                             delegate: Rectangle {
                                                 required property var modelData

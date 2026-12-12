@@ -25,8 +25,8 @@ Rectangle {
 
     function teamLogoSource(teamCode, fallbackCode) {
         let code = (teamCode && teamCode.length > 0) ? teamCode.toLowerCase() : (fallbackCode || "nba");
-        if (root.isRetro) {
-            return Quickshell.shellPath("icons/nba-teams-retro/" + code + ".svg");
+        if (code === "nba") {
+            return Quickshell.shellPath(root.isRetro ? "icons/nba-retro.svg" : "icons/nba.svg");
         }
         return Quickshell.shellPath("icons/nba-teams/" + code + ".png");
     }
