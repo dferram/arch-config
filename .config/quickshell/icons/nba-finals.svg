@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="finBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#18181b"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <linearGradient id="finGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="45%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#ca8a04"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="4" width="52" height="56" rx="12" fill="url(#finBg)" stroke="url(#finGold)" stroke-width="2.2"/>
+  <circle cx="34" cy="18" r="8.5" fill="url(#finGold)"/>
+  <path d="M27.5 16c4.5 1.5 9.5 1.5 13 0M28 21c4-1.2 8.5-1.2 12 0" stroke="#78350f" stroke-width="1.2" fill="none"/>
+  <path d="M25 25h14l-3.5 19h-7L25 25z" fill="url(#finGold)"/>
+  <rect x="21" y="44" width="22" height="5.5" rx="2" fill="url(#finGold)"/>
+  <text x="32" y="57" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="7" fill="#fde047" letter-spacing="1.0">FINALS</text>
+</svg>

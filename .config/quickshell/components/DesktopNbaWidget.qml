@@ -26,7 +26,10 @@ Rectangle {
     function teamLogoSource(teamCode, fallbackCode) {
         let code = (teamCode && teamCode.length > 0) ? teamCode.toLowerCase() : (fallbackCode || "nba");
         if (code === "nba") {
-            return Quickshell.shellPath(root.isRetro ? "icons/nba-retro.svg" : "icons/nba.svg");
+            return root.nbaStageLogo;
+        }
+        if (root.isRetro) {
+            return Quickshell.shellPath("icons/nba-teams-retro/" + code + ".svg");
         }
         return Quickshell.shellPath("icons/nba-teams/" + code + ".png");
     }
@@ -50,6 +53,23 @@ Rectangle {
     }
     readonly property var wrapper: findWrapper()
     readonly property string nbaSvg: Quickshell.shellPath("icons/nba.svg")
+    property string payloadStage: "regular"
+    readonly property string nbaStage: {
+        if (activeGame && activeGame.stage) return activeGame.stage;
+        if (activeGame && activeGame.name) {
+            let n = activeGame.name.toLowerCase();
+            if (n.indexOf("nba finals") !== -1 || (n.indexOf("finals") !== -1 && n.indexOf("conference") === -1)) return "finals";
+            if (n.indexOf("play-in") !== -1 || n.indexOf("playin") !== -1) return "playin";
+            if (n.indexOf("playoff") !== -1 || n.indexOf("conference finals") !== -1) return "playoffs";
+        }
+        return payloadStage || "regular";
+    }
+    readonly property string nbaStageLogo: {
+        if (nbaStage === "finals") return Quickshell.shellPath("icons/nba-finals.svg");
+        if (nbaStage === "playoffs") return Quickshell.shellPath("icons/nba-playoffs.svg");
+        if (nbaStage === "playin") return Quickshell.shellPath("icons/nba-playin.svg");
+        return root.isRetro ? root.nbaRetroSvg : root.nbaSvg;
+    }
 
     // State properties
     property var games: []
@@ -140,6 +160,7 @@ Rectangle {
                 if (!txt || !txt.startsWith("{")) return;
                 try {
                     let d = JSON.parse(txt);
+                    if (d.stage) root.payloadStage = d.stage;
                     if (d.games && d.games.length > 0) {
                         root.games = d.games;
                         if (root.selectedGameIndex >= d.games.length) {
@@ -206,7 +227,7 @@ Rectangle {
                     anchors.centerIn: parent
                     width: root.isRetro ? 14 : 16
                     height: root.isRetro ? 24 : 32
-                    source: root.isRetro ? root.nbaRetroSvg : root.nbaSvg
+                    source: root.nbaStageLogo
                     sourceSize: Qt.size(32, 64)
                     fillMode: Image.PreserveAspectFit
                     mipmap: true
@@ -364,7 +385,7 @@ Rectangle {
                     width: 28
                     height: 28
                     sourceSize: Qt.size(56, 56)
-                    source: root.isRetro ? root.nbaRetroSvg : root.nbaSvg
+                    source: root.nbaStageLogo
                     fillMode: Image.PreserveAspectFit
                     mipmap: true
                     opacity: 0.85
