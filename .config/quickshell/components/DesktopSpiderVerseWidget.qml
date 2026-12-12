@@ -511,36 +511,36 @@ Item {
             Text {
                 anchors.centerIn: parent
                 x: root.glitchActive ? root.glitchX : 2
-                text: "IT'S A LEAP OF FAITH"
+                text: "OUT IN THEATERS TODAY"
                 color: "#00e5ff"
                 opacity: 0.75
                 font.family: theme.fontFamily
-                font.pixelSize: root.width > 400 ? 21 : 17
+                font.pixelSize: root.width > 400 ? 20 : 16
                 font.weight: Font.Black
-                font.letterSpacing: 2.6
+                font.letterSpacing: 2.2
             }
 
             Text {
                 anchors.centerIn: parent
                 x: root.glitchActive ? -root.glitchX : -2
-                text: "IT'S A LEAP OF FAITH"
+                text: "OUT IN THEATERS TODAY"
                 color: "#ff2d55"
                 opacity: 0.75
                 font.family: theme.fontFamily
-                font.pixelSize: root.width > 400 ? 21 : 17
+                font.pixelSize: root.width > 400 ? 20 : 16
                 font.weight: Font.Black
-                font.letterSpacing: 2.6
+                font.letterSpacing: 2.2
             }
 
             Text {
                 id: arrivedMain
                 anchors.centerIn: parent
-                text: "IT'S A LEAP OF FAITH"
+                text: "OUT IN THEATERS TODAY"
                 color: "#ffffff"
                 font.family: theme.fontFamily
-                font.pixelSize: root.width > 400 ? 21 : 17
+                font.pixelSize: root.width > 400 ? 20 : 16
                 font.weight: Font.Black
-                font.letterSpacing: 2.6
+                font.letterSpacing: 2.2
             }
         }
 

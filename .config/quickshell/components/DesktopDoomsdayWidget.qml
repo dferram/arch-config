@@ -143,10 +143,14 @@ Item {
         return new Date(2026, 11, 16, 0, 0, 0);
     }
 
+    property bool isPremiereDay: false
+
     function updateCountdown() {
         if (root.lockPreviewState) return;
         let target = resolveTargetDate();
         let now = new Date();
+        let dayBefore = new Date(target.getFullYear(), target.getMonth(), target.getDate() - 1, 0, 0, 0);
+        root.isPremiereDay = (now.getTime() >= dayBefore.getTime());
 
         if (target.getTime() <= now.getTime()) {
             root.months = 0;
@@ -375,19 +379,26 @@ Item {
                     let sy = ray.y + ray.dy * out + ray.dx * (s.tangDrift * easeOut);
                     let sr = s.r * (0.55 + 0.55 * env) * (0.85 + 0.45 * root.auraIntensity);
 
-                    if (s.color === "#ffffff" || s.color === "#a5f3fc") {
-                        ctx.globalAlpha = env * 0.60 * intensity;
-                        ctx.fillStyle = "#22c55e";
+                    let isDarkSpeck = (s.color === "#020604" || s.color === "#052e16" || s.color === "#04120a");
+                    if (isDarkSpeck) {
+                        ctx.globalAlpha = env * 0.95;
+                        ctx.fillStyle = s.color;
                         ctx.beginPath();
-                        ctx.arc(sx, sy, sr + 0.8, 0, Math.PI * 2);
+                        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        // Soft blurred light-green arcane glow (fast radial gradient, zero shadowBlur lag)
+                        let glowR = sr * 3.4;
+                        let g = ctx.createRadialGradient(sx, sy, 0.2, sx, sy, glowR);
+                        g.addColorStop(0.0, "rgba(187, 247, 208, " + (0.85 * env * intensity).toFixed(3) + ")");
+                        g.addColorStop(0.35, "rgba(74, 222, 128, " + (0.50 * env * intensity).toFixed(3) + ")");
+                        g.addColorStop(1.0, "rgba(34, 197, 94, 0)");
+                        ctx.globalAlpha = 1.0;
+                        ctx.fillStyle = g;
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, glowR, 0, Math.PI * 2);
                         ctx.fill();
                     }
-
-                    ctx.globalAlpha = (s.color === "#020604" || s.color === "#052e16") ? (env * 0.95) : (env * 0.92 * intensity);
-                    ctx.fillStyle = s.color;
-                    ctx.beginPath();
-                    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-                    ctx.fill();
                 }
                 ctx.globalAlpha = 1.0;
             }
@@ -686,10 +697,10 @@ Item {
             z: 3
             width: parent.width - 24
 
-            // Top Banner Title: "DOOMSDAY IS COMING"
+            // Top Banner Title: "DOOMSDAY IS COMING" (or "DOOM IS HERE" from Dec 15)
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "DOOMSDAY IS COMING"
+                text: root.isPremiereDay ? "DOOM IS HERE" : "DOOMSDAY IS COMING"
                 color: "#ffffff"
                 font.family: theme.fontFamily
                 font.pixelSize: 13
@@ -762,7 +773,7 @@ Item {
             }
         }
 
-        // ---- EVENT ARRIVED: MINIMALIST "DOOMSDAY IS HERE" ----
+        // ---- EVENT ARRIVED: MINIMALIST "DOOM IS HERE" ----
         Text {
             visible: root.eventPassed
             anchors.centerIn: parent
@@ -771,7 +782,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             z: 3
-            text: "DOOMSDAY IS HERE"
+            text: "DOOM IS HERE"
             color: "#ffffff"
             font.family: theme.fontFamily
             font.pixelSize: root.width > 400 ? 24 : 19

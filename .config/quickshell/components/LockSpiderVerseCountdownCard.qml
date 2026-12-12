@@ -446,7 +446,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             z: 3
-            text: "BEYOND\nIS HERE"
+            text: "OUT IN THEATERS\nTODAY"
             color: "#ffffff"
             font.family: theme.fontFamily
             font.pixelSize: Math.round(23 * root.k)
