@@ -979,6 +979,19 @@ ShellRoot {
                                 }
                             }
 
+                            SettingRow {
+                                title: "Laptop Standby Clock"
+                                sub: "Show lockscreen clock on laptop while watching on external monitor"
+                                ActionBtn {
+                                    label: "Activate"
+                                    glyph: "󰍹"
+                                    onActivated: {
+                                        Quickshell.execDetached(["qs", "ipc", "call", "standby", "activate"]);
+                                        win.flash("Laptop standby clock active");
+                                    }
+                                }
+                            }
+
                             Item { Layout.fillHeight: true }
                         }
 

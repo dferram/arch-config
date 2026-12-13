@@ -380,6 +380,23 @@ ShellRoot {
     // Lock screen: OLED flip clock -> control panel on click / typing (Super+L)
     LockScreen {}
 
+    // Laptop-only standby clock (keeps external monitor playback uninterrupted)
+    property bool laptopStandby: false
+
+    StandbyClockOverlay {
+        active: shell.laptopStandby
+        widgetTheme: shell.widgetTheme
+        onDismissed: shell.laptopStandby = false
+    }
+
+    IpcHandler {
+        target: "standby"
+        function activate() { shell.laptopStandby = true; }
+        function deactivate() { shell.laptopStandby = false; }
+        function toggle() { shell.laptopStandby = !shell.laptopStandby; }
+        function isActive(): bool { return shell.laptopStandby; }
+    }
+
     // Spotlight / Raycast-style Liquid Obsidian App Launcher (Super+R)
     AppLauncher {
         widgetTheme: shell.widgetTheme
