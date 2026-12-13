@@ -46,3 +46,6 @@ reminders.json*
 
 # QML dev-preview scaffolding
 *_preview.qml
+
+# Generated state — hypr-wallpaper rewrites this on every wallpaper change
+.config/hypr/hyprpaper.conf
