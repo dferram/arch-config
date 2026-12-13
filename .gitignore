@@ -39,3 +39,10 @@ __pycache__/
 gcal_*.json
 gcal_sync_state.json
 reminders.json*
+
+# Vendored binaries live in ~/.local/bin directly (install via pacman/AUR)
+.local/bin/bluetuith
+.local/bin/cava
+
+# QML dev-preview scaffolding
+*_preview.qml

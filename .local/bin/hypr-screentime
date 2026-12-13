@@ -14,6 +14,7 @@ import re
 import socket
 import select
 import subprocess
+import fcntl
 from pathlib import Path
 from datetime import datetime, date
 
@@ -408,6 +409,11 @@ def generate_stats_snapshot(conn, current_class="", current_title="", current_ca
 
 
 def run_daemon():
+    _lock_fp = open(os.path.expanduser("~/.local/state/hypr-screentime.lock"), "w")
+    try:
+        fcntl.flock(_lock_fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit(0)
     print("[*] Starting hypr-screentime daemon...")
     conn = init_db()
     rules = load_rules()
