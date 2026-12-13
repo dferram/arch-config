@@ -11,6 +11,7 @@ import time
 import sys
 import os
 import threading
+import fcntl
 from pathlib import Path
 
 CARD = "0"
@@ -365,6 +366,13 @@ def main():
         else:
             print("Usage: headphone-jack-autoswitch [headphones | speaker | toggle | status]")
             return
+
+    # Daemon mode: single-instance guard (flock lives for the process lifetime)
+    _lock_fp = open(Path.home() / ".local/state/headphone-jack-autoswitch.lock", "w")
+    try:
+        fcntl.flock(_lock_fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit(0)
 
     # Daemon mode: Start Bluetooth/USB monitor thread
     bt_thread = threading.Thread(target=monitor_bluetooth_and_usb, daemon=True)

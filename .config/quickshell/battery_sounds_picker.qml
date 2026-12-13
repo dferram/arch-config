@@ -2,8 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import "./theme"
-import "./components"
 
 ShellRoot {
     FloatingWindow {
@@ -14,7 +12,9 @@ ShellRoot {
         visible: true
         color: isRetro ? "#090d14" : "#080b12"
 
-        Theme { id: theme; isLight: false }
+        // No theme import: qs -p watches every imported file, and Theme.qml is
+        // rewritten on each wallpaper apply (would respawn this window's process).
+        QtObject { id: theme; property string fontFamily: "sans-serif" }
 
         property string widgetTheme: "glass"
         readonly property bool isRetro: widgetTheme === "retro"
@@ -307,6 +307,72 @@ ShellRoot {
             command: ["/home/ferram/.local/bin/test-all-notifications"]
         }
 
+        // Local retro kit — the shared components/ dir can't be imported here
+        // (qs -p would watch member files that pull in Theme.qml)
+        component RetroMetalButton: Rectangle {
+            property bool isRetro: false
+            property bool isLight: false
+            property bool hovered: false
+            property bool pressed: false
+            property bool danger: false
+            property real retroRadius: 7
+            property color accentEdge: "#00000000"
+
+            radius: retroRadius
+            color: "transparent"
+            border.color: accentEdge.a > 0 ? accentEdge : "#32527e"
+            border.width: 1.2
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: faceBtn.danger ? (faceBtn.hovered ? "#ff9c8f" : "#f2837a") : (faceBtn.hovered ? "#9ebae0" : "#84a6d1") }
+                GradientStop { position: 0.49; color: faceBtn.danger ? (faceBtn.hovered ? "#f17364" : "#db564a") : (faceBtn.hovered ? "#6e93c2" : "#5b83b6") }
+                GradientStop { position: 0.50; color: faceBtn.danger ? (faceBtn.hovered ? "#e15343" : "#c94536") : (faceBtn.hovered ? "#527db0" : "#4870a6") }
+                GradientStop { position: 1.0; color: faceBtn.danger ? (faceBtn.hovered ? "#c23b2d" : "#a93227") : (faceBtn.hovered ? "#4a73a8" : "#3f6599") }
+            }
+            id: faceBtn
+
+            Rectangle {
+                anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                anchors.margins: 1.5
+                height: Math.max(3, parent.height * 0.44)
+                radius: Math.max(1.5, Math.min(faceBtn.radius - 1, height / 2))
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.30) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.03) }
+                }
+            }
+
+            scale: faceBtn.pressed ? 0.96 : 1.0
+            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        }
+
+        component RetroWell: Rectangle {
+            property bool isRetro: true
+            property bool isLight: false
+            property bool hovered: false
+
+            radius: 8
+            color: hovered ? "#141e2c" : "#0b111a"
+            border.color: "#334155"
+            border.width: 1.2
+
+            Rectangle {
+                anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                anchors.margins: 2
+                height: Math.min(10, parent.height * 0.30)
+                radius: Math.max(0, parent.radius - 2)
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.34) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+            Rectangle {
+                anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right
+                anchors.margins: 2
+                height: 1; radius: 0.5
+                color: Qt.rgba(1, 1, 1, 0.10)
+            }
+        }
+
         // Shared inline components for the glass skin
         component GlassPanel: Rectangle {
             property real r: 14
@@ -408,15 +474,40 @@ ShellRoot {
             color: "transparent"
             clip: true
 
-            // Retro brushed-metal frame
-            WidgetThemeBackdrop {
+            // Retro brushed-metal frame (local — WidgetThemeBackdrop pulls in
+            // Theme.qml via ../theme, which would watch-reload this window)
+            Rectangle {
+                anchors.fill: parent
                 visible: win.isRetro
-                widgetTheme: "retro"
-                widgetColorMode: "dark"
-                cardRadius: 16
-                retroHeaderHeight: 46
-                retroHeaderTop: "#3b5978"
-                retroHeaderBot: "#1e324a"
+                radius: parent.radius
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#1a2636" }
+                    GradientStop { position: 1.0; color: "#0e151f" }
+                }
+                border.color: Qt.rgba(1, 1, 1, 0.18)
+                border.width: 1
+
+                Rectangle {
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                    height: 46
+                    radius: parent.parent.radius
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#4a6d94" }
+                        GradientStop { position: 0.45; color: "#3b5978" }
+                        GradientStop { position: 0.55; color: "#1e324a" }
+                        GradientStop { position: 1.0; color: "#162536" }
+                    }
+                    Rectangle {
+                        anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                        anchors.margins: 1.5
+                        height: 18
+                        radius: 6
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.38) }
+                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.06) }
+                        }
+                    }
+                }
             }
 
             // Glass body

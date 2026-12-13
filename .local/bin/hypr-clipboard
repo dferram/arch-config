@@ -45,6 +45,9 @@ case "$ACTION" in
         notify-send -a "Clipboard" -t 2000 "Clipboard Cleared" "All clipboard history has been wiped."
         ;;
     "daemon")
+        mkdir -p "$HOME/.local/state"
+        exec 9>"$HOME/.local/state/hypr-clipboard.lock"
+        flock -n 9 || exit 0
         pkill -f "cliphist store" 2>/dev/null || true
         wl-paste --type text --watch cliphist store &
         wl-paste --type image --watch cliphist store &

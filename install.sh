@@ -66,10 +66,30 @@ mkdir -p "$HOME/.local/bin"
 if [ -d "$DOTFILES_DIR/.local/bin" ]; then
     for script in "$DOTFILES_DIR/.local/bin"/*; do
         [ -f "$script" ] || continue
+        case "$(basename "$script")" in
+            *.pyc|*__pycache__*) continue ;;
+        esac
+        if [ ! -x "$script" ]; then
+            echo "Skipping non-executable file: $script"
+            continue
+        fi
         script_name="$(basename "$script")"
         create_symlink "$script" "$HOME/.local/bin/$script_name"
     done
 fi
+
+# Verification: every executable script in the repo must be linked correctly
+_unlinked=0
+for script in "$DOTFILES_DIR/.local/bin"/*; do
+    [ -f "$script" ] && [ -x "$script" ] || continue
+    script_name="$(basename "$script")"
+    target="$HOME/.local/bin/$script_name"
+    if [ "$(readlink "$target" 2>/dev/null)" != "$script" ]; then
+        echo "WARNING: $script_name is not symlinked at ~/.local/bin/$script_name"
+        _unlinked=$((_unlinked + 1))
+    fi
+done
+[ "$_unlinked" -eq 0 ] && echo "All repo scripts are linked in ~/.local/bin."
 
 # Install icons in .local/share/icons
 mkdir -p "$HOME/.local/share/icons"

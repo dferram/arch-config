@@ -11,6 +11,7 @@ import time
 import signal
 import subprocess
 import json
+import fcntl
 from pathlib import Path
 
 # Paths & Audio
@@ -190,6 +191,11 @@ def set_power_profile(profile: str, notify: bool = True):
 
 def daemon_loop():
     """Main daemon loop monitoring battery percentage and power profile."""
+    _lock_fp = open(Path.home() / ".local/state/hypr-battery-alert.lock", "w")
+    try:
+        fcntl.flock(_lock_fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit(0)
     print("[hypr-battery-alert] Starting battery alert daemon...", flush=True)
 
     notified_10 = False

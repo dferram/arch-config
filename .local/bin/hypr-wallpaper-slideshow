@@ -6,10 +6,16 @@
 #
 # The Settings hub (settings_hub.qml -> Wallpaper page) writes that file;
 # this loop only advances the index and calls hypr-wallpaper <path>.
-# Start once at login (hyprland.lua guards with pgrep).
+# Started at login from hyprland.lua; the flock below enforces single-instance.
 
 CONF="$HOME/.local/state/wallpaper-rotation.json"
 ROTATE="$HOME/.local/bin/hypr-wallpaper"
+
+# Single-instance guard: comm is truncated to 15 chars so pgrep -x can never
+# match this 24-char name — an flock is the only reliable self-guard.
+mkdir -p "$HOME/.local/state"
+exec 9>"$HOME/.local/state/hypr-wallpaper-slideshow.lock"
+flock -n 9 || exit 0
 
 step() {
     python3 - "$CONF" <<'PY'
@@ -71,7 +77,7 @@ while true; do
             mins="$(printf '%s' "$out" | cut -d'|' -f2)"
             path="$(printf '%s' "$out" | cut -d'|' -f3-)"
             [ -n "$path" ] && [ -f "$path" ] && "$ROTATE" "$path" >/dev/null 2>&1 &
-            mins="${mins:-15}"
+            [[ "$mins" =~ ^[0-9]+$ ]] || mins=15
             sleep "$(( mins * 60 ))"
             ;;
         IDLE*)
