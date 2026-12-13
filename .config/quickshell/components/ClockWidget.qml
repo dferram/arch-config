@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "../theme"
+import "ReminderUtils.js" as ReminderUtils
 
 Item {
     id: root
@@ -114,44 +115,9 @@ Item {
         "July", "August", "September", "October", "November", "December"
     ]
 
-    // Distinct Category Colors (Every single category has a unique hex color, with Marvel as Doom Green #10b981)
-    readonly property var categoryColors: ({
-        "F1": "#E10600",
-        "Colgate-Palmolive": "#0067fe",
-        "Projects": "#14b8a6",
-        "Free Lance": "#84cc16",
-        "Cumpleaños": "#ec4899",
-        "Birthdays": "#ec4899",
-        "Friends": "#22c55e",
-        "Workshops": "#8b5cf6",
-        "Community": "#f59e0b",
-        "School": "#a855f7",
-        "Personal": "#f97316",
-        "Sara": "#ff2d55",
-        "Marvel": "#10b981",
-        "Bean": "#d98a3c"
-    })
-
     function getCategoryColor(cat, title) {
         if (cat === "All") return theme.frost;
-        let c = (cat || "").toLowerCase();
-        let t = (title || "").toLowerCase();
-        if (c === "sara" || t.indexOf("sara") !== -1) return "#ff2d55";
-        if (c === "marvel" || t.indexOf("doomsday") !== -1 || t.indexOf("marvel") !== -1) return "#10b981";
-        if (c === "f1") return "#E10600";
-        if (c === "nba") return "#1D428A";
-        if (c === "colgate-palmolive") return "#0067fe";
-        if (c === "projects") return "#14b8a6";
-        if (c === "workshops" || c === "workshop" || t.indexOf("workshop") !== -1) return "#8b5cf6";
-        if (c === "community" || t.indexOf("figma") !== -1 || t.indexOf("meetup") !== -1) return "#f59e0b";
-        if (c === "free lance" || c === "free-lance" || c === "freelance") return "#84cc16";
-        if (c === "school") return "#a855f7";
-        if (c === "personal") return "#f97316";
-        if (c === "bean") return "#d98a3c";
-        if (c === "cumpleaños" || c === "cumpleanos" || c === "birthday" || c === "birthdays" || t.indexOf("cumpleaños") !== -1 || t.indexOf("cumpleanos") !== -1 || t.indexOf("birthday") !== -1) return "#ec4899";
-        if (c === "friends" || c === "amigos" || t.indexOf("friends") !== -1 || t.indexOf("amigos") !== -1) return "#22c55e";
-        if (c === "sport" || c === "sports" || c === "deporte" || c === "deportes" || t.indexOf("basketball") !== -1 || t.indexOf("soccer") !== -1 || t.indexOf("gym") !== -1) return "#10b981";
-        return categoryColors[cat] || "#38bdf8";
+        return ReminderUtils.categoryColor(cat, title);
     }
 
     readonly property var repeatOptions: [

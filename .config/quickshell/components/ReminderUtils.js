@@ -45,6 +45,46 @@ function toDate(r, dateOverride) {
     return new Date(+d[0], +d[1] - 1, +d[2], +t[0] || 0, +t[1] || 0);
 }
 
+// Canonical category classifier — ONE place to add/tune a category.
+// Consumers (icon pickers, color maps) switch on the returned key instead of
+// re-implementing their own string-matching chains.
+// Returns "" when nothing matches.
+function categoryKey(cat, title, notes, logo) {
+    const c = (cat || "").toLowerCase().trim();
+    const t = (title || "").toLowerCase();
+    const n = (notes || "").toLowerCase();
+    const l = (logo || "").toLowerCase();
+    const hay = c + " " + t + " " + n;
+
+    if (c === "sara" || hay.indexOf("sara") !== -1) return "sara";
+    if (c === "marvel" || hay.indexOf("doomsday") !== -1 || hay.indexOf("marvel") !== -1) return "marvel";
+    if (c === "f1" || hay.indexOf("formula 1") !== -1 || hay.indexOf("formula1") !== -1 || hay.indexOf("grand prix") !== -1) return "f1";
+    if (c === "nba" || c === "basketball" || hay.indexOf("nba") !== -1 || hay.indexOf("basketball") !== -1) {
+        if (hay.indexOf("nba finals") !== -1 || hay.indexOf("finales") !== -1 || (hay.indexOf("finals") !== -1 && hay.indexOf("conference") === -1)) return "nba-finals";
+        if (hay.indexOf("play-in") !== -1 || hay.indexOf("playin") !== -1 || hay.indexOf("play in") !== -1) return "nba-playin";
+        if (hay.indexOf("playoff") !== -1 || hay.indexOf("conference finals") !== -1 || hay.indexOf("semifinal") !== -1) return "nba-playoffs";
+        return "nba";
+    }
+    if (c === "colgate-palmolive" || c === "colgate" || hay.indexOf("colgate") !== -1) return "colgate";
+    if (c === "school" || c === "troyanos" || hay.indexOf("escuela") !== -1 || hay.indexOf("troyanos") !== -1 || hay.indexOf("uaq") !== -1) return "school";
+    if (c === "bean" || hay.indexOf("bean") !== -1) return "bean";
+    if (c === "cumpleaños" || c === "cumpleanos" || c === "birthday" || c === "birthdays" || hay.indexOf("cumpleaños") !== -1 || hay.indexOf("cumpleanos") !== -1 || hay.indexOf("birthday") !== -1) return "birthday";
+    if (c === "friends" || c === "amigos" || hay.indexOf("friends") !== -1 || hay.indexOf("amigos") !== -1) return "friends";
+    if (c === "personal" || hay.indexOf("personal") !== -1) return "personal";
+    if (c === "workshops" || c === "workshop" || hay.indexOf("workshop") !== -1) return "workshops";
+    if (c === "projects" || hay.indexOf("project") !== -1) return "projects";
+    if (c === "free lance" || c === "free-lance" || c === "freelance" || hay.indexOf("freelance") !== -1 || hay.indexOf("free lance") !== -1 || hay.indexOf("free-lance") !== -1) return "freelance";
+    if (c === "sport" || c === "sports" || c === "health" || c === "gym" || c === "fitness" || c === "workout" || c === "deporte" || c === "deportes" || hay.indexOf("gym") !== -1 || hay.indexOf("workout") !== -1 || hay.indexOf("soccer") !== -1 || t.indexOf("run") !== -1) return "sport";
+    if (c === "community" || l !== "" || hay.indexOf("figma") !== -1 || hay.indexOf("fof") !== -1 || hay.indexOf("meetup") !== -1 || hay.indexOf("claude") !== -1 || hay.indexOf("anthropic") !== -1 || hay.indexOf("devin") !== -1 || hay.indexOf("cognition") !== -1 || hay.indexOf("gdg") !== -1 || hay.indexOf("devfest") !== -1) {
+        if (l === "fof-qro" || hay.indexOf("figma") !== -1 || hay.indexOf("fof") !== -1) return "community-fof-qro";
+        if (l === "claude" || hay.indexOf("claude") !== -1 || hay.indexOf("anthropic") !== -1) return "community-claude";
+        if (l === "devin" || hay.indexOf("devin") !== -1 || hay.indexOf("cognition") !== -1) return "community-devin";
+        if (l === "gdg" || hay.indexOf("gdg") !== -1 || hay.indexOf("google developer") !== -1 || hay.indexOf("devfest") !== -1 || hay.indexOf("google") !== -1) return "community-gdg";
+        return "community";
+    }
+    return "";
+}
+
 function categoryColor(cat, title) {
     const c = (cat || "").toLowerCase().trim();
     const t = (title || "").toLowerCase();

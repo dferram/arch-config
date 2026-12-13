@@ -390,20 +390,11 @@ Scope {
         onTriggered: ctx.refreshReminders()
     }
 
-    property string wallpaperUrl: ""
+    readonly property alias wallpaperUrl: wallSource.wallpaperUrl
     function refreshWallpaper() {
-        if (!wallProc.running) wallProc.running = true;
+        wallSource.reload();
     }
-    Process {
-        id: wallProc
-        command: ["sh", "-c", "sed -n 's/^[[:space:]]*path[[:space:]]*=[[:space:]]*//p' \"$HOME/.config/hypr/hyprpaper.conf\" | head -1"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const p = text.trim();
-                ctx.wallpaperUrl = p !== "" ? "file://" + encodeURI(p) : "";
-            }
-        }
-    }
+    WallpaperSource { id: wallSource }
 
     // Automatically pick the single countdown with the closest upcoming date
     readonly property string closestCountdown: {

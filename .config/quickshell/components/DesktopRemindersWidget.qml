@@ -4,6 +4,7 @@ import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 import "../theme"
+import "ReminderUtils.js" as ReminderUtils
 
 Rectangle {
     id: root
@@ -418,57 +419,31 @@ Rectangle {
                             // Category Logo / Icon (Preserved!)
                             Item {
                                 readonly property string catLow: (modelData.category || "").toLowerCase()
-                                readonly property string titleLow: (modelData.title || "").toLowerCase()
-                                readonly property string notesLow: (modelData.notes || "").toLowerCase()
-                                readonly property string logoLow: (modelData.logo || "").toLowerCase()
-                                readonly property bool isSara: catLow === "sara" || titleLow.indexOf("sara") !== -1
-                                readonly property bool isMarvel: catLow === "marvel" || titleLow.indexOf("doomsday") !== -1 || titleLow.indexOf("marvel") !== -1
-                                readonly property bool isF1: catLow === "f1" || titleLow.indexOf("formula 1") !== -1 || titleLow.indexOf("grand prix") !== -1
                                 readonly property bool isCP: catLow === "colgate-palmolive" || catLow === "colgate"
-                                readonly property bool isSchool: catLow === "school" || catLow === "troyanos"
-                                readonly property bool isCode: catLow === "projects" || catLow === "free lance" || catLow === "free-lance" || catLow === "freelance"
-                                readonly property bool isCommunity: catLow === "community"
-                                readonly property bool isPersonal: catLow === "personal"
-                                readonly property bool isWorkshops: catLow === "workshops" || catLow === "workshop"
-                                readonly property bool isBean: catLow === "bean"
-                                readonly property bool isSport: catLow === "sport" || catLow === "sports" || catLow === "health" || catLow === "gym" || catLow === "fitness" || catLow === "workout" || titleLow.indexOf("gym") !== -1 || titleLow.indexOf("workout") !== -1 || titleLow.indexOf("run") !== -1
+                                readonly property string remKey: ReminderUtils.categoryKey(modelData.category, modelData.title, modelData.notes, modelData.logo)
 
                                 readonly property string iconSource: {
-                                    if (isSara) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg";
-                                    if (isMarvel) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/marvel.svg";
-                                    if (isF1) return "file:///home/ferram/.local/share/icons/f1.svg";
-                                    if (isCP) return "file:///home/ferram/.local/share/icons/cp.svg";
-                                    if (isSchool) return "file:///home/ferram/.local/share/icons/troyanos.svg";
-                                    if (isBean) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/bean.svg";
-                                    if (catLow === "nba" || catLow === "basketball" || titleLow.indexOf("nba") !== -1) {
-                                        let hay = titleLow + " " + (remNotes || "").toLowerCase();
-                                        if (hay.indexOf("nba finals") !== -1 || hay.indexOf("finales") !== -1 || (hay.indexOf("finals") !== -1 && hay.indexOf("conference") === -1))
-                                            return "file:///home/ferram/.local/share/icons/nba-finals.svg";
-                                        if (hay.indexOf("play-in") !== -1 || hay.indexOf("playin") !== -1 || hay.indexOf("play in") !== -1)
-                                            return "file:///home/ferram/.local/share/icons/nba-playin.svg";
-                                        if (hay.indexOf("playoff") !== -1 || hay.indexOf("conference finals") !== -1 || hay.indexOf("semifinal") !== -1)
-                                            return "file:///home/ferram/.local/share/icons/nba-playoffs.svg";
-                                        return "file:///home/ferram/.local/share/icons/nba.svg";
-                                    }
-                                    if (isPersonal) return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23f97316' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
-                                    if (isWorkshops) return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%238b5cf6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3h20'/><path d='M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3'/><path d='m7 21 5-5 5 5'/></svg>";
-                                    if (isCode) {
-                                        let hex = catLow === "projects" ? "%2314b8a6" : "%2306b6d4";
-                                        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + hex + "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>";
-                                    }
-                                    if (isSport) return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2384cc16' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9v6'/><path d='M6.5 6.5v11'/><path d='M6.5 12h11'/><path d='M17.5 6.5v11'/><path d='M20 9v6'/></svg>";
-                                    if (isCommunity) {
-                                        if (logoLow === "fof-qro") return "file://" + Quickshell.shellPath("icons/community-fof-qro.svg");
-                                        if (logoLow === "claude") return "file://" + Quickshell.shellPath("icons/claude.svg");
-                                        if (logoLow === "devin") return "file:///home/ferram/.local/share/icons/devin-desktop.png";
-                                        if (logoLow === "gdg") return "file://" + Quickshell.shellPath("icons/community-gdg.svg");
-                                        if (logoLow === "default") return "file://" + Quickshell.shellPath("icons/community-default.svg");
-                                        let full = titleLow + " " + notesLow;
-                                        if (full.indexOf("figma") !== -1 || full.indexOf("fof") !== -1) return "file://" + Quickshell.shellPath("icons/community-fof-qro.svg");
-                                        if (full.indexOf("claude") !== -1 || full.indexOf("anthropic") !== -1) return "file://" + Quickshell.shellPath("icons/claude.svg");
-                                        if (full.indexOf("devin") !== -1 || full.indexOf("cognition") !== -1) return "file:///home/ferram/.local/share/icons/devin-desktop.png";
-                                        if (full.indexOf("gdg") !== -1 || full.indexOf("google developer") !== -1 || full.indexOf("devfest") !== -1 || full.indexOf("google") !== -1) return "file://" + Quickshell.shellPath("icons/community-gdg.svg");
-                                        return "file://" + Quickshell.shellPath("icons/community-default.svg");
+                                    switch (remKey) {
+                                    case "sara": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg";
+                                    case "marvel": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/marvel.svg";
+                                    case "f1": return "file:///home/ferram/.local/share/icons/f1.svg";
+                                    case "colgate": return "file:///home/ferram/.local/share/icons/cp.svg";
+                                    case "school": return "file:///home/ferram/.local/share/icons/troyanos.svg";
+                                    case "bean": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/bean.svg";
+                                    case "nba-finals": return "file:///home/ferram/.local/share/icons/nba-finals.svg";
+                                    case "nba-playin": return "file:///home/ferram/.local/share/icons/nba-playin.svg";
+                                    case "nba-playoffs": return "file:///home/ferram/.local/share/icons/nba-playoffs.svg";
+                                    case "nba": return "file:///home/ferram/.local/share/icons/nba.svg";
+                                    case "personal": return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23f97316' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
+                                    case "workshops": return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%238b5cf6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3h20'/><path d='M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3'/><path d='m7 21 5-5 5 5'/></svg>";
+                                    case "projects": return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2314b8a6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>";
+                                    case "freelance": return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2306b6d4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>";
+                                    case "sport": return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2384cc16' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9v6'/><path d='M6.5 6.5v11'/><path d='M6.5 12h11'/><path d='M17.5 6.5v11'/><path d='M20 9v6'/></svg>";
+                                    case "community-fof-qro": return "file://" + Quickshell.shellPath("icons/community-fof-qro.svg");
+                                    case "community-claude": return "file://" + Quickshell.shellPath("icons/claude.svg");
+                                    case "community-devin": return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+                                    case "community-gdg": return "file://" + Quickshell.shellPath("icons/community-gdg.svg");
+                                    case "community": return "file://" + Quickshell.shellPath("icons/community-default.svg");
                                     }
                                     return "";
                                 }
