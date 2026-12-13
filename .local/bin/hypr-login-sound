@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Plays the configured login sound once the shell has settled.
+# Sound source: ~/.config/hypr/notification-sounds.json -> "login"
+# Editable via Settings → Sound & Alerts (notif-sounds).
+sleep 1.5
+p=$(python3 -c '
+import json, pathlib
+f = pathlib.Path.home() / ".config/hypr/notification-sounds.json"
+print(json.loads(f.read_text()).get("login", "/usr/share/sounds/freedesktop/stereo/service-login.oga") if f.exists() else "/usr/share/sounds/freedesktop/stereo/service-login.oga")
+' 2>/dev/null || echo /usr/share/sounds/freedesktop/stereo/service-login.oga)
+[ -n "$p" ] && [ "$p" != "none" ] && pw-play "$p" || true
