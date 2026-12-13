@@ -26,6 +26,7 @@ Item {
     property string lockClockMode: "auto"
     property string glassClockStyle: "tahoe"
     property real glassFrost: 0.36
+    property bool clockBgBlur: true
     property bool clockCustomizing: false
     readonly property bool isRetro: widgetTheme === "retro"
     readonly property bool isClockRetro: lockClockMode === "retro" ? true : (lockClockMode === "glass" ? false : isRetro)
@@ -83,6 +84,15 @@ Item {
         onLoaded: {
             let v = text().trim();
             if (v === "auto" || v === "glass" || v === "retro") root.lockClockMode = v;
+        }
+    }
+    FileView {
+        path: Quickshell.env("HOME") + "/.cache/quickshell-lock-clock-blur"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            let v = text().trim();
+            if (v === "on" || v === "off") root.clockBgBlur = (v === "on");
         }
     }
 
@@ -201,8 +211,8 @@ Item {
             anchors.fill: parent
             source: root.ctx.wallpaperUrl
             fillMode: Image.PreserveAspectCrop
-            sourceSize.width: 512
-            sourceSize.height: 512
+            sourceSize.width: root.clockBgBlur ? 512 : 2560
+            sourceSize.height: root.clockBgBlur ? 512 : 2560
             asynchronous: true
             visible: false
         }
@@ -210,7 +220,7 @@ Item {
             anchors.fill: parent
             source: wallImg
             visible: opacity > 0.01
-            blurEnabled: true
+            blurEnabled: root.clockBgBlur
             blur: 0.72
             blurMax: 48
             saturation: 0.35
@@ -228,8 +238,8 @@ Item {
             onTrackedArtUrlChanged: useFallbackArt = false
             source: !root.flipArt ? (useFallbackArt ? root.artUrl : root.getResolvedArtUrl(root.artUrl)) : ""
             fillMode: Image.PreserveAspectCrop
-            sourceSize.width: 640
-            sourceSize.height: 640
+            sourceSize.width: root.clockBgBlur ? 640 : 1280
+            sourceSize.height: root.clockBgBlur ? 640 : 1280
             asynchronous: true
             visible: false
 
@@ -243,7 +253,7 @@ Item {
             anchors.fill: parent
             source: bgArtA
             visible: opacity > 0.01
-            blurEnabled: true
+            blurEnabled: root.clockBgBlur
             blur: 0.45
             blurMax: 64
             saturation: 0.80
@@ -261,8 +271,8 @@ Item {
             onTrackedArtUrlChanged: useFallbackArt = false
             source: root.flipArt ? (useFallbackArt ? root.artUrl : root.getResolvedArtUrl(root.artUrl)) : ""
             fillMode: Image.PreserveAspectCrop
-            sourceSize.width: 640
-            sourceSize.height: 640
+            sourceSize.width: root.clockBgBlur ? 640 : 1280
+            sourceSize.height: root.clockBgBlur ? 640 : 1280
             asynchronous: true
             visible: false
 
@@ -276,7 +286,7 @@ Item {
             anchors.fill: parent
             source: bgArtB
             visible: opacity > 0.01
-            blurEnabled: true
+            blurEnabled: root.clockBgBlur
             blur: 0.45
             blurMax: 64
             saturation: 0.80

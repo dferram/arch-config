@@ -45,6 +45,7 @@ PanelWindow {
 
     property string lockClockMode: "auto"
     property string glassClockStyle: "tahoe"
+    property bool clockBgBlur: true
     property string wallpaperUrl: wallSource.wallpaperUrl
     property date now: new Date()
     property bool armed: false
@@ -110,6 +111,16 @@ PanelWindow {
         }
     }
 
+    FileView {
+        path: Quickshell.env("HOME") + "/.cache/quickshell-lock-clock-blur"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            let v = text().trim();
+            if (v === "on" || v === "off") win.clockBgBlur = (v === "on");
+        }
+    }
+
     WallpaperSource { id: wallSource }
 
     Item {
@@ -129,8 +140,8 @@ PanelWindow {
             anchors.fill: parent
             source: win.wallpaperUrl
             fillMode: Image.PreserveAspectCrop
-            sourceSize.width: 512
-            sourceSize.height: 512
+            sourceSize.width: win.clockBgBlur ? 512 : 2560
+            sourceSize.height: win.clockBgBlur ? 512 : 2560
             asynchronous: true
             visible: false
         }
@@ -139,7 +150,7 @@ PanelWindow {
             anchors.fill: parent
             source: wallImg
             visible: !win.isClockRetro && wallImg.status === Image.Ready
-            blurEnabled: true
+            blurEnabled: win.clockBgBlur
             blur: 0.82
             blurMax: 56
             saturation: 0.30
