@@ -57,12 +57,12 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("systemctl --user start hyprpaper")
   hl.exec_cmd("systemctl --user start quickshell")
   hl.exec_cmd("systemctl --user start hyprpolkitagent")
-  hl.exec_cmd("hypridle")
-  hl.exec_cmd("bash -c 'pgrep -x hypr-wallpaper-slideshow >/dev/null 2>&1 || /home/ferram/.local/bin/hypr-wallpaper-slideshow >/dev/null 2>&1 &'")
+  hl.exec_cmd("systemctl --user start hypridle")
+  hl.exec_cmd("/home/ferram/.local/bin/hypr-wallpaper-slideshow")
   hl.exec_cmd("/home/ferram/.local/bin/hypr-clipboard daemon")
   hl.exec_cmd("wl-clip-persist --clipboard regular")
   hl.exec_cmd("/home/ferram/.local/bin/hypr-capslock")
-  hl.exec_cmd("bash -c 'sleep 1.5 && p=$(python3 -c \"import json,pathlib; f=pathlib.Path.home()/\\\".config/hypr/notification-sounds.json\\\"; print(json.loads(f.read_text()).get(\\\"login\\\",\\\"/usr/share/sounds/freedesktop/stereo/service-login.oga\\\") if f.exists() else \\\"/usr/share/sounds/freedesktop/stereo/service-login.oga\\\")\" 2>/dev/null || echo /usr/share/sounds/freedesktop/stereo/service-login.oga); [ -n \"$p\" ] && [ \"$p\" != \"none\" ] && pw-play \"$p\"'")
+  hl.exec_cmd("/home/ferram/.local/bin/hypr-login-sound")
 end)
 
 
@@ -297,7 +297,7 @@ hl.bind(mainMod .. " + comma",    hl.dsp.exec_cmd("/home/ferram/.local/bin/setti
 -- GitHub opens as a regular Chromium tab.  Workspaces still recognize its title
 -- and render the GitHub Octocat instead of the browser icon.
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd('/usr/bin/chromium "--profile-directory=Profile 1" "https://github.com/"'))
-hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs ipc call lock lock || hyprlock"))
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("/home/ferram/.local/bin/lock-screen"))
 hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-freeze toggle"))
 hl.define_submap("frozen", function()
   hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-freeze off"))
@@ -697,14 +697,7 @@ hl.window_rule({
 })
 
 
--- Display & Sounds quick settings: small centered floating panels
-hl.window_rule({
-    name   = "float-display-settings",
-    match  = { title = "Display & Monitors" },
-    float  = true,
-    center = true,
-    size   = "420 330",
-})
+-- Sound & Settings quick settings: small centered floating panels
 hl.window_rule({
     name   = "float-sound-prefs",
     match  = { title = "Sound & Alert Preferences" },

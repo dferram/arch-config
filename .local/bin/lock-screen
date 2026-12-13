@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Single lock entry point for every path (Super+L, hypridle lock_cmd,
+# loginctl lock-session on suspend).
+#
+# Always prefer the Quickshell lock — it owns the live liquid-glass clock.
+# Right after suspend/resume the qs IPC socket can take a moment to answer,
+# so retry briefly before falling back to real hyprlock (which only ever
+# runs when Quickshell itself is down).
+
+# `lock-screen is-locked` — single probe for "is any lock active" (hypridle
+# listeners used to spawn qs ipc + pidof separately).
+if [ "$1" = "is-locked" ]; then
+    [ "$(qs ipc call lock isLocked 2>/dev/null)" = "true" ] || pidof hyprlock >/dev/null 2>&1
+    exit $?
+fi
+
+for _ in $(seq 1 12); do
+    if qs ipc call lock lock >/dev/null 2>&1; then
+        exit 0
+    fi
+    sleep 0.25
+done
+
+# Fallback path: point hyprlock at the real wallpaper file (a `screenshot`
+# at suspend time can capture an already-dimmed or DPMS-off frame = black).
+wall=$(grep -m1 '^\s*path\s*=' "$HOME/.config/hypr/hyprpaper.conf" 2>/dev/null | sed 's/.*=\s*//')
+if [ -n "$wall" ] && [ -f "$wall" ]; then
+    mkdir -p "$HOME/.cache"
+    ln -sf "$wall" "$HOME/.cache/hyprlock-bg"
+fi
+exec hyprlock
