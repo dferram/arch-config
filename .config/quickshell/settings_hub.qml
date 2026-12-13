@@ -30,6 +30,7 @@ ShellRoot {
         readonly property bool isLight: widgetColorMode === "light"
         property string lockClockMode: "auto"
         property string glassClockStyle: "tahoe"
+        property bool clockBgBlur: true
         property string currentPage: "wallpaper"
         onCurrentPageChanged: {
             pageSaveProc.command = ["sh", "-c", "printf '%s' '" + win.currentPage + "' > ~/.cache/quickshell-settings-page"];
@@ -107,6 +108,11 @@ ShellRoot {
             win.glassClockStyle = st;
             Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + st + "' > ~/.cache/quickshell-lock-clock-style"]);
             flash("Clock font updated");
+        }
+        function setClockBgBlur(on) {
+            win.clockBgBlur = on;
+            Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + (on ? "on" : "off") + "' > ~/.cache/quickshell-lock-clock-blur"]);
+            flash(on ? "Clock background blur on" : "Clock background blur off");
         }
         function setIdleLock(on) {
             win.idleLockOn = on;
@@ -299,13 +305,14 @@ ShellRoot {
         }
         Process {
             id: lockClockLoadProc
-            command: ["sh", "-c", "printf '%s|%s' \"$(cat ~/.cache/quickshell-lock-clock-mode 2>/dev/null || echo auto)\" \"$(cat ~/.cache/quickshell-lock-clock-style 2>/dev/null || echo tahoe)\""]
+            command: ["sh", "-c", "printf '%s|%s|%s' \"$(cat ~/.cache/quickshell-lock-clock-mode 2>/dev/null || echo auto)\" \"$(cat ~/.cache/quickshell-lock-clock-style 2>/dev/null || echo tahoe)\" \"$(cat ~/.cache/quickshell-lock-clock-blur 2>/dev/null || echo on)\""]
             running: true
             stdout: StdioCollector {
                 onStreamFinished: {
                     let parts = text.trim().split("|");
                     if (parts.length >= 1 && (parts[0] === "auto" || parts[0] === "glass" || parts[0] === "retro")) win.lockClockMode = parts[0];
                     if (parts.length >= 2 && parts[1] !== "") win.glassClockStyle = parts[1];
+                    if (parts.length >= 3 && (parts[2] === "on" || parts[2] === "off")) win.clockBgBlur = (parts[2] === "on");
                 }
             }
         }
@@ -992,6 +999,15 @@ ShellRoot {
                                 }
                             }
 
+                            SettingRow {
+                                title: "Clock Background Blur"
+                                sub: "Blur the wallpaper & album art behind the lock-screen and standby clock"
+                                GlassSwitch {
+                                    checked: win.clockBgBlur
+                                    onToggled: (on) => win.setClockBgBlur(on)
+                                }
+                            }
+
                             Item { Layout.fillHeight: true }
                         }
 
@@ -1155,7 +1171,7 @@ ShellRoot {
                                 ActionBtn {
                                     label: "Restart"
                                     glyph: "󰜉"
-                                    onActivated: Quickshell.execDetached(["sh", "-c", "qs kill >/dev/null 2>&1; setsid -f qs >/dev/null 2>&1"])
+                                    onActivated: Quickshell.execDetached(["sh", "-c", "systemctl --user restart quickshell || (qs kill >/dev/null 2>&1; setsid -f qs >/dev/null 2>&1)"])
                                 }
                             }
 
