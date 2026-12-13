@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import "../theme"
+import "ReminderUtils.js" as ReminderUtils
 
 PanelWindow {
     id: notifWindow
@@ -158,7 +159,7 @@ PanelWindow {
     }
 
     // Maps a reminder/calendar notification to its sound config key.
-    // Mirrors the canonical categories in ReminderUtils.categoryColor.
+    // Mirrors the canonical categories in ReminderUtils.categoryKey.
     function calSoundKey(cat, summary, body) {
         let s = ((cat || "") + " " + (summary || "") + " " + (body || "")).toLowerCase();
         if (s.indexOf("sara") !== -1) return "cal_sara";
@@ -1153,40 +1154,33 @@ PanelWindow {
                     if (lowerApp.includes("remind") || lowerApp.includes("recordatorio") || lowerApp.includes("calendar") ||
                         lowerSum.includes("reminder") || lowerSum.includes("recordatorio")) {
                         let remCtx = ((card.hintCategory || "") + " " + ctx).toLowerCase();
-                        if (remCtx.includes("sara")) return "file:///home/ferram/.local/share/icons/heart.svg";
-                        if (remCtx.includes("marvel") || remCtx.includes("doomsday")) return "file:///home/ferram/.local/share/icons/marvel.svg";
-                        if (remCtx.includes("f1") || remCtx.includes("formula 1") || remCtx.includes("formula1") || remCtx.includes("grand prix")) return "file:///home/ferram/.local/share/icons/f1.svg";
-                        if (remCtx.includes("nba") || remCtx.includes("basketball")) return "file:///home/ferram/.local/share/icons/nba.svg";
-                        if (remCtx.includes("colgate")) return "file:///home/ferram/.local/share/icons/cp.svg";
-                        if (remCtx.includes("school") || remCtx.includes("escuela") || remCtx.includes("troyanos") || remCtx.includes("uaq")) return "file:///home/ferram/.local/share/icons/troyanos.svg";
-                        if (remCtx.includes("bean")) return "file:///home/ferram/.local/share/icons/bean.svg";
-                        if (remCtx.includes("cumpleaños") || remCtx.includes("cumpleanos") || remCtx.includes("birthday")) {
+                        switch (ReminderUtils.categoryKey("", remCtx, "", "")) {
+                        case "sara": return "file:///home/ferram/.local/share/icons/heart.svg";
+                        case "marvel": return "file:///home/ferram/.local/share/icons/marvel.svg";
+                        case "f1": return "file:///home/ferram/.local/share/icons/f1.svg";
+                        case "nba": case "nba-finals": case "nba-playin": case "nba-playoffs": return "file:///home/ferram/.local/share/icons/nba.svg";
+                        case "colgate": return "file:///home/ferram/.local/share/icons/cp.svg";
+                        case "school": return "file:///home/ferram/.local/share/icons/troyanos.svg";
+                        case "bean": return "file:///home/ferram/.local/share/icons/bean.svg";
+                        case "birthday":
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23ec4899' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8'/><path d='M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1'/><path d='M2 21h20'/><path d='M7 8v3'/><path d='M12 8v3'/><path d='M17 8v3'/><path d='M7 4h.01'/><path d='M12 4h.01'/><path d='M17 4h.01'/></svg>";
-                        }
-                        if (remCtx.includes("friends") || remCtx.includes("amigos")) {
+                        case "friends":
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2322c55e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M22 21v-2a4 4 0 0 0-3-3.87'/><path d='M16 3.13a4 4 0 0 1 0 7.75'/></svg>";
-                        }
-                        if (remCtx.includes("personal")) {
+                        case "personal":
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23f97316' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
-                        }
-                        if (remCtx.includes("workshop")) {
+                        case "workshops":
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%238b5cf6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3h20'/><path d='M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3'/><path d='m7 21 5-5 5 5'/></svg>";
-                        }
-                        if (remCtx.includes("project")) {
+                        case "projects":
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2314b8a6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>";
-                        }
-                        if (remCtx.includes("free lance") || remCtx.includes("free-lance") || remCtx.includes("freelance")) {
+                        case "freelance":
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2384cc16' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>";
-                        }
-                        if (remCtx.includes("sport") || remCtx.includes("health") || remCtx.includes("gym") || remCtx.includes("fitness") || remCtx.includes("workout") || remCtx.includes("run")) {
+                        case "sport":
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2384cc16' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9v6'/><path d='M6.5 6.5v11'/><path d='M6.5 12h11'/><path d='M17.5 6.5v11'/><path d='M20 9v6'/></svg>";
-                        }
-                        if (remCtx.includes("community") || remCtx.includes("figma") || remCtx.includes("fof") || remCtx.includes("meetup") || remCtx.includes("claude") || remCtx.includes("anthropic") || remCtx.includes("devin") || remCtx.includes("cognition") || remCtx.includes("gdg") || remCtx.includes("devfest")) {
-                            if (remCtx.includes("figma") || remCtx.includes("fof")) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-fof-qro.svg";
-                            if (remCtx.includes("claude") || remCtx.includes("anthropic")) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/claude.svg";
-                            if (remCtx.includes("devin") || remCtx.includes("cognition")) return "file:///home/ferram/.local/share/icons/devin-desktop.png";
-                            if (remCtx.includes("gdg") || remCtx.includes("google developer") || remCtx.includes("devfest") || remCtx.includes("google")) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-gdg.svg";
-                            return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-default.svg";
+                        case "community-fof-qro": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-fof-qro.svg";
+                        case "community-claude": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/claude.svg";
+                        case "community-devin": return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+                        case "community-gdg": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-gdg.svg";
+                        case "community": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-default.svg";
                         }
                         return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2338bdf8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/><path d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/></svg>";
                     }
