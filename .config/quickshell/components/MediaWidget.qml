@@ -24,6 +24,7 @@ Item {
     readonly property bool cardOpen: embedded ? embeddedActive : activePopupId === "media"
     readonly property bool retroCard: root.embedded ? root.embeddedRetro : (root.parentWindow && root.parentWindow.isRetro)
     readonly property bool hasTrack: activePlayer !== null && currentPlatform !== "" && trackTitle !== ""
+    property bool spectrumRespawn: true
     property string activePopupId: ""
     signal togglePopup(string id)
 
@@ -1575,11 +1576,23 @@ Item {
                             onTriggered: barsRow.twinklePhase += 0.16
                         }
 
+                        Timer {
+                            id: spectrumRespawnDelay
+                            interval: 1500
+                            onTriggered: root.spectrumRespawn = true
+                        }
+
                         // Real-time PipeWire audio spectrum visualizer (custom FFT pipeline)
                         Process {
                             id: cavaProc
                             command: ["python3", Quickshell.shellPath("scripts/spectrum.py")]
-                            running: root.isPlaying && root.cardOpen
+                            running: root.isPlaying && root.cardOpen && root.spectrumRespawn
+                            onExited: {
+                                if (root.isPlaying && root.cardOpen) {
+                                    root.spectrumRespawn = false;
+                                    spectrumRespawnDelay.restart();
+                                }
+                            }
                             stdout: SplitParser {
                                 splitMarker: "\n"
                                 onRead: data => {
