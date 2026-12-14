@@ -8,9 +8,13 @@ Uses classic hi-fi equal-loudness weighting + hybrid per-band/global AGC so bass
 center and vocals/guitars/cymbals toward the sides all move expressively with the music.
 """
 
+import os
+import select
 import signal
 import subprocess
 import sys
+import time
+
 import numpy as np
 
 HALF_BARS = 12
@@ -21,6 +25,8 @@ CHUNK_FRAMES = 700    # ~31.7 ms capture window
 PROCESS_EVERY = 2     # emit every 2nd chunk → ~15.7 FPS (half the CPU of 31.5 FPS)
 BYTE_COUNT = CHUNK_FRAMES * CHANNELS * 2
 MAX_RANGE = 36
+SILENCE_RMS = 10.0    # chunk RMS below this counts as silence
+SWITCH_AFTER_S = 2.0  # sustained silence on pw-record → rebind via parec
 
 signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 signal.signal(signal.SIGINT, lambda *_: sys.exit(0))
@@ -65,20 +71,49 @@ def get_active_monitor() -> str:
     return "@DEFAULT_MONITOR@"
 
 
-def read_exact(stream, n: int) -> bytes:
+def read_exact(stream, n: int, timeout: float = 0.0) -> bytes:
+    """Read exactly n bytes from a raw stream.
+
+    With timeout > 0, returns early (short) if the stream stalls — a suspended
+    PipeWire monitor produces no samples at all, so a plain read() would block
+    forever and freeze the analyzer."""
     buf = bytearray()
+    fd = stream.fileno()
+    deadline = time.monotonic() + timeout if timeout > 0 else None
     while len(buf) < n:
-        chunk = stream.read(n - len(buf))
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            if not select.select([fd], [], [], remaining)[0]:
+                break
+        chunk = os.read(fd, n - len(buf))
         if not chunk:
             break
         buf.extend(chunk)
     return bytes(buf)
 
 
-def open_audio_stream():
-    monitor = get_active_monitor()
-    cmds = [
-        [
+def spawn_capture(use_parec: bool):
+    """Open one raw PCM capture stream.
+
+    pw-record binds the DEFAULT sink's monitor; parec binds the monitor of the
+    sink that currently has active playback inputs. A successfully opened stream
+    may still deliver pure silence if the bound monitor is idle, so callers
+    should verify RMS, not just readability.
+    Returns (proc, first_chunk) or (None, b"")."""
+    if use_parec:
+        monitor = get_active_monitor()
+        cmd = [
+            "parec",
+            f"--device={monitor}",
+            "--raw",
+            "--format=s16le",
+            f"--rate={RATE}",
+            f"--channels={CHANNELS}",
+        ]
+    else:
+        cmd = [
             "pw-record",
             "--raw",
             f"--rate={RATE}",
@@ -87,32 +122,36 @@ def open_audio_stream():
             "-P",
             "stream.capture.sink=true",
             "-",
-        ],
-        [
-            "parec",
-            f"--device={monitor}",
-            "--raw",
-            "--format=s16le",
-            f"--rate={RATE}",
-            f"--channels={CHANNELS}",
-        ],
-    ]
-    for cmd in cmds:
-        try:
-            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-            first = read_exact(p.stdout, BYTE_COUNT)
-            if len(first) == BYTE_COUNT:
-                return p, first
-            p.terminate()
-        except Exception:
-            pass
+        ]
+    try:
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        first = read_exact(p.stdout, BYTE_COUNT, timeout=2.0)
+        if len(first) == BYTE_COUNT:
+            return p, first
+        p.kill()
+    except Exception:
+        pass
     return None, b""
 
 
+def open_audio_stream():
+    """Returns (proc, first_chunk, using_parec)."""
+    for use_parec in (False, True):
+        proc, first = spawn_capture(use_parec)
+        if proc is not None:
+            return proc, first, use_parec
+    return None, b"", False
+
+
 def main() -> None:
-    proc, first_chunk = open_audio_stream()
+    proc, first_chunk, using_parec = open_audio_stream()
     if proc is None:
         return
+
+    # ~2s of silent processed frames on the pw-record/default-monitor path
+    # means the bound monitor is likely idle while audio plays elsewhere.
+    switch_after_frames = max(1, int(SWITCH_AFTER_S * RATE / CHUNK_FRAMES / PROCESS_EVERY))
+    silent_frames = 0
 
     window = np.hanning(CHUNK_FRAMES)
     freqs = np.fft.rfftfreq(CHUNK_FRAMES, 1.0 / RATE)
@@ -146,7 +185,7 @@ def main() -> None:
 
             frame_idx += 1
             if frame_idx % PROCESS_EVERY:
-                raw = read_exact(proc.stdout, BYTE_COUNT)
+                raw = read_exact(proc.stdout, BYTE_COUNT, timeout=3.0)
                 continue
 
             interleaved = np.frombuffer(raw, dtype=np.int16).astype(np.float64)
@@ -154,9 +193,21 @@ def main() -> None:
             right_pcm = interleaved[1::2]
             rms = float(np.sqrt(0.5 * (np.mean(left_pcm * left_pcm) + np.mean(right_pcm * right_pcm))))
 
-            if rms < 10.0:
+            if rms < SILENCE_RMS:
                 prev = np.maximum(0.0, prev * 0.76 - 1.9)
+                silent_frames += 1
+                if not using_parec and silent_frames >= switch_after_frames:
+                    # Default-sink monitor is probably bound to an idle/virtual
+                    # sink while audio plays elsewhere — rebind via parec to the
+                    # monitor of the sink with active playback inputs.
+                    alt, _first = spawn_capture(True)
+                    if alt is not None:
+                        proc.kill()  # may be write-blocked on the unread pipe; SIGTERM can stall
+                        proc = alt
+                        using_parec = True
+                    silent_frames = 0
             else:
+                silent_frames = 0
                 mag_l = np.abs(np.fft.rfft(left_pcm * window))
                 mag_r = np.abs(np.fft.rfft(right_pcm * window))
 
@@ -208,9 +259,12 @@ def main() -> None:
             sys.stdout.write(line + "\n")
             sys.stdout.flush()
 
-            raw = read_exact(proc.stdout, BYTE_COUNT)
+            raw = read_exact(proc.stdout, BYTE_COUNT, timeout=3.0)
     finally:
-        proc.terminate()
+        try:
+            proc.kill()
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":
