@@ -204,6 +204,13 @@ Item {
         ? root.googleSvgUri
         : "file:///home/ferram/.local/share/icons/chromium.svg"
 
+    // Google Cloud (console, qwiklabs labs, skills boost)
+    property string gcpUri: "file:///home/ferram/.local/share/icons/google-cloud.png"
+
+    // AWS + Azure (consoles, academies, learn portals)
+    property string awsUri: "file:///home/ferram/.local/share/icons/aws.svg"
+    property string azureUri: "file:///home/ferram/.local/share/icons/azure.png"
+
     // Official Formula 1 and NBA icons
     property string f1SvgUri: root.isRetro
         ? Quickshell.shellPath(root.isLight ? "icons/f1-retro.svg" : "icons/f1-retro-white.svg")
@@ -269,6 +276,9 @@ Item {
         { keywords: ["discord"], icon: "file:///home/ferram/.local/share/icons/discord.svg" },
         { keywords: ["telegram", "web.telegram"], icon: "file:///home/ferram/.local/share/icons/telegram.svg" },
         { keywords: ["soundcloud"], icon: "file:///home/ferram/.local/share/icons/soundcloud.svg" },
+        { keywords: ["google cloud", "cloud.google", "console.cloud", "gcp", "qwiklabs", "cloud shell", "cloudshell", "cloud skills boost", "cloudskillsboost", "vertex ai", "bigquery"], icon: root.gcpUri },
+        { keywords: ["amazon web services", "aws.amazon", "console.aws", "aws academy", "awsacademy", "aws console", "aws summit", "aws training", "skillbuilder", "aws certification", "aws cloud"], pattern: /\baws\b/i, icon: root.awsUri },
+        { keywords: ["azure", "microsoft azure", "portal.azure", "azure.microsoft", "azure devops", "dev.azure", "az-900", "dp-203", "data factory", "synapse"], icon: root.azureUri },
         { keywords: ["gmail", "mail.google"], icon: "file:///home/ferram/.local/share/icons/gmail.svg" },
         { keywords: ["classroom", "google classroom"], icon: "file:///home/ferram/.local/share/icons/classroom.svg" },
         { keywords: ["google docs", "docs.google", "documentos de google", "documento de google"], icon: "file:///home/ferram/.local/share/icons/docs.svg" },
@@ -346,6 +356,21 @@ Item {
         }
         if (h === "stackoverflow.com" || h.endsWith(".stackoverflow.com")) {
             return "file:///home/ferram/.local/share/icons/stackoverflow.svg";
+        }
+        if (h === "cloud.google.com" || h.endsWith(".cloud.google.com") ||
+            h === "qwiklabs.com" || h.endsWith(".qwiklabs.com") ||
+            h === "cloudskillsboost.google.com" || h.endsWith(".cloudskillsboost.google.com")) {
+            return root.gcpUri;
+        }
+        if (h === "aws.amazon.com" || h.endsWith(".aws.amazon.com") ||
+            h === "amazonwebservices.com" || h.endsWith(".amazonwebservices.com") ||
+            h === "skillbuilder.aws" || h.endsWith(".skillbuilder.aws") ||
+            h === "awsacademy.com" || h.endsWith(".awsacademy.com")) {
+            return root.awsUri;
+        }
+        if (h === "azure.com" || h.endsWith(".azure.com") ||
+            h === "azure.microsoft.com" || h.endsWith(".azure.microsoft.com")) {
+            return root.azureUri;
         }
         return "";
     }
@@ -1174,7 +1199,7 @@ Item {
                         Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
                     }
 
-                    // 3. Multi-window Badge (shows client count when more than 1 window is open)
+                    // 3. Multi-window Badge (dot marker when more than 1 window is open)
                     Rectangle {
                         visible: wsPill.clientCount > 1
                         scale: wsPill.clientCount > 1 ? 1.0 : 0.0
@@ -1190,15 +1215,6 @@ Item {
                         color: (root.isRetro && root.isLight) ? "#ffffff" : (wsPill.isFocused ? theme.blueLight : theme.blue)
                         border.color: theme.bgDark
                         border.width: 1
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: wsPill.clientCount
-                            color: (root.isRetro && root.isLight) ? "#32527e" : (wsPill.isFocused ? theme.bgDark : "#ffffff")
-                            font.family: theme.fontFamily
-                            font.pixelSize: 7
-                            font.weight: Font.Bold
-                        }
                     }
 
                     // 4. Terminal Sub-badge (mini Kitty logo for apps/AIs running inside terminal)
