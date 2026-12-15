@@ -9,6 +9,8 @@ while preserving the Apple-style Liquid Glass Obsidian frosted base 100% intact.
 import sys
 import subprocess
 import colorsys
+import json
+import os
 import re
 import random
 from pathlib import Path
@@ -90,6 +92,23 @@ def extract_vibrant_accent(image_path: Path):
 def to_hex(rgb):
     return f"#{rgb[0]:02x}{rgb[1]:02x}{rgb[2]:02x}"
 
+def list_monitors():
+    """Active Hyprland monitor names — hyprpaper IPC needs one call each."""
+    try:
+        r = subprocess.run(["hyprctl", "monitors", "-j"],
+                           capture_output=True, text=True, timeout=5)
+        names = [m["name"] for m in json.loads(r.stdout) if m.get("name")]
+        if names:
+            return names
+    except Exception:
+        pass
+    try:
+        r = subprocess.run(["hyprctl", "monitors"],
+                           capture_output=True, text=True, timeout=5)
+        return re.findall(r"^Monitor (\S+)", r.stdout, re.M)
+    except Exception:
+        return []
+
 def apply_wallpaper(image_path: Path):
     if not image_path.exists():
         print(f"Error: File not found: {image_path}", file=sys.stderr)
@@ -126,10 +145,23 @@ wallpaper {{
     HYPRPAPER_CONF.write_text(hyprpaper_content)
     # Live IPC swap keeps the layer-fade path -> Hyprland's fadeLayers rule
     # crossfades old->new. A service restart would hard-cut instead.
-    r = subprocess.run(
-        ["hyprctl", "hyprpaper", "wallpaper", "," + str(image_path.resolve())],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if r.returncode != 0:
+    # hyprpaper 0.8.5 bug: `wallpaper ",<path>"` (empty monitor) only updates
+    # ONE monitor — apply explicitly per monitor so they never diverge.
+    monitors = list_monitors()
+    ok = False
+    if monitors:
+        ok = True
+        for mon in monitors:
+            r = subprocess.run(
+                ["hyprctl", "hyprpaper", "wallpaper", f"{mon},{image_path.resolve()}"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            ok = ok and (r.returncode == 0)
+    else:
+        r = subprocess.run(
+            ["hyprctl", "hyprpaper", "wallpaper", "," + str(image_path.resolve())],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ok = r.returncode == 0
+    if not ok:
         subprocess.run(["systemctl", "--user", "restart", "hyprpaper.service"],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -165,7 +197,10 @@ wallpaper {{
         mako_text = re.sub(r"progress-color=over #[0-9a-fA-F]{6,8}", f"progress-color=over {hex_acc}66", mako_text)
         mako_text = re.sub(r"border-color=#[0-9a-fA-F]{6,8}", lambda m: f"border-color={hex_acc}cc" if ("38bdf8" in m.group(0) or "ff3b30" in m.group(0) or "ef4444" in m.group(0)) else m.group(0), mako_text)
         MAKO_CONF.write_text(mako_text)
-        subprocess.run(["makoctl", "reload"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            subprocess.run(["makoctl", "reload"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except FileNotFoundError:
+            pass  # mako is masked — Quickshell is the notification server
         print("  [OK] Mako notifications updated")
 
     # 5. Update Kitty terminal colors & reload
