@@ -11,6 +11,7 @@ Rectangle {
     property color accent: theme.blue
     property bool active: false
     property int maxItems: 3
+    property bool expanded: false     // widget-stack mode: always visible, no 2h window
     property bool isRetro: false
     property bool isLight: false
     radius: root.isRetro ? 12 : 16
@@ -18,8 +19,8 @@ Rectangle {
     border.width: root.isRetro ? 0 : 1
     border.color: theme.border
     clip: true
-    implicitHeight: 56 + upcoming.length * 42
-    visible: upcoming.length > 0
+    implicitHeight: 56 + Math.max(1, upcoming.length) * 42
+    visible: expanded || upcoming.length > 0
 
     PopupThemeBackdrop {
         isRetro: root.isRetro
@@ -83,6 +84,28 @@ Rectangle {
                 }
             }
         }
+        // Expanded (widget stack): nothing imminent → show the next events up ahead
+        if (expanded && list.length === 0) {
+            for (let d = 0; d < 31 && list.length < maxItems; d++) {
+                const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d);
+                for (let i = 0; i < reminders.length; i++) {
+                    const r = reminders[i];
+                    if (!r || r.done || !r.date) continue;
+                    if (!ReminderUtils.occursOnDate(r, day)) continue;
+                    const cStr = day.getFullYear() + "-" + String(day.getMonth() + 1).padStart(2, '0') + "-" + String(day.getDate()).padStart(2, '0');
+                    const dt = ReminderUtils.toDate(r, cStr);
+                    if (dt.getTime() >= from) {
+                        list.push({
+                            title: r.title || "",
+                            category: r.category || "",
+                            notes: r.notes || "",
+                            logo: r.logo || "",
+                            dt: dt
+                        });
+                    }
+                }
+            }
+        }
         list.sort((a, b) => a.dt - b.dt);
         return list.slice(0, maxItems);
     }
@@ -101,7 +124,7 @@ Rectangle {
         id: head
         x: 18; y: root.isRetro ? 11 : 16
         anchors.horizontalCenter: root.isRetro ? parent.horizontalCenter : undefined
-        text: "Coming up soon"
+        text: root.expanded ? "Upcoming" : "Coming up soon"
         color: root.isRetro ? "#ffffff" : theme.text
         font.family: theme.fontFamily
         font.pixelSize: 15
@@ -115,6 +138,17 @@ Rectangle {
         color: root.isRetro ? Qt.rgba(1, 1, 1, 0.85) : theme.textDim
         font.family: theme.fontFamily
         font.pixelSize: 11
+    }
+
+    Text {
+        visible: root.expanded && root.upcoming.length === 0
+        x: 18; y: root.isRetro ? 52 : 54
+        width: parent.width - 36
+        text: "Nothing scheduled"
+        color: theme.textMuted
+        font.family: theme.fontFamily
+        font.pixelSize: 12
+        horizontalAlignment: Text.AlignHCenter
     }
 
     Column {

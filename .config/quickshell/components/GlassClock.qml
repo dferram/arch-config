@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Qt5Compat.GraphicalEffects
+import Quickshell
 
 // ==============================================================================
 // GLASS CLOCK — shared WWDC25 Liquid Glass clock numerals.
@@ -22,6 +23,14 @@ Item {
     implicitWidth: stage.implicitWidth
     implicitHeight: stage.implicitHeight
 
+    // Rounded numerals font — bundled so the "rounded" style resolves even
+    // if fontconfig misses the user-fonts directory. Static Black instance —
+    // variable-font weight selection isn't reliable across Qt versions.
+    FontLoader {
+        id: nunitoLoader
+        source: "file://" + Quickshell.shellPath("assets/fonts/Nunito-Black.ttf")
+    }
+
     // One size law for every surface — identical clock on lock and standby.
     readonly property int timePx: {
         let base = Math.round(Math.min(hostWidth * 0.40, hostHeight * 0.50));
@@ -29,6 +38,7 @@ Item {
     }
     readonly property string timeFont: {
         switch (style) {
+            case "rounded":      return "Nunito";
             case "ios_bold":
             case "ios_thin":     return "Adwaita Sans";
             case "tall":         return "Bebas Neue";
@@ -43,7 +53,8 @@ Item {
     }
     readonly property int timeWeight: {
         switch (style) {
-            case "tahoe":        return Font.Black;
+            case "tahoe":
+            case "chrome":       return Font.Black;
             case "ios_bold":
             case "freesans":
             case "serif":
@@ -51,6 +62,7 @@ Item {
             case "rails":
             case "outline":      return Font.Bold;
             case "mono":         return Font.DemiBold;
+            case "rounded":      return Font.Black;
             case "tall":
             case "serif_light":  return Font.Normal;
             case "ios_thin":
@@ -61,10 +73,14 @@ Item {
     readonly property bool timeItalic: style === "serif_italic"
     readonly property bool isHollow: style === "outline" || style === "rails"
     readonly property bool isRails: style === "rails"
+    readonly property bool isChrome: style === "chrome"
+    readonly property bool isRounded: style === "rounded"
     readonly property real timeSpacing: {
         switch (style) {
-            case "tahoe":        return -3;
+            case "tahoe":
+            case "chrome":       return -3;
             case "ios_bold":     return -2;
+            case "rounded":      return -2;
             case "ios_thin":     return 1;
             case "tall":         return 3;
             case "freesans":     return -1;
@@ -238,14 +254,57 @@ Item {
                                 saturation: -0.15
                                 brightness: -0.02
                             }
-                            // Smoked-glass scrim — dims the refracted backdrop so
-                            // the glyph stays a readable shape over light art.
+                            // Light scrim — Apple keeps the interior BRIGHT:
+                            // just enough smoke to give the glyph a readable
+                            // form over busy art, never a dark fill.
+                            Rectangle {
+                                anchors.fill: parent
+                                opacity: (clock.isChrome || clock.isRounded) ? 0.12 : 1.0
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0;  color: Qt.rgba(0.0, 0.0, 0.0, clock.isRounded ? 0.05 : 0.08) }
+                                    GradientStop { position: 0.52; color: Qt.rgba(0.0, 0.0, 0.0, clock.isRounded ? 0.09 : 0.14) }
+                                    GradientStop { position: 1.0;  color: Qt.rgba(0.0, 0.0, 0.0, clock.isRounded ? 0.07 : 0.10) }
+                                }
+                            }
+                            // Frosted-white lift — iOS glass digits read as pale
+                            // glass, not clear voids: a soft white body tint.
+                            // "rounded" goes milkier — near-white candy glass.
                             Rectangle {
                                 anchors.fill: parent
                                 gradient: Gradient {
-                                    GradientStop { position: 0.0;  color: Qt.rgba(0.0, 0.0, 0.0, 0.28) }
-                                    GradientStop { position: 0.52; color: Qt.rgba(0.0, 0.0, 0.0, 0.38) }
-                                    GradientStop { position: 1.0;  color: Qt.rgba(0.0, 0.0, 0.0, 0.30) }
+                                    GradientStop { position: 0.0;  color: Qt.rgba(1.0, 1.0, 1.0, clock.isRounded ? 0.44 : 0.26) }
+                                    GradientStop { position: 0.45; color: Qt.rgba(1.0, 1.0, 1.0, clock.isRounded ? 0.22 : 0.10) }
+                                    GradientStop { position: 1.0;  color: Qt.rgba(1.0, 1.0, 1.0, clock.isRounded ? 0.30 : 0.16) }
+                                }
+                            }
+                            // LIQUID CHROME body — near-opaque mercury gradient:
+                            // bright crown, mid shadow band, hot specular stripe
+                            // ~2/3 down, then falling off into a darker base.
+                            Rectangle {
+                                anchors.fill: parent
+                                opacity: clock.isChrome ? 0.92 : 0.0
+                                visible: opacity > 0.01
+                                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                                gradient: Gradient {
+                                    GradientStop { position: 0.00; color: "#fbfdff" }
+                                    GradientStop { position: 0.16; color: "#dde5ee" }
+                                    GradientStop { position: 0.34; color: "#8d9aad" }
+                                    GradientStop { position: 0.50; color: "#c9d4e2" }
+                                    GradientStop { position: 0.62; color: "#f4f8fc" }
+                                    GradientStop { position: 0.78; color: "#a3b1c4" }
+                                    GradientStop { position: 1.00; color: "#5f6f84" }
+                                }
+                            }
+                            // Mercury specular stripe — the tight white band that
+                            // sells molten metal.
+                            Rectangle {
+                                anchors.fill: parent
+                                opacity: clock.isChrome ? 0.55 : 0.0
+                                visible: opacity > 0.01
+                                gradient: Gradient {
+                                    GradientStop { position: 0.52; color: Qt.rgba(1, 1, 1, 0.0) }
+                                    GradientStop { position: 0.57; color: Qt.rgba(1, 1, 1, 0.85) }
+                                    GradientStop { position: 0.63; color: Qt.rgba(1, 1, 1, 0.0) }
                                 }
                             }
                             // Specular lift — brighter toward the top edge.
@@ -268,7 +327,7 @@ Item {
                         }
 
                         // Plain veil fallback when no backdrop item is available —
-                        // same smoked treatment so it still reads on any surface.
+                        // same light frosted treatment so it still reads on any surface.
                         Rectangle {
                             id: glassFill
                             anchors.fill: parent
@@ -277,17 +336,17 @@ Item {
                             Rectangle {
                                 anchors.fill: parent
                                 gradient: Gradient {
-                                    GradientStop { position: 0.0;  color: Qt.rgba(0.0, 0.0, 0.0, 0.30) }
-                                    GradientStop { position: 0.52; color: Qt.rgba(0.0, 0.0, 0.0, 0.40) }
-                                    GradientStop { position: 1.0;  color: Qt.rgba(0.0, 0.0, 0.0, 0.32) }
+                                    GradientStop { position: 0.0;  color: Qt.rgba(0.0, 0.0, 0.0, clock.isRounded ? 0.06 : 0.10) }
+                                    GradientStop { position: 0.52; color: Qt.rgba(0.0, 0.0, 0.0, clock.isRounded ? 0.10 : 0.16) }
+                                    GradientStop { position: 1.0;  color: Qt.rgba(0.0, 0.0, 0.0, clock.isRounded ? 0.08 : 0.12) }
                                 }
                             }
                             Rectangle {
                                 anchors.fill: parent
                                 gradient: Gradient {
-                                    GradientStop { position: 0.0;  color: Qt.rgba(1.0, 1.0, 1.0, 0.22) }
-                                    GradientStop { position: 0.45; color: Qt.rgba(1.0, 1.0, 1.0, 0.06) }
-                                    GradientStop { position: 1.0;  color: Qt.rgba(1.0, 1.0, 1.0, 0.12) }
+                                    GradientStop { position: 0.0;  color: Qt.rgba(1.0, 1.0, 1.0, clock.isRounded ? 0.46 : 0.28) }
+                                    GradientStop { position: 0.45; color: Qt.rgba(1.0, 1.0, 1.0, clock.isRounded ? 0.24 : 0.12) }
+                                    GradientStop { position: 1.0;  color: Qt.rgba(1.0, 1.0, 1.0, clock.isRounded ? 0.32 : 0.18) }
                                 }
                             }
                         }
@@ -340,7 +399,7 @@ Item {
                                 text: digit.shownCh
                                 color: "transparent"
                                 style: Text.Outline
-                                styleColor: Qt.rgba(0, 0, 0, 0.48)
+                                styleColor: Qt.rgba(0, 0, 0, clock.isChrome ? 0.62 : 0.48)
                                 font.family: clock.timeFont
                                 font.pixelSize: clock.timePx
                                 font.weight: clock.timeWeight
@@ -364,7 +423,7 @@ Item {
                                 anchors.horizontalCenterOffset: -1.8
                                 anchors.verticalCenterOffset: -1.8
                                 text: digit.shownCh
-                                color: Qt.rgba(1, 1, 1, 0.82)
+                                color: Qt.rgba(1, 1, 1, clock.isChrome ? 0.95 : 0.82)
                                 font.family: clock.timeFont
                                 font.pixelSize: clock.timePx
                                 font.weight: clock.timeWeight
@@ -388,7 +447,7 @@ Item {
                                 anchors.horizontalCenterOffset: 1.6
                                 anchors.verticalCenterOffset: 1.6
                                 text: digit.shownCh
-                                color: Qt.rgba(0, 0, 0, 0.55)
+                                color: Qt.rgba(0, 0, 0, clock.isChrome ? 0.70 : 0.55)
                                 font.family: clock.timeFont
                                 font.pixelSize: clock.timePx
                                 font.weight: clock.timeWeight

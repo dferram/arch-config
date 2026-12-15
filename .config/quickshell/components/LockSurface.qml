@@ -73,7 +73,7 @@ Item {
         onFileChanged: reload()
         onLoaded: {
             let v = text().trim();
-            const validStyles = ["tahoe", "ios_bold", "ios_thin", "tall", "freesans", "serif", "serif_italic", "serif_light", "outline", "rails", "mono", "fira"];
+            const validStyles = ["tahoe", "chrome", "ios_bold", "rounded", "ios_thin", "tall", "freesans", "serif", "serif_italic", "serif_light", "outline", "rails", "mono", "fira"];
             if (validStyles.indexOf(v) !== -1) root.glassClockStyle = v;
         }
     }
@@ -100,6 +100,25 @@ Item {
     readonly property color glass: "#d90f0f14"
     readonly property color glassHover: "#e61a1a21"
     readonly property bool revealed: ctx.revealed
+
+    // Identity block state — avatar picked from Settings lands in ~/.face
+    property bool hasAvatar: false
+    readonly property string userDisplayName: {
+        let u = Quickshell.env("USER") || "User";
+        return u.charAt(0).toUpperCase() + u.slice(1);
+    }
+    readonly property string userInitial: userDisplayName.charAt(0)
+    Process {
+        id: avatarCheckProc
+        command: ["sh", "-c", "test -f ~/.face && echo 1 || echo 0"]
+        running: true
+        stdout: StdioCollector { onStreamFinished: root.hasAvatar = (text.trim() === "1") }
+    }
+    Connections {
+        target: root
+        function onShowControlPanelChanged() { if (root.showControlPanel) avatarCheckProc.running = true; }
+    }
+
     readonly property bool hasLaptopScreen: {
         for (let i = 0; i < Quickshell.screens.length; i++) {
             let s = Quickshell.screens[i];
@@ -119,7 +138,20 @@ Item {
     readonly property bool showFocusedCountdown: countdownFocused && (root.ctx.focusedScreen !== "" ? root.ctx.focusedScreen === root.screenName : isLaptopScreen)
     readonly property bool showControlPanel: root.revealed && !countdownFocused && root.isLaptopScreen
     readonly property color accent: lockMedia.hasTrack ? lockMedia.mediaAccentColor : theme.blue
-    readonly property string artUrl: lockMedia.hasTrack ? lockMedia.artUrl : ""
+    // Browser players dump a tiny thumbnail to a /tmp file; when the MPRIS
+    // metadata carries the YouTube watch URL the canonical ytimg thumb is
+    // far sharper. sddefault always exists — getResolvedArtUrl upgrades it
+    // to maxresdefault and the per-Image fallback tiers walk back down.
+    readonly property string artUrl: {
+        if (!lockMedia.hasTrack) return "";
+        try {
+            const meta = lockMedia.activePlayer ? lockMedia.activePlayer.metadata : null;
+            const xu = meta ? (meta["xesam:url"] || "").toString() : "";
+            const m = /(?:youtube\.com\/watch\?[^ ]*v=|youtu\.be\/|youtube\.com\/(?:shorts|embed)\/)([A-Za-z0-9_-]{6,20})/.exec(xu);
+            if (m) return "https://i.ytimg.com/vi/" + m[1] + "/sddefault.jpg";
+        } catch(e) {}
+        return lockMedia.artUrl;
+    }
     readonly property bool hasArt: artUrl !== ""
 
     function getResolvedArtUrl(url) {
@@ -128,7 +160,29 @@ Item {
             let id = url.substring(url.lastIndexOf("/") + 1).split("?")[0];
             if (id) return "file:///home/ferram/.cache/spotify-covers/" + id + ".jpg";
         }
+        // YouTube/MPRIS thumbnails ship low-res (default/mqdefault ~120-320px) —
+        // request the max-res variant; the Image falls back on error.
+        if (/^(https?:)?\/\/(i\d*\.)?ytimg\.com\//.test(url)) {
+            return url.replace(/\/(default|mqdefault|hqdefault|sddefault|maxresdefault)(\d*)(\.(jpg|jpeg|webp|png))/,
+                               "/maxresdefault$2$3");
+        }
+        // Google-hosted art (YouTube Music / ggpht) carries a =w60-h60 size
+        // suffix — bump it to hi-res.
+        if (/googleusercontent\.com\//.test(url) || /ggpht\.com\//.test(url)) {
+            if (/=w\d+/.test(url))
+                return url.replace(/=w\d+(-h\d+)?(-[a-z0-9]+)*$/i, "=w1200-h1200");
+            return url.replace(/=s\d+(-[a-z0-9]+)*$/i, "=s1200");
+        }
         return url;
+    }
+
+    // One quality tier below getResolvedArtUrl: maxres -> hq (exists for
+    // virtually every video). Returns "" when nothing sensible exists.
+    function getArtFallbackUrl(url) {
+        if (/maxresdefault/.test(url)) {
+            return url.replace(/maxresdefault(\d*)(\.(jpg|jpeg|webp|png))/, "hqdefault$1$2");
+        }
+        return "";
     }
 
     function getPastelWaveColor(col) {
@@ -171,12 +225,12 @@ Item {
     // ==========================================================================
     // WALLPAPER-ONLY IDLE — crisp hyprpaper image, nothing else on top
     // ==========================================================================
-    Image {
+    CrossfadeImage {
         id: wallOnly
         anchors.fill: parent
         source: root.ctx.wallpaperUrl
         fillMode: Image.PreserveAspectCrop
-        asynchronous: true
+        fadeDuration: 1100
         opacity: (root.ctx.wallpaperMode && status === Image.Ready) ? 1.0 : 0.0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 500; easing.type: Easing.InOutQuad } }
@@ -206,14 +260,12 @@ Item {
         Behavior on opacity { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutCubic } }
 
         // Blurred wallpaper base (shown only when no media is playing or no artwork)
-        Image {
+        CrossfadeImage {
             id: wallImg
             anchors.fill: parent
             source: root.ctx.wallpaperUrl
             fillMode: Image.PreserveAspectCrop
-            sourceSize.width: root.clockBgBlur ? 512 : 2560
-            sourceSize.height: root.clockBgBlur ? 512 : 2560
-            asynchronous: true
+            sourceSize: root.clockBgBlur ? Qt.size(512, 512) : Qt.size(2560, 2560)
             visible: false
         }
         MultiEffect {
@@ -233,10 +285,14 @@ Item {
         Image {
             id: bgArtA
             anchors.fill: parent
-            property bool useFallbackArt: false
+            // 3-tier quality: maxres -> hq -> raw (each level only steps down
+            // once, so a 404 can never loop).
+            property int artTier: 0
             property string trackedArtUrl: root.artUrl
-            onTrackedArtUrlChanged: useFallbackArt = false
-            source: !root.flipArt ? (useFallbackArt ? root.artUrl : root.getResolvedArtUrl(root.artUrl)) : ""
+            onTrackedArtUrlChanged: artTier = 0
+            readonly property string tier0Src: root.getResolvedArtUrl(root.artUrl)
+            readonly property string tier1Src: root.getArtFallbackUrl(tier0Src)
+            source: !root.flipArt ? (artTier === 0 ? tier0Src : (artTier === 1 && tier1Src !== "" ? tier1Src : root.artUrl)) : ""
             fillMode: Image.PreserveAspectCrop
             sourceSize.width: root.clockBgBlur ? 640 : 1280
             sourceSize.height: root.clockBgBlur ? 640 : 1280
@@ -244,8 +300,8 @@ Item {
             visible: false
 
             onStatusChanged: {
-                if (status === Image.Error && !useFallbackArt && source.toString().indexOf(".cache/spotify-covers") !== -1) {
-                    useFallbackArt = true;
+                if (status === Image.Error && artTier < 2) {
+                    artTier = (artTier === 0 && tier1Src !== "") ? 1 : 2;
                 }
             }
         }
@@ -254,8 +310,8 @@ Item {
             source: bgArtA
             visible: opacity > 0.01
             blurEnabled: root.clockBgBlur
-            blur: 0.45
-            blurMax: 64
+            blur: 0.34
+            blurMax: 52
             saturation: 0.80
             brightness: -0.02
             opacity: (!root.flipArt && root.hasArt && bgArtA.status === Image.Ready) ? 0.95 : 0.0
@@ -266,10 +322,12 @@ Item {
         Image {
             id: bgArtB
             anchors.fill: parent
-            property bool useFallbackArt: false
+            property int artTier: 0
             property string trackedArtUrl: root.artUrl
-            onTrackedArtUrlChanged: useFallbackArt = false
-            source: root.flipArt ? (useFallbackArt ? root.artUrl : root.getResolvedArtUrl(root.artUrl)) : ""
+            onTrackedArtUrlChanged: artTier = 0
+            readonly property string tier0Src: root.getResolvedArtUrl(root.artUrl)
+            readonly property string tier1Src: root.getArtFallbackUrl(tier0Src)
+            source: root.flipArt ? (artTier === 0 ? tier0Src : (artTier === 1 && tier1Src !== "" ? tier1Src : root.artUrl)) : ""
             fillMode: Image.PreserveAspectCrop
             sourceSize.width: root.clockBgBlur ? 640 : 1280
             sourceSize.height: root.clockBgBlur ? 640 : 1280
@@ -277,8 +335,8 @@ Item {
             visible: false
 
             onStatusChanged: {
-                if (status === Image.Error && !useFallbackArt && source.toString().indexOf(".cache/spotify-covers") !== -1) {
-                    useFallbackArt = true;
+                if (status === Image.Error && artTier < 2) {
+                    artTier = (artTier === 0 && tier1Src !== "") ? 1 : 2;
                 }
             }
         }
@@ -287,8 +345,8 @@ Item {
             source: bgArtB
             visible: opacity > 0.01
             blurEnabled: root.clockBgBlur
-            blur: 0.45
-            blurMax: 64
+            blur: 0.34
+            blurMax: 52
             saturation: 0.80
             brightness: -0.02
             opacity: (root.flipArt && root.hasArt && bgArtB.status === Image.Ready) ? 0.95 : 0.0
@@ -329,8 +387,8 @@ Item {
     readonly property real baseScale: root.isLaptopScreen
         ? Math.min(1, (height * 0.86) / 820, (width * 0.92) / 1308)
         : Math.min(1.15, (height * 0.92) / 820, (width * 0.94) / 1308)
+    // Retro revealed mini-bar height (the glass clock now lives left-aligned)
     readonly property real miniHeight: 82
-    readonly property real miniScale: miniHeight / 820
     readonly property real miniTop: Math.max(24, height * 0.04)
 
     Item {
@@ -454,19 +512,28 @@ Item {
     // ==========================================================================
     Item {
         id: liquidGlassClock
-        anchors.horizontalCenter: parent.horizontalCenter
+        // Revealed layout (img 1): clock block moves to the LEFT column (~20%
+        // of width), vertically centered around the auth zone. Unrevealed it
+        // stays dead center.
+        x: root.showControlPanel
+            ? Math.round(root.width * 0.20 - width / 2)
+            : Math.round((parent.width - width) / 2)
+        // Revealed: vertically center the WHOLE date+clock group on the same
+        // mid-line as the auth column and the widget stack (the date hangs
+        // above the digits, so nudge the clock down by half its height).
         y: (root.showControlPanel
-            ? root.miniTop
+            ? Math.round((root.height - height * liquidGlassClock.scale) / 2 + (lockDate.implicitHeight - 2 - height * liquidGlassClock.scale * 0.14) / 2)
             : (root.clockCustomizing ? Math.max(24, root.height * 0.14) : Math.max(24, (root.height - height) / 2))) + (1 - liquidGlassClock.intro) * 36
         width: clockRow.implicitWidth + 32
         height: clockRow.implicitHeight
         z: 25
         transformOrigin: Item.Top
         readonly property real fitScale: Math.min(1.0, (root.width - 80) / Math.max(1, width))
-        scale: (root.showControlPanel ? Math.min(0.36, root.miniHeight / Math.max(1, height)) : 1.0) * (0.92 + 0.08 * liquidGlassClock.intro) * fitScale
+        scale: (root.showControlPanel ? 0.42 : 1.0) * (0.92 + 0.08 * liquidGlassClock.intro) * fitScale
         opacity: ((!root.isClockRetro && !root.showFocusedCountdown && !(root.ctx.wallpaperMode && !root.showControlPanel)) ? 1.0 : 0.0) * liquidGlassClock.intro
         visible: !root.isClockRetro && opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
         Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
         Behavior on scale { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
         Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
@@ -532,6 +599,33 @@ Item {
         }
     }
 
+    // iOS-style date ABOVE the clock ("Monday, December 15") — clean thin text,
+    // English literals so the lock screen stays English regardless of locale.
+    // Glass mode only: the retro mini bar already embeds its own date.
+    Text {
+        id: lockDate
+        x: liquidGlassClock.x + (liquidGlassClock.width - implicitWidth) / 2
+        // The digit box includes font ascent padding above the cap-height —
+        // drop the date only ~6% of the digit height into that padding so it
+        // floats just above the glyph tops, closer to the reference.
+        y: liquidGlassClock.y - implicitHeight + 2 + liquidGlassClock.height * liquidGlassClock.scale * 0.06
+        z: 25
+        readonly property var dayNames: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        readonly property var monthNames: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+        text: {
+            let d = root.ctx.now;
+            return dayNames[d.getDay()] + ", " + monthNames[d.getMonth()] + " " + d.getDate();
+        }
+        color: Qt.rgba(1, 1, 1, 0.82)
+        font.family: theme.fontFamily
+        font.pixelSize: 15
+        font.weight: Font.Medium
+        font.letterSpacing: 0.3
+        opacity: liquidGlassClock.opacity
+        visible: !root.isClockRetro && opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    }
+
     // ==========================================================================
     // iOS 26 / macOS "FONT & COLOR" CUSTOMIZATION SHEET (on clock click)
     // ==========================================================================
@@ -540,9 +634,19 @@ Item {
         visible: opacity > 0.01
         opacity: (root.clockCustomizing && !root.showControlPanel && !root.isClockRetro) ? 1.0 : 0.0
         anchors.horizontalCenter: parent.horizontalCenter
-        y: liquidGlassClock.y + liquidGlassClock.height + 24
+        // Anchor below the clock's SCALED bottom (height alone ignores the
+        // transform scale, which pushed the sheet off-screen on the laptop).
+        // If it doesn't fit, flip above the clock; last resort clamps on-screen.
+        y: {
+            const visualBottom = liquidGlassClock.y + liquidGlassClock.height * liquidGlassClock.scale;
+            const maxY = root.height - height - 14;
+            if (visualBottom + 16 + height <= maxY + 14) return visualBottom + 16;
+            const above = liquidGlassClock.y - height - 16;
+            if (above >= 14) return above;
+            return maxY;
+        }
         width: 396
-        height: 190
+        height: 244
         radius: 24
         z: 35
         color: Qt.rgba(0.14, 0.16, 0.22, 0.72)
@@ -615,7 +719,9 @@ Item {
                 Repeater {
                     model: [
                         { id: "tahoe",        fontFam: theme.fontFamily,          wt: Font.Black,      it: false, hol: false },
+                        { id: "chrome",       fontFam: theme.fontFamily,          wt: Font.Black,      it: false, hol: false },
                         { id: "ios_bold",     fontFam: "Adwaita Sans",            wt: Font.Bold,       it: false, hol: false },
+                        { id: "rounded",      fontFam: "Nunito",                  wt: Font.Black,      it: false, hol: false },
                         { id: "ios_thin",     fontFam: "Adwaita Sans",            wt: Font.ExtraLight, it: false, hol: false },
                         { id: "tall",         fontFam: "Bebas Neue",              wt: Font.Normal,     it: false, hol: false },
                         { id: "freesans",     fontFam: "FreeSans",                wt: Font.Bold,       it: false, hol: false },
@@ -1314,10 +1420,12 @@ Item {
                     Image {
                         id: miniThumb
                         anchors.fill: parent
-                        property bool useFallbackArt: false
+                        property int artTier: 0
                         property string trackedArtUrl: root.artUrl
-                        onTrackedArtUrlChanged: useFallbackArt = false
-                        source: useFallbackArt ? root.artUrl : root.getResolvedArtUrl(root.artUrl)
+                        onTrackedArtUrlChanged: artTier = 0
+                        readonly property string tier0Src: root.getResolvedArtUrl(root.artUrl)
+                        readonly property string tier1Src: root.getArtFallbackUrl(tier0Src)
+                        source: artTier === 0 ? tier0Src : (artTier === 1 && tier1Src !== "" ? tier1Src : root.artUrl)
                         fillMode: Image.PreserveAspectCrop
                         sourceSize.width: 64
                         sourceSize.height: 64
@@ -1325,8 +1433,8 @@ Item {
                         visible: status === Image.Ready
 
                         onStatusChanged: {
-                            if (status === Image.Error && !useFallbackArt && source.toString().indexOf(".cache/spotify-covers") !== -1) {
-                                useFallbackArt = true;
+                            if (status === Image.Error && artTier < 2) {
+                                artTier = (artTier === 0 && tier1Src !== "") ? 1 : 2;
                             }
                         }
                     }
@@ -1499,8 +1607,9 @@ Item {
     Column {
         id: panel
         anchors.horizontalCenter: parent.horizontalCenter
-        y: root.miniTop + root.miniHeight + 24 + slide
-        scale: Math.min(1, (root.width - 40) / Math.max(646, cardsRow.implicitWidth), (root.height - y - 24) / Math.max(1, implicitHeight)) * pop
+        // Centered vertically — the clock now sits to the left, widgets to the right
+        y: Math.max(120, Math.round((root.height - implicitHeight) / 2)) + slide
+        scale: Math.min(1, (root.width - 40) / Math.max(560, implicitWidth + 470), (root.height - y - 24) / Math.max(1, implicitHeight)) * pop
         transformOrigin: Item.Top
         spacing: 24
 
@@ -1527,163 +1636,78 @@ Item {
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
 
-        // The bar's media card (only when playing), calendar, and countdown cards
-        Row {
-            id: cardsRow
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 16
-            readonly property real rowH: Math.max(330, lockMedia.hasTrack ? lockMedia.implicitHeight : 0)
-
-            Item {
-                width: 350
-                height: parent.rowH
-                visible: lockMedia.hasTrack
-                MediaWidget {
-                    id: lockMedia
-                    anchors.fill: parent
-                    parentWindow: null
-                    embedded: true
-                    embeddedActive: root.showControlPanel
-                    embeddedRetro: root.isRetro
-                    embeddedLight: root.isLight
-                }
-            }
-
-            LockCalendarCard {
-                id: lockCalendar
-                width: 280
-                height: parent.rowH
-                now: root.ctx.now
-                reminders: root.ctx.reminders
-                accent: root.accent
-                active: root.showControlPanel
-                isRetro: root.isRetro
-                isLight: root.isLight
-            }
-
-            Item {
-                width: 280
-                height: parent.rowH
-                visible: root.ctx.closestCountdown === "doomsday"
-                scale: doomsdayClickMa.pressed ? 0.97 : (doomsdayClickMa.containsMouse ? 1.02 : 1.0)
-                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-                LockDoomsdayCountdownCard {
-                    id: doomsdayCountdown
-                    anchors.fill: parent
-                    reminders: root.ctx.reminders
-                    accent: "#10b981"
-                    active: root.showControlPanel
-                }
-
-                MouseArea {
-                    id: doomsdayClickMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        root.ctx.focusCountdown("doomsday", root.screenName);
-                        input.forceActiveFocus();
-                    }
-                }
-            }
-
-            Item {
-                width: 310
-                height: parent.rowH
-                visible: root.ctx.closestCountdown === "nsqk"
-                scale: eventClickMa.pressed ? 0.97 : (eventClickMa.containsMouse ? 1.02 : 1.0)
-                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-                LockEventCountdownCard {
-                    id: eventCountdown
-                    anchors.fill: parent
-                    reminders: root.ctx.reminders
-                    accent: root.accent
-                    active: root.showControlPanel
-                }
-
-                MouseArea {
-                    id: eventClickMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        root.ctx.focusCountdown("nsqk", root.screenName);
-                        input.forceActiveFocus();
-                    }
-                }
-            }
-
-            Item {
-                width: 280
-                height: parent.rowH
-                visible: root.ctx.closestCountdown === "spiderverse"
-                scale: spiderVerseClickMa.pressed ? 0.97 : (spiderVerseClickMa.containsMouse ? 1.02 : 1.0)
-                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-                LockSpiderVerseCountdownCard {
-                    anchors.fill: parent
-                    reminders: root.ctx.reminders
-                    accent: "#ff2d55"
-                    active: root.showControlPanel
-                }
-
-                MouseArea {
-                    id: spiderVerseClickMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        root.ctx.focusCountdown("spiderverse", root.screenName);
-                        input.forceActiveFocus();
-                    }
-                }
-            }
-
-            Item {
-                width: 280
-                height: parent.rowH
-                visible: root.ctx.closestCountdown === "friendly_spidey"
-                scale: friendlySpideyClickMa.pressed ? 0.97 : (friendlySpideyClickMa.containsMouse ? 1.02 : 1.0)
-                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-                LockFriendlySpideyCountdownCard {
-                    anchors.fill: parent
-                    reminders: root.ctx.reminders
-                    accent: "#3b82f6"
-                    active: root.showControlPanel
-                }
-
-                MouseArea {
-                    id: friendlySpideyClickMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        root.ctx.focusCountdown("friendly_spidey", root.screenName);
-                        input.forceActiveFocus();
-                    }
-                }
-            }
-        }
-
-        LockRemindersCard {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: cardsRow.implicitWidth
-            now: root.ctx.now
-            reminders: root.ctx.reminders
-            accent: root.accent
-            active: root.showControlPanel
-            isRetro: root.isRetro
-            isLight: root.isLight
-        }
-
-
         // ---------------- AUTH ----------------
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 12
+
+            // Identity block — user avatar + name above the password field
+            // (macOS Sonoma layout). Reads ~/.face; falls back to a monogram.
+            Item {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 104
+                height: 104
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: root.isRetro
+                        ? (root.isLight ? "#e8eef6" : "#1b2536")
+                        : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.14)
+                    border.width: 1
+                    border.color: root.isRetro
+                        ? (root.isLight ? "#b9c2ce" : "#3b4c63")
+                        : Qt.rgba(255, 255, 255, 0.20)
+                }
+
+                Item {
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    layer.enabled: true
+                    layer.effect: OpacityMask {
+                        maskSource: Rectangle {
+                            width: 98
+                            height: 98
+                            radius: 49
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        color: root.isRetro
+                            ? (root.isLight ? "#d7e1ee" : "#141c2a")
+                            : Qt.rgba(0, 0, 0, 0.30)
+                    }
+
+                    Image {
+                        anchors.fill: parent
+                        visible: root.hasAvatar
+                        source: root.hasAvatar ? "file://" + Quickshell.env("HOME") + "/.face" : ""
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
+                }
+
+                // Monogram fallback — first letter of the username
+                Text {
+                    anchors.centerIn: parent
+                    visible: !root.hasAvatar
+                    text: root.userInitial
+                    color: root.isRetro ? (root.isLight ? "#4c70a1" : "#8fa1b5") : Qt.rgba(255, 255, 255, 0.88)
+                    font.family: theme.fontFamily
+                    font.pixelSize: 44
+                    font.weight: Font.DemiBold
+                }
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.userDisplayName
+                color: root.isRetro ? (root.isLight ? "#1e293b" : "#e2e8f0") : Qt.rgba(255, 255, 255, 0.88)
+                font.family: theme.fontFamily
+                font.pixelSize: 16
+                font.weight: Font.DemiBold
+            }
 
             // Password box (Smoked Obsidian Liquid Glass matching desktop top bar)
             Rectangle {
@@ -1977,6 +2001,294 @@ Item {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    // ==========================================================================
+    // WIDGET STACK (right side) — vertically-cycling deck:
+    //   media → AI agents → calendar → reminders
+    // Countdown button column sits at its left; click opens the AOD popover.
+    // ==========================================================================
+    Item {
+        id: stackZone
+        // Three evenly-spaced columns: clock at 20%, auth at 50%, stack at 80%
+        x: Math.round(root.width * 0.80 - width / 2)
+        anchors.verticalCenter: panel.verticalCenter
+        anchors.verticalCenterOffset: panel.slide
+        width: 358
+        height: 340
+        z: 24
+        opacity: root.showControlPanel ? 1 : 0
+        visible: opacity > 0.01
+        scale: panel.scale
+        transformOrigin: Item.Center
+        Behavior on opacity { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+
+        // Pages recompute live — media appears/disappears with playback,
+        // agents with active panes; calendar + reminders always present.
+        readonly property var pages: {
+            let out = [];
+            if (root.ctx.closestCountdown !== "") out.push("countdown");
+            if (lockMedia.hasTrack) out.push("media");
+            if (root.ctx.agents.length > 0) out.push("agents");
+            out.push("calendar");
+            out.push("reminders");
+            return out;
+        }
+        property int stackIndex: 0
+        property int pageDir: 1
+        readonly property string currentPage: (pages.length > 0 && stackIndex < pages.length) ? pages[stackIndex] : ""
+
+        onPagesChanged: {
+            if (stackIndex > pages.length - 1) stackIndex = Math.max(0, pages.length - 1);
+        }
+
+        function cyclePage(dir) {
+            if (pages.length < 2 || pageFade.running) return;
+            pageDir = dir;
+            pageFade.restart();
+        }
+
+        NumberAnimation {
+            id: pageFade
+            target: stackContent
+            property: "opacity"
+            to: 0
+            duration: 110
+            onStopped: {
+                stackZone.stackIndex = (stackZone.stackIndex + stackZone.pageDir + stackZone.pages.length) % stackZone.pages.length;
+                stackContent.y = 46 * stackZone.pageDir;
+                pageRise.restart();
+            }
+        }
+        ParallelAnimation {
+            id: pageRise
+            NumberAnimation { target: stackContent; property: "y"; to: 0; duration: 360; easing.type: Easing.OutCubic }
+            NumberAnimation { target: stackContent; property: "opacity"; to: 1; duration: 300; easing.type: Easing.OutCubic }
+        }
+        Connections {
+            target: root
+            function onShowControlPanelChanged() {
+                if (root.showControlPanel) stackZone.stackIndex = 0;
+            }
+        }
+
+        // ---- Card viewport ----
+        Item {
+            id: stackViewport
+            x: 0
+            width: 330
+            height: 330
+            // no clip — the countdown card's aura/power effects must bleed
+            // past the card edge instead of being sliced flat
+
+            // Cycle on vertical drag / wheel — handled UNDER the cards so card
+            // controls stay clickable; wheel falls through where cards don't take it.
+            MouseArea {
+                id: stackCycleMa
+                anchors.fill: parent
+                property real startY: 0
+                onPressed: (m) => { startY = m.y; root.ctx.poke(); }
+                onReleased: (m) => {
+                    let dy = m.y - startY;
+                    if (dy <= -40) stackZone.cyclePage(1);
+                    else if (dy >= 40) stackZone.cyclePage(-1);
+                }
+                onWheel: (w) => {
+                    root.ctx.poke();
+                    stackZone.cyclePage(w.angleDelta.y > 0 ? -1 : 1);
+                }
+            }
+
+            Item {
+                id: stackContent
+                anchors.fill: parent
+
+                Item {
+                    anchors.fill: parent
+                    visible: stackZone.currentPage === "media"
+                    MediaWidget {
+                        id: lockMedia
+                        width: 330
+                        height: 330
+                        anchors.centerIn: parent
+                        parentWindow: null
+                        embedded: true
+                        embeddedActive: root.showControlPanel
+                        embeddedRetro: root.isRetro
+                        embeddedLight: root.isLight
+                    }
+                }
+                Item {
+                    anchors.fill: parent
+                    visible: stackZone.currentPage === "agents"
+                    LockAgentCard {
+                        width: 300
+                        height: 330
+                        anchors.centerIn: parent
+                        agents: root.ctx.agents
+                        available: root.ctx.agentsAvailable
+                        accent: root.accent
+                        isRetro: root.isRetro
+                        isLight: root.isLight
+                    }
+                }
+                Item {
+                    anchors.fill: parent
+                    visible: stackZone.currentPage === "calendar"
+                    LockCalendarCard {
+                        anchors.centerIn: parent
+                        now: root.ctx.now
+                        reminders: root.ctx.reminders
+                        accent: root.accent
+                        active: root.showControlPanel
+                        isRetro: root.isRetro
+                        isLight: root.isLight
+                    }
+                }
+                Item {
+                    anchors.fill: parent
+                    visible: stackZone.currentPage === "reminders"
+                    LockRemindersCard {
+                        width: 300
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.verticalCenter: parent.verticalCenter
+                        now: root.ctx.now
+                        reminders: root.ctx.reminders
+                        accent: root.accent
+                        active: root.showControlPanel
+                        expanded: true
+                        isRetro: root.isRetro
+                        isLight: root.isLight
+                    }
+                }
+                // Countdown card — click jumps to the fullscreen AOD stage
+                Item {
+                    anchors.fill: parent
+                    visible: stackZone.currentPage === "countdown"
+
+                    Item {
+                        width: 280
+                        height: 330
+                        anchors.centerIn: parent
+                        scale: cdCardMa.pressed ? 0.97 : (cdCardMa.containsMouse ? 1.02 : 1.0)
+                        Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+                        Loader {
+                            anchors.fill: parent
+                            active: root.ctx.closestCountdown === "doomsday"
+                            sourceComponent: Component {
+                                LockDoomsdayCountdownCard {
+                                    anchors.fill: parent
+                                    reminders: root.ctx.reminders
+                                    accent: "#10b981"
+                                    active: stackZone.currentPage === "countdown"
+                                }
+                            }
+                        }
+                        Loader {
+                            anchors.fill: parent
+                            active: root.ctx.closestCountdown === "nsqk"
+                            sourceComponent: Component {
+                                LockEventCountdownCard {
+                                    anchors.fill: parent
+                                    reminders: root.ctx.reminders
+                                    accent: root.accent
+                                    active: stackZone.currentPage === "countdown"
+                                }
+                            }
+                        }
+                        Loader {
+                            anchors.fill: parent
+                            active: root.ctx.closestCountdown === "spiderverse"
+                            sourceComponent: Component {
+                                LockSpiderVerseCountdownCard {
+                                    anchors.fill: parent
+                                    reminders: root.ctx.reminders
+                                    accent: "#ff2d55"
+                                    active: stackZone.currentPage === "countdown"
+                                }
+                            }
+                        }
+                        Loader {
+                            anchors.fill: parent
+                            active: root.ctx.closestCountdown === "friendly_spidey"
+                            sourceComponent: Component {
+                                LockFriendlySpideyCountdownCard {
+                                    anchors.fill: parent
+                                    reminders: root.ctx.reminders
+                                    accent: "#3b82f6"
+                                    active: stackZone.currentPage === "countdown"
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: cdCardMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.ctx.poke();
+                                root.ctx.focusCountdown(root.ctx.closestCountdown, root.screenName);
+                                input.forceActiveFocus();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- Cycle controls (right edge): ▲ dots ▼ ----
+        Column {
+            x: stackViewport.x + stackViewport.width + 8
+            width: 20
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 7
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "󰅃"
+                font.family: root.iconFont
+                font.pixelSize: 12
+                color: upMa.containsMouse ? "#ffffff" : Qt.rgba(1, 1, 1, 0.45)
+                MouseArea {
+                    id: upMa
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { root.ctx.poke(); stackZone.cyclePage(-1); }
+                }
+            }
+            Repeater {
+                model: stackZone.pages
+                delegate: Rectangle {
+                    required property int index
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 5
+                    height: 5
+                    radius: 2.5
+                    color: index === stackZone.stackIndex ? "#ffffff" : Qt.rgba(1, 1, 1, 0.28)
+                    scale: index === stackZone.stackIndex ? 1.35 : 1.0
+                    Behavior on color { ColorAnimation { duration: 180 } }
+                }
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "󰅀"
+                font.family: root.iconFont
+                font.pixelSize: 12
+                color: downMa.containsMouse ? "#ffffff" : Qt.rgba(1, 1, 1, 0.45)
+                MouseArea {
+                    id: downMa
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { root.ctx.poke(); stackZone.cyclePage(1); }
                 }
             }
         }

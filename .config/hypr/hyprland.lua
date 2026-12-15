@@ -176,6 +176,7 @@ hl.animation({ leaf = "borderangle",      enabled = true, speed = 80.0, bezier =
 hl.animation({ leaf = "layers",           enabled = true, speed = 6.5, bezier = "fluidGlide" })
 hl.animation({ leaf = "layersIn",         enabled = true, speed = 5.8, bezier = "fluidGlide", style = "fade" })
 hl.animation({ leaf = "layersOut",        enabled = true, speed = 4.5, bezier = "fluidGlide", style = "fade" })
+hl.animation({ leaf = "fadeLayers",       enabled = true, speed = 18.0, bezier = "fluidGlide" })
 hl.animation({ leaf = "workspaces",       enabled = true, speed = 7.8, bezier = "smoothFlow", style = "slide" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 7.8, bezier = "smoothFlow", style = "slidevert" })
 hl.animation({ leaf = "zoomFactor",       enabled = true, speed = 7.0, bezier = "fluidGlide" })
@@ -297,6 +298,7 @@ hl.bind(mainMod .. " + comma",    hl.dsp.exec_cmd("/home/ferram/.local/bin/setti
 -- GitHub opens as a regular Chromium tab.  Workspaces still recognize its title
 -- and render the GitHub Octocat instead of the browser icon.
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd('/usr/bin/chromium "--profile-directory=Profile 1" "https://github.com/"'))
+hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("deck open --tab"))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("/home/ferram/.local/bin/lock-screen"))
 hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-freeze toggle"))
 hl.define_submap("frozen", function()
@@ -591,6 +593,14 @@ hl.layer_rule({
 hl.layer_rule({
     match   = { namespace = "selection" },
     no_anim = true,
+})
+
+-- Wallpaper rotation: hyprpaper recreates its layer on each swap; fade it
+-- instead of the harsh hard-cut (needs ipc wallpaper/reload, not a service
+-- restart, and force_default_wallpaper/disable_hyprland_logo stay off).
+hl.layer_rule({
+    match     = { namespace = "hyprpaper" },
+    animation = "fade",
 })
 
 -- Hyprland-run windowrule

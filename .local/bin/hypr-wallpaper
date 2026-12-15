@@ -124,7 +124,14 @@ wallpaper {{
 }}
 """
     HYPRPAPER_CONF.write_text(hyprpaper_content)
-    subprocess.run(["systemctl", "--user", "restart", "hyprpaper.service"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Live IPC swap keeps the layer-fade path -> Hyprland's fadeLayers rule
+    # crossfades old->new. A service restart would hard-cut instead.
+    r = subprocess.run(
+        ["hyprctl", "hyprpaper", "wallpaper", "," + str(image_path.resolve())],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if r.returncode != 0:
+        subprocess.run(["systemctl", "--user", "restart", "hyprpaper.service"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     # 2. Update live Quickshell palette JSON (no Theme.qml rewrite -> zero Quickshell restart)
     palette_cache = HOME / ".cache" / "quickshell-palette.json"

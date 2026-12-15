@@ -331,7 +331,7 @@ PanelWindow {
                 let isDevOrAgentAlert = incomingApp.includes("antigravity") || incomingApp.includes("devin") ||
                     incomingApp.includes("claude") || incomingApp.includes("codex") ||
                     incomingApp.includes("chatgpt") || incomingApp.includes("gemini") ||
-                    incomingApp.includes("opencode") ||
+                    incomingApp.includes("opencode") || incomingApp === "deck" ||
                     incomingSum.includes("antigravity") || incomingSum.includes("agente") || incomingSum.includes("agent");
 
                 let isCalendarOrF1Alert = incomingApp.includes("remind") || incomingSum.includes("remind") ||
@@ -360,7 +360,7 @@ PanelWindow {
             let isAgentNotif = incomingApp.includes("antigravity") || incomingApp.includes("devin") ||
                                incomingApp.includes("claude") || incomingApp.includes("codex") ||
                                incomingApp.includes("chatgpt") || incomingApp.includes("gemini") ||
-                               incomingApp.includes("opencode") ||
+                               incomingApp.includes("opencode") || incomingApp === "deck" ||
                                incomingSum.includes("antigravity") || incomingSum.includes("agente") || incomingSum.includes("agent");
 
             let isSocialNotif = isWhatsAppAlert || incomingApp.includes("instagram") || incomingSum.includes("instagram") ||
@@ -918,6 +918,18 @@ PanelWindow {
                         };
                     }
 
+                    // deck agent multiplexer (Robot / Cyan Circuit)
+                    if (lowerApp === "deck" || ctx.includes("agy-deck") || ctx.includes("agent deck")) {
+                        return {
+                            primary: "#a5b4fc",    // Indigo Glow
+                            secondary: "#818cf8",  // Iris
+                            accent: "#67e8f9",     // Cyan Spark
+                            label: "DECK",
+                            isAntigravity: false,
+                            isNightLight: false
+                        };
+                    }
+
                     // OpenCode (Monochrome Ink / Zinc Glass)
                     if (lowerApp.includes("opencode") || ctx.includes("opencode") || ctx.includes("open code")) {
                         return {
@@ -1216,6 +1228,11 @@ PanelWindow {
                     // Claude
                     if (lowerApp.includes("claude") || ctx.includes("claude") || ctx.includes("anthropic")) {
                         return "file:///home/ferram/.local/share/icons/claude.svg";
+                    }
+
+                    // deck agent multiplexer
+                    if (lowerApp === "deck" || ctx.includes("agy-deck") || ctx.includes("agent deck")) {
+                        return "file:///home/ferram/.local/share/icons/deck.png";
                     }
 
                     // OpenCode
@@ -1568,14 +1585,18 @@ PanelWindow {
                         anchors.fill: parent
                         onClicked: {
                             let raw = notifWindow.getNotif(card.notifId);
+                            let invoked = false;
                             if (raw) {
                                 if (raw.actions && raw.actions.length > 0) {
                                     for (let i = 0; i < raw.actions.length; i++) {
                                         if (raw.actions[i].identifier === "default") {
-                                            try { raw.actions[i].invoke(); } catch(e) {}
+                                            try { raw.actions[i].invoke(); invoked = true; } catch(e) {}
                                             break;
                                         }
                                     }
+                                }
+                                if (!invoked && String(raw.appName || "").toLowerCase() === "deck") {
+                                    Quickshell.execDetached(["sh", "-c", "python3 '" + Quickshell.env("HOME") + "/.config/quickshell/scripts/agent-status.py' focus-deck >/dev/null 2>&1"]);
                                 }
                             }
                             card.dismissCard();

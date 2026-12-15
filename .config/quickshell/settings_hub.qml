@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Qt5Compat.GraphicalEffects
 
 ShellRoot {
     FloatingWindow {
@@ -31,6 +32,8 @@ ShellRoot {
         property string lockClockMode: "auto"
         property string glassClockStyle: "tahoe"
         property bool clockBgBlur: true
+        property bool hasAvatar: false
+        property int avatarVersion: 0
         property string currentPage: "wallpaper"
         onCurrentPageChanged: {
             pageSaveProc.command = ["sh", "-c", "printf '%s' '" + win.currentPage + "' > ~/.cache/quickshell-settings-page"];
@@ -113,6 +116,12 @@ ShellRoot {
             win.clockBgBlur = on;
             Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + (on ? "on" : "off") + "' > ~/.cache/quickshell-lock-clock-blur"]);
             flash(on ? "Clock background blur on" : "Clock background blur off");
+        }
+        function pickUserAvatar() {
+            avatarPickProc.running = true;
+        }
+        function clearUserAvatar() {
+            avatarRemoveProc.running = true;
         }
         function setIdleLock(on) {
             win.idleLockOn = on;
@@ -313,6 +322,48 @@ ShellRoot {
                     if (parts.length >= 1 && (parts[0] === "auto" || parts[0] === "glass" || parts[0] === "retro")) win.lockClockMode = parts[0];
                     if (parts.length >= 2 && parts[1] !== "") win.glassClockStyle = parts[1];
                     if (parts.length >= 3 && (parts[2] === "on" || parts[2] === "off")) win.clockBgBlur = (parts[2] === "on");
+                }
+            }
+        }
+        // User avatar (~/.face) — picked via zenity, copied so the lock screen
+        // and this preview always read the same file.
+        Process {
+            id: avatarCheckProc
+            command: ["sh", "-c", "test -f ~/.face && echo 1 || echo 0"]
+            running: true
+            stdout: StdioCollector { onStreamFinished: win.hasAvatar = (text.trim() === "1") }
+        }
+        Process {
+            id: avatarPickProc
+            command: ["zenity", "--file-selection", "--title=Choose user avatar", "--file-filter=Images | *.png *.jpg *.jpeg *.webp *.PNG *.JPG *.JPEG *.WEBP"]
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    let p = text.trim();
+                    if (p.length > 0) {
+                        avatarCopyProc.command = ["cp", "--", p, Quickshell.env("HOME") + "/.face"];
+                        avatarCopyProc.running = true;
+                    }
+                }
+            }
+        }
+        Process {
+            id: avatarCopyProc
+            onRunningChanged: {
+                if (!running && avatarCopyProc.command.length > 0) {
+                    win.avatarVersion += 1;
+                    avatarCheckProc.running = true;
+                    win.flash("Avatar updated");
+                }
+            }
+        }
+        Process {
+            id: avatarRemoveProc
+            command: ["rm", "-f", Quickshell.env("HOME") + "/.face"]
+            onRunningChanged: {
+                if (!running) {
+                    win.avatarVersion += 1;
+                    avatarCheckProc.running = true;
+                    win.flash("Avatar removed — monogram fallback active");
                 }
             }
         }
@@ -1129,7 +1180,9 @@ ShellRoot {
                                         Repeater {
                                             model: [
                                                 { id: "tahoe",        label: "Tahoe" },
+                                                { id: "chrome",       label: "Chrome" },
                                                 { id: "ios_bold",     label: "iOS Bold" },
+                                                { id: "rounded",      label: "Rounded" },
                                                 { id: "ios_thin",     label: "Thin" },
                                                 { id: "tall",         label: "Tall" },
                                                 { id: "freesans",     label: "Geometric" },
@@ -1153,6 +1206,57 @@ ShellRoot {
                                             }
                                         }
                                     }
+                                }
+                            }
+
+                            SettingRow {
+                                title: "User Avatar"
+                                sub: "Shown on the lock screen above the password field (~/.face)"
+
+                                // Circular preview — image if ~/.face exists, monogram otherwise
+                                Item {
+                                    width: 34
+                                    height: 34
+
+                                    Rectangle {
+                                        id: avatarPreviewCircle
+                                        anchors.fill: parent
+                                        radius: width / 2
+                                        color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.18)
+                                        border.color: win.cardBorder()
+                                        border.width: 1
+                                    }
+                                    Image {
+                                        anchors.fill: parent
+                                        visible: win.hasAvatar
+                                        source: win.hasAvatar ? "file://" + Quickshell.env("HOME") + "/.face?v=" + win.avatarVersion : ""
+                                        fillMode: Image.PreserveAspectCrop
+                                        cache: false
+                                        layer.enabled: true
+                                        layer.effect: OpacityMask {
+                                            maskSource: Rectangle { width: 34; height: 34; radius: 17 }
+                                        }
+                                    }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        visible: !win.hasAvatar
+                                        text: "F"
+                                        color: theme.blueLight
+                                        font.family: theme.fontFamily
+                                        font.pixelSize: 14
+                                        font.weight: Font.Bold
+                                    }
+                                }
+                                ActionBtn {
+                                    label: "Choose…"
+                                    glyph: ""
+                                    onActivated: win.pickUserAvatar()
+                                }
+                                ActionBtn {
+                                    visible: win.hasAvatar
+                                    label: "Remove"
+                                    glyph: ""
+                                    onActivated: win.clearUserAvatar()
                                 }
                             }
 

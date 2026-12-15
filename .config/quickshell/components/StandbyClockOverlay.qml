@@ -106,7 +106,7 @@ PanelWindow {
         onFileChanged: reload()
         onLoaded: {
             let v = text().trim();
-            const validStyles = ["tahoe", "ios_bold", "ios_thin", "tall", "freesans", "serif", "serif_italic", "serif_light", "outline", "rails", "mono", "fira"];
+            const validStyles = ["tahoe", "chrome", "ios_bold", "rounded", "ios_thin", "tall", "freesans", "serif", "serif_italic", "serif_light", "outline", "rails", "mono", "fira"];
             if (validStyles.indexOf(v) !== -1) win.glassClockStyle = v;
         }
     }
@@ -123,6 +123,16 @@ PanelWindow {
 
     WallpaperSource { id: wallSource }
 
+    // Hidden data provider — shares MediaWidget's player detection + hi-res
+    // art search (chromium /tmp thumbs -> yt-dlp ytsearch -> ytimg maxres).
+    MediaWidget {
+        id: standbyMedia
+        embedded: true
+        visible: false
+        width: 0
+        height: 0
+    }
+
     Item {
         id: fadeItem
         anchors.fill: parent
@@ -135,14 +145,12 @@ PanelWindow {
         }
 
         // Blurred wallpaper background matching LockSurface
-        Image {
+        CrossfadeImage {
             id: wallImg
             anchors.fill: parent
             source: win.wallpaperUrl
             fillMode: Image.PreserveAspectCrop
-            sourceSize.width: win.clockBgBlur ? 512 : 2560
-            sourceSize.height: win.clockBgBlur ? 512 : 2560
-            asynchronous: true
+            sourceSize: win.clockBgBlur ? Qt.size(512, 512) : Qt.size(2560, 2560)
             visible: false
         }
         MultiEffect {
@@ -156,6 +164,30 @@ PanelWindow {
             saturation: 0.30
             brightness: -0.14
             opacity: 0.94
+        }
+
+        // Blurred album art layer over the wallpaper — same treatment as the
+        // lock backdrop so the display clock shows what's playing.
+        CrossfadeImage {
+            id: artImg
+            anchors.fill: parent
+            source: standbyMedia.hasTrack ? standbyMedia.getResolvedArtUrl(standbyMedia.artUrl) : ""
+            fillMode: Image.PreserveAspectCrop
+            sourceSize: win.clockBgBlur ? Qt.size(640, 640) : Qt.size(1280, 1280)
+            fadeDuration: 800
+            visible: false
+        }
+        MultiEffect {
+            anchors.fill: parent
+            source: artImg
+            visible: opacity > 0.01
+            blurEnabled: win.clockBgBlur
+            blur: 0.34
+            blurMax: 52
+            saturation: 0.80
+            brightness: -0.02
+            opacity: (!win.isClockRetro && standbyMedia.hasTrack && artImg.status === Image.Ready) ? 0.95 : 0.0
+            Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
         }
 
         Rectangle {

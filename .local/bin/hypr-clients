@@ -85,6 +85,9 @@ def inspect_process(pid):
             executable = os.path.basename(cmd.split("\0", 1)[0])
             if executable in ("devin", "devin-cli"):
                 return "devin"
+            # deck (AI agent multiplexer) — node TUI/server under a */deck/ dir
+            if executable == "deck" or "/deck/" in cmd or "deck.js" in cmd:
+                return "deck"
             for tool in KNOWN_TOOLS:
                 if tool == "devin":
                     continue
@@ -118,11 +121,19 @@ def inspect_process(pid):
 
 def get_foreground_process(pid):
     children = get_children(pid)
+    found = []
     for child_pid in children:
-        found = inspect_process(child_pid)
-        if found:
-            return found
-    return None
+        res = inspect_process(child_pid)
+        if res:
+            found.append(res)
+    if not found:
+        return None
+    # Multi-tab terminals: prefer a named tool over a bare interpreter —
+    # a devin/deck tab should win over an idle `node` in another tab.
+    for res in found:
+        if res not in INTERPRETERS:
+            return res
+    return found[0]
 
 def get_stremio_active_names():
     """Names of torrents Stremio is currently streaming (local server stats).
