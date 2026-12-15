@@ -123,16 +123,6 @@ PanelWindow {
 
     WallpaperSource { id: wallSource }
 
-    // Hidden data provider — shares MediaWidget's player detection + hi-res
-    // art search (chromium /tmp thumbs -> yt-dlp ytsearch -> ytimg maxres).
-    MediaWidget {
-        id: standbyMedia
-        embedded: true
-        visible: false
-        width: 0
-        height: 0
-    }
-
     Item {
         id: fadeItem
         anchors.fill: parent
@@ -164,30 +154,6 @@ PanelWindow {
             saturation: 0.30
             brightness: -0.14
             opacity: 0.94
-        }
-
-        // Blurred album art layer over the wallpaper — same treatment as the
-        // lock backdrop so the display clock shows what's playing.
-        CrossfadeImage {
-            id: artImg
-            anchors.fill: parent
-            source: standbyMedia.hasTrack ? standbyMedia.getResolvedArtUrl(standbyMedia.artUrl) : ""
-            fillMode: Image.PreserveAspectCrop
-            sourceSize: win.clockBgBlur ? Qt.size(640, 640) : Qt.size(1280, 1280)
-            fadeDuration: 800
-            visible: false
-        }
-        MultiEffect {
-            anchors.fill: parent
-            source: artImg
-            visible: opacity > 0.01
-            blurEnabled: win.clockBgBlur
-            blur: 0.34
-            blurMax: 52
-            saturation: 0.80
-            brightness: -0.02
-            opacity: (!win.isClockRetro && standbyMedia.hasTrack && artImg.status === Image.Ready) ? 0.95 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
         }
 
         Rectangle {

@@ -1,5 +1,6 @@
 import QtQuick
 import "../theme"
+import "../theme" as ThemeMod
 
 QtObject {
     id: root
@@ -34,13 +35,17 @@ QtObject {
     readonly property string fontFamily: "sans-serif"
 
     // Luminous Accent Palette (Live from Palette singleton; never rewrites Theme.qml)
-    readonly property color blue: isLight ? "#0f172a" : ((Palette && Palette.acc) ? Palette.acc : "#c8b234")       // Primary Dynamic Accent
-    readonly property color blueLight: isLight ? "#1e293b" : ((Palette && Palette.light) ? Palette.light : "#e5d577")  // Highlights & Glow
-    readonly property color blueDeep: isLight ? "#334155" : ((Palette && Palette.deep) ? Palette.deep : "#786916")   // Deep State
-    readonly property color blueMuted: isLight ? "#475569" : ((Palette && Palette.muted) ? Palette.muted : "#bdb270")  // Soft Accent
-    readonly property color cyan: isLight ? "#1e293b" : ((Palette && Palette.light) ? Palette.light : "#e5d577")       // Secondary Glow
+    // NOTE: inside theme/ the bare name "Palette" resolves to the local FILE
+    // (component), shadowing the qmldir singleton — Palette.acc was always
+    // undefined so accents were stuck on the fallbacks. ThemeMod.Palette goes
+    // through the module import and returns the real singleton instance.
+    readonly property color blue: isLight ? "#0f172a" : ThemeMod.Palette.acc       // Primary Dynamic Accent
+    readonly property color blueLight: isLight ? "#1e293b" : ThemeMod.Palette.light  // Highlights & Glow
+    readonly property color blueDeep: isLight ? "#334155" : ThemeMod.Palette.deep   // Deep State
+    readonly property color blueMuted: isLight ? "#475569" : ThemeMod.Palette.muted  // Soft Accent
+    readonly property color cyan: isLight ? "#1e293b" : ThemeMod.Palette.light       // Secondary Glow
     readonly property color frost: isLight ? "#0f172a" : "#f1f5f9"      // Crystalline Contrast
-    readonly property color indigo: isLight ? "#334155" : ((Palette && Palette.deep) ? Palette.deep : "#786916")     // Sub-accent
+    readonly property color indigo: isLight ? "#334155" : ThemeMod.Palette.deep     // Sub-accent
     readonly property color sky: blueLight
     readonly property color mauve: blue
 

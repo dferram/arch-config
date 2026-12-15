@@ -516,7 +516,7 @@ Item {
         // of width), vertically centered around the auth zone. Unrevealed it
         // stays dead center.
         x: root.showControlPanel
-            ? Math.round(root.width * 0.20 - width / 2)
+            ? Math.round(root.width * 0.19 - width / 2)
             : Math.round((parent.width - width) / 2)
         // Revealed: vertically center the WHOLE date+clock group on the same
         // mid-line as the auth column and the widget stack (the date hangs
@@ -529,7 +529,7 @@ Item {
         z: 25
         transformOrigin: Item.Top
         readonly property real fitScale: Math.min(1.0, (root.width - 80) / Math.max(1, width))
-        scale: (root.showControlPanel ? 0.42 : 1.0) * (0.92 + 0.08 * liquidGlassClock.intro) * fitScale
+        scale: (root.showControlPanel ? 0.34 : 1.0) * (0.92 + 0.08 * liquidGlassClock.intro) * fitScale
         opacity: ((!root.isClockRetro && !root.showFocusedCountdown && !(root.ctx.wallpaperMode && !root.showControlPanel)) ? 1.0 : 0.0) * liquidGlassClock.intro
         visible: !root.isClockRetro && opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
@@ -2023,8 +2023,8 @@ Item {
     // ==========================================================================
     Item {
         id: stackZone
-        // Three evenly-spaced columns: clock at 20%, auth at 50%, stack at 80%
-        x: Math.round(root.width * 0.80 - width / 2)
+        // Three columns spread wide: clock ~14%, auth center, stack ~86%
+        x: Math.round(root.width * 0.86 - width / 2)
         anchors.verticalCenter: panel.verticalCenter
         anchors.verticalCenterOffset: panel.slide
         width: 358
