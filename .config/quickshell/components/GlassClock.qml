@@ -31,6 +31,12 @@ Item {
         source: "file://" + Quickshell.shellPath("assets/fonts/Nunito-Black.ttf")
     }
 
+    // Wide futuristic caps face for the "syncopate" style (bundled).
+    FontLoader {
+        id: syncopateLoader
+        source: "file://" + Quickshell.shellPath("assets/fonts/Syncopate-Bold.ttf")
+    }
+
     // One size law for every surface — identical clock on lock and standby.
     readonly property int timePx: {
         let base = Math.round(Math.min(hostWidth * 0.40, hostHeight * 0.50));
@@ -48,20 +54,41 @@ Item {
             case "serif_light":  return "Liberation Serif";
             case "mono":         return "JetBrainsMono Nerd Font";
             case "fira":         return "FiraCode Nerd Font";
+            case "baloo":        return "Baloo 2";
+            case "quicksand":    return "Quicksand";
+            case "syncopate":    return "Syncopate";
+            case "liberation":   return "Liberation Sans";
+            case "plex":         return "BlexMono Nerd Font";
+            case "cascadia":     return "CaskaydiaCove Nerd Font";
+            case "geist":        return "GeistMono Nerd Font";
+            case "iosevka":      return "IosevkaTerm Nerd Font";
+            case "noto":         return "NotoSans Nerd Font";
+            case "zed":          return "ZedMono Nerd Font";
+            case "martian":      return "MartianMono Nerd Font";
             default:             return defaultFont;
         }
     }
     readonly property int timeWeight: {
         switch (style) {
-            case "tahoe":
-            case "chrome":       return Font.Black;
+            case "tahoe":        return Font.Black;
             case "ios_bold":
             case "freesans":
             case "serif":
             case "serif_italic":
+            case "baloo":
+            case "syncopate":
+            case "liberation":
+            case "quicksand":
+            case "geist":
+            case "iosevka":
+            case "noto":
+            case "zed":
+            case "martian":
             case "rails":
             case "outline":      return Font.Bold;
-            case "mono":         return Font.DemiBold;
+            case "mono":
+            case "plex":
+            case "cascadia":     return Font.DemiBold;
             case "rounded":      return Font.Black;
             case "tall":
             case "serif_light":  return Font.Normal;
@@ -73,12 +100,10 @@ Item {
     readonly property bool timeItalic: style === "serif_italic"
     readonly property bool isHollow: style === "outline" || style === "rails"
     readonly property bool isRails: style === "rails"
-    readonly property bool isChrome: style === "chrome"
     readonly property bool isRounded: style === "rounded"
     readonly property real timeSpacing: {
         switch (style) {
-            case "tahoe":
-            case "chrome":       return -3;
+            case "tahoe":        return -3;
             case "ios_bold":     return -2;
             case "rounded":      return -2;
             case "ios_thin":     return 1;
@@ -91,6 +116,17 @@ Item {
             case "serif_light":  return 1;
             case "mono":         return -2;
             case "fira":         return -1;
+            case "baloo":        return -1;
+            case "quicksand":    return 0;
+            case "syncopate":    return 1;
+            case "liberation":   return -1;
+            case "plex":
+            case "cascadia":
+            case "geist":
+            case "zed":
+            case "martian":      return -2;
+            case "iosevka":
+            case "noto":         return -1;
             default:             return -1.5;
         }
     }
@@ -259,7 +295,7 @@ Item {
                             // form over busy art, never a dark fill.
                             Rectangle {
                                 anchors.fill: parent
-                                opacity: (clock.isChrome || clock.isRounded) ? 0.12 : 1.0
+                                opacity: clock.isRounded ? 0.12 : 1.0
                                 gradient: Gradient {
                                     GradientStop { position: 0.0;  color: Qt.rgba(0.0, 0.0, 0.0, clock.isRounded ? 0.05 : 0.08) }
                                     GradientStop { position: 0.52; color: Qt.rgba(0.0, 0.0, 0.0, clock.isRounded ? 0.09 : 0.14) }
@@ -275,36 +311,6 @@ Item {
                                     GradientStop { position: 0.0;  color: Qt.rgba(1.0, 1.0, 1.0, clock.isRounded ? 0.44 : 0.26) }
                                     GradientStop { position: 0.45; color: Qt.rgba(1.0, 1.0, 1.0, clock.isRounded ? 0.22 : 0.10) }
                                     GradientStop { position: 1.0;  color: Qt.rgba(1.0, 1.0, 1.0, clock.isRounded ? 0.30 : 0.16) }
-                                }
-                            }
-                            // LIQUID CHROME body — near-opaque mercury gradient:
-                            // bright crown, mid shadow band, hot specular stripe
-                            // ~2/3 down, then falling off into a darker base.
-                            Rectangle {
-                                anchors.fill: parent
-                                opacity: clock.isChrome ? 0.92 : 0.0
-                                visible: opacity > 0.01
-                                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                                gradient: Gradient {
-                                    GradientStop { position: 0.00; color: "#fbfdff" }
-                                    GradientStop { position: 0.16; color: "#dde5ee" }
-                                    GradientStop { position: 0.34; color: "#8d9aad" }
-                                    GradientStop { position: 0.50; color: "#c9d4e2" }
-                                    GradientStop { position: 0.62; color: "#f4f8fc" }
-                                    GradientStop { position: 0.78; color: "#a3b1c4" }
-                                    GradientStop { position: 1.00; color: "#5f6f84" }
-                                }
-                            }
-                            // Mercury specular stripe — the tight white band that
-                            // sells molten metal.
-                            Rectangle {
-                                anchors.fill: parent
-                                opacity: clock.isChrome ? 0.55 : 0.0
-                                visible: opacity > 0.01
-                                gradient: Gradient {
-                                    GradientStop { position: 0.52; color: Qt.rgba(1, 1, 1, 0.0) }
-                                    GradientStop { position: 0.57; color: Qt.rgba(1, 1, 1, 0.85) }
-                                    GradientStop { position: 0.63; color: Qt.rgba(1, 1, 1, 0.0) }
                                 }
                             }
                             // Specular lift — brighter toward the top edge.
@@ -399,7 +405,7 @@ Item {
                                 text: digit.shownCh
                                 color: "transparent"
                                 style: Text.Outline
-                                styleColor: Qt.rgba(0, 0, 0, clock.isChrome ? 0.62 : 0.48)
+                                styleColor: Qt.rgba(0, 0, 0, 0.48)
                                 font.family: clock.timeFont
                                 font.pixelSize: clock.timePx
                                 font.weight: clock.timeWeight
@@ -423,7 +429,7 @@ Item {
                                 anchors.horizontalCenterOffset: -1.8
                                 anchors.verticalCenterOffset: -1.8
                                 text: digit.shownCh
-                                color: Qt.rgba(1, 1, 1, clock.isChrome ? 0.95 : 0.82)
+                                color: Qt.rgba(1, 1, 1, 0.82)
                                 font.family: clock.timeFont
                                 font.pixelSize: clock.timePx
                                 font.weight: clock.timeWeight
@@ -447,7 +453,7 @@ Item {
                                 anchors.horizontalCenterOffset: 1.6
                                 anchors.verticalCenterOffset: 1.6
                                 text: digit.shownCh
-                                color: Qt.rgba(0, 0, 0, clock.isChrome ? 0.70 : 0.55)
+                                color: Qt.rgba(0, 0, 0, 0.55)
                                 font.family: clock.timeFont
                                 font.pixelSize: clock.timePx
                                 font.weight: clock.timeWeight

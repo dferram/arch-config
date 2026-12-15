@@ -73,7 +73,7 @@ Item {
         onFileChanged: reload()
         onLoaded: {
             let v = text().trim();
-            const validStyles = ["tahoe", "chrome", "ios_bold", "rounded", "ios_thin", "tall", "freesans", "serif", "serif_italic", "serif_light", "outline", "rails", "mono", "fira"];
+            const validStyles = ["tahoe", "ios_bold", "rounded", "baloo", "liberation", "noto", "quicksand", "syncopate", "plex", "cascadia", "geist", "iosevka", "zed", "martian", "ios_thin", "tall", "freesans", "serif", "serif_italic", "serif_light", "outline", "rails", "mono", "fira"];
             if (validStyles.indexOf(v) !== -1) root.glassClockStyle = v;
         }
     }
@@ -646,7 +646,7 @@ Item {
             return maxY;
         }
         width: 396
-        height: 244
+        height: 212
         radius: 24
         z: 35
         color: Qt.rgba(0.14, 0.16, 0.22, 0.72)
@@ -710,18 +710,28 @@ Item {
                 }
             }
 
-            // 12 distinct "12" preview tiles (2 rows x 6)
+            // "12" preview tiles — 8 columns keeps 24 styles on 3 compact rows
             Grid {
                 Layout.fillWidth: true
-                columns: 6
-                columnSpacing: 10
-                rowSpacing: 10
+                columns: 8
+                columnSpacing: 8
+                rowSpacing: 8
                 Repeater {
                     model: [
                         { id: "tahoe",        fontFam: theme.fontFamily,          wt: Font.Black,      it: false, hol: false },
-                        { id: "chrome",       fontFam: theme.fontFamily,          wt: Font.Black,      it: false, hol: false },
                         { id: "ios_bold",     fontFam: "Adwaita Sans",            wt: Font.Bold,       it: false, hol: false },
                         { id: "rounded",      fontFam: "Nunito",                  wt: Font.Black,      it: false, hol: false },
+                        { id: "baloo",        fontFam: "Baloo 2",                 wt: Font.Bold,       it: false, hol: false },
+                        { id: "liberation",   fontFam: "Liberation Sans",         wt: Font.Bold,       it: false, hol: false },
+                        { id: "noto",         fontFam: "NotoSans Nerd Font",      wt: Font.Bold,       it: false, hol: false },
+                        { id: "quicksand",    fontFam: "Quicksand",               wt: Font.Bold,       it: false, hol: false },
+                        { id: "syncopate",    fontFam: "Syncopate",               wt: Font.Bold,       it: false, hol: false },
+                        { id: "plex",         fontFam: "BlexMono Nerd Font",      wt: Font.DemiBold,   it: false, hol: false },
+                        { id: "cascadia",     fontFam: "CaskaydiaCove Nerd Font", wt: Font.DemiBold,   it: false, hol: false },
+                        { id: "geist",        fontFam: "GeistMono Nerd Font",     wt: Font.Bold,       it: false, hol: false },
+                        { id: "iosevka",      fontFam: "IosevkaTerm Nerd Font",   wt: Font.Bold,       it: false, hol: false },
+                        { id: "zed",          fontFam: "ZedMono Nerd Font",       wt: Font.Bold,       it: false, hol: false },
+                        { id: "martian",      fontFam: "MartianMono Nerd Font",   wt: Font.Bold,       it: false, hol: false },
                         { id: "ios_thin",     fontFam: "Adwaita Sans",            wt: Font.ExtraLight, it: false, hol: false },
                         { id: "tall",         fontFam: "Bebas Neue",              wt: Font.Normal,     it: false, hol: false },
                         { id: "freesans",     fontFam: "FreeSans",                wt: Font.Bold,       it: false, hol: false },
@@ -736,7 +746,7 @@ Item {
                     delegate: Rectangle {
                         required property var modelData
                         readonly property bool isSel: root.glassClockStyle === modelData.id
-                        width: 52; height: 48; radius: 12
+                        width: 38; height: 36; radius: 10
                         color: isSel ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.06)
                         border.color: isSel ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(1, 1, 1, 0.14)
                         border.width: isSel ? 1.5 : 1
@@ -748,7 +758,7 @@ Item {
                             style: modelData.hol ? Text.Outline : Text.Normal
                             styleColor: "#ffffff"
                             font.family: modelData.fontFam
-                            font.pixelSize: modelData.id === "tall" ? 26 : 21
+                            font.pixelSize: modelData.id === "tall" ? 19 : 15
                             font.weight: modelData.wt
                             font.italic: modelData.it
                         }

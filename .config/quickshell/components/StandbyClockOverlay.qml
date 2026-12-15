@@ -106,7 +106,7 @@ PanelWindow {
         onFileChanged: reload()
         onLoaded: {
             let v = text().trim();
-            const validStyles = ["tahoe", "chrome", "ios_bold", "rounded", "ios_thin", "tall", "freesans", "serif", "serif_italic", "serif_light", "outline", "rails", "mono", "fira"];
+            const validStyles = ["tahoe", "ios_bold", "rounded", "baloo", "liberation", "noto", "quicksand", "syncopate", "plex", "cascadia", "geist", "iosevka", "zed", "martian", "ios_thin", "tall", "freesans", "serif", "serif_italic", "serif_light", "outline", "rails", "mono", "fira"];
             if (validStyles.indexOf(v) !== -1) win.glassClockStyle = v;
         }
     }
