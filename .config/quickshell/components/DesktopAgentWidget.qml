@@ -88,6 +88,9 @@ Rectangle {
         if (st.indexOf("work") !== -1 || st.indexOf("run") !== -1 || st.indexOf("exec") !== -1 || st.indexOf("think") !== -1) {
             return "#30d158";
         }
+        if (st.indexOf("done") !== -1 || st.indexOf("finish") !== -1 || st.indexOf("complete") !== -1) {
+            return "#bf5af2";
+        }
         if (st.indexOf("open") !== -1 || st.indexOf("idle") !== -1 || st.indexOf("ready") !== -1) {
             return theme.blueLight;
         }
@@ -142,7 +145,7 @@ Rectangle {
                     let d = JSON.parse(text.trim());
                     if (d.ok) {
                         root.actionError = "";
-                        if (act === "kill") {
+                        if (act === "kill" || act === "close-deck-pane") {
                             root.selectedAgent = null;
                             root.refreshNow();
                         }
@@ -383,6 +386,15 @@ Rectangle {
                     anchors.rightMargin: 8
                     spacing: 7
 
+                    // deck group color chip
+                    Rectangle {
+                        visible: !!modelData.groupColor
+                        Layout.preferredWidth: 4
+                        Layout.preferredHeight: 26
+                        radius: 2
+                        color: modelData.groupColor || "transparent"
+                    }
+
                     // Icon + Retro iOS 6 Glossy App Squircle + optional terminal badge
                     Item {
                         Layout.preferredWidth: root.isRetro ? 28 : 24
@@ -476,6 +488,27 @@ Rectangle {
                         }
 
                         Rectangle {
+                            visible: !!modelData.deck
+                            anchors.bottom: parent.bottom
+                            anchors.left: parent.left
+                            width: 13
+                            height: 12
+                            radius: 3
+                            color: "#0a0c14"
+                            border.width: 0
+
+                            Image {
+                                anchors.centerIn: parent
+                                width: 11
+                                height: 11
+                                source: "file:///home/ferram/.local/share/icons/deck.png"
+                                sourceSize: Qt.size(22, 22)
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                            }
+                        }
+
+                        Rectangle {
                             visible: modelData.source === "Browser"
                             anchors.bottom: parent.bottom
                             anchors.left: parent.left
@@ -513,7 +546,8 @@ Rectangle {
 
                         Text {
                             Layout.fillWidth: true
-                            text: (modelData.project || modelData.cwd) || (modelData.source || "Session")
+                            text: (modelData.deck && modelData.groupLabel ? modelData.groupLabel + " · " : "")
+                                  + ((modelData.project || modelData.cwd) || (modelData.source || "Session"))
                             elide: Text.ElideRight
                             color: root.isLight ? "#475569" : theme.textDim
                             font.family: theme.fontFamily
@@ -664,6 +698,13 @@ Rectangle {
                             let rows = [];
                             if (s.cwd) rows.push({ "k": "Dir", "v": s.cwd });
                             rows.push({ "k": "Source", "v": s.source || "Session" });
+                            if (s.deck) {
+                                rows.push({ "k": "Agent", "v": s.deckAgent || "shell" });
+                                rows.push({ "k": "Group", "v": s.groupLabel || "Isolated" });
+                                if (s.branch) rows.push({ "k": "Branch", "v": s.branch });
+                                if (s.lastLine) rows.push({ "k": "Last", "v": s.lastLine });
+                                if (s.queueLength > 0) rows.push({ "k": "Queue", "v": String(s.queueLength) });
+                            }
                             rows.push({ "k": "PID", "v": s.pid ? String(s.pid) : "—" });
                             if (s.uptime) rows.push({ "k": "Uptime", "v": s.uptime });
                             if (s.memMb !== undefined && s.memMb > 0) rows.push({ "k": "RAM", "v": s.memMb + " MB" });
@@ -737,7 +778,9 @@ Rectangle {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (root.selectedAgent && root.selectedAgent.browser) {
+                            if (root.selectedAgent && root.selectedAgent.deck) {
+                                root.runAgentAction("focus-deck", root.selectedAgent.paneId || "deck");
+                            } else if (root.selectedAgent && root.selectedAgent.browser) {
                                 root.runAgentAction("focus-browser", root.selectedAgent.browser);
                             } else if (root.selectedAgent && root.selectedAgent.pid) {
                                 root.runAgentAction("focus", root.selectedAgent.pid);
@@ -770,7 +813,9 @@ Rectangle {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (root.selectedAgent && root.selectedAgent.pid) {
+                            if (root.selectedAgent && root.selectedAgent.deck && root.selectedAgent.paneId) {
+                                root.runAgentAction("close-deck-pane", root.selectedAgent.paneId);
+                            } else if (root.selectedAgent && root.selectedAgent.pid) {
                                 root.runAgentAction("kill", root.selectedAgent.pid);
                             }
                         }

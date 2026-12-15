@@ -33,6 +33,16 @@ BROWSER_EXES = {'chromium', 'chrome', 'google-chrome', 'brave', 'brave-browser',
                 'vivaldi', 'vivaldi-bin', 'msedge', 'microsoft-edge', 'firefox', 'floorp', 'zen'}
 SESSION_DIR_GLOBS = ('.config/*/Sessions', '.config/*/*/Sessions')
 SESSION_FILE_MAX_AGE = 86400  # Ignore session saves older than a day.
+# deck (agent multiplexer) exposes pane state on its local HTTP API.
+DECK_API = 'http://127.0.0.1:4777/api/state'
+DECK_PANES_API = 'http://127.0.0.1:4777/api/panes/'
+DECK_AGENT_ICONS = {
+    'devin': 'devin-desktop.png', 'claude': 'claude.svg',
+    'agy': 'antigravity.png', 'antigravity': 'antigravity.png',
+    'opencode': 'opencode.png', 'gemini': 'gemini.svg',
+    'shell': 'kitty.svg', 'terminal': 'kitty.svg',
+}
+DECK_PROC_RE = re.compile(r'deck[/\\](?:server|tui)\.js|deck[/\\]bin[/\\]deck\.js')
 ASCII_RUN = re.compile(rb'[\x20-\x7e]{4,}')
 UTF16_RUN = re.compile(rb'(?:[\x20-\x7e]\x00){4,}')
 URL_RE = re.compile(r'https?://([A-Za-z0-9.-]+)([A-Za-z0-9._~/-]*)')
@@ -294,7 +304,7 @@ def _subtree_jiffies(pid, children_map, processes):
     return total
 
 
-def summarize(processes):
+def summarize(processes, deck_pids=None):
     agy_status = get_agy_status()
     now = time.time()
     cpu_prev = _load_cpu_state()
@@ -308,6 +318,8 @@ def summarize(processes):
         agent = process['agent']
         if not agent:
             continue
+        if deck_pids and _has_deck_ancestor(pid, processes, deck_pids):
+            continue  # deck panes are reported from the API instead.
         parents = list(ancestors(pid, processes))
         if any(parent['agent'] == agent for parent in parents):
             continue  # Node launcher + native child count as a single session.
@@ -428,6 +440,121 @@ def focus_pid(pid_str):
     return {'ok': False, 'error': 'No matching window found'}
 
 
+def fetch_deck_state(timeout=0.5):
+    """Fetch live pane state from the deck multiplexer, or None when offline."""
+    try:
+        import urllib.request
+        with urllib.request.urlopen(DECK_API, timeout=timeout) as r:
+            data = json.loads(r.read().decode('utf-8', 'replace'))
+        return data if data.get('ok') else None
+    except Exception:
+        return None
+
+
+def _deck_server_pids(processes):
+    """PIDs of deck's server/TUI processes — their PTY children are panes."""
+    pids = set()
+    for pid, proc in processes.items():
+        if DECK_PROC_RE.search(' '.join(proc['args'])):
+            pids.add(pid)
+    return pids
+
+
+def _has_deck_ancestor(pid, processes, deck_pids):
+    seen = {pid}
+    cur = processes[pid]['ppid']
+    while cur in processes and cur not in seen:
+        if cur in deck_pids:
+            return True
+        seen.add(cur)
+        cur = processes[cur]['ppid']
+    return False
+
+
+def deck_pane_rows(state, now):
+    """Convert deck panes into agent-status rows (richer than proc detection)."""
+    rows = []
+    for p in state.get('panes') or []:
+        agent = (p.get('agent') or 'shell').lower()
+        raw_status = (p.get('status') or '').lower()
+        if p.get('done') or raw_status == 'done':
+            state_str = 'Done'
+        elif raw_status == 'stopped':
+            state_str = 'Stopped'
+        elif raw_status in ('waiting', 'ready', 'idle'):
+            state_str = 'Waiting'
+        else:
+            state_str = 'Working'
+        cwd = (p.get('cwd') or '').rstrip('/')
+        created = p.get('createdAt') or 0
+        group_meta = p.get('groupMeta') or {}
+        rows.append({
+            'name': p.get('role') or f"pane {p.get('num')}",
+            'icon': DECK_AGENT_ICONS.get(agent, ''),
+            'source': 'Deck',
+            'state': state_str,
+            'count': 1,
+            'pid': None,
+            'pids': [],
+            'cwd': cwd,
+            'project': Path(cwd).name if cwd else '',
+            'uptime': _format_uptime(now - created / 1000.0) if created else '',
+            'memMb': 0.0,
+            'deck': True,
+            'paneId': p.get('id'),
+            'deckAgent': agent,
+            'group': p.get('group') or 'isolated',
+            'groupLabel': group_meta.get('label', ''),
+            'groupColor': group_meta.get('color', ''),
+            'branch': p.get('branch') or '',
+            'lastLine': (p.get('lastLine') or '').strip(),
+            'queueLength': p.get('queueLength') or 0,
+        })
+    return rows
+
+
+def focus_deck(_arg=''):
+    """Focus the kitty window hosting deck; otherwise open a new tab."""
+    try:
+        raw = subprocess.check_output(['hyprctl', 'clients', '-j'], text=True, timeout=2)
+        clients = json.loads(raw)
+        best = None
+        for c in clients:
+            cls = (c.get('class') or c.get('initialClass') or '').lower()
+            title = (c.get('title') or '').lower()
+            if 'kitty' not in cls:
+                continue
+            if 'deck' in title or '/deck' in (c.get('initialTitle') or '').lower():
+                if best is None or (c.get('focusHistoryID') or 0) > (best.get('focusHistoryID') or 0):
+                    best = c
+        if best and best.get('address'):
+            subprocess.run(['hyprctl', 'dispatch', f'hl.dsp.focus({{ window = "address:{best["address"]}" }})'],
+                           capture_output=True, text=True, timeout=2)
+            return {'ok': True, 'address': best['address']}
+    except Exception:
+        pass
+    try:
+        subprocess.Popen(['deck', 'open', '--tab'],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return {'ok': True, 'opened': True}
+    except Exception as e:
+        return {'ok': False, 'error': str(e)}
+
+
+def close_deck_pane(pane_id):
+    if not pane_id:
+        return {'ok': False, 'error': 'Missing pane id'}
+    try:
+        import urllib.request
+        req = urllib.request.Request(
+            DECK_PANES_API + str(pane_id), method='DELETE')
+        with urllib.request.urlopen(req, timeout=1.5) as r:
+            data = json.loads(r.read().decode('utf-8', 'replace'))
+        return {'ok': bool(data.get('ok'))}
+    except Exception as e:
+        return {'ok': False, 'error': str(e)}
+
+
 def kill_pid(pid_str):
     if not str(pid_str).isdigit():
         return {'ok': False, 'error': 'Invalid PID'}
@@ -465,11 +592,22 @@ def main():
         target = sys.argv[2] if len(sys.argv) > 2 else ''
         print(json.dumps(focus_browser(target)))
         return
+    if mode == 'focus-deck':
+        print(json.dumps(focus_deck(sys.argv[2] if len(sys.argv) > 2 else '')))
+        return
+    if mode == 'close-deck-pane':
+        target = sys.argv[2] if len(sys.argv) > 2 else ''
+        print(json.dumps(close_deck_pane(target)))
+        return
     try:
         processes = read_processes()
-        agents = summarize(processes)
+        deck_state = fetch_deck_state()
+        deck_pids = _deck_server_pids(processes) if deck_state else set()
+        agents = summarize(processes, deck_pids)
         agents += browser_agent_tabs(processes)
-        order = {'Working': 0, 'Waiting': 1, 'Running': 1, 'Service': 2}
+        if deck_state:
+            agents += deck_pane_rows(deck_state, time.time())
+        order = {'Working': 0, 'Waiting': 1, 'Done': 2, 'Running': 2, 'Service': 3}
         agents.sort(key=lambda row: (order.get(row['state'], 1), row['name'], row['source'], row['cwd']))
         print(json.dumps({'available': bool(processes), 'agents': agents}))
     except OSError:

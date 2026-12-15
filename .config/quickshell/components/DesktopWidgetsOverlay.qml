@@ -916,6 +916,25 @@ PanelWindow {
             }
         }
 
+        // 19b. deck Agent Quota pools
+        GridWidgetWrapper {
+            id: itemDeckQuota
+            overlay: desktopWindow
+            widgetKey: "deck_quota"
+            Loader {
+                anchors.fill: parent
+                active: itemDeckQuota.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopDeckQuotaWidget {
+                        anchors.fill: parent
+                        isLive: itemDeckQuota.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
         // 20. GitHub Pull Requests & Notifications Hub
         GridWidgetWrapper {
             id: itemGithubPrs
@@ -1330,6 +1349,7 @@ PanelWindow {
                                 "agenda":    ["#6366f1", "#3730a3", "#ffffff"],
                                 "focus":     ["#ff6b58", "#c2261c", "#ffffff"],
                                 "agents":    ["#a78bfa", "#5b21b6", "#ffffff"],
+                                "deck_quota":["#67e8f9", "#0e7490", "#ffffff"],
                                 "doomsday":  ["#7f1d1d", "#3f0a0a", "#ffffff"],
                                 "nsqk":      ["#f472b6", "#a1104f", "#ffffff"],
                                 "spiderverse":   ["#ef4444", "#7f1d1d", "#ffffff"],
@@ -1364,6 +1384,7 @@ PanelWindow {
                                 { "key": "agenda",    "name": "Today Agenda", "icon": "󰃰", "span": "1x1", "c": 1, "r": 1 },
                                 { "key": "focus",     "name": "Focus Timer",  "icon": "󱎫", "span": "1x1", "c": 1, "r": 1 },
                                 { "key": "agents",    "name": "AI Agents",    "icon": "󰚩", "span": "1x1", "c": 1, "r": 1 },
+                                { "key": "deck_quota", "name": "Agent Quota",  "icon": "󰓅", "span": "1x1", "c": 1, "r": 1 },
                                 { "key": "doomsday",        "name": "Doomsday",          "icon": "󰚌", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "nsqk",            "name": "NSQK Tour",         "icon": "󰔘", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "spiderverse",     "name": "Spider-Verse",      "icon": "󰯊", "span": "2x1", "c": 2, "r": 1 },

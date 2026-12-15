@@ -125,6 +125,15 @@ Rectangle {
     property string resolvedFallbackArtUrl: ""
     readonly property string rawArtUrl: {
         if (!activePlayer) return "";
+        // Browser players dump a tiny thumb to /tmp — when xesam:url carries
+        // the YouTube watch URL the canonical ytimg thumb is far sharper
+        // (sddefault always exists; getResolvedArtUrl upgrades to maxres).
+        try {
+            const meta = activePlayer.metadata;
+            const xu = meta ? (meta["xesam:url"] || "").toString() : "";
+            const m = /(?:youtube\.com\/watch\?[^ ]*v=|youtu\.be\/|youtube\.com\/(?:shorts|embed)\/)([A-Za-z0-9_-]{6,20})/.exec(xu);
+            if (m) return "https://i.ytimg.com/vi/" + m[1] + "/sddefault.jpg";
+        } catch(e) {}
         let u = "";
         try {
             if (activePlayer.trackArtUrl) u = activePlayer.trackArtUrl.toString();
@@ -220,6 +229,10 @@ Rectangle {
             if (platformCache[cacheKey]) return platformCache[cacheKey];
             if (dbName && playerPlatformCache[dbName]) return playerPlatformCache[dbName];
         }
+
+        // Generic fallback — any MPRIS player reporting a track shows as "media"
+        if (tTitle.length > 0) return "media";
+
         return "";
     }
 
@@ -405,8 +418,39 @@ Rectangle {
         }
     }
     onHasActiveMediaChanged: checkDesktopArt()
-    onRawArtUrlChanged: checkDesktopArt()
+    onRawArtUrlChanged: { checkDesktopArt(); searchedArtUrl = ""; maybeSearchHiResArt(); }
     onTrackTitleChanged: checkDesktopArt()
+    onCurrentPlatformChanged: maybeSearchHiResArt()
+
+    // Hi-res art search — chromium hands MPRIS a ~150px thumb under /tmp and
+    // no xesam:url, so when the platform is YouTube ask yt-dlp for the real
+    // video thumbnail by title. Async; the tmp thumb shows until it lands.
+    property string searchedArtUrl: ""
+    property string searchedArtForKey: ""
+
+    function maybeSearchHiResArt() {
+        if (root.rawArtUrl.indexOf("file:///tmp/") !== 0) return;
+        if (root.currentPlatform !== "youtube") return;
+        const title = (root.trackTitle || "").trim();
+        if (title.length < 4) return;
+        const key = (root.activePlayer ? (root.activePlayer.dbusName || "") : "") + "|" + title;
+        if (key === root.searchedArtForKey) return;
+        root.searchedArtForKey = key;
+        artSearchProc.command = ["/home/ferram/.local/bin/yt-dlp",
+            "--no-playlist", "--skip-download", "--no-warnings",
+            "--print", "%(thumbnail)s", "ytsearch1:" + title];
+        artSearchProc.running = true;
+    }
+
+    Process {
+        id: artSearchProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const first = (text || "").trim().split("\n")[0].trim();
+                if (/^https?:\/\//.test(first)) root.searchedArtUrl = first;
+            }
+        }
+    }
     Process {
         id: artCheckProc
         stdout: StdioCollector {
@@ -543,7 +587,7 @@ Rectangle {
         }
     }
 
-    readonly property string trackArtUrl: artIsFallbackIcon ? resolvedFallbackArtUrl : rawArtUrl
+    readonly property string trackArtUrl: artIsFallbackIcon ? resolvedFallbackArtUrl : (searchedArtUrl !== "" ? searchedArtUrl : rawArtUrl)
 
     // Dynamic album-art color palette (hypr-media-palette → 3 colors)
     property color dynamicAlbumColor: "#e2e8f0"
@@ -609,6 +653,19 @@ Rectangle {
         if (url.startsWith("https://i.scdn.co/image/")) {
             let id = url.substring(url.lastIndexOf("/") + 1).split("?")[0];
             if (id) return "file:///home/ferram/.cache/spotify-covers/" + id + ".jpg";
+        }
+        // YouTube/MPRIS thumbnails ship low-res (default/mqdefault ~120-320px) —
+        // request the max-res variant; the Image falls back on error.
+        if (/^(https?:)?\/\/(i\d*\.)?ytimg\.com\//.test(url)) {
+            return url.replace(/\/(default|mqdefault|hqdefault|sddefault|maxresdefault)(\d*)(\.(jpg|jpeg|webp|png))/,
+                               "/maxresdefault$2$3");
+        }
+        // Google-hosted art (YouTube Music / ggpht) carries a =w60-h60 size
+        // suffix — bump it to hi-res.
+        if (/googleusercontent\.com\//.test(url) || /ggpht\.com\//.test(url)) {
+            if (/=w\d+/.test(url))
+                return url.replace(/=w\d+(-h\d+)?(-[a-z0-9]+)*$/i, "=w1200-h1200");
+            return url.replace(/=s\d+(-[a-z0-9]+)*$/i, "=s1200");
         }
         return url;
     }
@@ -1243,7 +1300,7 @@ Rectangle {
                     smooth: true
 
                     onStatusChanged: {
-                        if (status === Image.Error && !useFallbackArt && source.toString().indexOf(".cache/spotify-covers") !== -1) {
+                        if (status === Image.Error && !useFallbackArt) {
                             useFallbackArt = true;
                         }
                     }
