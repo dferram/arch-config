@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- ear pods -->
+  <rect x="18" y="118" width="34" height="64" rx="16" fill="#101826"/>
+  <rect x="204" y="118" width="34" height="64" rx="16" fill="#101826"/>
+  <!-- antenna -->
+  <line x1="128" y1="70" x2="128" y2="40" stroke="#101826" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="128" cy="34" r="10" fill="#101826"/>
+  <!-- head -->
+  <ellipse cx="128" cy="146" rx="94" ry="86" fill="#edf1f5"/>
+  <!-- subtle top-left sheen -->
+  <path d="M 60 108 Q 80 74 128 66" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+  <!-- visor -->
+  <rect x="48" y="106" width="160" height="84" rx="30" fill="#101826"/>
+  <!-- eyes -->
+  <circle cx="95" cy="146" r="17" fill="#f4f7fa"/>
+  <circle cx="161" cy="146" r="17" fill="#f4f7fa"/>
+  <!-- smile -->
+  <rect x="113" y="170" width="30" height="11" rx="5.5" fill="#f4f7fa"/>
+</svg>

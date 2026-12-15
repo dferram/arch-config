@@ -504,6 +504,18 @@ Item {
                     isAi: true
                 };
             }
+            // Agent Deck — AI agent session manager (runs as `node deck.js`,
+            // so it must be checked before the generic Node.js rule below)
+            if (proc === "deck" || proc.indexOf("agent-deck") !== -1 ||
+                titleLower.indexOf("/deck") !== -1 || titleLower.indexOf("deck.js") !== -1 ||
+                titleLower.indexOf("agent messaging") !== -1 ||
+                /(?:^|[\s])deck(?:\s|$)/.test(titleLower)) {
+                return {
+                    icon: "file:///home/ferram/.local/share/icons/deck.png",
+                    isTerminal: true,
+                    isAi: true
+                };
+            }
             // Aider / Open-Interpreter / LLM CLI
             if (proc.indexOf("aider") !== -1 || proc.indexOf("interpreter") !== -1 || proc.indexOf("llm") !== -1 ||
                 titleLower.indexOf("aider") !== -1 || titleLower.indexOf("interpreter") !== -1 || 
