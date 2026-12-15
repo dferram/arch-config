@@ -166,16 +166,18 @@ wallpaper {{
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     # 2. Update live Quickshell palette JSON (no Theme.qml rewrite -> zero Quickshell restart)
+    # IMPORTANT: write IN PLACE — an atomic os.replace() swaps the inode, which
+    # kills QFileSystemWatcher (FileView) after the first rotation. In-place
+    # writes keep the watch alive; the file is tiny so partial reads are a
+    # non-issue (Palette.qml wraps JSON.parse in try/catch anyway).
     palette_cache = HOME / ".cache" / "quickshell-palette.json"
     palette_cache.parent.mkdir(parents=True, exist_ok=True)
-    palette_tmp = palette_cache.with_suffix(".json.tmp")
-    palette_tmp.write_text(json.dumps({
+    palette_cache.write_text(json.dumps({
         "acc": hex_acc,
         "light": hex_light,
         "deep": hex_deep,
         "muted": hex_muted,
     }))
-    os.replace(palette_tmp, palette_cache)
     print("  [OK] Quickshell live palette updated (no restart)")
 
     # 3. Update window borders in Hyprland
