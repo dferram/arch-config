@@ -42,7 +42,7 @@ DECK_AGENT_ICONS = {
     'opencode': 'opencode.png', 'gemini': 'gemini.svg',
     'shell': 'kitty.svg', 'terminal': 'kitty.svg',
 }
-DECK_PROC_RE = re.compile(r'deck[/\\](?:server|tui)\.js|deck[/\\]bin[/\\]deck\.js')
+DECK_PROC_RE = re.compile(r'(?:^|[/\\])deck(?:\.js)?(?:\s|$)|deck[/\\](?:server|tui)\.js')
 ASCII_RUN = re.compile(rb'[\x20-\x7e]{4,}')
 UTF16_RUN = re.compile(rb'(?:[\x20-\x7e]\x00){4,}')
 URL_RE = re.compile(r'https?://([A-Za-z0-9.-]+)([A-Za-z0-9._~/-]*)')
