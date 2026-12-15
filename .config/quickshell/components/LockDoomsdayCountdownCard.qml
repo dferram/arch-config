@@ -7,7 +7,7 @@ import "../theme"
 // ==============================================================================
 // LOCK DOOMSDAY COUNTDOWN CARD — 280x330 Cinematic Obsidian Liquid Glass
 // Sits directly next to LockCalendarCard and before LockEventCountdownCard (NSQK).
-// Target: "Avengers: Doomsday Premiere" (2026-12-16 at 00:00).
+// Target: "Avengers: Doomsday Premiere" (2026-12-16 at 00:35).
 // 5-segment format: MONTHS : DAYS : HOURS : MINUTES : SECONDS
 // Organic Green Candlelight back-illumination: gentle flickering & wavering flame.
 // ==============================================================================
@@ -94,34 +94,39 @@ Item {
 
     function resolveTargetDate() {
         let now = new Date();
+        // The real premiere is the reminder titled *Doomsday* AND categorised
+        // *Marvel* — prep reminders ("Get ready - Doomsday premiere tonight")
+        // and unrelated events on the same date must not hijack the countdown.
+        let premiere = null;
+        let generic = null;
         if (root.reminders && Array.isArray(root.reminders)) {
             for (let i = 0; i < root.reminders.length; i++) {
                 let r = root.reminders[i];
                 let title = (r.title || "").toLowerCase();
                 let cat = (r.category || "").toLowerCase();
-                if (title.indexOf("doomsday") !== -1 || r.date === "2026-12-16" || cat === "marvel") {
-                    if (r.date) {
-                        let parts = r.date.split("-");
-                        let y = parseInt(parts[0], 10);
-                        let m = parseInt(parts[1], 10) - 1;
-                        let d = parseInt(parts[2], 10);
-                        let hr = 0;
-                        let mn = 0;
-                        if (r.time) {
-                            let tparts = r.time.split(":");
-                            hr = parseInt(tparts[0], 10) || 0;
-                            mn = parseInt(tparts[1], 10) || 0;
-                        }
-                        let candidate = new Date(y, m, d, hr, mn, 0);
-                        if (candidate.getTime() > now.getTime()) {
-                            return candidate;
-                        }
-                    }
+                if (title.indexOf("doomsday") === -1 && cat !== "marvel") continue;
+                if (!r.date) continue;
+                let parts = r.date.split("-");
+                if (parts.length !== 3) continue;
+                let hr = 0, mn = 0;
+                if (r.time) {
+                    let tparts = r.time.split(":");
+                    hr = parseInt(tparts[0], 10) || 0;
+                    mn = parseInt(tparts[1], 10) || 0;
+                }
+                let candidate = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10), hr, mn, 0);
+                if (candidate.getTime() <= now.getTime()) continue;
+                if (title.indexOf("doomsday") !== -1 && cat === "marvel") {
+                    if (!premiere || candidate.getTime() < premiere.getTime()) premiere = candidate;
+                } else if (!generic || candidate.getTime() < generic.getTime()) {
+                    generic = candidate;
                 }
             }
         }
-        // Fallback default: December 16, 2026 at 00:00 (Midnight Premiere)
-        return new Date(2026, 11, 16, 0, 0, 0);
+        if (premiere) return premiere;
+        if (generic) return generic;
+        // Fallback default: December 16, 2026 at 00:35 (Wednesday premiere)
+        return new Date(2026, 11, 16, 0, 35, 0);
     }
 
     property bool isPremiereDay: false

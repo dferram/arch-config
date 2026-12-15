@@ -2063,18 +2063,6 @@ Item {
                 }
             }
         }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: 20
-            z: 30
-            text: "Click or Esc to return  ·  Type to unlock"
-            color: theme.textDim
-            opacity: 0.60
-            font.family: theme.fontFamily
-            font.pixelSize: 12
-        }
     }
 
     // Keep keyboard input outside the panel, which is hidden in clock mode.
