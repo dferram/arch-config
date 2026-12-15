@@ -1,5 +1,5 @@
 {
-  "login": "/usr/share/sounds/freedesktop/stereo/service-login.oga",
+  "login": "none",
   "timer": "/home/ferram/.local/share/sounds/apple-piano-riff.ogg",
   "cal_colgate": "/home/ferram/.local/share/sounds/macos/macos-dialog-warning.oga",
   "cal_personal": "",
@@ -13,7 +13,7 @@
   "cal_school": "",
   "cal_bean": "",
   "cal_nba": "/home/ferram/.local/share/sounds/nba.oga",
-  "cal_general": "/home/ferram/.local/share/sounds/macos/macos-device-added.oga",
+  "cal_general": "/home/ferram/.local/share/sounds/macos/macos-battery-full.oga",
   "message": "/home/ferram/.local/share/sounds/macos/macos-bell.oga",
   "agent": "/home/ferram/.local/share/sounds/macos/macos-device-added.oga",
   "media_browser": "",

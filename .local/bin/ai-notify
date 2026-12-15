@@ -166,6 +166,10 @@ def main() -> None:
     elif agent == "codex":
         raw = sys.argv[-1] if len(sys.argv) > 2 else "{}"
         handle_codex(raw)
+    elif agent in {"deck", "antigravity", "agy"}:
+        event = sys.argv[2].lower() if len(sys.argv) > 2 else "notification"
+        display = "deck" if agent == "deck" else "Antigravity"
+        handle_hook_agent(display, display, event, _read_stdin_payload())
 
 
 if __name__ == "__main__":

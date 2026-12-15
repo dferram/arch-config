@@ -331,6 +331,7 @@ PanelWindow {
                 let isDevOrAgentAlert = incomingApp.includes("antigravity") || incomingApp.includes("devin") ||
                     incomingApp.includes("claude") || incomingApp.includes("codex") ||
                     incomingApp.includes("chatgpt") || incomingApp.includes("gemini") ||
+                    incomingApp.includes("opencode") ||
                     incomingSum.includes("antigravity") || incomingSum.includes("agente") || incomingSum.includes("agent");
 
                 let isCalendarOrF1Alert = incomingApp.includes("remind") || incomingSum.includes("remind") ||
@@ -359,6 +360,7 @@ PanelWindow {
             let isAgentNotif = incomingApp.includes("antigravity") || incomingApp.includes("devin") ||
                                incomingApp.includes("claude") || incomingApp.includes("codex") ||
                                incomingApp.includes("chatgpt") || incomingApp.includes("gemini") ||
+                               incomingApp.includes("opencode") ||
                                incomingSum.includes("antigravity") || incomingSum.includes("agente") || incomingSum.includes("agent");
 
             let isSocialNotif = isWhatsAppAlert || incomingApp.includes("instagram") || incomingSum.includes("instagram") ||
@@ -916,6 +918,18 @@ PanelWindow {
                         };
                     }
 
+                    // OpenCode (Monochrome Ink / Zinc Glass)
+                    if (lowerApp.includes("opencode") || ctx.includes("opencode") || ctx.includes("open code")) {
+                        return {
+                            primary: "#e4e4e7",    // Zinc Ink
+                            secondary: "#a1a1aa",  // Mid Zinc
+                            accent: "#71717a",     // Graphite Glow
+                            label: "OPENCODE",
+                            isAntigravity: false,
+                            isNightLight: false
+                        };
+                    }
+
                     // Google Gemini (Gemini Sparkle Blue / Lilac)
                     if (lowerApp.includes("gemini") || ctx.includes("gemini") || ctx.includes("bard")) {
                         return {
@@ -1202,6 +1216,11 @@ PanelWindow {
                     // Claude
                     if (lowerApp.includes("claude") || ctx.includes("claude") || ctx.includes("anthropic")) {
                         return "file:///home/ferram/.local/share/icons/claude.svg";
+                    }
+
+                    // OpenCode
+                    if (lowerApp.includes("opencode") || ctx.includes("opencode") || ctx.includes("open code")) {
+                        return "file:///home/ferram/.local/share/icons/opencode.png";
                     }
 
                     // Gemini

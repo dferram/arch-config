@@ -50,6 +50,20 @@ Item {
     readonly property int nightTempMin: 2500
     readonly property int nightTempMax: 6500
 
+    // Laptop standby clock state (shell.qml IPC target "standby")
+    property bool standbyActive: false
+
+    Process {
+        id: standbyStatusProc
+        command: ["qs", "ipc", "call", "standby", "isActive"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.standbyActive = (text.trim().toLowerCase() === "true");
+            }
+        }
+    }
+
     Process {
         id: nightStatusProc
         command: ["bash", "-c", "/home/ferram/.local/bin/hypr-night-mode status; /home/ferram/.local/bin/hypr-night-mode temp"]
@@ -135,6 +149,7 @@ Item {
             if (root.activePopupId !== "host") {
                 sysInfoProc.running = true;
                 nightStatusProc.running = true;
+                standbyStatusProc.running = true;
                 if (!updatesProc.running) {
                     root.checkingUpdates = true;
                     updatesProc.running = true;
@@ -464,6 +479,31 @@ Item {
                                         onPositionChanged: (m) => { if (pressed) applyX(m.x); }
                                     }
                                 }
+                            }
+                        }
+                        Rectangle { width: parent.width; height: 1; color: parent.parent.divCol }
+
+                        // Standby Clock quick action
+                        Rectangle {
+                            width: parent.width
+                            height: 34
+                            color: retroStbyMa.containsMouse ? (theme.isLight ? "#eef2f8" : "#1d293a") : "transparent"
+                            RowLayout {
+                                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 6
+                                Text { Layout.fillWidth: true; text: "Standby Clock"; color: theme.text; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
+                                Text {
+                                    visible: root.standbyActive
+                                    text: "On"
+                                    color: "#f59e0b"
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                }
+                                Text { text: ">"; color: theme.isLight ? "#9aa5b4" : "#64748b"; font.family: theme.fontFamily; font.pixelSize: 12; font.weight: Font.Bold }
+                            }
+                            MouseArea {
+                                id: retroStbyMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: { root.togglePopup(""); Quickshell.execDetached(["qs", "ipc", "call", "standby", "activate"]); }
                             }
                         }
                         Rectangle { width: parent.width; height: 1; color: parent.parent.divCol }
@@ -963,6 +1003,39 @@ Item {
                                     onPressed: (m) => applyX(m.x)
                                     onPositionChanged: (m) => { if (pressed) applyX(m.x); }
                                 }
+                            }
+                        }
+                    }
+
+                    // Standby Clock quick action
+                    RetroMetalButton {
+                        width: parent.width
+                        height: 30
+                        isRetro: root.isRetro
+                        isLight: theme.isLight
+                        hovered: stbyMa.containsMouse
+                        pressed: stbyMa.pressed
+                        flatColor: stbyMa.containsMouse ? theme.surfaceHover : theme.surface
+                        flatBorder: theme.borderSubtle
+                        flatRadius: theme.radiusSmall
+                        retroRadius: 7
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.standbyActive ? "Standby Clock  ·  Active" : "Standby Clock"
+                            color: root.standbyActive ? theme.peach : theme.text
+                            font.family: theme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+                        MouseArea {
+                            id: stbyMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.togglePopup("");
+                                Quickshell.execDetached(["qs", "ipc", "call", "standby", "activate"]);
                             }
                         }
                     }
