@@ -134,21 +134,22 @@ PanelWindow {
             color: "black"
         }
 
-        // Blurred wallpaper background matching LockSurface
+        // Blurred wallpaper background matching LockSurface — with blur off,
+        // the raw wallpaper shows through untouched (no saturation/dim edits).
         CrossfadeImage {
             id: wallImg
             anchors.fill: parent
             source: win.wallpaperUrl
             fillMode: Image.PreserveAspectCrop
             sourceSize: win.clockBgBlur ? Qt.size(512, 512) : Qt.size(2560, 2560)
-            visible: false
+            visible: !win.clockBgBlur && !win.isClockRetro && status === Image.Ready
         }
         MultiEffect {
             id: wallBlur
             anchors.fill: parent
             source: wallImg
-            visible: !win.isClockRetro && wallImg.status === Image.Ready
-            blurEnabled: win.clockBgBlur
+            visible: win.clockBgBlur && !win.isClockRetro && wallImg.status === Image.Ready
+            blurEnabled: true
             blur: 0.82
             blurMax: 56
             saturation: 0.30
@@ -207,13 +208,31 @@ PanelWindow {
             width: clockRow.implicitWidth + 32
             height: clockRow.implicitHeight
 
+            // iOS-style date above the clock, same as the lock screen
+            Text {
+                id: standbyDate
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: -implicitHeight + 2 + parent.height * parent.scale * 0.06
+                readonly property var dayNames: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+                readonly property var monthNames: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+                text: {
+                    let d = win.now;
+                    return dayNames[d.getDay()] + ", " + monthNames[d.getMonth()] + " " + d.getDate();
+                }
+                color: Qt.rgba(1, 1, 1, 0.82)
+                font.family: theme.fontFamily
+                font.pixelSize: 15
+                font.weight: Font.Medium
+                font.letterSpacing: 0.3
+            }
+
             // Shared Liquid Glass clock — identical digits as the lock screen
             GlassClock {
                 id: clockRow
                 anchors.centerIn: parent
                 now: win.now
                 style: win.glassClockStyle
-                lensSource: wallBlur
+                lensSource: win.clockBgBlur ? wallBlur : wallImg
                 hostWidth: fadeItem.width
                 hostHeight: fadeItem.height
                 defaultFont: theme.fontFamily
