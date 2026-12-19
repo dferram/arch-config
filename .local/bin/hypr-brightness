@@ -6,8 +6,96 @@ Manage screen backlight brightness smoothly via systemd-logind DBus without root
 
 import sys
 import glob
+import os
+import shutil
 import subprocess
+import time
 from pathlib import Path
+
+DDC_BUS_CACHE = Path.home() / ".cache" / "hypr-ddc-bus"
+DDC_TARGET = Path.home() / ".cache" / "hypr-ddc-target"
+DDC_LOCK = Path.home() / ".cache" / "hypr-ddc-lock"
+
+def _ddc_bus():
+    """Return cached i2c bus for the external DDC monitor, detecting once."""
+    if not shutil.which("ddcutil"):
+        return None
+    try:
+        cached = DDC_BUS_CACHE.read_text().strip()
+        if cached.startswith("/dev/i2c-") and Path(cached).exists():
+            return cached
+    except Exception:
+        pass
+    try:
+        out = subprocess.check_output(["ddcutil", "detect", "--brief"],
+                                      stderr=subprocess.DEVNULL, timeout=8).decode()
+    except Exception:
+        return None
+    bus = None
+    for line in out.splitlines():
+        line = line.strip()
+        if line.startswith("I2C bus:"):
+            cand = line.split(":", 1)[1].strip().split()[0]
+            if cand.startswith("/dev/i2c-"):
+                bus = cand
+                break
+    try:
+        if bus:
+            DDC_BUS_CACHE.write_text(bus + "\n")
+        elif DDC_BUS_CACHE.exists():
+            DDC_BUS_CACHE.unlink()
+    except Exception:
+        pass
+    return bus
+
+def set_ddc_brightness(target_pct):
+    """Mirror backlight % to the external monitor over DDC/CI (VCP 0x10).
+
+    Writes the desired % to a target file and spawns a single debounce
+    worker that applies only the latest value (max ~1 write per 220ms) —
+    rapid key presses no longer spam the monitor with discrete jumps.
+    """
+    bus = _ddc_bus()
+    if not bus:
+        return
+    try:
+        DDC_TARGET.write_text(str(target_pct))
+    except Exception:
+        return
+    try:
+        subprocess.Popen([sys.executable, os.path.realpath(__file__), "--ddc-worker", bus],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    except Exception:
+        pass
+
+def ddc_worker(bus):
+    """Debounced DDC applier — only one instance via atomic lock file."""
+    try:
+        fd = os.open(str(DDC_LOCK), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        os.close(fd)
+    except FileExistsError:
+        return
+    applied = -1
+    try:
+        for _ in range(60):  # ~13s ceiling, then give up
+            time.sleep(0.22)
+            try:
+                t = int(DDC_TARGET.read_text().strip())
+            except Exception:
+                break
+            if t != applied:
+                subprocess.run(["ddcutil", "-b", bus.rsplit("-", 1)[-1], "--noverify",
+                                "setvcp", "10", str(t)],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                applied = t
+            else:
+                break  # settled — nothing new since last write
+    finally:
+        try:
+            DDC_LOCK.unlink()
+        except OSError:
+            pass
 
 def find_backlight():
     devices = glob.glob("/sys/class/backlight/*")
@@ -67,6 +155,8 @@ def set_brightness(target_pct):
         print(f"Failed to set brightness: {e}", file=sys.stderr)
         return False
 
+    set_ddc_brightness(target_pct)
+
     # Notify user
     icon = "brightness-low-symbolic" if target_pct < 40 else "brightness-high-symbolic"
     try:
@@ -85,6 +175,10 @@ def set_brightness(target_pct):
     return True
 
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "--ddc-worker":
+        ddc_worker(sys.argv[2])
+        return
+
     if len(sys.argv) < 2:
         name, cur, max_b, pct = get_brightness_info()
         print(f"{pct}%")
