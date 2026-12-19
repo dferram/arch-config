@@ -239,7 +239,7 @@ Item {
         if (c === "Colgate-Palmolive") return { source: "file:///home/ferram/.local/share/icons/cp.svg", width: 13, height: 9 };
         if (c === "School") return { source: "file:///home/ferram/.local/share/icons/troyanos.svg", width: 12, height: 12 };
         if (cLow === "sara" || tLow.indexOf("sara") !== -1) return { source: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg", width: 12, height: 12 };
-        if (cLow === "marvel" || tLow.indexOf("doomsday") !== -1 || tLow.indexOf("marvel") !== -1) return { source: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/marvel.svg", width: 18, height: 9 };
+        if (cLow === "marvel" || tLow.indexOf("doomsday") !== -1 || tLow.indexOf("secret wars") !== -1 || tLow.indexOf("marvel") !== -1) return { source: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/marvel.svg", width: 18, height: 9 };
         if (cLow === "projects") return { source: codeIconUri("#14b8a6"), width: 13, height: 13 };
         if (cLow === "free lance" || cLow === "free-lance" || cLow === "freelance") return { source: codeIconUri("#84cc16"), width: 13, height: 13 };
         if (cLow === "cumpleaños" || cLow === "cumpleanos" || cLow === "birthday" || cLow === "birthdays" || tLow.indexOf("cumpleaños") !== -1 || tLow.indexOf("cumpleanos") !== -1 || tLow.indexOf("birthday") !== -1) return { source: birthdayIconUri(), width: 13, height: 13 };
@@ -3517,7 +3517,7 @@ Item {
                                         property string catLow: (modelData.category || "").toLowerCase()
                                         property string titleLow: (modelData.title || "").toLowerCase()
                                         property bool isSara: catLow === "sara" || titleLow.indexOf("sara") !== -1
-                                        property bool isMarvel: catLow === "marvel" || titleLow.indexOf("doomsday") !== -1 || titleLow.indexOf("marvel") !== -1
+                                        property bool isMarvel: catLow === "marvel" || titleLow.indexOf("doomsday") !== -1 || titleLow.indexOf("secret wars") !== -1 || titleLow.indexOf("marvel") !== -1
                                         property bool isNSQK: titleLow.indexOf("nsqk") !== -1 || titleLow.indexOf("mosca") !== -1
                                         width: dayDetailCol.width
                                         height: hasPhoto ? 58 : 50

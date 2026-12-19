@@ -64,6 +64,7 @@ PanelWindow {
     function dismissNotif(id) {
         let raw = notifMap[id];
         removeNotifEntry(id);
+        notifSoundProc.running = false;
         if (raw) {
             try { raw.dismiss(); } catch(e) {}
         }
@@ -143,7 +144,6 @@ PanelWindow {
     // Empty or missing keys inherit the fallback chain: cal_* -> cal_general -> default.
     // Explicit "none" mutes that category.
     function playNotifSound(categoryKey) {
-        if (notifWindow.isDndOn) return;
         let path = notifSoundConfig[categoryKey];
         if ((path === undefined || path === "") && categoryKey.indexOf("cal_") === 0 && categoryKey !== "cal_general") {
             path = notifSoundConfig["cal_general"];
@@ -164,7 +164,7 @@ PanelWindow {
         let s = ((cat || "") + " " + (summary || "") + " " + (body || "")).toLowerCase();
         if (s.indexOf("sara") !== -1) return "cal_sara";
         if (s.indexOf("nba") !== -1 || s.indexOf("basketball") !== -1) return "cal_nba";
-        if (s.indexOf("marvel") !== -1 || s.indexOf("doomsday") !== -1) return "cal_marvel";
+        if (s.indexOf("marvel") !== -1 || s.indexOf("doomsday") !== -1 || s.indexOf("secret wars") !== -1) return "cal_marvel";
         if (s.indexOf("colgate") !== -1) return "cal_colgate";
         if (s.indexOf("workshop") !== -1) return "cal_workshops";
         if (s.indexOf("community") !== -1 || s.indexOf("figma") !== -1 || s.indexOf("meetup") !== -1) return "cal_community";
@@ -714,7 +714,7 @@ PanelWindow {
                             };
                         }
 
-                        if (fullTxt.includes("marvel") || fullTxt.includes("doomsday")) {
+                        if (fullTxt.includes("marvel") || fullTxt.includes("doomsday") || fullTxt.includes("secret wars")) {
                             return {
                                 primary: "#10b981",
                                 secondary: "#059669",

@@ -21,7 +21,7 @@ Item {
     readonly property string logoLow: (logo || "").toLowerCase().trim()
 
     readonly property bool isSara: catLow === "sara" || titleLow.indexOf("sara") !== -1
-    readonly property bool isMarvel: catLow === "marvel" || titleLow.indexOf("doomsday") !== -1 || titleLow.indexOf("marvel") !== -1
+    readonly property bool isMarvel: catLow === "marvel" || titleLow.indexOf("doomsday") !== -1 || titleLow.indexOf("secret wars") !== -1 || titleLow.indexOf("marvel") !== -1
     readonly property bool isF1: catLow === "f1" || titleLow.indexOf("formula 1") !== -1 || titleLow.indexOf("grand prix") !== -1
     readonly property bool isNba: catLow === "nba" || catLow === "basketball" || titleLow.indexOf("nba") !== -1 || titleLow.indexOf("basketball") !== -1
     readonly property bool isBirthday: catLow === "cumpleaños" || catLow === "cumpleanos" || catLow === "birthday" || catLow === "birthdays" || titleLow.indexOf("cumpleaños") !== -1 || titleLow.indexOf("cumpleanos") !== -1 || titleLow.indexOf("birthday") !== -1

@@ -245,18 +245,6 @@ wallpaper {{
         HYPRLOCK_CONF.write_text(hl_text)
         print("  [OK] Hyprlock check_color synchronized")
 
-    # 9. Desktop notification
-    try:
-        subprocess.run([
-            "notify-send", "-a", "Wallpaper",
-            "-i", str(image_path),
-            "-t", "2500",
-            "Wallpaper Updated",
-            f"{image_path.name}\nAccents synchronized ({hex_acc})."
-        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except Exception:
-        pass
-
     # 9. Quickshell picks up the Theme.qml palette via its own hot-reload —
     # no service restart needed (it would also kill qs -p windows like
     # the Settings hub and the sound picker).

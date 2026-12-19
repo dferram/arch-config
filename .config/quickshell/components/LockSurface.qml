@@ -2234,6 +2234,18 @@ Item {
                                 }
                             }
                         }
+                        Loader {
+                            anchors.fill: parent
+                            active: root.ctx.closestCountdown === "secretwars"
+                            sourceComponent: Component {
+                                LockSecretWarsCountdownCard {
+                                    anchors.fill: parent
+                                    reminders: root.ctx.reminders
+                                    accent: "#ff7a1a"
+                                    active: stackZone.currentPage === "countdown"
+                                }
+                            }
+                        }
 
                         MouseArea {
                             id: cdCardMa
@@ -2371,6 +2383,19 @@ Item {
                         fullscreen: true
                         reminders: root.ctx.reminders
                         accent: "#3b82f6"
+                        active: root.showFocusedCountdown
+                    }
+                }
+            }
+            Loader {
+                anchors.fill: parent
+                active: root.showFocusedCountdown && root.ctx.focusedCountdown === "secretwars"
+                sourceComponent: Component {
+                    LockSecretWarsCountdownCard {
+                        anchors.fill: parent
+                        fullscreen: true
+                        reminders: root.ctx.reminders
+                        accent: "#ff7a1a"
                         active: root.showFocusedCountdown
                     }
                 }
