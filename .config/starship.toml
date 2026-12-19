@@ -31,17 +31,17 @@ ssh_only = false
 format = "[$hostname](#f5f5f5 bold)"
 
 [directory]
-style = "bold #ffcf77"
+style = "bold #e5d577"
 truncate_to_repo = false
 format = "[$path]($style) "
 
 [git_branch]
-style = "bold #ffcf77"
+style = "bold #e5d577"
 symbol = "git"
 format = "[$symbol\\(]($style)[$branch](bold #a6e3a1)[\\)]($style) "
 
 [git_status]
-style = "bold #eda92b"
+style = "bold #c8b234"
 conflicted = "x"
 ahead = "^"
 behind = "v"

@@ -38,7 +38,7 @@ fi
 if command -v fzf &>/dev/null; then
     eval "$(fzf --bash 2>/dev/null)"
     export FZF_DEFAULT_OPTS="--height 45% --layout=reverse --border \
---color=bg+:#18181b,bg:#0a0a0d,spinner:#ffcf77,hl:#ffcf77,fg:#e4e4e7,header:#71717a,info:#ffcf77,pointer:#eda92b,marker:#eda92b,fg+:#ffffff,prompt:#eda92b,hl+:#ffcf77"
+--color=bg+:#18181b,bg:#0a0a0d,spinner:#e5d577,hl:#e5d577,fg:#e4e4e7,header:#71717a,info:#e5d577,pointer:#c8b234,marker:#c8b234,fg+:#ffffff,prompt:#c8b234,hl+:#e5d577"
 
     # Rich preview with bat on Ctrl+T
     if command -v bat &>/dev/null; then
