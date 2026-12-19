@@ -293,7 +293,9 @@ Item {
             readonly property string tier0Src: root.getResolvedArtUrl(root.artUrl)
             readonly property string tier1Src: root.getArtFallbackUrl(tier0Src)
             source: !root.flipArt ? (artTier === 0 ? tier0Src : (artTier === 1 && tier1Src !== "" ? tier1Src : root.artUrl)) : ""
-            fillMode: Image.PreserveAspectCrop
+            // Stremio art is usually a wide title-logo PNG — fit it so the
+            // whole title stays readable instead of zooming/cropping it.
+            fillMode: lockMedia.isStremio ? Image.PreserveAspectFit : Image.PreserveAspectCrop
             sourceSize.width: root.clockBgBlur ? 640 : 1280
             sourceSize.height: root.clockBgBlur ? 640 : 1280
             asynchronous: true
@@ -328,7 +330,7 @@ Item {
             readonly property string tier0Src: root.getResolvedArtUrl(root.artUrl)
             readonly property string tier1Src: root.getArtFallbackUrl(tier0Src)
             source: root.flipArt ? (artTier === 0 ? tier0Src : (artTier === 1 && tier1Src !== "" ? tier1Src : root.artUrl)) : ""
-            fillMode: Image.PreserveAspectCrop
+            fillMode: lockMedia.isStremio ? Image.PreserveAspectFit : Image.PreserveAspectCrop
             sourceSize.width: root.clockBgBlur ? 640 : 1280
             sourceSize.height: root.clockBgBlur ? 640 : 1280
             asynchronous: true
@@ -1436,7 +1438,7 @@ Item {
                         readonly property string tier0Src: root.getResolvedArtUrl(root.artUrl)
                         readonly property string tier1Src: root.getArtFallbackUrl(tier0Src)
                         source: artTier === 0 ? tier0Src : (artTier === 1 && tier1Src !== "" ? tier1Src : root.artUrl)
-                        fillMode: Image.PreserveAspectCrop
+                        fillMode: lockMedia.isStremio ? Image.PreserveAspectFit : Image.PreserveAspectCrop
                         sourceSize.width: 64
                         sourceSize.height: 64
                         asynchronous: true

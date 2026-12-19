@@ -99,7 +99,8 @@ Rectangle {
     }
 
     // Flattens agents into display rows: deck panes grouped under colored
-    // section headers (first-seen order), non-deck sessions appended flat.
+    // section headers (first-seen order); non-deck sessions get a "Standalone"
+    // header when any deck groups exist, flat list otherwise.
     function buildListRows(list) {
         let groups = {}, order = [], ungrouped = [];
         for (let i = 0; i < list.length; i++) {
@@ -117,6 +118,9 @@ Rectangle {
             let g = order[gi], grp = groups[g];
             rows.push({ header: true, label: g, color: grp.color, n: grp.items.length });
             for (let i = 0; i < grp.items.length; i++) rows.push(grp.items[i]);
+        }
+        if (ungrouped.length && order.length) {
+            rows.push({ header: true, label: "Standalone", color: "#64748b", n: ungrouped.length });
         }
         for (let i = 0; i < ungrouped.length; i++) rows.push(ungrouped[i]);
         return rows;
@@ -392,37 +396,58 @@ Rectangle {
                 width: ListView.view.width
                 height: modelData.header ? 22 : ((modelData.deck && modelData.lastLine) ? 56 : 44)
 
-                // Deck group section header
+                // Deck group section header — colored label + fading rule + count chip
                 RowLayout {
+                    id: grpHeader
                     anchors.fill: parent
-                    anchors.leftMargin: 5
+                    anchors.leftMargin: 6
                     anchors.rightMargin: 5
                     visible: !!modelData.header
-                    spacing: 6
+                    spacing: 7
 
-                    Rectangle {
-                        Layout.preferredWidth: 7
-                        Layout.preferredHeight: 7
-                        radius: 4
-                        color: modelData.color || theme.textDim
-                    }
+                    readonly property color grpColor: modelData.color ? modelData.color : theme.textDim
 
                     Text {
-                        Layout.fillWidth: true
                         text: (modelData.label || "").toUpperCase()
-                        color: modelData.color || theme.textDim
+                        color: grpHeader.grpColor
                         font.family: theme.fontFamily
                         font.pixelSize: 8
                         font.weight: Font.Bold
-                        font.letterSpacing: 1.4
+                        font.letterSpacing: 1.6
                         elide: Text.ElideRight
+                        Layout.maximumWidth: implicitWidth
                     }
 
-                    Text {
-                        text: String(modelData.n || "")
-                        color: theme.textMuted
-                        font.family: theme.fontFamily
-                        font.pixelSize: 8
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        Layout.alignment: Qt.AlignVCenter
+                        radius: 1
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: Qt.rgba(grpHeader.grpColor.r, grpHeader.grpColor.g, grpHeader.grpColor.b, 0.50) }
+                            GradientStop { position: 1.0; color: "transparent" }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: grpCntTxt.implicitWidth + 10
+                        Layout.preferredHeight: 13
+                        Layout.alignment: Qt.AlignVCenter
+                        radius: 6
+                        color: Qt.rgba(grpHeader.grpColor.r, grpHeader.grpColor.g, grpHeader.grpColor.b, 0.16)
+                        border.width: 1
+                        border.color: Qt.rgba(grpHeader.grpColor.r, grpHeader.grpColor.g, grpHeader.grpColor.b, 0.38)
+
+                        Text {
+                            id: grpCntTxt
+                            anchors.centerIn: parent
+                            text: String(modelData.n || "")
+                            color: grpHeader.grpColor
+                            font.family: theme.fontFamily
+                            font.pixelSize: 7
+                            font.weight: Font.Bold
+                        }
                     }
                 }
 

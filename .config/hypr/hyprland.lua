@@ -112,7 +112,7 @@ gaps_out = 8,
 border_size = 2,
 
 col = {
-    active_border   = { colors = {'rgba(d8800bee)', 'rgba(f8b75fee)'}, angle = 45 },
+    active_border   = { colors = {'rgba(eda92bee)', 'rgba(ffcf77ee)'}, angle = 45 },
     inactive_border = "rgba(151a2455)",
 },
 
