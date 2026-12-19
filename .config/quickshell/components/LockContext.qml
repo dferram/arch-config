@@ -72,7 +72,7 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 let v = text.trim();
-                if (v === "doomsday" || v === "nsqk" || v === "spiderverse" || v === "friendly_spidey")
+                if (v === "doomsday" || v === "nsqk" || v === "spiderverse" || v === "friendly_spidey" || v === "secretwars")
                     ctx.pendingFocusRestore = v;
                 ctx.tryRestoreFocus();
             }
@@ -437,7 +437,8 @@ Scope {
             { id: "doomsday",        ts: findReminderDate(["doomsday", "marvel"], new Date(2026, 11, 16, 0, 0, 0)) },
             { id: "friendly_spidey", ts: findReminderDate(["friendly", "neighborhood"], new Date(2027, 0, 13, 0, 0, 0)) },
             { id: "nsqk",            ts: findReminderDate(["nsqk", "mosca"], new Date(2027, 1, 27, 20, 0, 0)) },
-            { id: "spiderverse",     ts: findReminderDate(["spider-verse", "spiderverse", "beyond"], new Date(2027, 5, 18, 0, 0, 0)) }
+            { id: "spiderverse",     ts: findReminderDate(["spider-verse", "spiderverse", "beyond"], new Date(2027, 5, 18, 0, 0, 0)) },
+            { id: "secretwars",      ts: findReminderDate(["secret wars", "secretwars"], new Date(2027, 11, 17, 0, 0, 0)) }
         ];
 
         let bestId = "doomsday";

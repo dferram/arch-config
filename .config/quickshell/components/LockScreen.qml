@@ -26,7 +26,7 @@ Scope {
             id: lockSurfaceWindow
             color: "black"
             IdleInhibitor {
-                enabled: sessionLock.locked && !lockContext.standbyInhibitExpired && ((lockContext.revealed && lockContext.focusedCountdown === "doomsday") || lockContext.wallpaperMode)
+                enabled: sessionLock.locked && !lockContext.standbyInhibitExpired && ((lockContext.revealed && (lockContext.focusedCountdown === "doomsday" || lockContext.focusedCountdown === "secretwars")) || lockContext.wallpaperMode)
                 window: lockSurfaceWindow
             }
             LockSurface {
