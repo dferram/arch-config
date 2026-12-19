@@ -8,7 +8,7 @@ import "../theme"
 
 // ==============================================================================
 // STANDBY CLOCK OVERLAY — Laptop screen (eDP-*) ambient lock-style clock
-// Lets media keep playing on an external monitor; wakes on mouse/click/key.
+// Lets media keep playing on an external monitor; wakes on click only.
 // ==============================================================================
 PanelWindow {
     id: win
@@ -34,7 +34,9 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell:standbyClock"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // Never grab keyboard: keys belong to whatever is focused (e.g. the external
+    // monitor). Only a click on this surface itself dismisses the standby clock.
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     anchors {
         top: true
@@ -240,17 +242,12 @@ PanelWindow {
             }
         }
 
-        // Wake ONLY on click on laptop screen or key press (moving cursor won't dismiss)
+        // Wake ONLY on click on laptop screen (moving cursor or typing
+        // elsewhere — e.g. on the external monitor — won't dismiss)
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             onClicked: { if (win.armed) win.dismissed(); }
-        }
-
-        Item {
-            anchors.fill: parent
-            focus: win.active
-            Keys.onPressed: { if (win.active) win.dismissed(); }
         }
     }
 }
