@@ -268,11 +268,17 @@ Rectangle {
 
                 color: repoRowMa.containsMouse
                     ? (root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.09))
-                    : (isBehind ? Qt.rgba(163/255, 113/255, 247/255, 0.08) : (root.isRetro ? (root.isLight ? "#e2e8f0" : "#0a1019") : (root.isLight ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(1, 1, 1, 0.045))))
+                    : (isBehind ? Qt.rgba(163/255, 113/255, 247/255, 0.08)
+                    : (isDirty ? Qt.rgba(210/255, 153/255, 34/255, 0.09)
+                    : (isAhead ? Qt.rgba(88/255, 166/255, 255/255, 0.08)
+                    : (root.isRetro ? (root.isLight ? "#e2e8f0" : "#0a1019") : (root.isLight ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(1, 1, 1, 0.045))))))
                 border.width: root.isRetro ? 1.2 : 1
                 border.color: repoRowMa.containsMouse
                     ? Qt.rgba(88/255, 166/255, 255/255, 0.45)
-                    : (isBehind ? Qt.rgba(163/255, 113/255, 247/255, 0.35) : (root.isRetro ? (root.isLight ? "#94a3b8" : "#334155") : (root.isLight ? Qt.rgba(0, 0, 0, 0.09) : Qt.rgba(1, 1, 1, 0.07))))
+                    : (isBehind ? Qt.rgba(163/255, 113/255, 247/255, 0.35)
+                    : (isDirty ? Qt.rgba(210/255, 153/255, 34/255, 0.38)
+                    : (isAhead ? Qt.rgba(88/255, 166/255, 255/255, 0.32)
+                    : (root.isRetro ? (root.isLight ? "#94a3b8" : "#334155") : (root.isLight ? Qt.rgba(0, 0, 0, 0.09) : Qt.rgba(1, 1, 1, 0.07))))))
 
                 RowLayout {
                     anchors.fill: parent
