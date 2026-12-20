@@ -16,7 +16,7 @@ Scope {
 
     // --- Reveal state: false = monumental OLED flip clock, true = control panel ---
     property bool revealed: false
-    property string focusedCountdown: "" // "" | "doomsday" | "nsqk"
+    property string focusedCountdown: "" // "" | "doomsday" | "nsqk" | "spiderverse" | "friendly_spidey" | "secretwars" | "rivalsdoom"
     property string focusedScreen: ""
     // Focused countdown survives shell reloads / surface recreation (StandBy view).
     readonly property string focusCachePath: Quickshell.env("HOME") + "/.cache/quickshell-lock-focus"
@@ -47,7 +47,7 @@ Scope {
     }
     function refreshStandbyInhibit() {
         standbyInhibitExpired = false;
-        if (locked && (wallpaperMode || focusedCountdown === "doomsday")) standbyInhibitTimer.restart();
+        if (locked && (wallpaperMode || focusedCountdown === "doomsday" || focusedCountdown === "rivalsdoom")) standbyInhibitTimer.restart();
         else standbyInhibitTimer.stop();
     }
     onWallpaperModeChanged: refreshStandbyInhibit()
@@ -72,7 +72,7 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 let v = text.trim();
-                if (v === "doomsday" || v === "nsqk" || v === "spiderverse" || v === "friendly_spidey" || v === "secretwars")
+                if (v === "doomsday" || v === "nsqk" || v === "spiderverse" || v === "friendly_spidey" || v === "secretwars" || v === "rivalsdoom")
                     ctx.pendingFocusRestore = v;
                 ctx.tryRestoreFocus();
             }
@@ -400,7 +400,7 @@ Scope {
     readonly property string closestCountdown: {
         const nowMs = ctx.now ? ctx.now.getTime() : Date.now();
 
-        function findReminderDate(keywords, fallbackDate) {
+        function findReminderDate(keywords, fallbackDate, excludes) {
             if (ctx.reminders && Array.isArray(ctx.reminders)) {
                 for (let i = 0; i < ctx.reminders.length; i++) {
                     const r = ctx.reminders[i];
@@ -411,6 +411,14 @@ Scope {
                         if (title.indexOf(keywords[k]) !== -1 || cat === keywords[k]) {
                             matched = true;
                             break;
+                        }
+                    }
+                    if (matched && excludes) {
+                        for (let e = 0; e < excludes.length; e++) {
+                            if (title.indexOf(excludes[e]) !== -1) {
+                                matched = false;
+                                break;
+                            }
                         }
                     }
                     if (matched && r.date) {
@@ -434,7 +442,8 @@ Scope {
         }
 
         const candidates = [
-            { id: "doomsday",        ts: findReminderDate(["doomsday", "marvel"], new Date(2026, 11, 16, 0, 0, 0)) },
+            { id: "doomsday",        ts: findReminderDate(["doomsday", "marvel"], new Date(2026, 11, 16, 0, 0, 0), ["rivals"]) },
+            { id: "rivalsdoom",      ts: findReminderDate(["rivals"], new Date(2027, 0, 8, 6, 0, 0)) },
             { id: "friendly_spidey", ts: findReminderDate(["friendly", "neighborhood"], new Date(2027, 0, 13, 0, 0, 0)) },
             { id: "nsqk",            ts: findReminderDate(["nsqk", "mosca"], new Date(2027, 1, 27, 20, 0, 0)) },
             { id: "spiderverse",     ts: findReminderDate(["spider-verse", "spiderverse", "beyond"], new Date(2027, 5, 18, 0, 0, 0)) },

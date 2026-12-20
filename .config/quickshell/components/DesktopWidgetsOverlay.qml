@@ -916,6 +916,25 @@ PanelWindow {
             }
         }
 
+        // 18e. Marvel Rivals: Doctor Doom Release Countdown
+        GridWidgetWrapper {
+            id: itemRivalsDoom
+            overlay: desktopWindow
+            widgetKey: "rivalsdoom"
+            Loader {
+                anchors.fill: parent
+                active: itemRivalsDoom.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopRivalsDoomWidget {
+                        anchors.fill: parent
+                        isLive: itemRivalsDoom.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
         // 19. AI Agents Live Monitor
         GridWidgetWrapper {
             id: itemAgents
@@ -1374,6 +1393,7 @@ PanelWindow {
                                 "spiderverse":   ["#ef4444", "#7f1d1d", "#ffffff"],
                                 "friendly_spidey":["#3b82f6", "#1e3a8a", "#ffffff"],
                                 "secretwars": ["#f8fafc", "#94a3b8", "#ffffff"],
+                                "rivalsdoom": ["#3ee6dc", "#065f46", "#ffffff"],
                                 "setup":     ["#8e8e93", "#43434a", "#ffffff"],
                                 "moon":      ["#6366f1", "#1e1b4b", "#ffffff"],
                                 "stocks":    ["#22c55e", "#116932", "#ffffff"],
@@ -1410,6 +1430,7 @@ PanelWindow {
                                 { "key": "spiderverse",     "name": "Spider-Verse",      "icon": "󰯊", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "friendly_spidey", "name": "Spidey S2",         "icon": "󱇪", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "secretwars",      "name": "Secret Wars",       "icon": "󰚌", "span": "2x1", "c": 2, "r": 1 },
+                                { "key": "rivalsdoom",      "name": "Rivals Doom",       "icon": "󰊴", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "setup",     "name": "Desk Setup",   "icon": "󰌌", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "moon",      "name": "Moon & Sky",   "icon": "󰖔", "span": "1x1", "c": 1, "r": 1 },
                                 { "key": "stocks",    "name": "Markets",      "icon": "󰄪", "span": "2x1", "c": 2, "r": 1 },

@@ -30,6 +30,7 @@ Item {
     readonly property bool isChristmasSeason: new Date().getMonth() === 11
 
     property color accent: "#10b981" // Refined Doctor Doom Emerald
+    property color goldText: "#f5c518" // Doomsday golden yellow
     // Rotating poster pool — the stained-glass Avengers "A" stays out on purpose: it reads weak at this size
     readonly property var posterPool: [
         "file://" + Quickshell.shellPath("assets/doomsday-desktop.jpg"),
@@ -120,6 +121,7 @@ Item {
                 let r = root.reminders[i];
                 let title = (r.title || "").toLowerCase();
                 let cat = (r.category || "").toLowerCase();
+                if (title.indexOf("rivals") !== -1) continue; // Marvel Rivals reminders feed their own countdown
                 if (title.indexOf("doomsday") === -1 && cat !== "marvel") continue;
                 if (!r.date) continue;
                 let parts = r.date.split("-");
@@ -224,6 +226,14 @@ Item {
         running: root.isLive
         repeat: true
         onTriggered: root.updateCountdown()
+    }
+
+    // Auto-cycle the poster pool on the desktop too (lock cards rotate per activation)
+    Timer {
+        interval: 30000
+        running: root.isLive && !root.posterOverrideActive
+        repeat: true
+        onTriggered: root.rotatePoster()
     }
 
     Component.onCompleted: updateCountdown()
@@ -702,11 +712,11 @@ Item {
             z: 3
             width: parent.width - 24
 
-            // Top Banner Title: "DOOMSDAY IS COMING" (or "DOOM IS HERE" from Dec 15)
+            // Top Banner Title: "DOOMSDAY IS COMING" (or "DOOMSDAY IS HERE" from Dec 15)
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: root.isPremiereDay ? "DOOM IS HERE" : "DOOMSDAY IS COMING"
-                color: "#ffffff"
+                text: root.isPremiereDay ? "DOOMSDAY IS HERE" : "DOOMSDAY IS COMING"
+                color: root.goldText
                 font.family: theme.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.Black
@@ -748,7 +758,7 @@ Item {
                                     fontFamily: theme.fontFamily
                                     pixelSize: root.width > 400 ? 34 : 28
                                     fontWeight: Font.Bold
-                                    textColor: "#ffffff"
+                                    textColor: root.goldText
                                 }
                             }
 
@@ -759,7 +769,7 @@ Item {
                                 font.pixelSize: 9
                                 font.weight: Font.Bold
                                 font.letterSpacing: 1.0
-                                color: Qt.rgba(255, 255, 255, 0.78)
+                                color: Qt.rgba(245/255, 197/255, 24/255, 0.78)
                             }
                         }
 
@@ -769,7 +779,7 @@ Item {
                             font.family: theme.fontFamily
                             font.pixelSize: root.width > 400 ? 24 : 20
                             font.weight: Font.Bold
-                            color: Qt.rgba(255, 255, 255, 0.45)
+                            color: Qt.rgba(245/255, 197/255, 24/255, 0.45)
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.verticalCenterOffset: -7
                         }
@@ -778,7 +788,7 @@ Item {
             }
         }
 
-        // ---- EVENT ARRIVED: MINIMALIST "DOOM IS HERE" ----
+        // ---- EVENT ARRIVED: MINIMALIST "DOOMSDAY IS HERE" ----
         Text {
             visible: root.eventPassed
             anchors.centerIn: parent
@@ -787,8 +797,8 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             z: 3
-            text: "DOOM IS HERE"
-            color: "#ffffff"
+            text: "DOOMSDAY IS HERE"
+            color: root.goldText
             font.family: theme.fontFamily
             font.pixelSize: root.width > 400 ? 24 : 19
             font.weight: Font.Black

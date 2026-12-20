@@ -79,6 +79,7 @@ alphabetically within each group. For each entry we give:
 | ` DesktopNotesWidget.qml` | Sticky notes / quick‑type notes. | — |
 | ` DesktopPhotoWidget.qml` | Shows a random photo (unsplash‑style). | — |
 | ` DesktopRemindersWidget.qml` | Reminder list (integrates with `hypr-reminders` daemon). | — |
+| ` DesktopRivalsDoomWidget.qml` | Marvel Rivals Doctor Doom release countdown (Season 12); recycled green-power border, rotating Rivals key-art pool. | Keep brand colours (MARVEL badge untouched). |
 | ` DesktopScreenTimeWidget.qml` | Screen‑time tracker (daily/weekly totals). | Fed by `hypr-screentime.service`. |
 | ` DesktopSetupWidget.qml` | Gear‑icon widget that opens the “setup” popup. | — |
 | ` DesktopSpiderVerseWidget.qml` | Spider‑Verse themed widget (logos must keep original colours). | |
@@ -93,6 +94,7 @@ alphabetically within each group. For each entry we give:
 | ` LockCalendarCard.qml` | Calendar on lock screen. | — |
 | ` LockContext.qml` | Base context for lock‑screen widgets. | — |
 | ` LockDoomsdayCountdownCard.qml` | Doomsday countdown (often decorative). | |
+| ` LockRivalsDoomCountdownCard.qml` | Marvel Rivals Doom release countdown card (lock panel + focused stage). | |
 | ` LockEventCountdownCard.qml` | Event countdown (e.g., birthdays). | |
 | ` LockFriendlySpideyCountdownCard.qml` | Spider‑Man countdown (colours unchanged). | |
 | ` LockIconButton.qml` | Button‑style icon on the lock screen. | |

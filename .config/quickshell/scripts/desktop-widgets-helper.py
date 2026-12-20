@@ -110,6 +110,7 @@ DEFAULT_GRID = {
 
     # Workspace 2: Cinematic Premiere & Concert Countdowns
     "doomsday":   { "col": 1, "row": 1, "colSpan": 2, "rowSpan": 1, "type": "doomsday",   "workspace": 2 },
+    "rivalsdoom": { "col": 1, "row": 0, "colSpan": 2, "rowSpan": 1, "type": "rivalsdoom", "workspace": 2 },
     "nsqk":       { "col": 3, "row": 1, "colSpan": 2, "rowSpan": 1, "type": "nsqk",       "workspace": 2 },
     "photo5":     { "col": 2, "row": 2, "colSpan": 2, "rowSpan": 2, "type": "photo5",     "workspace": 2 },
 

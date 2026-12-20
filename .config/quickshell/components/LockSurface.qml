@@ -2248,6 +2248,18 @@ Item {
                                 }
                             }
                         }
+                        Loader {
+                            anchors.fill: parent
+                            active: root.ctx.closestCountdown === "rivalsdoom"
+                            sourceComponent: Component {
+                                LockRivalsDoomCountdownCard {
+                                    anchors.fill: parent
+                                    reminders: root.ctx.reminders
+                                    accent: "#10b981"
+                                    active: stackZone.currentPage === "countdown"
+                                }
+                            }
+                        }
 
                         MouseArea {
                             id: cdCardMa
@@ -2398,6 +2410,20 @@ Item {
                         fullscreen: true
                         reminders: root.ctx.reminders
                         accent: "#ff7a1a"
+                        active: root.showFocusedCountdown
+                    }
+                }
+            }
+
+            Loader {
+                anchors.fill: parent
+                active: root.showFocusedCountdown && root.ctx.focusedCountdown === "rivalsdoom"
+                sourceComponent: Component {
+                    LockRivalsDoomCountdownCard {
+                        anchors.fill: parent
+                        fullscreen: true
+                        reminders: root.ctx.reminders
+                        accent: "#10b981"
                         active: root.showFocusedCountdown
                     }
                 }

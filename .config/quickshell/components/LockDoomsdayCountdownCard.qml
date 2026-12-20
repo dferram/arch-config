@@ -18,6 +18,7 @@ Item {
 
     property var reminders: []
     property color accent: "#10b981" // Refined Doctor Doom Emerald
+    property color goldText: "#f5c518" // Doomsday golden yellow
     property bool active: false
     property bool fullscreen: false
     readonly property real k: fullscreen ? Math.min(Math.max(1.0, width / 500), Math.max(1.0, height / 300)) : 1.0
@@ -104,6 +105,7 @@ Item {
                 let r = root.reminders[i];
                 let title = (r.title || "").toLowerCase();
                 let cat = (r.category || "").toLowerCase();
+                if (title.indexOf("rivals") !== -1) continue; // Marvel Rivals reminders feed their own countdown
                 if (title.indexOf("doomsday") === -1 && cat !== "marvel") continue;
                 if (!r.date) continue;
                 let parts = r.date.split("-");
@@ -642,7 +644,7 @@ Item {
             }
         }
 
-        // ---- EVENT ARRIVED: MINIMALIST "DOOM IS HERE" ----
+        // ---- EVENT ARRIVED: MINIMALIST "DOOMSDAY IS HERE" ----
         Text {
             visible: root.eventPassed
             anchors.centerIn: parent
@@ -652,8 +654,8 @@ Item {
             wrapMode: Text.WordWrap
             lineHeight: 1.18
             z: 3
-            text: "DOOM\nIS HERE"
-            color: "#ffffff"
+            text: "DOOMSDAY\nIS HERE"
+            color: root.goldText
             font.family: theme.fontFamily
             font.pixelSize: Math.round(23 * root.k)
             font.weight: Font.Black
@@ -669,11 +671,11 @@ Item {
             z: 3
             width: parent.width - 24
 
-            // Top Banner Title: "DOOMSDAY IS COMING" (or "DOOM IS HERE" from Dec 15)
+            // Top Banner Title: "DOOMSDAY IS COMING" (or "DOOMSDAY IS HERE" from Dec 15)
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: root.isPremiereDay ? "DOOM IS HERE" : "DOOMSDAY IS COMING"
-                color: "#ffffff"
+                text: root.isPremiereDay ? "DOOMSDAY IS HERE" : "DOOMSDAY IS COMING"
+                color: root.goldText
                 font.family: theme.fontFamily
                 font.pixelSize: Math.round(13 * root.k)
                 font.weight: Font.Black
@@ -696,7 +698,7 @@ Item {
                         fontFamily: theme.fontFamily
                         pixelSize: Math.round(22 * root.k)
                         fontWeight: Font.Bold
-                        textColor: "#ffffff"
+                        textColor: root.goldText
                     }
 
                     Text {
@@ -706,7 +708,7 @@ Item {
                         font.pixelSize: Math.round(8 * root.k)
                         font.weight: Font.Bold
                         font.letterSpacing: 0.8 * root.k
-                        color: Qt.rgba(255, 255, 255, 0.75)
+                        color: Qt.rgba(245/255, 197/255, 24/255, 0.75)
                     }
                 }
 
@@ -715,7 +717,7 @@ Item {
                     font.family: theme.fontFamily
                     font.pixelSize: Math.round(16 * root.k)
                     font.weight: Font.Bold
-                    color: Qt.rgba(255, 255, 255, 0.55)
+                    color: Qt.rgba(245/255, 197/255, 24/255, 0.55)
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: -Math.round(7 * root.k)
                 }
@@ -731,7 +733,7 @@ Item {
                         fontFamily: theme.fontFamily
                         pixelSize: Math.round(22 * root.k)
                         fontWeight: Font.Bold
-                        textColor: "#ffffff"
+                        textColor: root.goldText
                     }
 
                     Text {
@@ -741,7 +743,7 @@ Item {
                         font.pixelSize: Math.round(8 * root.k)
                         font.weight: Font.Bold
                         font.letterSpacing: 0.8 * root.k
-                        color: Qt.rgba(255, 255, 255, 0.75)
+                        color: Qt.rgba(245/255, 197/255, 24/255, 0.75)
                     }
                 }
 
@@ -750,7 +752,7 @@ Item {
                     font.family: theme.fontFamily
                     font.pixelSize: Math.round(16 * root.k)
                     font.weight: Font.Bold
-                    color: Qt.rgba(255, 255, 255, 0.55)
+                    color: Qt.rgba(245/255, 197/255, 24/255, 0.55)
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: -Math.round(7 * root.k)
                 }
@@ -766,7 +768,7 @@ Item {
                         fontFamily: theme.fontFamily
                         pixelSize: Math.round(22 * root.k)
                         fontWeight: Font.Bold
-                        textColor: "#ffffff"
+                        textColor: root.goldText
                     }
 
                     Text {
@@ -776,7 +778,7 @@ Item {
                         font.pixelSize: Math.round(8 * root.k)
                         font.weight: Font.Bold
                         font.letterSpacing: 0.8 * root.k
-                        color: Qt.rgba(255, 255, 255, 0.75)
+                        color: Qt.rgba(245/255, 197/255, 24/255, 0.75)
                     }
                 }
 
@@ -785,7 +787,7 @@ Item {
                     font.family: theme.fontFamily
                     font.pixelSize: Math.round(16 * root.k)
                     font.weight: Font.Bold
-                    color: Qt.rgba(255, 255, 255, 0.55)
+                    color: Qt.rgba(245/255, 197/255, 24/255, 0.55)
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: -Math.round(7 * root.k)
                 }
@@ -801,7 +803,7 @@ Item {
                         fontFamily: theme.fontFamily
                         pixelSize: Math.round(22 * root.k)
                         fontWeight: Font.Bold
-                        textColor: "#ffffff"
+                        textColor: root.goldText
                     }
 
                     Text {
@@ -811,7 +813,7 @@ Item {
                         font.pixelSize: Math.round(7 * root.k)
                         font.weight: Font.Bold
                         font.letterSpacing: 0.6 * root.k
-                        color: Qt.rgba(255, 255, 255, 0.75)
+                        color: Qt.rgba(245/255, 197/255, 24/255, 0.75)
                     }
                 }
 
@@ -820,7 +822,7 @@ Item {
                     font.family: theme.fontFamily
                     font.pixelSize: Math.round(16 * root.k)
                     font.weight: Font.Bold
-                    color: Qt.rgba(255, 255, 255, 0.55)
+                    color: Qt.rgba(245/255, 197/255, 24/255, 0.55)
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: -Math.round(7 * root.k)
                 }
@@ -836,7 +838,7 @@ Item {
                         fontFamily: theme.fontFamily
                         pixelSize: Math.round(22 * root.k)
                         fontWeight: Font.Bold
-                        textColor: "#ffffff"
+                        textColor: root.goldText
                     }
 
                     Text {
@@ -846,7 +848,7 @@ Item {
                         font.pixelSize: Math.round(7 * root.k)
                         font.weight: Font.Bold
                         font.letterSpacing: 0.6 * root.k
-                        color: Qt.rgba(255, 255, 255, 0.75)
+                        color: Qt.rgba(245/255, 197/255, 24/255, 0.75)
                     }
                 }
             }

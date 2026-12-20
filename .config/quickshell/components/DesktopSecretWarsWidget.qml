@@ -121,6 +121,7 @@ Item {
                 let r = root.reminders[i];
                 let title = (r.title || "").toLowerCase();
                 let cat = (r.category || "").toLowerCase();
+                if (title.indexOf("rivals") !== -1) continue; // Marvel Rivals reminders feed their own countdown
                 if (title.indexOf("secret wars") === -1 && title.indexOf("secretwars") === -1 && cat !== "marvel") continue;
                 if (!r.date) continue;
                 let parts = r.date.split("-");
