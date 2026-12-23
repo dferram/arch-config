@@ -11,7 +11,7 @@ ShellRoot {
         implicitWidth: 1280
         implicitHeight: 860
         visible: true
-        color: "#080b12"
+        color: "#060708"
 
         // Static palette — deliberately NOT imported from Theme.qml so this
         // window's qs -p instance is never in the hot-reload path when
@@ -245,6 +245,27 @@ ShellRoot {
             let i = sel.indexOf(p);
             if (i === -1) sel.push(p); else sel.splice(i, 1);
             win.wallSelection = sel;
+            win.saveRotation();
+        }
+        // Whole-folder toggle: select every thumbnail in a section (or drop them all)
+        function sectionAllSelected(items) {
+            for (let i = 0; i < items.length; i++)
+                if (win.wallSelection.indexOf(items[i]) === -1) return false;
+            return items.length > 0;
+        }
+        function toggleSectionSelection(items) {
+            let sel = win.wallSelection.slice();
+            if (win.sectionAllSelected(items)) {
+                sel = sel.filter(function(p) { return items.indexOf(p) === -1; });
+            } else {
+                for (let i = 0; i < items.length; i++)
+                    if (sel.indexOf(items[i]) === -1) sel.push(items[i]);
+            }
+            win.wallSelection = sel;
+            win.saveRotation();
+        }
+        function selectAllWalls() {
+            win.wallSelection = win.wallList.slice();
             win.saveRotation();
         }
 
@@ -623,7 +644,7 @@ ShellRoot {
         Rectangle {
             anchors.fill: parent
             radius: win.isRetro ? 10 : 18
-            color: (win.isLight && !win.isRetro) ? Qt.rgba(0.92, 0.94, 0.97, 0.86) : Qt.rgba(0.06, 0.08, 0.12, 0.84)
+            color: (win.isLight && !win.isRetro) ? Qt.rgba(0.92, 0.94, 0.97, 0.86) : Qt.rgba(0.032, 0.036, 0.042, 0.88)
             border.color: win.isRetro ? Qt.rgba(1, 1, 1, 0.16) : (win.isLight ? Qt.rgba(1, 1, 1, 0.65) : Qt.rgba(1, 1, 1, 0.16))
             border.width: 1
             clip: true
@@ -639,14 +660,14 @@ ShellRoot {
                 }
             }
 
-            // Retro brushed-metal backing when the global theme is retro
+            // Retro brushed-metal backing when the global theme is retro — neutral graphite
             Rectangle {
                 visible: win.isRetro
                 anchors.fill: parent
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: win.isLight ? "#e6ecf3" : "#253140" }
-                    GradientStop { position: 0.5; color: win.isLight ? "#d9e1ec" : "#18212c" }
-                    GradientStop { position: 1.0; color: win.isLight ? "#cbd5e3" : "#0e151e" }
+                    GradientStop { position: 0.0; color: win.isLight ? "#e6ecf3" : "#1f2124" }
+                    GradientStop { position: 0.5; color: win.isLight ? "#d9e1ec" : "#121417" }
+                    GradientStop { position: 1.0; color: win.isLight ? "#cbd5e3" : "#08090b" }
                 }
             }
 
@@ -950,6 +971,17 @@ ShellRoot {
                                     }
 
                                     Text {
+                                        visible: win.slideEnabled
+                                        text: "All"
+                                        color: theme.textDim
+                                        font.family: theme.fontFamily
+                                        font.pixelSize: 10
+                                        font.weight: Font.DemiBold
+                                        Layout.alignment: Qt.AlignVCenter
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.selectAllWalls() }
+                                    }
+
+                                    Text {
                                         visible: win.slideEnabled && win.wallSelection.length > 0
                                         text: "Clear"
                                         color: theme.textDim
@@ -1014,6 +1046,21 @@ ShellRoot {
                                                     font.pixelSize: 10
                                                     anchors.verticalCenter: parent.verticalCenter
                                                 }
+
+                                                // Whole-folder select chip (slideshow mode)
+                                                Rectangle {
+                                                    visible: win.slideEnabled
+                                                    readonly property bool allIn: win.sectionAllSelected(modelData.items)
+                                                    width: secSelAllLbl.implicitWidth + 16
+                                                    height: 24
+                                                    radius: 12
+                                                    color: allIn ? Qt.rgba(0.29, 0.87, 0.50, 0.16) : win.surfColor(0.08)
+                                                    border.color: allIn ? Qt.rgba(0.29, 0.87, 0.50, 0.45) : win.cardBorder()
+                                                    border.width: 1
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    Text { id: secSelAllLbl; anchors.centerIn: parent; text: parent.allIn ? "󰄬 All" : "Select all"; color: parent.allIn ? "#4ade80" : win.textMuted(); font.family: theme.fontFamily; font.pixelSize: 9; font.weight: Font.Bold }
+                                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.toggleSectionSelection(modelData.items) }
+                                                }
                                             }
 
                                             Grid {
@@ -1039,7 +1086,7 @@ ShellRoot {
                                                         Rectangle {
                                                             anchors.fill: parent
                                                             radius: 12
-                                                            color: "#11151d"
+                                                            color: "#101214"
                                                             border.color: parent.isCurrent ? theme.blue : (parent.isSelected ? "#4ade80" : Qt.rgba(1, 1, 1, 0.08))
                                                             border.width: (parent.isCurrent || parent.isSelected) ? 2 : 1
                                                             clip: true
