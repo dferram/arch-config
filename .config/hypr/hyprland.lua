@@ -720,5 +720,5 @@ hl.window_rule({
     match  = { title = "Settings" },
     float  = true,
     center = true,
-    size   = "980 640",
+    size   = "1280 860",
 })

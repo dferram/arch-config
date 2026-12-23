@@ -127,8 +127,11 @@ def apply_wallpaper(image_path: Path):
     print(f"  -> Soft Accent:    {hex_muted}")
 
     # 1. Configure Hyprpaper (with persistent local copy to survive reboots/unmounted media)
+    # Files already inside ~/Pictures/Wallpapers (root or any subfolder) are used
+    # in place — copying them to the root would undo the user's folder layout.
+    wall_root = (PICTURES_DIR / "Wallpapers").resolve()
     local_target = PICTURES_DIR / "Wallpapers" / image_path.name
-    if image_path.resolve() != local_target.resolve():
+    if not image_path.resolve().is_relative_to(wall_root):
         (PICTURES_DIR / "Wallpapers").mkdir(parents=True, exist_ok=True)
         import shutil
         shutil.copy2(image_path, local_target)
@@ -254,8 +257,9 @@ def get_wallpaper_list():
     wall_dir = PICTURES_DIR / "Wallpapers"
     candidates = []
     if wall_dir.exists():
+        # Recursive: user-organized subfolders (Cars/, Marvel/, Sport/, ...) count too
         for ext in ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.JPG", "*.PNG"]:
-            candidates.extend(wall_dir.glob(ext))
+            candidates.extend(wall_dir.rglob(ext))
     for ext in ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.JPG", "*.PNG"]:
         candidates.extend(PICTURES_DIR.glob(ext))
     seen = set()
@@ -268,6 +272,13 @@ def get_wallpaper_list():
                 unique.append(c)
         except Exception:
             pass
+    # Wallpapers tree first (root files, then subfolders grouped alphabetically);
+    # loose images in ~/Pictures come last under their own group.
+    wall_resolved = wall_dir.resolve()
+    unique.sort(key=lambda c: (
+        0 if c.resolve().is_relative_to(wall_resolved) else 1,
+        str(c.parent).lower(),
+        c.name.lower()))
     return unique
 
 def get_current_wallpaper():

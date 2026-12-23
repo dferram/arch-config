@@ -349,7 +349,7 @@ def scan_images_for_widget(w_cfg):
         if not deduped:
             wall_dir = HOME / "Pictures" / "Wallpapers"
             if wall_dir.exists():
-                for item in sorted(wall_dir.iterdir()):
+                for item in sorted(wall_dir.rglob("*")):
                     if item.is_file() and item.suffix in IMAGE_EXTS:
                         deduped.append(str(item.resolve()))
 
