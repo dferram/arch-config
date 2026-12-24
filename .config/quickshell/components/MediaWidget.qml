@@ -32,6 +32,13 @@ Item {
     // so it survives mouse-leave (e.g. while typing in a field).
     property bool hoverPinned: false
 
+    // Popup outro: keep the surface mapped ~450ms so the close anim plays.
+    // (cardOpen drives the card anim; popupOpen only governs the window.)
+    readonly property bool popupOpen: !root.embedded && root.cardOpen && root.hasTrack
+    property bool popupOutro: false
+    onPopupOpenChanged: if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
+    Timer { id: outroTimer; interval: 450; onTriggered: root.popupOutro = false }
+
     Timer {
         id: hoverClose
         interval: 400
@@ -994,7 +1001,7 @@ Item {
         anchor.gravity: Edges.Bottom
         anchor.margins.top: 8
 
-        visible: !root.embedded && root.cardOpen && root.hasTrack
+        visible: !root.embedded && (root.popupOpen || root.popupOutro)
         onVisibleChanged: if (visible) root.updatePalette()
         implicitWidth: 350
         implicitHeight: cardLayout.implicitHeight + 42
@@ -1042,15 +1049,15 @@ Item {
             clip: true
 
             opacity: root.cardOpen ? 1.0 : 0.0
-            scale: root.cardOpen ? 1.0 : 0.95
+            scale: root.cardOpen ? 1.0 : 0.96
             transformOrigin: Item.Top
             transform: Translate {
-                y: root.cardOpen ? 0 : -8
-                Behavior on y { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+                y: root.cardOpen ? 0 : -10
+                Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
             }
 
-            Behavior on opacity { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
-            Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+            Behavior on opacity { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
+            Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
 
             // 1. Ambient Brand Aura (Spotify Green / Platform Brand)
             RadialGradient {

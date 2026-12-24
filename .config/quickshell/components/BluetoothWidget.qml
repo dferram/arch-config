@@ -30,6 +30,12 @@ Item {
         }
     }
 
+    // Popup outro: keep the surface mapped ~450ms so the close anim plays
+    readonly property bool popupOpen: root.activePopupId === "bluetooth"
+    property bool popupOutro: false
+    onPopupOpenChanged: if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
+    Timer { id: outroTimer; interval: 450; onTriggered: root.popupOutro = false }
+
     readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
 
     implicitHeight: pill.implicitHeight
@@ -388,7 +394,7 @@ Item {
         anchor.edges: Edges.Bottom
         anchor.gravity: Edges.Bottom
         anchor.margins.top: 8
-        visible: root.activePopupId === "bluetooth"
+        visible: root.popupOpen || root.popupOutro
         implicitWidth: 320
         implicitHeight: cardLayout.implicitHeight + 36
         color: "transparent"
@@ -419,16 +425,16 @@ Item {
                 retroHeaderHeight: 44
             }
 
-            opacity: popup.visible ? 1.0 : 0.0
-            scale: popup.visible ? 1.0 : 0.95
+            opacity: root.popupOpen ? 1.0 : 0.0
+            scale: root.popupOpen ? 1.0 : 0.96
             transformOrigin: Item.Top
             transform: Translate {
-                y: popup.visible ? 0 : -6
-                Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                y: root.popupOpen ? 0 : -10
+                Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
             }
 
-            Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
+            Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
 
             Column {
                 id: cardLayout

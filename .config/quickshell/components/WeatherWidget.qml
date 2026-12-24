@@ -30,6 +30,12 @@ Item {
         }
     }
 
+    // Popup outro: keep the surface mapped ~450ms so the close anim plays
+    readonly property bool popupOpen: root.activePopupId === "weather"
+    property bool popupOutro: false
+    onPopupOpenChanged: if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
+    Timer { id: outroTimer; interval: 450; onTriggered: root.popupOutro = false }
+
     implicitWidth: pill.implicitWidth
     implicitHeight: pill.implicitHeight
 
@@ -349,7 +355,7 @@ Item {
         anchor.gravity: Edges.Bottom
         anchor.margins.top: 8
 
-        visible: root.activePopupId === "weather"
+        visible: root.popupOpen || root.popupOutro
         implicitWidth: 390
         implicitHeight: cardLayout.implicitHeight + 42
         color: "transparent"
@@ -382,16 +388,16 @@ Item {
             }
             clip: true
 
-            opacity: popup.visible ? 1.0 : 0.0
-            scale: popup.visible ? 1.0 : 0.95
+            opacity: root.popupOpen ? 1.0 : 0.0
+            scale: root.popupOpen ? 1.0 : 0.96
             transformOrigin: Item.Top
             transform: Translate {
-                y: popup.visible ? 0 : -8
-                Behavior on y { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+                y: root.popupOpen ? 0 : -10
+                Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
             }
 
-            Behavior on opacity { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
-            Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+            Behavior on opacity { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
+            Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
 
             // Subtle atmospheric glow at top (Glass only)
             Rectangle {
