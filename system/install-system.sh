@@ -106,9 +106,12 @@ fi
 say "Activating round 2"
 sudo systemctl daemon-reload
 sudo systemctl enable --now powertop-autotune.service
-sudo powertop --auto-tune
+sudo powertop --auto-tune || true
 sudo modprobe ntsync || true
 sudo nmcli general reload || true
+# Build pkgfile's database now, keep it fresh weekly via the timer
+sudo systemctl enable --now pkgfile-update.timer 2>/dev/null || true
+sudo pkgfile --update || true
 
 say "Done. Verify with: swapon --show | free -h | findmnt -o OPTIONS /"
 warn "GRUB menu now shows for 1s — press any key during that second to stop it (Windows entry still available)."
