@@ -1936,6 +1936,57 @@ Rectangle {
     }
     }
 
+    // Franchise emblem backdrop (Avengers/hero logos) — behind the widget content
+    Image {
+        anchors.centerIn: parent
+        z: 0
+        width: parent.height * 0.82
+        height: parent.height * 0.82
+        source: root.heroIconUri !== "" ? root.heroIconUri : (root.trackArtUrl === "" ? root.platformIconSource : "")
+        fillMode: Image.PreserveAspectFit
+        asynchronous: true
+        smooth: true
+        opacity: 0.16
+        visible: !root.isSpiderVerse && root.hasActiveMedia && source !== ""
+    }
+
+    // Album art backdrop when there is no themed logo — Spotify covers fill behind.
+    // Masked to the card's rounded corners like artTile (clip: only cuts rect bounds,
+    // and root.clip is off entirely for Doomsday's aura bleed).
+    Item {
+        id: artBackdropClip
+        anchors.fill: parent
+        z: 0
+        visible: !root.isSpiderVerse && root.hasActiveMedia && root.heroIconUri === "" && root.trackArtUrl !== ""
+
+        layer.enabled: true
+        layer.effect: OpacityMask {
+            maskSource: Rectangle {
+                width: artBackdropClip.width
+                height: artBackdropClip.height
+                radius: root.radius
+            }
+        }
+
+        Image {
+            anchors.fill: parent
+            property bool useFallbackArt: false
+            property string trackedArtUrl: root.trackArtUrl
+            onTrackedArtUrlChanged: useFallbackArt = false
+            source: useFallbackArt ? root.trackArtUrl : root.getResolvedArtUrl(root.trackArtUrl)
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            smooth: true
+            opacity: 0.16
+
+            onStatusChanged: {
+                if (status === Image.Error && !useFallbackArt) {
+                    useFallbackArt = true;
+                }
+            }
+        }
+    }
+
     // Spider-Verse ambient wash — behind the widget content (vinyl stays crisp)
     SpiderVerseGlitchFx {
         anchors.fill: parent
