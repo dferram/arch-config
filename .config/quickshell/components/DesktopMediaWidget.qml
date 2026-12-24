@@ -1180,6 +1180,7 @@ Rectangle {
 
         // Vinyl disc with the album art as center label (audio sources)
         VinylDisc {
+            id: vinylDisc
             visible: !root.isYouTube && !root.isVideoMode && !root.isStremio && !(root.isSpiderMan && !root.isSpiderVerse)
             width: parent.height
             height: parent.height
@@ -1191,10 +1192,11 @@ Rectangle {
             spinning: root.isPlaying
         }
 
-        // Album / Video Artwork Container
+        // Album / Video Artwork Container — hidden: the backdrop already fills the
+        // card with the same art; only the vinyl (audio sources) stays on the left
         Item {
             id: artContainer
-            visible: root.isYouTube || root.isVideoMode || root.isStremio || (root.isSpiderMan && !root.isSpiderVerse)
+            visible: false
             width: (root.isYouTube && !root.isSpiderVerse) ? 174 : parent.height
             height: (root.isYouTube && !root.isSpiderVerse) ? 98 : parent.height
             anchors.verticalCenter: parent.verticalCenter
@@ -1348,9 +1350,9 @@ Rectangle {
             }
         }
 
-        // Track Info & Controls
+        // Track Info & Controls — expands into the space left by the hidden art tile
         Column {
-            width: parent.width - artContainer.width - 14
+            width: parent.width - (artContainer.visible ? artContainer.width + 14 : 0) - (vinylDisc.visible ? vinylDisc.width + 14 : 0)
             anchors.verticalCenter: parent.verticalCenter
             spacing: 7
 
@@ -1936,28 +1938,14 @@ Rectangle {
     }
     }
 
-    // Franchise emblem backdrop (Avengers/hero logos) — behind the widget content
-    Image {
-        anchors.centerIn: parent
-        z: 0
-        width: parent.height * 0.82
-        height: parent.height * 0.82
-        source: root.heroIconUri !== "" ? root.heroIconUri : (root.trackArtUrl === "" ? root.platformIconSource : "")
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
-        smooth: true
-        opacity: 0.16
-        visible: !root.isSpiderVerse && root.hasActiveMedia && source !== ""
-    }
-
-    // Album art backdrop when there is no themed logo — Spotify covers fill behind.
+    // Album art backdrop — the playing artwork fills behind the widget content.
     // Masked to the card's rounded corners like artTile (clip: only cuts rect bounds,
     // and root.clip is off entirely for Doomsday's aura bleed).
     Item {
         id: artBackdropClip
         anchors.fill: parent
         z: 0
-        visible: !root.isSpiderVerse && root.hasActiveMedia && root.heroIconUri === "" && root.trackArtUrl !== ""
+        visible: !root.isSpiderVerse && root.hasActiveMedia && root.trackArtUrl !== ""
 
         layer.enabled: true
         layer.effect: OpacityMask {

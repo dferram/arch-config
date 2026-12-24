@@ -1070,19 +1070,7 @@ Item {
                     }
                 }
 
-                // Platform/hero logo watermark when the player gives no artwork (or it fails to load)
-                Image {
-                    anchors.centerIn: parent
-                    width: 180
-                    height: 180
-                    source: pill.iconSource
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    visible: (root.artUrl === "" || cardArtImg.status === Image.Error) && root.hasTrack
-                    opacity: 0.13
-                }
-
-                // Legibility scrim over the artwork/logo
+                // Legibility scrim over the artwork
                 Rectangle {
                     anchors.fill: parent
                     gradient: Gradient {
@@ -1399,11 +1387,14 @@ Item {
                     spacing: 14
 
                     // Artwork Container with Ambient Glow & Modern Frame
+                    // Only for audio sources (Spotify, SoundCloud…): for video platforms
+                    // the backdrop already fills the card with the same image
                     Item {
                         id: artWrapper
                         width: 88
                         height: 88
                         anchors.verticalCenter: parent.verticalCenter
+                        visible: !(root.isYouTube || root.isStremio || root.isNetflix || root.isDisney || root.isPrimeVideo || (root.isSpiderMan && !root.isSpiderVerse))
                         scale: root.isPlaying ? 1.0 : 0.96
 
                         Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
@@ -1591,9 +1582,9 @@ Item {
                         }
                     }
 
-                    // Metadata Column
+                    // Metadata Column — expands into the freed space when the art tile is hidden
                     Column {
-                        width: parent.width - artWrapper.width - 14
+                        width: parent.width - (artWrapper.visible ? artWrapper.width + 14 : 0)
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
 
