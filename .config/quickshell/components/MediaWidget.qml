@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Mpris
+import "HeroIcons.js" as HeroIcons
 import "../theme"
 
 Item {
@@ -810,21 +811,7 @@ Item {
     property string doomSvgUri: "file:///home/ferram/.local/share/icons/doom.png"
 
     // Franchise/hero emblems — override platform icon like Spider/Doom do
-    property string heroIconUri: {
-        let t = (trackTitle + " " + trackArtist + " " + trackAlbum);
-        if (/\biron.?man\b|tony stark|arc reactor|stark industries/i.test(t)) return "file:///home/ferram/.local/share/icons/ironman.png";
-        if (/\bthor\b|ragnarok|love and thunder|mjolnir|mjölnir|asgard|god of thunder/i.test(t)) return "file:///home/ferram/.local/share/icons/thor.png";
-        if (/\bvenom\b|symbiote|eddie brock|let there be carnage/i.test(t)) return "file:///home/ferram/.local/share/icons/venom.png";
-        if (/\bdeadpool\b|wade wilson|merc with a mouth/i.test(t)) return "file:///home/ferram/.local/share/icons/deadpool.png";
-        if (/black.?panther|wakanda|t'?challa|\bshuri\b/i.test(t)) return "file:///home/ferram/.local/share/icons/blackpanther.png";
-        if (/\bloki\b|god of mischief|time variance authority/i.test(t)) return "file:///home/ferram/.local/share/icons/loki.png";
-        if (/daredevil|dare devil|matt murdock|hell'?s kitchen/i.test(t)) return "file:///home/ferram/.local/share/icons/daredevil.png";
-        if (/star.?wars|mandalorian|\bgrogu\b|skywalker|darth vader|obi.?wan|\bkenobi\b|ahsoka|death star|millennium falcon|lightsaber|clone wars|boba fett|\b(?:sith|vader|jedi|yoda|andor)\b/i.test(t)) return "file:///home/ferram/.local/share/icons/starwars.png";
-        if (/\bporsche\b|\btaycan\b|gt3 rs|911 gt3|\bpanamera\b|\bcayman\b|\bboxster\b|\bmacan\b/i.test(t)) return "file:///home/ferram/.local/share/icons/porsche.png";
-        if (/\bthanos\b|infinity war|infinity gauntlet|\bendgame\b|infinity stones|the snap|el guantelete/i.test(t)) return "file:///home/ferram/.local/share/icons/gauntlet.png";
-        if (/\bavengers?\b|earth'?s mightiest/i.test(t)) return "file:///home/ferram/.local/share/icons/avengers.png";
-        return "";
-    }
+    readonly property string heroIconUri: HeroIcons.iconUri(trackTitle + " " + trackArtist + " " + trackAlbum)
 
     // Lucide Control SVG Vectors (Constant standard theme colors)
     property string shuffleSvgUri: {

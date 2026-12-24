@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "HeroIcons.js" as HeroIcons
 import "../theme"
 
 Item {
@@ -175,19 +176,7 @@ Item {
     property var doomKeywords: ["doomsday", "doctor doom", "dr doom", "dr. doom", "victor von doom", "von doom", "avengers: doomsday", "avengers doomsday", "doom slayer", "doomguy", "fantastic four: first steps"]
 
     // Franchise/hero emblems — same content-brand priority as F1/NBA/Spider/Doom
-    property var heroRules: [
-        { keywords: ["iron man", "ironman", "iron-man", "tony stark", "arc reactor", "stark industries"], icon: "file:///home/ferram/.local/share/icons/ironman.png" },
-        { keywords: ["thor ragnarok", "ragnarok", "love and thunder", "mjolnir", "mjölnir", "asgard", "god of thunder"], pattern: /\bthor\b/i, icon: "file:///home/ferram/.local/share/icons/thor.png" },
-        { keywords: ["venom", "eddie brock", "symbiote", "let there be carnage", "the last dance"], icon: "file:///home/ferram/.local/share/icons/venom.png" },
-        { keywords: ["deadpool", "wade wilson", "merc with a mouth", "deadpool & wolverine", "deadpool and wolverine"], icon: "file:///home/ferram/.local/share/icons/deadpool.png" },
-        { keywords: ["black panther", "black-panther", "blackpanther", "wakanda", "t'challa", "tchalla", "shuri"], icon: "file:///home/ferram/.local/share/icons/blackpanther.png" },
-        { keywords: ["god of mischief", "time variance authority", "loki season", "loki ep"], pattern: /\bloki\b/i, icon: "file:///home/ferram/.local/share/icons/loki.png" },
-        { keywords: ["daredevil", "dare devil", "daredevil: born again", "matt murdock", "hell's kitchen"], icon: "file:///home/ferram/.local/share/icons/daredevil.png" },
-        { keywords: ["star wars", "starwars", "star-wars", "mandalorian", "grogu", "skywalker", "darth vader", "obi-wan", "kenobi", "ahsoka", "death star", "millennium falcon", "lightsaber", "clone wars", "boba fett"], pattern: /\b(?:sith|vader|jedi|yoda|andor)\b/i, icon: "file:///home/ferram/.local/share/icons/starwars.png" },
-        { keywords: ["porsche", "911 gt3", "taycan", "gt3 rs", "cayman", "boxster", "panamera", "macan"], icon: "file:///home/ferram/.local/share/icons/porsche.png" },
-        { keywords: ["thanos", "infinity war", "infinity gauntlet", "endgame", "infinity stones", "the snap", "el guantelete"], icon: "file:///home/ferram/.local/share/icons/gauntlet.png" },
-        { keywords: ["avengers", "the avengers", "avengers assemble", "earth's mightiest"], icon: "file:///home/ferram/.local/share/icons/avengers.png" }
-    ]
+    property var heroRules: HeroIcons.heroRules
 
     // Official Kitty Terminal SVG
     property string kittySvgUri: "file:///home/ferram/.local/share/icons/kitty.svg"
@@ -237,17 +226,7 @@ Item {
         { keywords: root.spiderVerseKeywords, icon: root.milesLogoUri },
         { keywords: root.spiderKeywords, icon: root.spiderUri },
         { keywords: root.doomKeywords, pattern: /\bdoom\b/i, icon: root.doomUri },
-        { keywords: ["iron man", "ironman", "iron-man", "tony stark", "arc reactor"], icon: "file:///home/ferram/.local/share/icons/ironman.png" },
-        { keywords: ["thor ragnarok", "ragnarok", "love and thunder", "mjolnir", "mjölnir", "asgard"], pattern: /\bthor\b/i, icon: "file:///home/ferram/.local/share/icons/thor.png" },
-        { keywords: ["venom", "eddie brock", "symbiote"], icon: "file:///home/ferram/.local/share/icons/venom.png" },
-        { keywords: ["deadpool", "wade wilson"], icon: "file:///home/ferram/.local/share/icons/deadpool.png" },
-        { keywords: ["black panther", "blackpanther", "wakanda", "t'challa", "tchalla"], icon: "file:///home/ferram/.local/share/icons/blackpanther.png" },
-        { keywords: ["god of mischief", "loki season"], pattern: /\bloki\b/i, icon: "file:///home/ferram/.local/share/icons/loki.png" },
-        { keywords: ["daredevil", "dare devil", "matt murdock"], icon: "file:///home/ferram/.local/share/icons/daredevil.png" },
-        { keywords: ["star wars", "starwars", "mandalorian", "skywalker", "darth vader", "obi-wan", "ahsoka", "death star", "lightsaber", "boba fett"], pattern: /\b(?:sith|vader|jedi|yoda)\b/i, icon: "file:///home/ferram/.local/share/icons/starwars.png" },
-        { keywords: ["porsche", "taycan", "gt3 rs", "911 gt3", "panamera", "cayman", "boxster", "macan"], icon: "file:///home/ferram/.local/share/icons/porsche.png" },
-        { keywords: ["thanos", "infinity war", "infinity gauntlet", "endgame", "infinity stones", "the snap", "el guantelete"], icon: "file:///home/ferram/.local/share/icons/gauntlet.png" },
-        { keywords: ["avengers", "the avengers"], icon: "file:///home/ferram/.local/share/icons/avengers.png" },
+        ...HeroIcons.heroTabRules,
         { keywords: ["spaceappschallenge", "space apps challenge", "heimdall.earth", "heimdall"], pattern: /(?:^|[^a-z0-9])nasa(?:$|[^a-z0-9])/, icon: root.nasaSvgUri },
         { keywords: ["colgate", "colpal"], icon: root.cpSvgUri },
         { keywords: ["troyanos", "uaq"], icon: root.troyanosSvgUri },

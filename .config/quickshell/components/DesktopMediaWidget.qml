@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Mpris
+import "HeroIcons.js" as HeroIcons
 import "../theme"
 
 Rectangle {
@@ -336,21 +337,7 @@ Rectangle {
     readonly property string spiderSvgUri: "file:///home/ferram/.local/share/icons/spiderman.png"
     readonly property string milesLogoUri: "file://" + Quickshell.shellPath("assets/miles-spider-logo.png")
     readonly property string doomSvgUri: "file:///home/ferram/.local/share/icons/doom.png"
-    readonly property string heroIconUri: {
-        let t = (trackTitle + " " + trackArtist + " " + trackAlbum);
-        if (/\biron.?man\b|tony stark|arc reactor|stark industries/i.test(t)) return "file:///home/ferram/.local/share/icons/ironman.png";
-        if (/\bthor\b|ragnarok|love and thunder|mjolnir|mjölnir|asgard|god of thunder/i.test(t)) return "file:///home/ferram/.local/share/icons/thor.png";
-        if (/\bvenom\b|symbiote|eddie brock|let there be carnage/i.test(t)) return "file:///home/ferram/.local/share/icons/venom.png";
-        if (/\bdeadpool\b|wade wilson|merc with a mouth/i.test(t)) return "file:///home/ferram/.local/share/icons/deadpool.png";
-        if (/black.?panther|wakanda|t'?challa|\bshuri\b/i.test(t)) return "file:///home/ferram/.local/share/icons/blackpanther.png";
-        if (/\bloki\b|god of mischief|time variance authority/i.test(t)) return "file:///home/ferram/.local/share/icons/loki.png";
-        if (/daredevil|dare devil|matt murdock|hell'?s kitchen/i.test(t)) return "file:///home/ferram/.local/share/icons/daredevil.png";
-        if (/star.?wars|mandalorian|\bgrogu\b|skywalker|darth vader|obi.?wan|\bkenobi\b|ahsoka|death star|millennium falcon|lightsaber|clone wars|boba fett|\b(?:sith|vader|jedi|yoda|andor)\b/i.test(t)) return "file:///home/ferram/.local/share/icons/starwars.png";
-        if (/\bporsche\b|\btaycan\b|gt3 rs|911 gt3|\bpanamera\b|\bcayman\b|\bboxster\b|\bmacan\b/i.test(t)) return "file:///home/ferram/.local/share/icons/porsche.png";
-        if (/\bthanos\b|infinity war|infinity gauntlet|\bendgame\b|infinity stones|the snap|el guantelete/i.test(t)) return "file:///home/ferram/.local/share/icons/gauntlet.png";
-        if (/\bavengers?\b|earth'?s mightiest/i.test(t)) return "file:///home/ferram/.local/share/icons/avengers.png";
-        return "";
-    }
+    readonly property string heroIconUri: HeroIcons.iconUri(trackTitle + " " + trackArtist + " " + trackAlbum)
     readonly property string platformIconSource: {
         if (isF1) return f1SvgUri;
         if (isNba) return nbaSvgUri;
@@ -1034,12 +1021,12 @@ Rectangle {
         // Header strip — sits inside the Aqua band in retro
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 24
+            Layout.preferredHeight: 28
             spacing: 6
 
             Rectangle {
-                Layout.preferredWidth: root.isRetro ? 24 : 22
-                Layout.preferredHeight: root.isRetro ? 24 : 22
+                Layout.preferredWidth: root.isRetro ? 28 : 26
+                Layout.preferredHeight: root.isRetro ? 28 : 26
                 Layout.alignment: Qt.AlignVCenter
                 radius: root.isRetro ? 6 : 0
                 color: "transparent"
@@ -1059,8 +1046,8 @@ Rectangle {
                 Image {
                     anchors.centerIn: parent
                     source: root.platformIconSource
-                    width: root.isRetro ? 22 : (root.isVideoMode ? 20 : 19)
-                    height: root.isRetro ? 22 : (root.isVideoMode ? 20 : 19)
+                    width: root.isRetro ? 26 : (root.isVideoMode ? 24 : 22)
+                    height: root.isRetro ? 26 : (root.isVideoMode ? 24 : 22)
                     sourceSize.width: 24
                     sourceSize.height: 24
                     fillMode: Image.PreserveAspectFit
@@ -1945,7 +1932,7 @@ Rectangle {
         id: artBackdropClip
         anchors.fill: parent
         z: 0
-        visible: !root.isSpiderVerse && root.hasActiveMedia && root.trackArtUrl !== ""
+        visible: root.hasActiveMedia && root.trackArtUrl !== ""
 
         layer.enabled: true
         layer.effect: OpacityMask {
@@ -1983,7 +1970,7 @@ Rectangle {
         isLive: root.isLive
         palette: (root.trackArtUrl !== "" && root.hasDynamicPalette) ? [root.dynamicAlbumColor, root.dynamicAlbumColorSecondary, root.dynamicAlbumColorAccent] : []
         burstEnabled: false
-        backdropSource: root.spiderVerseArtUri
+        backdropSource: ""
         backdropOpacity: 0.62
         backdropCenterY: root.spiderVerseFilm === "beyond" ? 0.43 : 0.5
         halftoneEnabled: false
