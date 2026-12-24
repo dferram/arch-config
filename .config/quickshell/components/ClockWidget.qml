@@ -196,7 +196,7 @@ Item {
             let list = [];
             if (root.f1Calendar && root.f1Calendar[ds]) {
                 let fe = root.f1Calendar[ds];
-                list.push({ title: fe.raceName || "Grand Prix", time: fe.time || "", all_day: false });
+                list.push({ title: fe.raceName || "Grand Prix", time: fe.time || "", all_day: false, category: "F1" });
             }
             for (let i = 0; i < allReminders.length; i++) {
                 let r = allReminders[i];
@@ -215,7 +215,7 @@ Item {
             });
             let top = list[0];
             let day = off === 0 ? "Today" : (off === 1 ? "Tomorrow" : Qt.formatDate(d, "MMM d"));
-            return { title: top.title || "Event", when: day + (top.all_day ? "" : (top.time ? " \u00b7 " + top.time : "")) };
+            return { title: top.title || "Event", when: day + (top.all_day ? "" : (top.time ? " \u00b7 " + top.time : "")), category: top.category || "", notes: top.notes || "", logo: top.logo || "" };
         }
         return null;
     }
@@ -259,6 +259,15 @@ Item {
             if (names.indexOf(n) === -1) names.push(n);
         }
         return names.join(" + ") + " running";
+    }
+
+    function homeTileAccent(i) {
+        if (i === 0) return root.nextEvent ? root.getCategoryColor(root.nextEvent.category, root.nextEvent.title) : theme.blueLight;
+        if (i === 1) return theme.blueLight;
+        if (i === 2) return theme.blue;
+        if (i === 3) return "#8b949e";
+        if (root.agentsList.length > 0) return root.agentStateColor(root.agentsList[0].state);
+        return theme.textDim;
     }
 
     // Pill in the top bar (Pure clean time & date text, plus live timer SVG + countdown if running)
@@ -1285,12 +1294,24 @@ Item {
                                                 height: 42
                                                 radius: 10
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                color: Qt.rgba(1, 1, 1, 0.07)
-                                                border.color: theme.borderSubtle
+                                                property color acc: root.homeTileAccent(root.homeIdx)
+                                                color: Qt.rgba(acc.r, acc.g, acc.b, 0.15)
+                                                border.color: Qt.rgba(acc.r, acc.g, acc.b, 0.5)
                                                 border.width: 1
                                                 clip: true
 
+                                                ReminderCategoryIcon {
+                                                    visible: root.homeIdx === 0 && !!root.nextEvent
+                                                    anchors.centerIn: parent
+                                                    boxSize: 24
+                                                    category: root.nextEvent ? (root.nextEvent.category || "") : ""
+                                                    title: root.nextEvent ? (root.nextEvent.title || "") : ""
+                                                    notes: root.nextEvent ? (root.nextEvent.notes || "") : ""
+                                                    logo: root.nextEvent ? (root.nextEvent.logo || "") : ""
+                                                }
+
                                                 Image {
+                                                    visible: !(root.homeIdx === 0 && !!root.nextEvent)
                                                     anchors.centerIn: parent
                                                     width: 22
                                                     height: 22
