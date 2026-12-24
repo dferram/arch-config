@@ -1,0 +1,8 @@
+# Automatic power-profile switching on AC adapter changes.
+# AC0 is the adapter device name on this laptop (/sys/class/power_supply/AC0).
+# Plugged in -> balanced, on battery -> power-saver.
+# A manual choice via `powerprofilesctl set` (or the settings hub) still
+# wins until the next plug/unplug event.
+
+SUBSYSTEM=="power_supply", KERNEL=="AC*", ENV{POWER_SUPPLY_ONLINE}=="1", RUN+="/usr/bin/powerprofilesctl set balanced"
+SUBSYSTEM=="power_supply", KERNEL=="AC*", ENV{POWER_SUPPLY_ONLINE}=="0", RUN+="/usr/bin/powerprofilesctl set power-saver"

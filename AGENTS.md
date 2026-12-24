@@ -7,6 +7,9 @@
   the system shows must be English.
 - Scripts live in `.local/bin/` (hypr-* convention) and get individually
   symlinked to `~/.local/bin/` by `install.sh`.
+- Root-owned system config lives in `system/etc/` (zram, sysctl, udev,
+  journald, reflector) and is applied by `system/install-system.sh`
+  (sudo). `hwdb/` is the same idea for hwdb rules.
 - Icons live in `.local/share/icons/` (same symlink mechanism).
 - OSD notifications use notify-send with a fixed app name + hints:
   `string:x-canonical-private-synchronous:<key>` + `string:synchronous:<key>`
