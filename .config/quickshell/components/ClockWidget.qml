@@ -34,11 +34,17 @@ Item {
         }
     }
 
-    // Popup outro: keep the surface mapped ~450ms so the close anim plays
+    // Popup outro: keep the surface mapped ~500ms so the close anim plays
     readonly property bool popupOpen: root.activePopupId === "clock"
     property bool popupOutro: false
-    onPopupOpenChanged: if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
-    Timer { id: outroTimer; interval: 450; onTriggered: root.popupOutro = false }
+    property bool contentRevealed: false
+    onPopupOpenChanged: {
+        if (!popupOpen) { popupOutro = true; outroTimer.restart(); contentRevealed = false; }
+        else revealDelay.restart();
+    }
+    Timer { id: outroTimer; interval: 500; onTriggered: root.popupOutro = false }
+    // Two-phase island open: window morphs first, content crossfades in
+    Timer { id: revealDelay; interval: 170; onTriggered: root.contentRevealed = true }
 
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
@@ -928,8 +934,11 @@ Item {
         anchor.margins.top: 0
 
         visible: root.popupOpen || root.popupOutro
-        implicitWidth: 390
-        implicitHeight: Math.min(700, cardLayout.implicitHeight + 38)
+        // Dynamic Island morph: window physically grows from pill size to full card
+        implicitWidth: root.popupOpen ? 390 : Math.max(96, pill.implicitWidth + 14)
+        implicitHeight: root.popupOpen ? Math.min(700, cardLayout.implicitHeight + 38) : 30
+        Behavior on implicitWidth { NumberAnimation { duration: 480; easing.type: Easing.OutQuint } }
+        Behavior on implicitHeight { NumberAnimation { duration: 480; easing.type: Easing.OutQuint } }
         color: "transparent"
 
         // Hover bridge: keeps the popup alive while the pointer is inside it
@@ -958,20 +967,25 @@ Item {
                 retroHeaderHeight: 44
             }
 
-            opacity: root.popupOpen ? 1.0 : 0.0
-            scale: root.popupOpen ? 1.0 : 0.96
-            transformOrigin: Item.Top
-            transform: Translate {
-                y: root.popupOpen ? 0 : -10
-                Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
-            }
+            opacity: 1.0
 
-            Behavior on opacity { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
-            Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
+            // Compact-state label: the pill's clock text rides the morph
+            Text {
+                visible: !root.contentRevealed
+                anchors.centerIn: parent
+                text: root.timeStr
+                color: theme.text
+                font.family: theme.fontFamily
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                z: 10
+            }
 
             // 0. Fixed Retro iOS 6 Navigation Bar (stays pinned above scroll area)
             Item {
                 visible: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+                opacity: root.contentRevealed ? 1.0 : 0.0
+                Behavior on opacity { NumberAnimation { duration: 240 } }
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -990,6 +1004,8 @@ Item {
 
             Flickable {
                 id: mainScroll
+                opacity: root.contentRevealed ? 1.0 : 0.0
+                Behavior on opacity { NumberAnimation { duration: 240 } }
                 anchors.fill: parent
                 anchors.leftMargin: 14
                 anchors.rightMargin: 14
@@ -1053,32 +1069,6 @@ Item {
                         }
                     }
 
-                    // Compact weather strip (the weather lives in the island now, not the bar)
-                    Row {
-                        visible: root.weatherService !== null
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: 6
-
-                        Image {
-                            width: 17
-                            height: 17
-                            anchors.verticalCenter: parent.verticalCenter
-                            source: root.weatherService ? root.weatherService.weatherIconUri : ""
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-                            mipmap: true
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.weatherService ? (root.weatherService.currentTemp + "°  " + root.weatherService.shortDesc + (root.weatherService.currentCity !== "" ? "  ·  " + root.weatherService.currentCity : "") + "  " + "↓" + root.weatherService.lowTemp + "°  ↑" + root.weatherService.highTemp + "°") : ""
-                            color: theme.textSub
-                            font.family: theme.fontFamily
-                            font.pixelSize: 12
-                            font.weight: Font.Medium
-                        }
-                    }
-
                     // Divider
                     Rectangle {
                         width: parent.width
@@ -1092,7 +1082,7 @@ Item {
                         spacing: 6
 
                         Repeater {
-                            model: 2
+                            model: 3
                             Rectangle {
                                 property bool isCur: pageSwipe.currentIndex === index
                                 property bool hasAlert: index === 1 && !!(root.timerService && root.timerService.finishedCount > 0)
@@ -1132,11 +1122,11 @@ Item {
                                 let dx = Math.abs(event.pixelDelta.x) > 0 ? event.pixelDelta.x : event.angleDelta.x;
                                 let dy = Math.abs(event.pixelDelta.y) > 0 ? event.pixelDelta.y : event.angleDelta.y;
                                 if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10 && !swipeCooldown.running) {
-                                    if (dx < 0 && pageSwipe.currentIndex < 1) {
-                                        pageSwipe.currentIndex = 1;
+                                    if (dx < 0 && pageSwipe.currentIndex < 2) {
+                                        pageSwipe.currentIndex += 1;
                                         swipeCooldown.start();
                                     } else if (dx > 0 && pageSwipe.currentIndex > 0) {
-                                        pageSwipe.currentIndex = 0;
+                                        pageSwipe.currentIndex -= 1;
                                         swipeCooldown.start();
                                     }
                                     event.accepted = true;
@@ -1150,7 +1140,7 @@ Item {
                             id: pageSwipe
                             width: parent.width
                             property int currentIndex: 0
-                            implicitHeight: currentIndex === 0 ? calendarTabCol.implicitHeight : timersTabCol.implicitHeight
+                            implicitHeight: currentIndex === 0 ? calendarTabCol.implicitHeight : (currentIndex === 1 ? timersTabCol.implicitHeight : wxTabCol.implicitHeight)
 
                             onCurrentIndexChanged: mainScroll.returnToBounds()
 
@@ -4588,6 +4578,264 @@ Item {
                         }
                     } // end timersTabCol
                             } // end tmrPageItem
+
+                            // PAGE 2: WEATHER (fed by the shared WeatherService)
+                            Item {
+                                id: wxPageItem
+                                width: pageSwipe.width
+                                implicitHeight: wxTabCol.implicitHeight
+                                visible: pageSwipe.currentIndex === 2
+
+                                Column {
+                                    id: wxTabCol
+                                    width: parent.width
+                                    spacing: 12
+
+                                    // Current conditions card
+                                    Rectangle {
+                                        width: parent.width
+                                        implicitHeight: wxNowCol.implicitHeight + 22
+                                        color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
+                                        radius: (root.parentWindow && root.parentWindow.isRetro) ? 10 : theme.radius
+                                        border.color: theme.borderSubtle
+                                        border.width: 1
+
+                                        Column {
+                                            id: wxNowCol
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            anchors.margins: 14
+                                            spacing: 6
+
+                                            RowLayout {
+                                                width: parent.width
+                                                spacing: 14
+
+                                                Image {
+                                                    width: 46
+                                                    height: 46
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    source: root.weatherService ? root.weatherService.weatherIconUri : ""
+                                                    fillMode: Image.PreserveAspectFit
+                                                    smooth: true
+                                                    mipmap: true
+                                                }
+
+                                                Column {
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    spacing: 1
+                                                    Text {
+                                                        text: (root.weatherService ? root.weatherService.currentTemp : "--") + "°"
+                                                        color: theme.text
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 30
+                                                        font.weight: Font.Bold
+                                                    }
+                                                    Text {
+                                                        text: root.weatherService ? (root.weatherService.shortDesc + "  ·  feels " + root.weatherService.feelsLike + "°") : ""
+                                                        color: theme.textSub
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 11
+                                                        font.weight: Font.Medium
+                                                    }
+                                                }
+
+                                                Item { Layout.fillWidth: true }
+
+                                                Column {
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    spacing: 1
+                                                    Text {
+                                                        anchors.right: parent.right
+                                                        text: root.weatherService ? root.weatherService.currentCity : ""
+                                                        color: theme.textSub
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 11
+                                                        font.weight: Font.Medium
+                                                    }
+                                                    Text {
+                                                        anchors.right: parent.right
+                                                        text: root.weatherService ? ("↓" + root.weatherService.lowTemp + "°  ↑" + root.weatherService.highTemp + "°") : ""
+                                                        color: theme.textDim
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 11
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Stat chips: humidity / wind / precip / UV
+                                    Row {
+                                        width: parent.width
+                                        spacing: 8
+
+                                        Repeater {
+                                            model: [
+                                                { k: "HUMIDITY", v: root.weatherService ? root.weatherService.currentHumidity : "--" },
+                                                { k: "WIND", v: root.weatherService ? root.weatherService.currentWind : "--" },
+                                                { k: "PRECIP", v: root.weatherService ? root.weatherService.currentPrecip : "--" },
+                                                { k: "UV", v: root.weatherService ? root.weatherService.currentUv : "--" }
+                                            ]
+
+                                            Rectangle {
+                                                width: (parent.width - 24) / 4
+                                                implicitHeight: wxChipCol.implicitHeight + 14
+                                                color: theme.surface
+                                                radius: 8
+                                                border.color: theme.borderSubtle
+                                                border.width: 1
+
+                                                Column {
+                                                    id: wxChipCol
+                                                    anchors.centerIn: parent
+                                                    spacing: 1
+                                                    Text {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        text: modelData.k
+                                                        color: theme.textDim
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 9
+                                                        font.weight: Font.DemiBold
+                                                        font.letterSpacing: 0.4
+                                                    }
+                                                    Text {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        text: modelData.v
+                                                        color: theme.text
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 11
+                                                        font.weight: Font.DemiBold
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Hourly strip
+                                    Rectangle {
+                                        visible: root.weatherService && root.weatherService.hourlyData.length > 0
+                                        width: parent.width
+                                        implicitHeight: wxHourRow.implicitHeight + 20
+                                        color: theme.surface
+                                        radius: theme.radius
+                                        border.color: theme.borderSubtle
+                                        border.width: 1
+
+                                        Column {
+                                            anchors.centerIn: parent
+                                            width: parent.width - 24
+                                            spacing: 6
+
+                                            Text {
+                                                text: "NEXT HOURS"
+                                                color: theme.textDim
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 9
+                                                font.weight: Font.DemiBold
+                                                font.letterSpacing: 0.5
+                                            }
+
+                                            Row {
+                                                id: wxHourRow
+                                                width: parent.width
+                                                spacing: 0
+
+                                                Repeater {
+                                                    model: root.weatherService ? root.weatherService.hourlyData.slice(0, 6) : []
+
+                                                    Column {
+                                                        width: parent.width / 6
+                                                        spacing: 2
+                                                        Text {
+                                                            anchors.horizontalCenter: parent.horizontalCenter
+                                                            text: modelData.time
+                                                            color: theme.textDim
+                                                            font.family: theme.fontFamily
+                                                            font.pixelSize: 10
+                                                            font.weight: Font.Medium
+                                                        }
+                                                        Text {
+                                                            anchors.horizontalCenter: parent.horizontalCenter
+                                                            text: modelData.temp + "°"
+                                                            color: theme.text
+                                                            font.family: theme.fontFamily
+                                                            font.pixelSize: 12
+                                                            font.weight: Font.DemiBold
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // 3-day forecast
+                                    Rectangle {
+                                        visible: root.weatherService && root.weatherService.dailyForecast.length > 0
+                                        width: parent.width
+                                        implicitHeight: wxDaysCol.implicitHeight + 18
+                                        color: theme.surface
+                                        radius: theme.radius
+                                        border.color: theme.borderSubtle
+                                        border.width: 1
+
+                                        Column {
+                                            id: wxDaysCol
+                                            anchors.centerIn: parent
+                                            width: parent.width - 24
+                                            spacing: 8
+
+                                            Repeater {
+                                                model: root.weatherService ? root.weatherService.dailyForecast : []
+
+                                                Row {
+                                                    width: parent.width
+                                                    spacing: 10
+
+                                                    Text {
+                                                        width: 76
+                                                        text: modelData.label
+                                                        color: index === 0 ? theme.text : theme.textSub
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 11
+                                                        font.weight: index === 0 ? Font.DemiBold : Font.Medium
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                    }
+
+                                                    Image {
+                                                        width: 15
+                                                        height: 15
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        source: root.weatherService ? root.weatherService.weatherSvgUri(modelData.kind, false) : ""
+                                                        fillMode: Image.PreserveAspectFit
+                                                        smooth: true
+                                                    }
+
+                                                    Item { width: Math.max(4, parent.width - 76 - 15 - 84 - 30); height: 1 }
+
+                                                    Text {
+                                                        text: modelData.low + "°"
+                                                        color: theme.textDim
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 11
+                                                        font.weight: Font.Medium
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                    }
+                                                    Text {
+                                                        text: modelData.high + "°"
+                                                        color: theme.text
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 11
+                                                        font.weight: Font.DemiBold
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         } // end pageSwipe
                     } // end pageContainer wrapper Item
                 }
