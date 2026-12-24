@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# hypr-media-art <current-art-file> <search-query>
+#
+# Chromium MPRIS hands us a ~150px thumb under /tmp with no xesam:url.
+# Searching YouTube by title alone is nondeterministic and often lands on
+# a DIFFERENT video's thumbnail, so we verify candidates pixel-wise against
+# the real MPRIS art: print the first candidate URL whose thumbnail matches,
+# otherwise print nothing (caller keeps the original art).
+set -u
+
+cur="${1:-}"
+query="${2:-}"
+[ -f "$cur" ] && [ -n "$query" ] || exit 0
+
+mapfile -t ids < <(yt-dlp --no-playlist --skip-download --no-warnings \
+    --flat-playlist --print '%(id)s' "ytsearch3:$query" 2>/dev/null \
+    | grep -E '^[A-Za-z0-9_-]{6,20}$' | head -3)
+[ "${#ids[@]}" -gt 0 ] || exit 0
+
+cand="$(mktemp /tmp/hypr-media-art.XXXXXX)"
+trap 'rm -f "$cand"' EXIT
+
+match_art() {
+    python3 -W ignore - "$cur" "$cand" <<'PY'
+import sys
+try:
+    from PIL import Image
+    def norm(p):
+        im = Image.open(p).convert('RGB')
+        w, h = im.size
+        nh = min(h, int(w * 9 / 16))  # drop letterbox bars (hqdefault is 4:3)
+        y = (h - nh) // 2
+        return im.crop((0, y, w, y + nh)).resize((32, 18))
+    a, b = norm(sys.argv[1]), norm(sys.argv[2])
+    diff = sum(abs(x - y)
+               for pa, pb in zip(a.getdata(), b.getdata())
+               for x, y in zip(pa, pb)) / (32 * 18 * 3)
+    sys.exit(0 if diff < 22 else 1)
+except Exception:
+    sys.exit(1)
+PY
+}
+
+for id in "${ids[@]}"; do
+    for variant in maxresdefault sddefault hqdefault; do
+        url="https://i.ytimg.com/vi/${id}/${variant}.jpg"
+        curl -sfL --max-time 6 -o "$cand" "$url" || continue
+        [ -s "$cand" ] || continue
+        if match_art; then
+            echo "$url"
+            exit 0
+        fi
+        break  # this id doesn't match — next search hit
+    done
+done
+exit 0

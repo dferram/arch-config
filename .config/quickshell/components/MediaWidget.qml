@@ -396,9 +396,8 @@ Item {
         const key = (root.activePlayer ? (root.activePlayer.dbusName || "") : "") + "|" + title;
         if (key === root.searchedArtForKey) return;
         root.searchedArtForKey = key;
-        artSearchProc.command = ["/home/ferram/.local/bin/yt-dlp",
-            "--no-playlist", "--skip-download", "--no-warnings",
-            "--print", "%(thumbnail)s", "ytsearch1:" + title];
+        artSearchProc.command = ["/home/ferram/.local/bin/hypr-media-art",
+            root.rawArtUrl.substring(7), title];
         artSearchProc.running = true;
     }
 
