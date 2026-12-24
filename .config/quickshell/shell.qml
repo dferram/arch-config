@@ -29,6 +29,11 @@ ShellRoot {
         }
     }
 
+    // Shared Weather Service (wttr.in) — feeds the clock popup's weather row
+    WeatherService {
+        id: sharedWeatherService
+    }
+
     // Shared Multi-Screen Timer Service (persisted via hypr-reminders)
     QtObject {
         id: sharedTimerService
@@ -923,25 +928,12 @@ ShellRoot {
                         id: centerSection
                         z: 1
                         anchors.centerIn: parent
-                        spacing: 14
-
-                        WeatherWidget {
-                            parentWindow: barWindow
-                            activePopupId: barWindow.currentPopup
-                            onTogglePopup: (id) => barWindow.togglePopup(id)
-                        }
-
-                        Row {
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: barWindow.isRetro ? 1 : 0
-                            Rectangle { width: 1; height: barWindow.isRetro ? 17 : 16; color: barWindow.isRetro ? (barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6)) : theme.borderSubtle }
-                            Rectangle { visible: barWindow.isRetro; width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
-                        }
 
                         ClockWidget {
                             parentWindow: barWindow
                             activePopupId: barWindow.currentPopup
                             timerService: sharedTimerService
+                            weatherService: sharedWeatherService
                             onTogglePopup: (id) => barWindow.togglePopup(id)
                         }
                     }

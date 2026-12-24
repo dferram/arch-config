@@ -18,6 +18,7 @@ Item {
     required property var parentWindow
     property string activePopupId: ""
     property var timerService: null
+    property var weatherService: null
     signal togglePopup(string id)
 
     // Hover-open: hovering reveals the popup unpinned; a click pins it open
@@ -1049,6 +1050,32 @@ Item {
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
                             }
+                        }
+                    }
+
+                    // Compact weather strip (the weather lives in the island now, not the bar)
+                    Row {
+                        visible: root.weatherService !== null
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 6
+
+                        Image {
+                            width: 17
+                            height: 17
+                            anchors.verticalCenter: parent.verticalCenter
+                            source: root.weatherService ? root.weatherService.weatherIconUri : ""
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            mipmap: true
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.weatherService ? (root.weatherService.currentTemp + "°  " + root.weatherService.shortDesc + (root.weatherService.currentCity !== "" ? "  ·  " + root.weatherService.currentCity : "") + "  " + "↓" + root.weatherService.lowTemp + "°  ↑" + root.weatherService.highTemp + "°") : ""
+                            color: theme.textSub
+                            font.family: theme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
                         }
                     }
 

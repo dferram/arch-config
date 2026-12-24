@@ -174,6 +174,7 @@ Item {
         iconSource: root.archPillSvgUri
         text: "Arch"
         showText: pill.hovered || root.activePopupId === "host"
+        customPadding: 14
         accentColor: theme.blue
         active: root.activePopupId === "host"
         pulsingIcon: root.activePopupId === "host"
