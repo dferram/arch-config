@@ -737,8 +737,8 @@ ShellRoot {
                 // Margins for modern floating bar
                 margins {
                     top: 0
-                    left: 12
-                    right: 12
+                    left: 0
+                    right: 0
                 }
 
                 // Bar height
@@ -788,6 +788,7 @@ ShellRoot {
                 Rectangle {
                     id: leftIsland
                     anchors.left: parent.left
+                    anchors.leftMargin: -12
                     anchors.top: parent.top
                     anchors.topMargin: -12
                     height: parent.height + 12
@@ -966,6 +967,7 @@ ShellRoot {
                 Rectangle {
                     id: rightIsland
                     anchors.right: parent.right
+                    anchors.rightMargin: -12
                     anchors.top: parent.top
                     anchors.topMargin: -12
                     height: parent.height + 12
