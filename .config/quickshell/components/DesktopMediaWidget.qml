@@ -1039,8 +1039,8 @@ Rectangle {
             spacing: 6
 
             Rectangle {
-                Layout.preferredWidth: root.isRetro ? 24 : 18
-                Layout.preferredHeight: root.isRetro ? 24 : 18
+                Layout.preferredWidth: root.isRetro ? 24 : 22
+                Layout.preferredHeight: root.isRetro ? 24 : 22
                 Layout.alignment: Qt.AlignVCenter
                 radius: root.isRetro ? 6 : 0
                 color: "transparent"
@@ -1060,8 +1060,8 @@ Rectangle {
                 Image {
                     anchors.centerIn: parent
                     source: root.platformIconSource
-                    width: root.isRetro ? 20 : (root.isVideoMode ? 17 : 15)
-                    height: root.isRetro ? 20 : (root.isVideoMode ? 17 : 15)
+                    width: root.isRetro ? 22 : (root.isVideoMode ? 20 : 19)
+                    height: root.isRetro ? 22 : (root.isVideoMode ? 20 : 19)
                     sourceSize.width: 24
                     sourceSize.height: 24
                     fillMode: Image.PreserveAspectFit

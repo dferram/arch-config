@@ -903,7 +903,6 @@ Item {
         id: pill
         visible: !root.embedded
         preserveIconColor: true
-        iconSize: 22
         iconSource: {
             if (root.isF1) return root.f1SvgUri;
             if (root.isNba) return root.nbaSvgUri;
