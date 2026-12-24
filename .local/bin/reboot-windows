@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Reboot straight into Windows — sets a one-shot BootNext via efibootmgr,
+# so GRUB is skipped entirely this once; the default entry is untouched.
+
+set -euo pipefail
+
+win_id="$(efibootmgr -v | grep -m1 "Windows Boot Manager" | sed -E 's/^Boot([0-9A-Fa-f]+).*/\1/')"
+
+if [[ -z "$win_id" ]]; then
+    echo "No 'Windows Boot Manager' entry found in EFI boot order."
+    exit 1
+fi
+
+echo "Next boot -> Windows (Boot$win_id), then back to default."
+sudo efibootmgr -n "$win_id"
+systemctl reboot

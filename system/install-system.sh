@@ -66,5 +66,50 @@ sudo systemctl restart systemd-journald
 sudo journalctl --vacuum-size=200M
 sudo systemctl start systemd-zram-setup@zram0.service
 
+# ===========================================================================
+# ROUND 2 — usability & battery extras
+# ===========================================================================
+
+say "Installing man-db, man-pages, pkgfile, powertop"
+sudo pacman -S --needed man-db man-pages pkgfile powertop
+
+install_cfg etc/modules-load.d/ntsync.conf                 /etc/modules-load.d/ntsync.conf
+install_cfg etc/systemd/system/powertop-autotune.service   /etc/systemd/system/powertop-autotune.service
+install_cfg etc/NetworkManager/conf.d/90-wifi-powersave.conf /etc/NetworkManager/conf.d/90-wifi-powersave.conf
+install_cfg etc/cron.d/timeshift                           /etc/cron.d/timeshift
+
+# ---------------------------------------------------------------------------
+say "makepkg.conf: parallel AUR builds (-j$(nproc))"
+sudo sed -i -E 's/^#?MAKEFLAGS=.*/MAKEFLAGS="-j$(nproc)"/' /etc/makepkg.conf
+
+# ---------------------------------------------------------------------------
+say "Timeshift: enabling daily/weekly/monthly snapshots"
+if [ -f /etc/timeshift/timeshift.json ]; then
+    for k in schedule_daily schedule_weekly schedule_monthly; do
+        sudo sed -i -E "s/\"$k\"[[:space:]]*:[[:space:]]*\"false\"/\"$k\": \"true\"/" /etc/timeshift/timeshift.json
+    done
+    echo "    first snapshot will be created by the hourly cron check"
+else
+    warn "timeshift.json not found — open Timeshift once, then re-run this script"
+fi
+
+# ---------------------------------------------------------------------------
+say "Kernel: mem_sleep_default=deep (suspend uses ~3x less battery)"
+if grep -q mem_sleep_default /etc/default/grub; then
+    echo "    already set"
+else
+    sudo sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"/GRUB_CMDLINE_LINUX_DEFAULT="\1 mem_sleep_default=deep"/' /etc/default/grub
+    sudo grub-mkconfig -o /boot/grub/grub.cfg
+fi
+
+# ---------------------------------------------------------------------------
+say "Activating round 2"
+sudo systemctl daemon-reload
+sudo systemctl enable --now powertop-autotune.service
+sudo powertop --auto-tune
+sudo modprobe ntsync || true
+sudo nmcli general reload || true
+
 say "Done. Verify with: swapon --show | free -h | findmnt -o OPTIONS /"
 warn "GRUB menu now shows for 1s — press any key during that second to stop it (Windows entry still available)."
+warn "Suspend now uses 'deep' sleep — resume takes ~2s longer but drains much less battery."

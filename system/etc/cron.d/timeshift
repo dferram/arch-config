@@ -1,0 +1,3 @@
+# Hourly timeshift check — timeshift itself decides whether a scheduled
+# snapshot is due (daily/weekly/monthly enabled in timeshift.json).
+17 * * * * root timeshift --check --scripted

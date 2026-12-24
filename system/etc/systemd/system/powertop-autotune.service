@@ -1,0 +1,14 @@
+# Applies powertop's "good" power-saving settings once at boot:
+# USB autosuspend, PCI/SATA runtime PM, audio codec power-save,
+# VM writeback tuning, etc. Safe on Intel laptops and noticeably
+# extends battery life at idle.
+
+[Unit]
+Description=Powertop auto-tune power saving settings
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/powertop --auto-tune
+
+[Install]
+WantedBy=multi-user.target

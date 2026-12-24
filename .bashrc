@@ -5,6 +5,15 @@
 # If not running interactively, don't do anything
 [[ $- != *i* ]] && return
 
+# --- History & Shell QoL ---
+export HISTSIZE=50000
+export HISTFILESIZE=100000
+export HISTCONTROL=ignoreboth:erasedups
+shopt -s histappend checkwinsize cdspell dirspell globstar
+bind 'set completion-ignore-case on' 2>/dev/null
+bind 'set show-all-if-ambiguous on' 2>/dev/null
+bind 'set colored-stats on' 2>/dev/null
+
 # --- SSH Agent Socket ---
 export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/run/user/$UID}/ssh-agent.socket"
 
@@ -38,7 +47,7 @@ fi
 if command -v fzf &>/dev/null; then
     eval "$(fzf --bash 2>/dev/null)"
     export FZF_DEFAULT_OPTS="--height 45% --layout=reverse --border \
---color=bg+:#18181b,bg:#0a0a0d,spinner:#dbb26f,hl:#dbb26f,fg:#e4e4e7,header:#71717a,info:#dbb26f,pointer:#bf882d,marker:#bf882d,fg+:#ffffff,prompt:#bf882d,hl+:#dbb26f"
+--color=bg+:#18181b,bg:#0a0a0d,spinner:#db876a,hl:#db876a,fg:#e4e4e7,header:#71717a,info:#db876a,pointer:#bf4e27,marker:#bf4e27,fg+:#ffffff,prompt:#bf4e27,hl+:#db876a"
 
     # Rich preview with bat on Ctrl+T
     if command -v bat &>/dev/null; then
@@ -46,10 +55,16 @@ if command -v fzf &>/dev/null; then
     fi
 fi
 
+# --- pkgfile: "command not found -> package provides it" hints ---
+[ -f /usr/share/doc/pkgfile/command-not-found.bash ] && source /usr/share/doc/pkgfile/command-not-found.bash
+
 # --- Prompt (Starship) ---
 if command -v starship &>/dev/null; then
     eval "$(starship init bash)"
 fi
+
+# Sync history across concurrent shells in real time
+PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND; }history -a"
 
 # Added by Antigravity CLI installer
 export PATH="/home/ferram/.local/bin:$PATH"
