@@ -41,7 +41,11 @@ Item {
     property bool contentRevealed: false
     onPopupOpenChanged: {
         if (!popupOpen) { popupOutro = true; outroTimer.restart(); contentRevealed = false; }
-        else revealDelay.restart();
+        else {
+            revealDelay.restart();
+            if (!ghProc.running) ghProc.running = true;
+            if (!agentsProc.running) agentsProc.running = true;
+        }
     }
     Timer { id: outroTimer; interval: 500; onTriggered: root.popupOutro = false }
     // Two-phase island open: window morphs first, content crossfades in
@@ -89,13 +93,6 @@ Item {
                "</svg>";
     }
 
-    property string calendarIconUri: {
-        let col = theme.urlColor(theme.blueLight);
-        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" +
-               "<rect x='3' y='4' width='18' height='18' rx='2'/><line x1='16' x2='16' y1='2' y2='6'/><line x1='8' x2='8' y1='2' y2='6'/><line x1='3' x2='21' y1='10' y2='10'/>" +
-               "</svg>";
-    }
-
     property string musicIconUri: {
         let col = theme.urlColor(theme.blueLight);
         return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" +
@@ -112,61 +109,118 @@ Item {
         return list.length > 0 ? list[0] : null;
     }
     property int homeIdx: 0
+    property int homeDir: 1
     readonly property string mediaArtUrl: (root.activeMediaPlayer && root.activeMediaPlayer.trackArtUrl) ? root.activeMediaPlayer.trackArtUrl.toString() : ""
 
-    readonly property var nextEvent: {
-        let _dep = clock.date;   // re-evaluate on each clock tick
-        if (!allReminders) return null;
-        let now = new Date();
-        let nowMin = now.getHours() * 60 + now.getMinutes();
-        const toMin = (t) => {
-            if (!t) return -1;
-            let p = String(t).split(":");
-            return p.length === 2 ? (parseInt(p[0],10)||0) * 60 + (parseInt(p[1],10)||0) : -1;
-        };
-        for (let off = 0; off <= 14; off++) {
-            let d = new Date(now.getTime() + off * 86400000);
-            let ds = Qt.formatDate(d, "yyyy-MM-dd");
-            let list = [];
-            if (root.f1Calendar && root.f1Calendar[ds]) {
-                let fe = root.f1Calendar[ds];
-                list.push({ title: fe.raceName || "Grand Prix", time: fe.time || "", all_day: false });
+    // Dynamic Island data feeds — GitHub contributions + running AI agents
+    property int ghTodayCount: 0
+    property int ghStreak: 0
+    property int ghTotal: 0
+    property int ghPrsCount: 0
+    property var ghPrs: []
+    property var agentsList: []
+
+    Process {
+        id: ghProc
+        command: ["python3", Quickshell.shellPath("scripts/github-contributions.py"), "get", "dferram", String(clock.date.getFullYear())]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let txt = text.trim();
+                if (!txt || !txt.startsWith("{")) return;
+                try {
+                    let d = JSON.parse(txt);
+                    root.ghStreak = d.currentStreak || 0;
+                    root.ghTotal = d.total || 0;
+                    root.ghPrsCount = d.openPrsCount || 0;
+                    root.ghPrs = Array.isArray(d.openPrs) ? d.openPrs : [];
+                    let c = 0;
+                    if (Array.isArray(d.days)) {
+                        for (let i = 0; i < d.days.length; i++) {
+                            if (d.days[i].isToday) { c = d.days[i].count || 0; break; }
+                        }
+                    }
+                    root.ghTodayCount = c;
+                } catch(e) {}
             }
-            for (let i = 0; i < allReminders.length; i++) {
-                let r = allReminders[i];
-                if (!matchesReminderOnDate(r, ds)) continue;
-                let rm = toMin(r.time);
-                if (off === 0 && !r.all_day && rm >= 0 && rm < nowMin) continue;
-                list.push(r);
-            }
-            if (!list.length) continue;
-            list.sort((a, b) => {
-                let ta = a.all_day ? -1 : toMin(a.time);
-                let tb = b.all_day ? -1 : toMin(b.time);
-                if (ta < 0) ta = 9999;
-                if (tb < 0) tb = 9999;
-                return (ta - tb) || (a.title || "").localeCompare(b.title || "");
-            });
-            let top = list[0];
-            let day = off === 0 ? "Today" : (off === 1 ? "Tomorrow" : Qt.formatDate(d, "MMM d"));
-            return { title: top.title || "Event", when: day + (top.all_day ? "" : (top.time ? " · " + top.time : "")) };
         }
-        return null;
     }
 
-    function homeTileTitle(i) { return ["Calendar", "Weather", "Timers", "Now Playing"][i]; }
+    Process {
+        id: agentsProc
+        command: ["python3", Quickshell.shellPath("scripts/agent-status.py")]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let txt = text.trim();
+                if (!txt || !txt.startsWith("{")) return;
+                try {
+                    let d = JSON.parse(txt);
+                    root.agentsList = Array.isArray(d.agents) ? d.agents : [];
+                } catch(e) {}
+            }
+        }
+    }
+
+    Timer {
+        interval: 10000
+        repeat: true
+        running: root.popupOpen
+        onTriggered: if (!agentsProc.running) agentsProc.running = true
+    }
+
+    function agentStateColor(stateStr) {
+        let st = (stateStr || "").toLowerCase();
+        if (st.indexOf("wait") !== -1 || st.indexOf("approv") !== -1 || st.indexOf("input") !== -1) return "#ff9f0a";
+        if (st.indexOf("work") !== -1 || st.indexOf("run") !== -1 || st.indexOf("exec") !== -1 || st.indexOf("think") !== -1) return "#30d158";
+        if (st.indexOf("done") !== -1 || st.indexOf("finish") !== -1 || st.indexOf("complete") !== -1) return "#bf5af2";
+        return theme.textDim;
+    }
+
+    function agentTileIconUri() {
+        for (let k = 0; k < root.agentsList.length; k++) {
+            let a = root.agentsList[k];
+            let st = (a.state || "").toLowerCase();
+            if (st.indexOf("work") === -1 && st.indexOf("run") === -1) continue;
+            if (a.name === "Devin") return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+            if (a.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + a.icon;
+        }
+        return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+    }
+
+    function homeTileTitle(i) { return ["GitHub", "Repos", "AI Agents", "Weather", "Timers", "Now Playing"][i]; }
     function homeTileIcon(i) {
-        if (i === 0) return root.calendarIconUri;
-        if (i === 1) return root.weatherService ? root.weatherService.weatherIconUri : "";
-        if (i === 2) return root.timerIconUri;
+        if (i === 0) return "file:///home/ferram/.local/share/icons/github.svg";
+        if (i === 1) return "file:///home/ferram/.local/share/icons/git.svg";
+        if (i === 2) return root.agentTileIconUri();
+        if (i === 3) return root.weatherService ? root.weatherService.weatherIconUri : "";
+        if (i === 4) return root.timerIconUri;
         return root.musicIconUri;
     }
     function homeTileSub(i) {
-        if (i === 0) return root.nextEvent ? (root.nextEvent.title + " · " + root.nextEvent.when) : "No upcoming events";
-        if (i === 1) return (root.weatherService && root.weatherService.currentTemp !== "--")
+        if (i === 0) {
+            if (root.ghTodayCount > 0)
+                return root.ghTodayCount + " contribution" + (root.ghTodayCount === 1 ? "" : "s") + " today" + (root.ghStreak > 0 ? " · " + root.ghStreak + "d streak" : "");
+            return "No contributions yet today";
+        }
+        if (i === 1) {
+            if (root.ghPrs.length > 0)
+                return root.ghPrs[0].repo + " · " + root.ghPrsCount + " open PR" + (root.ghPrsCount === 1 ? "" : "s") + " · needs review";
+            return "All repos clean";
+        }
+        if (i === 2) {
+            if (root.agentsList.length === 0) return "No agents running";
+            let names = [];
+            for (let k = 0; k < root.agentsList.length; k++) {
+                let n = root.agentsList[k].name || "Agent";
+                if (names.indexOf(n) === -1) names.push(n);
+            }
+            return names.join(" + ") + " running";
+        }
+        if (i === 3) return (root.weatherService && root.weatherService.currentTemp !== "--")
             ? (root.weatherService.currentTemp + "\u00b0  " + root.weatherService.shortDesc + "  \u00b7  " + root.weatherService.currentCity)
             : "Loading weather\u2026";
-        if (i === 2) {
+        if (i === 4) {
             if (root.timerService) {
                 for (let k = 0; k < root.timerService.timers.length; k++) {
                     let t = root.timerService.timers[k];
@@ -1138,7 +1192,7 @@ Item {
                                 let dx = Math.abs(event.pixelDelta.x) > 0 ? event.pixelDelta.x : event.angleDelta.x;
                                 let dy = Math.abs(event.pixelDelta.y) > 0 ? event.pixelDelta.y : event.angleDelta.y;
                                 if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10 && !swipeCooldown.running) {
-                                    if (dx < 0 && pageSwipe.currentIndex < 3) {
+                                    if (dx < 0 && pageSwipe.currentIndex < 6) {
                                         pageSwipe.currentIndex += 1;
                                         swipeCooldown.start();
                                     } else if (dx > 0 && pageSwipe.currentIndex > 0) {
@@ -1158,7 +1212,7 @@ Item {
                             property int currentIndex: 0
                             property int lastIndex: 0
                             property int swipeDir: 1
-                            implicitHeight: currentIndex === 0 ? homeCol.implicitHeight : (currentIndex === 1 ? calendarTabCol.implicitHeight : (currentIndex === 2 ? timersTabCol.implicitHeight : wxTabCol.implicitHeight))
+                            implicitHeight: currentIndex === 0 ? homeCol.implicitHeight : (currentIndex === 1 ? calendarTabCol.implicitHeight : (currentIndex === 2 ? timersTabCol.implicitHeight : (currentIndex === 3 ? wxTabCol.implicitHeight : (currentIndex === 4 ? mediaTabCol.implicitHeight : (currentIndex === 5 ? ghTabCol.implicitHeight : agentsTabCol.implicitHeight)))))
 
                             onCurrentIndexChanged: {
                                 swipeDir = currentIndex >= lastIndex ? 1 : -1;
@@ -1166,7 +1220,7 @@ Item {
                                 mainScroll.returnToBounds();
                             }
 
-                            // PAGE 0: DYNAMIC ISLAND HOME — compact capsule, side arrows cycle options
+                            // PAGE 0: DYNAMIC ISLAND HOME — flat option capsule (drag laterally to cycle, click to open)
                             Item {
                                 id: homePageItem
                                 width: pageSwipe.width
@@ -1183,28 +1237,21 @@ Item {
                                 Column {
                                     id: homeCol
                                     width: parent.width
-                                    spacing: 8
+                                    spacing: 4
 
-                                    Rectangle {
+                                    // Active option content — flat on the island surface (no inner pill)
+                                    Item {
                                         width: homeCol.width
-                                        implicitHeight: 68
-                                        radius: (root.parentWindow && root.parentWindow.isRetro) ? 10 : 16
-                                        color: (root.parentWindow && root.parentWindow.isRetro)
-                                               ? (theme.isLight ? "#ffffff" : "#151e2b")
-                                               : Qt.rgba(0.02, 0.03, 0.06, 0.55)
-                                        border.color: theme.borderSubtle
-                                        border.width: 1
-                                        clip: true
+                                        implicitHeight: 60
 
-                                        // Active option content (switches with homeIdx)
                                         Row {
                                             id: homeContentRow
                                             anchors.left: parent.left
                                             anchors.right: parent.right
                                             anchors.verticalCenter: parent.verticalCenter
-                                            anchors.leftMargin: 40
-                                            anchors.rightMargin: 40
-                                            spacing: 12
+                                            anchors.leftMargin: 4
+                                            anchors.rightMargin: 4
+                                            spacing: 13
 
                                             // Thumbnail: artwork for media, tinted squircle + glyph otherwise
                                             Rectangle {
@@ -1212,23 +1259,23 @@ Item {
                                                 height: 42
                                                 radius: 10
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                color: root.homeIdx === 3 ? "transparent" : Qt.rgba(1, 1, 1, 0.07)
-                                                border.color: root.homeIdx === 3 ? "transparent" : theme.borderSubtle
-                                                border.width: root.homeIdx === 3 ? 0 : 1
+                                                color: root.homeIdx === 5 ? "transparent" : Qt.rgba(1, 1, 1, 0.07)
+                                                border.color: root.homeIdx === 5 ? "transparent" : theme.borderSubtle
+                                                border.width: root.homeIdx === 5 ? 0 : 1
                                                 clip: true
 
                                                 Image {
-                                                    visible: root.homeIdx !== 3 || root.mediaArtUrl === ""
+                                                    visible: root.homeIdx !== 5 || root.mediaArtUrl === ""
                                                     anchors.centerIn: parent
-                                                    width: root.homeIdx === 3 ? 20 : 22
-                                                    height: root.homeIdx === 3 ? 20 : 22
-                                                    source: root.homeIdx === 3 ? root.musicIconUri : root.homeTileIcon(root.homeIdx)
+                                                    width: 22
+                                                    height: 22
+                                                    source: root.homeIdx === 5 ? root.musicIconUri : root.homeTileIcon(root.homeIdx)
                                                     fillMode: Image.PreserveAspectFit
                                                     smooth: true
                                                     mipmap: true
                                                 }
                                                 Image {
-                                                    visible: root.homeIdx === 3 && root.mediaArtUrl !== ""
+                                                    visible: root.homeIdx === 5 && root.mediaArtUrl !== ""
                                                     anchors.fill: parent
                                                     source: root.mediaArtUrl
                                                     fillMode: Image.PreserveAspectCrop
@@ -1239,7 +1286,7 @@ Item {
 
                                             Column {
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                width: parent.width - 42 - 12
+                                                width: parent.width - 42 - 13
                                                 spacing: 2
 
                                                 Text {
@@ -1270,51 +1317,22 @@ Item {
                                             NumberAnimation { target: homeContentRow; property: "opacity"; to: 1; duration: 260; easing.type: Easing.OutCubic }
                                         }
 
-                                        // Left arrow
-                                        Rectangle {
-                                            anchors.left: parent.left
-                                            anchors.leftMargin: 8
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 24
-                                            height: 24
-                                            radius: 12
-                                            visible: root.homeIdx > 0
-                                            color: arrLMa.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
-                                            Text { anchors.centerIn: parent; text: "\u2039"; color: "#ffffff"; font.pixelSize: 14; font.weight: Font.Bold }
-                                            MouseArea { id: arrLMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.homeDir = -1; root.homeIdx -= 1 } }
-                                        }
-
-                                        // Right arrow
-                                        Rectangle {
-                                            anchors.right: parent.right
-                                            anchors.rightMargin: 8
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 24
-                                            height: 24
-                                            radius: 12
-                                            visible: root.homeIdx < 3
-                                            color: arrRMa.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
-                                            Text { anchors.centerIn: parent; text: "\u203a"; color: "#ffffff"; font.pixelSize: 14; font.weight: Font.Bold }
-                                            MouseArea { id: arrRMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.homeDir = 1; root.homeIdx += 1 } }
-                                        }
-
-                                        // Card click -> open the full page for the current option
+                                        // Horizontal swipe cycles options; a short press opens the page
                                         MouseArea {
                                             anchors.fill: parent
-                                            z: -1
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                if (root.homeIdx === 3) { root.togglePopup("media"); return; }
-                                                pageSwipe.currentIndex = [1, 3, 2][root.homeIdx];
+                                            property real pressX: 0
+                                            onPressed: pressX = mouse.x
+                                            onReleased: {
+                                                let d = mouse.x - pressX;
+                                                if (d < -24 && root.homeIdx < 5) { root.homeDir = 1; root.homeIdx += 1; return; }
+                                                if (d > 24 && root.homeIdx > 0) { root.homeDir = -1; root.homeIdx -= 1; return; }
+                                                if (Math.abs(d) < 8) pageSwipe.currentIndex = [5, 5, 6, 3, 2, 4][root.homeIdx];
                                             }
                                         }
                                     }
                                 }
                             }
 
-                            Component.onCompleted: Qt.callLater(() => {
-                                console.log("DBG homeCol.ih=" + homeCol.implicitHeight + " pageSwipe.ih=" + pageSwipe.implicitHeight + " cardLayout.ih=" + cardLayout.implicitHeight + " homePageItem.vis=" + homePageItem.visible + " islandCard.h=" + islandCard.height + " idx=" + pageSwipe.currentIndex);
-                            })
                             // PAGE 0: CALENDAR & EVENTS
                             Item {
                                 id: calPageItem
@@ -5083,16 +5101,389 @@ Item {
                                     }
                                 }
                             }
+                            // PAGE 4: NOW PLAYING — compact player inside the island
+                            Item {
+                                id: mediaPageItem
+                                width: pageSwipe.width
+                                implicitHeight: mediaTabCol.implicitHeight
+                                visible: pageSwipe.currentIndex === 4
+
+                            onVisibleChanged: if (visible) { x = 46 * pageSwipe.swipeDir; opacity = 0; enterMedia.restart(); }
+                            ParallelAnimation {
+                                id: enterMedia
+                                NumberAnimation { target: mediaPageItem; property: "x"; to: 0; duration: 300; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: mediaPageItem; property: "opacity"; to: 1; duration: 300; easing.type: Easing.OutCubic }
+                            }
+                                Column {
+                                    id: mediaTabCol
+                                    width: parent.width
+                                    spacing: 10
+
+                                    Row {
+                                        width: parent.width
+                                        spacing: 12
+
+                                        Rectangle {
+                                            width: 56
+                                            height: 56
+                                            radius: 12
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            color: Qt.rgba(1, 1, 1, 0.07)
+                                            border.color: theme.borderSubtle
+                                            border.width: root.mediaArtUrl === "" ? 1 : 0
+                                            clip: true
+
+                                            Image {
+                                                anchors.fill: parent
+                                                source: root.mediaArtUrl
+                                                fillMode: Image.PreserveAspectCrop
+                                                asynchronous: true
+                                                smooth: true
+                                                visible: root.mediaArtUrl !== ""
+                                            }
+                                            Image {
+                                                anchors.centerIn: parent
+                                                width: 24
+                                                height: 24
+                                                source: root.musicIconUri
+                                                fillMode: Image.PreserveAspectFit
+                                                smooth: true
+                                                visible: root.mediaArtUrl === ""
+                                            }
+                                        }
+
+                                        Column {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: parent.width - 56 - 12
+                                            spacing: 2
+
+                                            Text {
+                                                width: parent.width
+                                                text: (root.activeMediaPlayer && root.activeMediaPlayer.trackTitle) ? root.activeMediaPlayer.trackTitle : "Nothing playing"
+                                                color: theme.text
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 14
+                                                font.weight: Font.Bold
+                                                elide: Text.ElideRight
+                                            }
+                                            Text {
+                                                width: parent.width
+                                                text: (root.activeMediaPlayer && root.activeMediaPlayer.trackArtist) ? root.activeMediaPlayer.trackArtist : ""
+                                                color: theme.textSub
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 11
+                                                font.weight: Font.Medium
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+                                    }
+
+                                    // Transport controls
+                                    Row {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        spacing: 14
+                                        visible: !!root.activeMediaPlayer
+
+                                        Rectangle {
+                                            width: 34; height: 34; radius: 17
+                                            color: npPrevMa.containsMouse ? Qt.rgba(1,1,1,0.14) : Qt.rgba(1,1,1,0.08)
+                                            visible: !!(root.activeMediaPlayer && root.activeMediaPlayer.canGoPrevious)
+                                            Text { anchors.centerIn: parent; text: "⏮"; color: "#fff"; font.pixelSize: 12 }
+                                            MouseArea { id: npPrevMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.activeMediaPlayer.previous() }
+                                        }
+                                        Rectangle {
+                                            width: 40; height: 40; radius: 20
+                                            color: npPlayMa.containsMouse ? theme.blue : theme.blueLight
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: (root.activeMediaPlayer && root.activeMediaPlayer.playbackState === MprisPlaybackState.Playing) ? "⏸" : "⏵"
+                                                color: "#fff"; font.pixelSize: 15
+                                            }
+                                            MouseArea { id: npPlayMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.activeMediaPlayer) root.activeMediaPlayer.playPause() }
+                                        }
+                                        Rectangle {
+                                            width: 34; height: 34; radius: 17
+                                            color: npNextMa.containsMouse ? Qt.rgba(1,1,1,0.14) : Qt.rgba(1,1,1,0.08)
+                                            visible: !!(root.activeMediaPlayer && root.activeMediaPlayer.canGoNext)
+                                            Text { anchors.centerIn: parent; text: "⏭"; color: "#fff"; font.pixelSize: 12 }
+                                            MouseArea { id: npNextMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.activeMediaPlayer.next() }
+                                        }
+                                    }
+                                }
+                            }
+                            // PAGE 5: GITHUB — today's contributions, streak and open PRs
+                            Item {
+                                id: ghPageItem
+                                width: pageSwipe.width
+                                implicitHeight: ghTabCol.implicitHeight
+                                visible: pageSwipe.currentIndex === 5
+
+                            onVisibleChanged: if (visible) { x = 46 * pageSwipe.swipeDir; opacity = 0; enterGh.restart(); }
+                            ParallelAnimation {
+                                id: enterGh
+                                NumberAnimation { target: ghPageItem; property: "x"; to: 0; duration: 300; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: ghPageItem; property: "opacity"; to: 1; duration: 300; easing.type: Easing.OutCubic }
+                            }
+                                Column {
+                                    id: ghTabCol
+                                    width: parent.width
+                                    spacing: 10
+
+                                    // Today / streak / year-total card
+                                    Rectangle {
+                                        width: parent.width
+                                        implicitHeight: ghNowCol.implicitHeight + 22
+                                        color: theme.surface
+                                        radius: theme.radius
+                                        border.color: theme.borderSubtle
+                                        border.width: 1
+
+                                        Column {
+                                            id: ghNowCol
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            anchors.margins: 14
+                                            spacing: 6
+
+                                            RowLayout {
+                                                width: parent.width
+                                                spacing: 14
+
+                                                Rectangle {
+                                                    Layout.preferredWidth: 42
+                                                    Layout.preferredHeight: 42
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    radius: 10
+                                                    color: Qt.rgba(1, 1, 1, 0.07)
+                                                    border.color: theme.borderSubtle
+                                                    border.width: 1
+
+                                                    Image {
+                                                        anchors.centerIn: parent
+                                                        width: 22
+                                                        height: 22
+                                                        source: "file:///home/ferram/.local/share/icons/github.svg"
+                                                        fillMode: Image.PreserveAspectFit
+                                                        smooth: true
+                                                        mipmap: true
+                                                    }
+                                                }
+
+                                                Column {
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    spacing: 1
+                                                    Text {
+                                                        text: root.ghTodayCount > 0
+                                                            ? ("Today: " + root.ghTodayCount + " contribution" + (root.ghTodayCount === 1 ? "" : "s"))
+                                                            : "No contributions yet today"
+                                                        color: theme.text
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 14
+                                                        font.weight: Font.Bold
+                                                    }
+                                                    Text {
+                                                        text: "Current streak: " + root.ghStreak + " day" + (root.ghStreak === 1 ? "" : "s")
+                                                        color: theme.textSub
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 11
+                                                        font.weight: Font.Medium
+                                                    }
+                                                }
+
+                                                Item { Layout.fillWidth: true }
+
+                                                Column {
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    spacing: 1
+                                                    Text {
+                                                        anchors.right: parent.right
+                                                        text: root.ghTotal
+                                                        color: theme.text
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 16
+                                                        font.weight: Font.Bold
+                                                    }
+                                                    Text {
+                                                        anchors.right: parent.right
+                                                        text: "THIS YEAR"
+                                                        color: theme.textDim
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 9
+                                                        font.weight: Font.DemiBold
+                                                        font.letterSpacing: 0.5
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Open pull requests card
+                                    Rectangle {
+                                        visible: root.ghPrs.length > 0
+                                        width: parent.width
+                                        implicitHeight: ghPrsCol.implicitHeight + 18
+                                        color: theme.surface
+                                        radius: theme.radius
+                                        border.color: theme.borderSubtle
+                                        border.width: 1
+
+                                        Column {
+                                            id: ghPrsCol
+                                            anchors.centerIn: parent
+                                            width: parent.width - 24
+                                            spacing: 8
+
+                                            Text {
+                                                text: "OPEN PULL REQUESTS"
+                                                color: theme.textDim
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 9
+                                                font.weight: Font.DemiBold
+                                                font.letterSpacing: 0.5
+                                            }
+
+                                            Repeater {
+                                                model: root.ghPrs
+
+                                                Row {
+                                                    width: parent.width
+                                                    spacing: 8
+
+                                                    Text {
+                                                        width: 64
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: modelData.repo
+                                                        color: theme.blueLight
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 10
+                                                        font.weight: Font.DemiBold
+                                                        elide: Text.ElideRight
+                                                    }
+                                                    Text {
+                                                        width: parent.width - 64 - 40 - 16
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: "#" + modelData.number + "  " + modelData.title
+                                                        color: theme.text
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 11
+                                                        font.weight: Font.Medium
+                                                        elide: Text.ElideRight
+                                                    }
+                                                    Text {
+                                                        width: 40
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        horizontalAlignment: Text.AlignRight
+                                                        text: modelData.ago
+                                                        color: theme.textDim
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 10
+                                                        font.weight: Font.Medium
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            // PAGE 6: AI AGENTS — running agent sessions
+                            Item {
+                                id: agentsPageItem
+                                width: pageSwipe.width
+                                implicitHeight: agentsTabCol.implicitHeight
+                                visible: pageSwipe.currentIndex === 6
+
+                            onVisibleChanged: if (visible) { x = 46 * pageSwipe.swipeDir; opacity = 0; enterAg.restart(); }
+                            ParallelAnimation {
+                                id: enterAg
+                                NumberAnimation { target: agentsPageItem; property: "x"; to: 0; duration: 300; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: agentsPageItem; property: "opacity"; to: 1; duration: 300; easing.type: Easing.OutCubic }
+                            }
+                                Column {
+                                    id: agentsTabCol
+                                    width: parent.width
+                                    spacing: 10
+
+                                    Rectangle {
+                                        width: parent.width
+                                        implicitHeight: agentsRowsCol.implicitHeight + 18
+                                        color: theme.surface
+                                        radius: theme.radius
+                                        border.color: theme.borderSubtle
+                                        border.width: 1
+
+                                        Column {
+                                            id: agentsRowsCol
+                                            anchors.centerIn: parent
+                                            width: parent.width - 24
+                                            spacing: 8
+
+                                            Text {
+                                                text: "RUNNING AGENTS"
+                                                color: theme.textDim
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 9
+                                                font.weight: Font.DemiBold
+                                                font.letterSpacing: 0.5
+                                            }
+
+                                            Repeater {
+                                                model: root.agentsList
+
+                                                RowLayout {
+                                                    width: parent.width
+                                                    spacing: 8
+
+                                                    Rectangle {
+                                                        Layout.preferredWidth: 8
+                                                        Layout.preferredHeight: 8
+                                                        Layout.alignment: Qt.AlignVCenter
+                                                        radius: 4
+                                                        color: root.agentStateColor(modelData.state)
+                                                    }
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        Layout.alignment: Qt.AlignVCenter
+                                                        text: modelData.name + ((modelData.count || 1) > 1 ? "  ×" + modelData.count : "")
+                                                        color: theme.text
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 12
+                                                        font.weight: Font.Medium
+                                                        elide: Text.ElideRight
+                                                    }
+                                                    Text {
+                                                        Layout.alignment: Qt.AlignVCenter
+                                                        text: modelData.state || "Running"
+                                                        color: root.agentStateColor(modelData.state)
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 10
+                                                        font.weight: Font.DemiBold
+                                                    }
+                                                }
+                                            }
+
+                                            Text {
+                                                visible: root.agentsList.length === 0
+                                                text: "No agents running"
+                                                color: theme.textSub
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 12
+                                                font.weight: Font.Medium
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         } // end pageSwipe
                     } // end pageContainer wrapper Item
 
-                    // Minimalist Page Dots Indicator (Home / Calendar / Timers / Weather)
+                    // Minimalist Page Dots Indicator (Home / Calendar / Timers / Weather / Media / GitHub / Agents)
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter
                         spacing: 6
 
                         Repeater {
-                            model: 4
+                            model: 7
                             Rectangle {
                                 property bool isCur: pageSwipe.currentIndex === index
                                 property bool hasAlert: index === 2 && !!(root.timerService && root.timerService.finishedCount > 0)
