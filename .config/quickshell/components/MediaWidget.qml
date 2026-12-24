@@ -1230,9 +1230,9 @@ Item {
                     Image {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 24
-                        height: 24
-                        sourceSize: Qt.size(72, 72)
+                        width: 28
+                        height: 28
+                        sourceSize: Qt.size(96, 96)
                         fillMode: Image.PreserveAspectFit
                         smooth: true
                         source: {
@@ -1275,9 +1275,9 @@ Item {
                         id: brandChip
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        height: 26
-                        width: brandRow.implicitWidth + 16
-                        radius: 13
+                        height: 30
+                        width: brandRow.implicitWidth + 18
+                        radius: 15
                         color: brandMa.containsMouse ? Qt.rgba(255, 255, 255, 0.12) : Qt.rgba(255, 255, 255, 0.06)
                         border.color: brandMa.containsMouse ? root.mediaAccentColor : Qt.rgba(255, 255, 255, 0.12)
                         border.width: 1
@@ -1288,11 +1288,11 @@ Item {
                         Row {
                             id: brandRow
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: 7
 
                             Image {
-                                width: 16
-                                height: 16
+                                width: 20
+                                height: 20
                                 anchors.verticalCenter: parent.verticalCenter
                                 source: {
                                     if (root.isF1) return root.f1SvgUri;
