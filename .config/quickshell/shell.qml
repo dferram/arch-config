@@ -735,7 +735,7 @@ ShellRoot {
 
                 // Margins for modern floating bar
                 margins {
-                    top: 6
+                    top: 0
                     left: 12
                     right: 12
                 }
@@ -778,8 +778,9 @@ ShellRoot {
                 Rectangle {
                     id: leftIsland
                     anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: parent.height
+                    anchors.top: parent.top
+                    anchors.topMargin: -12
+                    height: parent.height + 12
                     width: leftSection.implicitWidth + 16
                     radius: barWindow.isRetro ? 11 : theme.radius
                     color: barWindow.isRetro ? "transparent" : theme.bgGlass
@@ -806,6 +807,7 @@ ShellRoot {
                     // Specular Liquid Glass inner sheen (Glass) / Curved Aqua Gloss (Retro)
                     Rectangle {
                         anchors.top: parent.top
+                        anchors.topMargin: 12
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: barWindow.isRetro ? parent.height * 0.48 : parent.height
@@ -822,6 +824,7 @@ ShellRoot {
                         id: leftSection
                         z: 1
                         anchors.centerIn: parent
+                        anchors.verticalCenterOffset: 6
                         spacing: 10
 
                         HostBadge {
@@ -864,8 +867,9 @@ ShellRoot {
                 Rectangle {
                     id: centerIsland
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: parent.height
+                    anchors.top: parent.top
+                    anchors.topMargin: -12
+                    height: parent.height + 12
                     width: centerSection.implicitWidth + 24
                     radius: barWindow.isRetro ? 11 : theme.radius
                     color: barWindow.isRetro ? "transparent" : theme.bgGlass
@@ -888,6 +892,7 @@ ShellRoot {
 
                     Rectangle {
                         anchors.top: parent.top
+                        anchors.topMargin: 12
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: barWindow.isRetro ? parent.height * 0.48 : parent.height
@@ -904,6 +909,7 @@ ShellRoot {
                         id: centerSection
                         z: 1
                         anchors.centerIn: parent
+                        anchors.verticalCenterOffset: 6
                         spacing: 14
 
                         WeatherWidget {
@@ -932,8 +938,9 @@ ShellRoot {
                 Rectangle {
                     id: rightIsland
                     anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: parent.height
+                    anchors.top: parent.top
+                    anchors.topMargin: -12
+                    height: parent.height + 12
                     width: rightSection.implicitWidth + 24
                     radius: barWindow.isRetro ? 11 : theme.radius
                     color: barWindow.isRetro ? "transparent" : theme.bgGlass
@@ -959,6 +966,7 @@ ShellRoot {
                     // Specular Liquid Glass inner sheen (Glass) / Curved Aqua Gloss (Retro)
                     Rectangle {
                         anchors.top: parent.top
+                        anchors.topMargin: 12
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: barWindow.isRetro ? parent.height * 0.48 : parent.height
@@ -975,6 +983,7 @@ ShellRoot {
                         id: rightSection
                         z: 1
                         anchors.centerIn: parent
+                        anchors.verticalCenterOffset: 6
                         spacing: 14
 
                         SysResourceWidget {
