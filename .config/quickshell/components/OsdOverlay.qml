@@ -272,16 +272,16 @@ PanelWindow {
             anchors.bottomMargin: -2
             anchors.leftMargin: 1
             anchors.rightMargin: 1
-            radius: osdWindow.isRetro ? retroMacOsd.radius + 1 : glassPill.radius + 1
+            radius: retroMacOsd.radius + 1
             color: "#000000"
-            opacity: osdWindow.isRetro ? 0.28 : (osdWindow.isLight ? 0.14 : 0.34)
+            opacity: 0.28
             z: -2
         }
 
-        // Classic Mac OS X Square Bezel OSD (Retro mode)
+        // Classic Mac OS X Square Bezel OSD (always on — matches the retro style)
         Rectangle {
             id: retroMacOsd
-            visible: osdWindow.isRetro
+            visible: true
             anchors.fill: parent
             radius: 18
             color: osdWindow.isLight ? Qt.rgba(218/255, 224/255, 232/255, 0.86) : Qt.rgba(68/255, 70/255, 75/255, 0.84)
@@ -343,10 +343,10 @@ PanelWindow {
             }
         }
 
-        // Modern Minimalist Liquid Glass Square HUD (Glass mode)
+        // Modern Minimalist Liquid Glass Square HUD (disabled — retro bezel is always used)
         Rectangle {
             id: glassPill
-            visible: !osdWindow.isRetro
+            visible: false
             anchors.fill: parent
             radius: 28
             color: osdWindow.isLight ? Qt.rgba(0.96, 0.98, 1.0, 0.42) : Qt.rgba(0.10, 0.12, 0.16, 0.42)
