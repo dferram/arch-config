@@ -999,7 +999,7 @@ Item {
         anchor.item: root.embedded ? null : pill
         anchor.edges: Edges.Bottom
         anchor.gravity: Edges.Bottom
-        anchor.margins.top: 8
+        anchor.margins.top: 0
 
         visible: !root.embedded && (root.popupOpen || root.popupOutro)
         onVisibleChanged: if (visible) root.updatePalette()
@@ -1022,7 +1022,7 @@ Item {
             id: cardContainer
             parent: root.embedded ? root : popup.contentItem
             anchors.fill: parent
-            anchors.topMargin: root.embedded ? 0 : 10
+            anchors.topMargin: root.embedded ? 0 : 5
             color: root.retroCard ? "transparent" : (root.embedded ? Qt.rgba(0.04, 0.04, 0.06, 0.88) : theme.popupBg)
             border.color: root.embedded ? Qt.rgba(255, 255, 255, 0.10) : theme.border
             border.width: root.retroCard ? 0 : 1

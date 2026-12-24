@@ -353,7 +353,7 @@ Item {
         anchor.item: pill
         anchor.edges: Edges.Bottom
         anchor.gravity: Edges.Bottom
-        anchor.margins.top: 8
+        anchor.margins.top: 0
 
         visible: root.popupOpen || root.popupOutro
         implicitWidth: 390
@@ -374,7 +374,7 @@ Item {
         Rectangle {
             id: cardContainer
             anchors.fill: parent
-            anchors.topMargin: 10
+            anchors.topMargin: 5
             color: (root.parentWindow && root.parentWindow.isRetro) ? "transparent" : theme.popupBg
             border.color: theme.border
             border.width: (root.parentWindow && root.parentWindow.isRetro) ? 0 : 1
