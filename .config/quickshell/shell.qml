@@ -736,9 +736,9 @@ ShellRoot {
 
                 // Margins for modern floating bar
                 margins {
-                    top: 0
-                    left: 0
-                    right: 0
+                    top: 6
+                    left: 12
+                    right: 12
                 }
 
                 // Bar height
@@ -775,26 +775,35 @@ ShellRoot {
                     onClicked: barWindow.currentPopup = ""
                 }
 
-                // Unified top bar — one continuous surface, edge to edge
+                // Floating islands — rounded, hovering under the top edge
                 RectangularGlow {
-                    anchors.fill: barBg
-                    anchors.topMargin: 2
-                    glowRadius: 14
+                    anchors.fill: leftIsland
+                    anchors.topMargin: 3
+                    glowRadius: 12
                     spread: 0.05
-                    color: Qt.rgba(0, 0, 0, 0.30)
-                    cornerRadius: glowRadius
+                    color: Qt.rgba(0, 0, 0, 0.35)
+                    cornerRadius: leftIsland.radius + glowRadius
                 }
 
                 Rectangle {
-                    id: barBg
-                    anchors.fill: parent
+                    id: leftIsland
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: parent.height
+                    width: leftSection.implicitWidth + 14
+                    radius: barWindow.isRetro ? 11 : theme.radius
                     color: barWindow.isRetro ? "transparent" : theme.bgGlass
+                    border.color: barWindow.isRetro ? (barWindow.isLight ? "#43648f" : "#475569") : theme.border
+                    border.width: barWindow.isRetro ? 1.5 : 1
                     clip: true
 
-                    // Retro Aqua Brushed Metal Base
+                    Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+
+                    // Retro Aqua Brushed Metal Base + Top Specular Sheen
                     Rectangle {
                         visible: barWindow.isRetro
                         anchors.fill: parent
+                        radius: parent.radius
                         z: 0
                         gradient: Gradient {
                             GradientStop { position: 0.0; color: barWindow.isLight ? "#9ebae0" : "#424c5c" }
@@ -804,12 +813,13 @@ ShellRoot {
                         }
                     }
 
-                    // Specular Liquid Glass sheen (Glass) / Curved Aqua Gloss (Retro)
+                    // Specular Liquid Glass inner sheen (Glass) / Curved Aqua Gloss (Retro)
                     Rectangle {
                         anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: barWindow.isRetro ? parent.height * 0.48 : parent.height
+                        radius: parent.radius
                         z: 0
                         gradient: Gradient {
                             GradientStop { position: 0.0; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, barWindow.isLight ? 0.46 : 0.34) : Qt.rgba(1, 1, 1, 0.09) }
@@ -818,159 +828,245 @@ ShellRoot {
                         }
                     }
 
-                    // Bottom hairline
+                    Row {
+                        id: leftSection
+                        z: 1
+                        anchors.centerIn: parent
+                        spacing: 10
+
+                        HostBadge {
+                            parentWindow: barWindow
+                            activePopupId: barWindow.currentPopup
+                            onTogglePopup: (id) => barWindow.togglePopup(id)
+                        }
+
+                        // iOS 6 engraved groove (retro) / subtle divider (glass)
+                        Row {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: barWindow.isRetro ? 1 : 0
+                            Rectangle { width: 1; height: barWindow.isRetro ? 17 : 16; color: barWindow.isRetro ? (barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6)) : theme.borderSubtle }
+                            Rectangle { visible: barWindow.isRetro; width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
+                        }
+
+                        WorkspacesWidget {
+                            anchors.verticalCenter: parent.verticalCenter
+                            targetScreen: barWindow.screen ? barWindow.screen : modelData
+                            isLight: barWindow.isLight
+                            isRetro: barWindow.isRetro
+                        }
+
+                        Row {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: barWindow.isRetro ? 1 : 0
+                            Rectangle { width: 1; height: barWindow.isRetro ? 17 : 16; color: barWindow.isRetro ? (barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6)) : theme.borderSubtle }
+                            Rectangle { visible: barWindow.isRetro; width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
+                        }
+
+                        MediaWidget {
+                            parentWindow: barWindow
+                            activePopupId: barWindow.currentPopup
+                            onTogglePopup: (id) => barWindow.togglePopup(id)
+                        }
+                    }
+                }
+
+                // Center Island: Weather + Clock
+                RectangularGlow {
+                    anchors.fill: centerIsland
+                    anchors.topMargin: 3
+                    glowRadius: 12
+                    spread: 0.05
+                    color: Qt.rgba(0, 0, 0, 0.35)
+                    cornerRadius: centerIsland.radius + glowRadius
+                }
+
+                Rectangle {
+                    id: centerIsland
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: parent.height
+                    width: centerSection.implicitWidth + 20
+                    radius: barWindow.isRetro ? 11 : theme.radius
+                    color: barWindow.isRetro ? "transparent" : theme.bgGlass
+                    border.color: barWindow.isRetro ? (barWindow.isLight ? "#43648f" : "#475569") : theme.border
+                    border.width: barWindow.isRetro ? 1.5 : 1
+                    clip: true
+
                     Rectangle {
+                        visible: barWindow.isRetro
+                        anchors.fill: parent
+                        radius: parent.radius
+                        z: 0
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: barWindow.isLight ? "#9ebae0" : "#424c5c" }
+                            GradientStop { position: 0.49; color: barWindow.isLight ? "#6e93c2" : "#242c38" }
+                            GradientStop { position: 0.50; color: barWindow.isLight ? "#5b81b3" : "#0e131b" }
+                            GradientStop { position: 1.0; color: barWindow.isLight ? "#4c70a1" : "#1c232e" }
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: 1
+                        height: barWindow.isRetro ? parent.height * 0.48 : parent.height
+                        radius: parent.radius
                         z: 0
-                        color: barWindow.isRetro ? (barWindow.isLight ? "#43648f" : "#475569") : theme.borderSubtle
-                    }
-                }
-
-                // Left section: Arch + Workspaces + Media
-                Row {
-                    id: leftSection
-                    z: 1
-                    anchors.left: parent.left
-                    anchors.leftMargin: 12
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 10
-
-                    HostBadge {
-                        parentWindow: barWindow
-                        activePopupId: barWindow.currentPopup
-                        onTogglePopup: (id) => barWindow.togglePopup(id)
-                    }
-
-                    // iOS 6 engraved groove (retro) / subtle divider (glass)
-                    Row {
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: barWindow.isRetro ? 1 : 0
-                        Rectangle { width: 1; height: barWindow.isRetro ? 17 : 16; color: barWindow.isRetro ? (barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6)) : theme.borderSubtle }
-                        Rectangle { visible: barWindow.isRetro; width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
-                    }
-
-                    WorkspacesWidget {
-                        anchors.verticalCenter: parent.verticalCenter
-                        targetScreen: barWindow.screen ? barWindow.screen : modelData
-                        isLight: barWindow.isLight
-                        isRetro: barWindow.isRetro
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, barWindow.isLight ? 0.46 : 0.34) : Qt.rgba(1, 1, 1, 0.09) }
+                            GradientStop { position: 0.45; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, barWindow.isLight ? 0.25 : 0.10) : Qt.rgba(1, 1, 1, 0.015) }
+                            GradientStop { position: 1.0; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, 0.02) : Qt.rgba(1, 1, 1, 0.04) }
+                        }
                     }
 
                     Row {
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: barWindow.isRetro ? 1 : 0
-                        Rectangle { width: 1; height: barWindow.isRetro ? 17 : 16; color: barWindow.isRetro ? (barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6)) : theme.borderSubtle }
-                        Rectangle { visible: barWindow.isRetro; width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
-                    }
+                        id: centerSection
+                        z: 1
+                        anchors.centerIn: parent
+                        spacing: 14
 
-                    MediaWidget {
-                        parentWindow: barWindow
-                        activePopupId: barWindow.currentPopup
-                        onTogglePopup: (id) => barWindow.togglePopup(id)
-                    }
-                }
+                        WeatherWidget {
+                            parentWindow: barWindow
+                            activePopupId: barWindow.currentPopup
+                            onTogglePopup: (id) => barWindow.togglePopup(id)
+                        }
 
-                // Center section: Weather + Clock
-                Row {
-                    id: centerSection
-                    z: 1
-                    anchors.centerIn: parent
-                    spacing: 14
+                        Row {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: barWindow.isRetro ? 1 : 0
+                            Rectangle { width: 1; height: barWindow.isRetro ? 17 : 16; color: barWindow.isRetro ? (barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6)) : theme.borderSubtle }
+                            Rectangle { visible: barWindow.isRetro; width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
+                        }
 
-                    WeatherWidget {
-                        parentWindow: barWindow
-                        activePopupId: barWindow.currentPopup
-                        onTogglePopup: (id) => barWindow.togglePopup(id)
-                    }
-
-                    Row {
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: barWindow.isRetro ? 1 : 0
-                        Rectangle { width: 1; height: barWindow.isRetro ? 17 : 16; color: barWindow.isRetro ? (barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6)) : theme.borderSubtle }
-                        Rectangle { visible: barWindow.isRetro; width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
-                    }
-
-                    ClockWidget {
-                        parentWindow: barWindow
-                        activePopupId: barWindow.currentPopup
-                        timerService: sharedTimerService
-                        onTogglePopup: (id) => barWindow.togglePopup(id)
+                        ClockWidget {
+                            parentWindow: barWindow
+                            activePopupId: barWindow.currentPopup
+                            timerService: sharedTimerService
+                            onTogglePopup: (id) => barWindow.togglePopup(id)
+                        }
                     }
                 }
 
-                // Right section: System Widgets
-                Row {
-                    id: rightSection
-                    z: 1
+                // Right Island: System Widgets
+                RectangularGlow {
+                    anchors.fill: rightIsland
+                    anchors.topMargin: 3
+                    glowRadius: 12
+                    spread: 0.05
+                    color: Qt.rgba(0, 0, 0, 0.35)
+                    cornerRadius: rightIsland.radius + glowRadius
+                }
+
+                Rectangle {
+                    id: rightIsland
                     anchors.right: parent.right
-                    anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 14
+                    height: parent.height
+                    width: rightSection.implicitWidth + 20
+                    radius: barWindow.isRetro ? 11 : theme.radius
+                    color: barWindow.isRetro ? "transparent" : theme.bgGlass
+                    border.color: barWindow.isRetro ? (barWindow.isLight ? "#43648f" : "#475569") : theme.border
+                    border.width: barWindow.isRetro ? 1.5 : 1
+                    clip: true
 
-                    SysResourceWidget {
-                        parentWindow: barWindow
-                        activePopupId: barWindow.currentPopup
-                        onTogglePopup: (id) => barWindow.togglePopup(id)
-                    }
+                    Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
 
-                    // iOS 6 engraved groove separators between tray segments (retro)
-                    Row {
+                    Rectangle {
                         visible: barWindow.isRetro
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 1
-                        Rectangle { width: 1; height: 17; color: barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6) }
-                        Rectangle { width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
+                        anchors.fill: parent
+                        radius: parent.radius
+                        z: 0
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: barWindow.isLight ? "#9ebae0" : "#424c5c" }
+                            GradientStop { position: 0.49; color: barWindow.isLight ? "#6e93c2" : "#242c38" }
+                            GradientStop { position: 0.50; color: barWindow.isLight ? "#5b81b3" : "#0e131b" }
+                            GradientStop { position: 1.0; color: barWindow.isLight ? "#4c70a1" : "#1c232e" }
+                        }
                     }
 
-                    StorageWidget {
-                        parentWindow: barWindow
-                        activePopupId: barWindow.currentPopup
-                        onTogglePopup: (id) => barWindow.togglePopup(id)
-                    }
-
-                    Row {
-                        visible: barWindow.isRetro
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 1
-                        Rectangle { width: 1; height: 17; color: barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6) }
-                        Rectangle { width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
-                    }
-
-                    BluetoothWidget {
-                        parentWindow: barWindow
-                        activePopupId: barWindow.currentPopup
-                        onTogglePopup: (id) => barWindow.togglePopup(id)
-                    }
-
-                    Row {
-                        visible: barWindow.isRetro
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 1
-                        Rectangle { width: 1; height: 17; color: barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6) }
-                        Rectangle { width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
-                    }
-
-                    WifiWidget {
-                        parentWindow: barWindow
-                        activePopupId: barWindow.currentPopup
-                        onTogglePopup: (id) => barWindow.togglePopup(id)
+                    // Specular Liquid Glass inner sheen (Glass) / Curved Aqua Gloss (Retro)
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: barWindow.isRetro ? parent.height * 0.48 : parent.height
+                        radius: parent.radius
+                        z: 0
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, barWindow.isLight ? 0.46 : 0.34) : Qt.rgba(1, 1, 1, 0.09) }
+                            GradientStop { position: 0.45; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, barWindow.isLight ? 0.25 : 0.10) : Qt.rgba(1, 1, 1, 0.015) }
+                            GradientStop { position: 1.0; color: barWindow.isRetro ? Qt.rgba(1, 1, 1, 0.02) : Qt.rgba(1, 1, 1, 0.04) }
+                        }
                     }
 
                     Row {
-                        visible: barWindow.isRetro
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 1
-                        Rectangle { width: 1; height: 17; color: barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6) }
-                        Rectangle { width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
-                    }
+                        id: rightSection
+                        z: 1
+                        anchors.centerIn: parent
+                        spacing: 14
 
-                    BatteryWidget {
-                        parentWindow: barWindow
-                        activePopupId: barWindow.currentPopup
-                        onTogglePopup: (id) => barWindow.togglePopup(id)
+                        SysResourceWidget {
+                            parentWindow: barWindow
+                            activePopupId: barWindow.currentPopup
+                            onTogglePopup: (id) => barWindow.togglePopup(id)
+                        }
+
+                        // iOS 6 engraved groove separators between tray segments (retro)
+                        Row {
+                            visible: barWindow.isRetro
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+                            Rectangle { width: 1; height: 17; color: barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6) }
+                            Rectangle { width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
+                        }
+
+                        StorageWidget {
+                            parentWindow: barWindow
+                            activePopupId: barWindow.currentPopup
+                            onTogglePopup: (id) => barWindow.togglePopup(id)
+                        }
+
+                        Row {
+                            visible: barWindow.isRetro
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+                            Rectangle { width: 1; height: 17; color: barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6) }
+                            Rectangle { width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
+                        }
+
+                        BluetoothWidget {
+                            parentWindow: barWindow
+                            activePopupId: barWindow.currentPopup
+                            onTogglePopup: (id) => barWindow.togglePopup(id)
+                        }
+
+                        Row {
+                            visible: barWindow.isRetro
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+                            Rectangle { width: 1; height: 17; color: barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6) }
+                            Rectangle { width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
+                        }
+
+                        WifiWidget {
+                            parentWindow: barWindow
+                            activePopupId: barWindow.currentPopup
+                            onTogglePopup: (id) => barWindow.togglePopup(id)
+                        }
+
+                        Row {
+                            visible: barWindow.isRetro
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+                            Rectangle { width: 1; height: 17; color: barWindow.isLight ? Qt.rgba(0.15, 0.25, 0.4, 0.5) : Qt.rgba(0, 0, 0, 0.6) }
+                            Rectangle { width: 1; height: 17; color: Qt.rgba(1, 1, 1, barWindow.isLight ? 0.5 : 0.14) }
+                        }
+
+                        BatteryWidget {
+                            parentWindow: barWindow
+                            activePopupId: barWindow.currentPopup
+                            onTogglePopup: (id) => barWindow.togglePopup(id)
+                        }
                     }
                 }
 
