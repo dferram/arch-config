@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import Qt5Compat.GraphicalEffects
 import "components"
 import "theme"
 
@@ -741,7 +742,7 @@ ShellRoot {
                 }
 
                 // Bar height
-                implicitHeight: 38
+                implicitHeight: 34
 
                 // Window background is transparent for rounded floating effect
                 color: "transparent"
@@ -775,13 +776,22 @@ ShellRoot {
                 }
 
                 // Left Island: Arch Badge + Workspaces + Media
+                RectangularGlow {
+                    anchors.fill: leftIsland
+                    anchors.topMargin: 3
+                    glowRadius: 12
+                    spread: 0.05
+                    color: Qt.rgba(0, 0, 0, 0.35)
+                    cornerRadius: leftIsland.radius + glowRadius
+                }
+
                 Rectangle {
                     id: leftIsland
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.topMargin: -12
                     height: parent.height + 12
-                    width: leftSection.implicitWidth + 16
+                    width: leftSection.implicitWidth + 14
                     radius: barWindow.isRetro ? 11 : theme.radius
                     color: barWindow.isRetro ? "transparent" : theme.bgGlass
                     border.color: barWindow.isRetro ? (barWindow.isLight ? "#43648f" : "#475569") : theme.border
@@ -864,13 +874,22 @@ ShellRoot {
                 }
 
                 // Center Island: Clock
+                RectangularGlow {
+                    anchors.fill: centerIsland
+                    anchors.topMargin: 3
+                    glowRadius: 12
+                    spread: 0.05
+                    color: Qt.rgba(0, 0, 0, 0.35)
+                    cornerRadius: centerIsland.radius + glowRadius
+                }
+
                 Rectangle {
                     id: centerIsland
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
                     anchors.topMargin: -12
                     height: parent.height + 12
-                    width: centerSection.implicitWidth + 24
+                    width: centerSection.implicitWidth + 20
                     radius: barWindow.isRetro ? 11 : theme.radius
                     color: barWindow.isRetro ? "transparent" : theme.bgGlass
                     border.color: barWindow.isRetro ? (barWindow.isLight ? "#43648f" : "#475569") : theme.border
@@ -935,13 +954,22 @@ ShellRoot {
                 }
 
                 // Right Island: System Widgets
+                RectangularGlow {
+                    anchors.fill: rightIsland
+                    anchors.topMargin: 3
+                    glowRadius: 12
+                    spread: 0.05
+                    color: Qt.rgba(0, 0, 0, 0.35)
+                    cornerRadius: rightIsland.radius + glowRadius
+                }
+
                 Rectangle {
                     id: rightIsland
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.topMargin: -12
                     height: parent.height + 12
-                    width: rightSection.implicitWidth + 24
+                    width: rightSection.implicitWidth + 20
                     radius: barWindow.isRetro ? 11 : theme.radius
                     color: barWindow.isRetro ? "transparent" : theme.bgGlass
                     border.color: barWindow.isRetro ? (barWindow.isLight ? "#43648f" : "#475569") : theme.border

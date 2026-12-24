@@ -1022,7 +1022,7 @@ Item {
             id: cardContainer
             parent: root.embedded ? root : popup.contentItem
             anchors.fill: parent
-            anchors.topMargin: root.embedded ? 0 : 5
+            anchors.topMargin: root.embedded ? 0 : 3
             color: root.retroCard ? "transparent" : (root.embedded ? Qt.rgba(0.04, 0.04, 0.06, 0.88) : theme.popupBg)
             border.color: root.embedded ? Qt.rgba(255, 255, 255, 0.10) : theme.border
             border.width: root.retroCard ? 0 : 1

@@ -46,13 +46,13 @@ Rectangle {
         if (root.isRetro) return "transparent";
         if (root.active) return Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.72);
         if (mouseArea.containsMouse) return theme.surfaceHover;
-        return theme.surface;
+        return "transparent";
     }
 
     border.color: {
         if (root.active) return (root.isRetro && root.isLight) ? "#1e3759" : root.accentColor;
         if (mouseArea.containsMouse) return theme.border;
-        return root.isRetro ? (root.isLight ? "#32527e" : "#475569") : theme.borderSubtle;
+        return root.isRetro ? (root.isLight ? "#32527e" : "#475569") : "transparent";
     }
     border.width: 1
 

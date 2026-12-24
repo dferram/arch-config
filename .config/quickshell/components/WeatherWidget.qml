@@ -374,7 +374,7 @@ Item {
         Rectangle {
             id: cardContainer
             anchors.fill: parent
-            anchors.topMargin: 5
+            anchors.topMargin: 3
             color: (root.parentWindow && root.parentWindow.isRetro) ? "transparent" : theme.popupBg
             border.color: theme.border
             border.width: (root.parentWindow && root.parentWindow.isRetro) ? 0 : 1

@@ -970,8 +970,8 @@ Item {
         implicitWidth: wsRow.implicitWidth + 8
         anchors.verticalCenter: parent.verticalCenter
         radius: root.isRetro ? 8 : theme.radiusSmall
-        color: root.isRetro ? "transparent" : Qt.rgba(255, 255, 255, 0.04)
-        border.color: root.isRetro ? (root.isLight ? "#32527e" : "#475569") : theme.borderSubtle
+        color: "transparent"
+        border.color: root.isRetro ? (root.isLight ? "#32527e" : "#475569") : "transparent"
         border.width: 1
         clip: true
 
@@ -1071,7 +1071,7 @@ Item {
                         if (isFocused) return Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28);
                         if (isCurrent) return Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.16);
                         if (wsMouse.containsMouse) return theme.surfaceHover;
-                        if (hasClients) return theme.surface;
+                        if (hasClients) return "transparent";
                         return Qt.rgba(255, 255, 255, 0.02);
                     }
 
@@ -1085,7 +1085,7 @@ Item {
                         if (wsPill.hasClients && appIconImg.visible && !wsPill.iconIsRetroTile) return Qt.rgba(1, 1, 1, 0.34);
                         if (isCurrent) return Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.55);
                         if (wsMouse.containsMouse) return theme.border;
-                        return theme.borderSubtle;
+                        return "transparent";
                     }
                     border.width: 1
                     clip: true
