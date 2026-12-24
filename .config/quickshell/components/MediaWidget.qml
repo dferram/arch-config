@@ -1035,6 +1035,39 @@ Item {
                 retroHeaderHeight: 44
             }
 
+            // Full-bleed artwork backdrop — album art fills the card behind everything
+            Image {
+                anchors.fill: parent
+                source: root.artUrl
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                visible: !root.retroCard && root.artUrl !== ""
+                opacity: 0.55
+            }
+
+            // Platform/hero logo watermark when the player gives no artwork
+            Image {
+                anchors.centerIn: parent
+                width: 180
+                height: 180
+                source: pill.iconSource
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                visible: !root.retroCard && root.artUrl === "" && root.hasTrack
+                opacity: 0.13
+            }
+
+            // Legibility scrim over the artwork/logo
+            Rectangle {
+                anchors.fill: parent
+                visible: !root.retroCard && (root.artUrl !== "" || root.hasTrack)
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(0.03, 0.04, 0.07, 0.42) }
+                    GradientStop { position: 0.55; color: Qt.rgba(0.03, 0.04, 0.07, 0.55) }
+                    GradientStop { position: 1.0; color: Qt.rgba(0.03, 0.04, 0.07, 0.72) }
+                }
+            }
+
             // Spider-Verse ambient comic finish — above the backdrop, below the card content
             SpiderVerseGlitchFx {
                 anchors.fill: parent
