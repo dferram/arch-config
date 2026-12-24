@@ -2192,7 +2192,7 @@ Item {
                             anchors.fill: parent
                             active: root.ctx.closestCountdown === "doomsday"
                             sourceComponent: Component {
-                                LockDoomsdayCountdownCard {
+                                LockCinematicCountdownCard {
                                     anchors.fill: parent
                                     reminders: root.ctx.reminders
                                     accent: "#10b981"
@@ -2240,11 +2240,29 @@ Item {
                             anchors.fill: parent
                             active: root.ctx.closestCountdown === "secretwars"
                             sourceComponent: Component {
-                                LockSecretWarsCountdownCard {
+                                LockCinematicCountdownCard {
                                     anchors.fill: parent
                                     reminders: root.ctx.reminders
                                     accent: "#ff7a1a"
                                     active: stackZone.currentPage === "countdown"
+                                    cardKey: "secretwars"
+                                    eventName: "SECRET WARS"
+                                    titleFontSource: "file://" + Quickshell.shellPath("assets/fonts/Syncopate-Bold.ttf")
+                                    titleColor: "#ffa02e"
+                                    digitColor: "#fff0dc"
+                                    subtitleColor: "#fff0dc"
+                                    glowColor: "#ffffff"
+                                    sheenColor: "#ffffff"
+                                    speckPalette: ["#020604", "#020604", "#020604", "#0d0d10", "#ffffff", "#ffd28a", "#ffb042"]
+                                    speckDarkColors: ["#020604", "#0d0d10", "#04120a"]
+                                    plumeStops: ["255, 240, 220", "255, 190, 92", "234, 88, 12", "58, 20, 0"]
+                                    speckStrokes: ["255, 176, 66", "255, 210, 138"]
+                                    speckStops: ["255, 224, 178", "255, 176, 66", "234, 88, 12"]
+                                    moteColors: ["255, 158, 44", "255, 122, 26", "255, 224, 178", "255, 236, 210", "254, 243, 199"]
+                                    posterImages: ["file://" + Quickshell.shellPath("assets/secretwars-doom.jpg")]
+                                    posterAlignTop: [true]
+                                    reminderKeywords: ["secret wars", "secretwars"]
+                                    fallbackDate: new Date(2027, 11, 17, 0, 0, 0)
                                 }
                             }
                         }
@@ -2252,11 +2270,37 @@ Item {
                             anchors.fill: parent
                             active: root.ctx.closestCountdown === "rivalsdoom"
                             sourceComponent: Component {
-                                LockRivalsDoomCountdownCard {
+                                LockCinematicCountdownCard {
                                     anchors.fill: parent
                                     reminders: root.ctx.reminders
                                     accent: "#10b981"
                                     active: stackZone.currentPage === "countdown"
+                                    cardKey: "rivalsdoom"
+                                    eventName: "DOOM"
+                                    titleItalic: true
+                                    titleColor: "#ffffff"
+                                    digitColor: "#ffffff"
+                                    badgeSource: "file://" + Quickshell.shellPath("assets/rivals-logo.png")
+                                    badgeWidth: 50
+                                    badgeHeight: 20
+                                    fullscreenBadgeWidth: 86
+                                    fullscreenBadgeHeight: 34
+                                    headerSubtitle: "· SEASON 12"
+                                    subtitleFontWeight: Font.Black
+                                    subtitleItalic: true
+                                    sheenColor: "#3ee6dc"
+                                    moteColors: ["52, 211, 153", "16, 185, 129", "167, 243, 208", "220, 252, 231", "62, 230, 220"]
+                                    posterImages: [
+                                        "file://" + Quickshell.shellPath("assets/rivals-doom.jpg"),
+                                        "file://" + Quickshell.shellPath("assets/rivals-doom-emperor.png"),
+                                        "file://" + Quickshell.shellPath("assets/rivals-doom-comic.jpg"),
+                                        "file://" + Quickshell.shellPath("assets/rivals-doom-reveal.jpg")
+                                    ]
+                                    posterAlignTop: [false, false, false, false]
+                                    reminderKeywords: ["rivals"]
+                                    reminderExcludeKeywords: []
+                                    requireKeyword: true
+                                    fallbackDate: new Date(2027, 0, 8, 6, 0, 0)
                                 }
                             }
                         }
@@ -2350,7 +2394,7 @@ Item {
                 anchors.fill: parent
                 active: root.showFocusedCountdown && root.ctx.focusedCountdown === "doomsday"
                 sourceComponent: Component {
-                    LockDoomsdayCountdownCard {
+                    LockCinematicCountdownCard {
                         anchors.fill: parent
                         fullscreen: true
                         reminders: root.ctx.reminders
@@ -2405,12 +2449,30 @@ Item {
                 anchors.fill: parent
                 active: root.showFocusedCountdown && root.ctx.focusedCountdown === "secretwars"
                 sourceComponent: Component {
-                    LockSecretWarsCountdownCard {
+                    LockCinematicCountdownCard {
                         anchors.fill: parent
                         fullscreen: true
                         reminders: root.ctx.reminders
                         accent: "#ff7a1a"
                         active: root.showFocusedCountdown
+                        cardKey: "secretwars"
+                        eventName: "SECRET WARS"
+                        titleFontSource: "file://" + Quickshell.shellPath("assets/fonts/Syncopate-Bold.ttf")
+                        titleColor: "#ffa02e"
+                        digitColor: "#fff0dc"
+                        subtitleColor: "#fff0dc"
+                        glowColor: "#ffffff"
+                        sheenColor: "#ffffff"
+                        speckPalette: ["#020604", "#020604", "#020604", "#0d0d10", "#ffffff", "#ffd28a", "#ffb042"]
+                        speckDarkColors: ["#020604", "#0d0d10", "#04120a"]
+                        plumeStops: ["255, 240, 220", "255, 190, 92", "234, 88, 12", "58, 20, 0"]
+                        speckStrokes: ["255, 176, 66", "255, 210, 138"]
+                        speckStops: ["255, 224, 178", "255, 176, 66", "234, 88, 12"]
+                        moteColors: ["255, 158, 44", "255, 122, 26", "255, 224, 178", "255, 236, 210", "254, 243, 199"]
+                        posterImages: ["file://" + Quickshell.shellPath("assets/secretwars-doom.jpg")]
+                        posterAlignTop: [true]
+                        reminderKeywords: ["secret wars", "secretwars"]
+                        fallbackDate: new Date(2027, 11, 17, 0, 0, 0)
                     }
                 }
             }
@@ -2419,12 +2481,38 @@ Item {
                 anchors.fill: parent
                 active: root.showFocusedCountdown && root.ctx.focusedCountdown === "rivalsdoom"
                 sourceComponent: Component {
-                    LockRivalsDoomCountdownCard {
+                    LockCinematicCountdownCard {
                         anchors.fill: parent
                         fullscreen: true
                         reminders: root.ctx.reminders
                         accent: "#10b981"
                         active: root.showFocusedCountdown
+                        cardKey: "rivalsdoom"
+                        eventName: "DOOM"
+                        titleItalic: true
+                        titleColor: "#ffffff"
+                        digitColor: "#ffffff"
+                        badgeSource: "file://" + Quickshell.shellPath("assets/rivals-logo.png")
+                        badgeWidth: 50
+                        badgeHeight: 20
+                        fullscreenBadgeWidth: 86
+                        fullscreenBadgeHeight: 34
+                        headerSubtitle: "· SEASON 12"
+                        subtitleFontWeight: Font.Black
+                        subtitleItalic: true
+                        sheenColor: "#3ee6dc"
+                        moteColors: ["52, 211, 153", "16, 185, 129", "167, 243, 208", "220, 252, 231", "62, 230, 220"]
+                        posterImages: [
+                            "file://" + Quickshell.shellPath("assets/rivals-doom.jpg"),
+                            "file://" + Quickshell.shellPath("assets/rivals-doom-emperor.png"),
+                            "file://" + Quickshell.shellPath("assets/rivals-doom-comic.jpg"),
+                            "file://" + Quickshell.shellPath("assets/rivals-doom-reveal.jpg")
+                        ]
+                        posterAlignTop: [false, false, false, false]
+                        reminderKeywords: ["rivals"]
+                        reminderExcludeKeywords: []
+                        requireKeyword: true
+                        fallbackDate: new Date(2027, 0, 8, 6, 0, 0)
                     }
                 }
             }
