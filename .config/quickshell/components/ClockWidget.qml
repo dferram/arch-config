@@ -169,14 +169,20 @@ Item {
         return theme.textDim;
     }
 
+    function agentIconUri(a) {
+        if (a && a.name === "Devin") return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+        if (a && a.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + a.icon;
+        return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+    }
+
     function agentTileIconUri() {
         for (let k = 0; k < root.agentsList.length; k++) {
             let a = root.agentsList[k];
             let st = (a.state || "").toLowerCase();
             if (st.indexOf("work") === -1 && st.indexOf("run") === -1) continue;
-            if (a.name === "Devin") return "file:///home/ferram/.local/share/icons/devin-desktop.png";
-            if (a.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + a.icon;
+            return root.agentIconUri(a);
         }
+        if (root.agentsList.length > 0) return root.agentIconUri(root.agentsList[0]);
         return "file:///home/ferram/.local/share/icons/devin-desktop.png";
     }
 
@@ -1290,13 +1296,18 @@ Item {
                                             spacing: 13
 
                                             Rectangle {
+                                                id: homeIconBox
                                                 width: 42
                                                 height: 42
                                                 radius: 10
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 property color acc: root.homeTileAccent(root.homeIdx)
-                                                color: Qt.rgba(acc.r, acc.g, acc.b, 0.15)
-                                                border.color: Qt.rgba(acc.r, acc.g, acc.b, 0.5)
+                                                color: "transparent"
+                                                gradient: Gradient {
+                                                    GradientStop { position: 0.0; color: Qt.rgba(homeIconBox.acc.r, homeIconBox.acc.g, homeIconBox.acc.b, 0.34) }
+                                                    GradientStop { position: 1.0; color: Qt.rgba(homeIconBox.acc.r, homeIconBox.acc.g, homeIconBox.acc.b, 0.10) }
+                                                }
+                                                border.color: Qt.rgba(acc.r, acc.g, acc.b, 0.55)
                                                 border.width: 1
                                                 clip: true
 
@@ -1330,7 +1341,7 @@ Item {
                                                 Text {
                                                     width: parent.width
                                                     text: root.homeTileTitle(root.homeIdx).toUpperCase()
-                                                    color: theme.textDim
+                                                    color: root.homeTileAccent(root.homeIdx)
                                                     font.family: theme.fontFamily
                                                     font.pixelSize: 9
                                                     font.weight: Font.Bold
@@ -5360,14 +5371,33 @@ Item {
 
                                                 RowLayout {
                                                     width: parent.width
-                                                    spacing: 8
+                                                    spacing: 10
 
                                                     Rectangle {
-                                                        Layout.preferredWidth: 8
-                                                        Layout.preferredHeight: 8
+                                                        Layout.preferredWidth: 26
+                                                        Layout.preferredHeight: 26
                                                         Layout.alignment: Qt.AlignVCenter
-                                                        radius: 4
-                                                        color: root.agentStateColor(modelData.state)
+                                                        radius: 7
+                                                        id: agentLogoBox
+                                                        property color sc: root.agentStateColor(modelData.state)
+                                                        color: "transparent"
+                                                        gradient: Gradient {
+                                                            GradientStop { position: 0.0; color: Qt.rgba(agentLogoBox.sc.r, agentLogoBox.sc.g, agentLogoBox.sc.b, 0.30) }
+                                                            GradientStop { position: 1.0; color: Qt.rgba(agentLogoBox.sc.r, agentLogoBox.sc.g, agentLogoBox.sc.b, 0.08) }
+                                                        }
+                                                        border.color: Qt.rgba(agentLogoBox.sc.r, agentLogoBox.sc.g, agentLogoBox.sc.b, 0.5)
+                                                        border.width: 1
+                                                        clip: true
+
+                                                        Image {
+                                                            anchors.centerIn: parent
+                                                            width: 18
+                                                            height: 18
+                                                            source: root.agentIconUri(modelData)
+                                                            fillMode: Image.PreserveAspectFit
+                                                            smooth: true
+                                                            mipmap: true
+                                                        }
                                                     }
                                                     Text {
                                                         Layout.fillWidth: true
@@ -5379,13 +5409,26 @@ Item {
                                                         font.weight: Font.Medium
                                                         elide: Text.ElideRight
                                                     }
-                                                    Text {
+                                                    Rectangle {
+                                                        Layout.preferredWidth: stateChipTxt.implicitWidth + 14
+                                                        Layout.preferredHeight: 17
                                                         Layout.alignment: Qt.AlignVCenter
-                                                        text: modelData.state || "Running"
-                                                        color: root.agentStateColor(modelData.state)
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 10
-                                                        font.weight: Font.DemiBold
+                                                        radius: 8.5
+                                                        property color sc: root.agentStateColor(modelData.state)
+                                                        color: Qt.rgba(sc.r, sc.g, sc.b, 0.14)
+                                                        border.color: Qt.rgba(sc.r, sc.g, sc.b, 0.4)
+                                                        border.width: 1
+
+                                                        Text {
+                                                            id: stateChipTxt
+                                                            anchors.centerIn: parent
+                                                            text: (modelData.state || "Running").toUpperCase()
+                                                            color: parent.sc
+                                                            font.family: theme.fontFamily
+                                                            font.pixelSize: 8
+                                                            font.weight: Font.Bold
+                                                            font.letterSpacing: 0.6
+                                                        }
                                                     }
                                                 }
                                             }
