@@ -517,21 +517,14 @@ Item {
         // Revealed layout (img 1): clock block moves to the LEFT column (~20%
         // of width), vertically centered around the auth zone. Unrevealed it
         // stays dead center.
-        x: root.showControlPanel
-            ? Math.round(root.width * 0.19 - width / 2)
-            : Math.round((parent.width - width) / 2)
-        // Revealed: vertically center the WHOLE date+clock group on the same
-        // mid-line as the auth column and the widget stack (the date hangs
-        // above the digits, so nudge the clock down by half its height).
-        y: (root.showControlPanel
-            ? Math.round((root.height - height * liquidGlassClock.scale) / 2 + (lockDate.implicitHeight - 2 - height * liquidGlassClock.scale * 0.14) / 2)
-            : (root.clockCustomizing ? Math.max(24, root.height * 0.14) : Math.max(24, (root.height - height) / 2))) + (1 - liquidGlassClock.intro) * 36
+        x: Math.round((parent.width - width) / 2)
+        y: ((root.clockCustomizing ? Math.max(24, root.height * 0.14) : Math.max(24, (root.height - height) / 2))) + (1 - liquidGlassClock.intro) * 36
         width: clockRow.implicitWidth + 32
         height: clockRow.implicitHeight
         z: 25
         transformOrigin: Item.Top
         readonly property real fitScale: Math.min(1.0, (root.width - 80) / Math.max(1, width))
-        scale: (root.showControlPanel ? 0.34 : 1.0) * (0.92 + 0.08 * liquidGlassClock.intro) * fitScale
+        scale: (0.92 + 0.08 * liquidGlassClock.intro) * fitScale
         opacity: ((!root.isClockRetro && !root.showControlPanel && !root.showFocusedCountdown && !(root.ctx.wallpaperMode && !root.showControlPanel)) ? 1.0 : 0.0) * liquidGlassClock.intro
         visible: !root.isClockRetro && opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
@@ -1903,7 +1896,7 @@ Item {
                             delegate: Rectangle {
                                 width: 7; height: 7; radius: 3.5
                                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                                color: index === input.text.length - 1 ? (root.isRetro ? (root.isLight ? "#4c70a1" : "#60a5fa") : Qt.lighter(root.accent, 1.35)) : theme.text
+                                color: index === input.text.length - 1 ? (root.isRetro ? (root.isLight ? "#4c70a1" : "#60a5fa") : Qt.lighter(root.accent, 1.35)) : "#ffffff"
                                 scale: 0
                                 Component.onCompleted: scale = 1
                                 Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
