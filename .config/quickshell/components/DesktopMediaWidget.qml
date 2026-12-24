@@ -347,7 +347,8 @@ Rectangle {
         if (/daredevil|dare devil|matt murdock|hell'?s kitchen/i.test(t)) return "file:///home/ferram/.local/share/icons/daredevil.png";
         if (/star.?wars|mandalorian|\bgrogu\b|skywalker|darth vader|obi.?wan|\bkenobi\b|ahsoka|death star|millennium falcon|lightsaber|clone wars|boba fett|\b(?:sith|vader|jedi|yoda|andor)\b/i.test(t)) return "file:///home/ferram/.local/share/icons/starwars.png";
         if (/\bporsche\b|\btaycan\b|gt3 rs|911 gt3|\bpanamera\b|\bcayman\b|\bboxster\b|\bmacan\b/i.test(t)) return "file:///home/ferram/.local/share/icons/porsche.png";
-        if (/\bavengers?\b|\bendgame\b|infinity war|earth'?s mightiest/i.test(t)) return "file:///home/ferram/.local/share/icons/avengers.png";
+        if (/\bthanos\b|infinity war|infinity gauntlet|\bendgame\b|infinity stones|the snap|el guantelete/i.test(t)) return "file:///home/ferram/.local/share/icons/gauntlet.png";
+        if (/\bavengers?\b|earth'?s mightiest/i.test(t)) return "file:///home/ferram/.local/share/icons/avengers.png";
         return "";
     }
     readonly property string platformIconSource: {

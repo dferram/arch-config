@@ -185,7 +185,8 @@ Item {
         { keywords: ["daredevil", "dare devil", "daredevil: born again", "matt murdock", "hell's kitchen"], icon: "file:///home/ferram/.local/share/icons/daredevil.png" },
         { keywords: ["star wars", "starwars", "star-wars", "mandalorian", "grogu", "skywalker", "darth vader", "obi-wan", "kenobi", "ahsoka", "death star", "millennium falcon", "lightsaber", "clone wars", "boba fett"], pattern: /\b(?:sith|vader|jedi|yoda|andor)\b/i, icon: "file:///home/ferram/.local/share/icons/starwars.png" },
         { keywords: ["porsche", "911 gt3", "taycan", "gt3 rs", "cayman", "boxster", "panamera", "macan"], icon: "file:///home/ferram/.local/share/icons/porsche.png" },
-        { keywords: ["avengers", "the avengers", "avengers assemble", "endgame", "infinity war", "earth's mightiest"], icon: "file:///home/ferram/.local/share/icons/avengers.png" }
+        { keywords: ["thanos", "infinity war", "infinity gauntlet", "endgame", "infinity stones", "the snap", "el guantelete"], icon: "file:///home/ferram/.local/share/icons/gauntlet.png" },
+        { keywords: ["avengers", "the avengers", "avengers assemble", "earth's mightiest"], icon: "file:///home/ferram/.local/share/icons/avengers.png" }
     ]
 
     // Official Kitty Terminal SVG
@@ -245,7 +246,8 @@ Item {
         { keywords: ["daredevil", "dare devil", "matt murdock"], icon: "file:///home/ferram/.local/share/icons/daredevil.png" },
         { keywords: ["star wars", "starwars", "mandalorian", "skywalker", "darth vader", "obi-wan", "ahsoka", "death star", "lightsaber", "boba fett"], pattern: /\b(?:sith|vader|jedi|yoda)\b/i, icon: "file:///home/ferram/.local/share/icons/starwars.png" },
         { keywords: ["porsche", "taycan", "gt3 rs", "911 gt3", "panamera", "cayman", "boxster", "macan"], icon: "file:///home/ferram/.local/share/icons/porsche.png" },
-        { keywords: ["avengers", "the avengers", "endgame", "infinity war"], icon: "file:///home/ferram/.local/share/icons/avengers.png" },
+        { keywords: ["thanos", "infinity war", "infinity gauntlet", "endgame", "infinity stones", "the snap", "el guantelete"], icon: "file:///home/ferram/.local/share/icons/gauntlet.png" },
+        { keywords: ["avengers", "the avengers"], icon: "file:///home/ferram/.local/share/icons/avengers.png" },
         { keywords: ["spaceappschallenge", "space apps challenge", "heimdall.earth", "heimdall"], pattern: /(?:^|[^a-z0-9])nasa(?:$|[^a-z0-9])/, icon: root.nasaSvgUri },
         { keywords: ["colgate", "colpal"], icon: root.cpSvgUri },
         { keywords: ["troyanos", "uaq"], icon: root.troyanosSvgUri },
