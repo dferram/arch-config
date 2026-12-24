@@ -27,14 +27,19 @@ Rectangle {
     property string tooltipText: ""
     property bool pulsingIcon: false
 
+    readonly property bool hovered: mouseArea.containsMouse
+
     signal clicked()
     signal rightClicked()
+    signal entered()
+    signal exited()
 
     implicitHeight: 28
     implicitWidth: {
         let w = contentRow.implicitWidth + (customPadding * 2);
         return Math.max(28, w);
     }
+    Behavior on implicitWidth { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     radius: root.isRetro ? 8 : theme.radiusSmall
 
     color: {
@@ -225,5 +230,7 @@ Rectangle {
                 root.rightClicked();
             }
         }
+        onEntered: root.entered()
+        onExited: root.exited()
     }
 }

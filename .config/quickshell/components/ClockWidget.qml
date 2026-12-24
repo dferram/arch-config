@@ -20,6 +20,19 @@ Item {
     property var timerService: null
     signal togglePopup(string id)
 
+    // Hover-open: hovering reveals the popup unpinned; a click pins it open
+    // so it survives mouse-leave (e.g. while typing in a field).
+    property bool hoverPinned: false
+
+    Timer {
+        id: hoverClose
+        interval: 400
+        onTriggered: {
+            if (!popupHover.containsMouse && !root.hoverPinned && root.activePopupId === "clock")
+                root.togglePopup("clock");
+        }
+    }
+
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
 
@@ -75,8 +88,12 @@ Item {
         customPadding: 12
 
         onClicked: {
+            if (root.activePopupId === "clock" && !root.hoverPinned) { root.hoverPinned = true; return; }
+            root.hoverPinned = root.activePopupId !== "clock";
             root.togglePopup("clock");
         }
+        onEntered: { hoverClose.stop(); if (root.activePopupId !== "clock") { root.hoverPinned = false; root.togglePopup("clock"); } }
+        onExited: hoverClose.restart()
     }
 
     // Calendar Navigation State
@@ -425,6 +442,7 @@ Item {
         if (activePopupId === "clock" && !loadRemindersProc.running) {
             loadRemindersProc.running = true;
         }
+        if (activePopupId !== "clock") root.hoverPinned = false;
     }
 
     function reloadReminders() {
@@ -906,6 +924,17 @@ Item {
         implicitWidth: 390
         implicitHeight: Math.min(700, cardLayout.implicitHeight + 38)
         color: "transparent"
+
+        // Hover bridge: keeps the popup alive while the pointer is inside it
+        MouseArea {
+            id: popupHover
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton
+            propagateComposedEvents: true
+            onEntered: hoverClose.stop()
+            onExited: hoverClose.restart()
+        }
 
         Rectangle {
             anchors.fill: parent

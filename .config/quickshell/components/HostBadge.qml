@@ -53,6 +53,32 @@ Item {
     // Laptop standby clock state (shell.qml IPC target "standby")
     property bool standbyActive: false
 
+    // Hover-open: hovering reveals the popup unpinned; a click pins it open
+    // so it survives mouse-leave (e.g. while typing in a field).
+    property bool hoverPinned: false
+    onActivePopupIdChanged: if (root.activePopupId !== "host") root.hoverPinned = false
+
+    Timer {
+        id: hoverClose
+        interval: 400
+        onTriggered: {
+            if (!popupHover.containsMouse && !root.hoverPinned && root.activePopupId === "host")
+                root.togglePopup("host");
+        }
+    }
+
+    function activatePopup(pinned) {
+        root.hoverPinned = pinned;
+        sysInfoProc.running = true;
+        nightStatusProc.running = true;
+        standbyStatusProc.running = true;
+        if (!updatesProc.running) {
+            root.checkingUpdates = true;
+            updatesProc.running = true;
+        }
+        root.togglePopup("host");
+    }
+
     Process {
         id: standbyStatusProc
         command: ["qs", "ipc", "call", "standby", "isActive"]
@@ -141,22 +167,17 @@ Item {
         id: pill
         iconSource: root.archPillSvgUri
         text: "Arch"
+        showText: pill.hovered || root.activePopupId === "host"
         accentColor: theme.blue
         active: root.activePopupId === "host"
         pulsingIcon: root.activePopupId === "host"
 
         onClicked: {
-            if (root.activePopupId !== "host") {
-                sysInfoProc.running = true;
-                nightStatusProc.running = true;
-                standbyStatusProc.running = true;
-                if (!updatesProc.running) {
-                    root.checkingUpdates = true;
-                    updatesProc.running = true;
-                }
-            }
-            root.togglePopup("host");
+            if (root.activePopupId === "host" && !root.hoverPinned) { root.hoverPinned = true; return; }
+            root.activatePopup(root.activePopupId !== "host");
         }
+        onEntered: { hoverClose.stop(); if (root.activePopupId !== "host") root.activatePopup(false); }
+        onExited: hoverClose.restart()
     }
 
     // Clean Obsidian Frosted Glass Popover
@@ -172,6 +193,17 @@ Item {
         implicitWidth: 320
         implicitHeight: cardContent.implicitHeight + 20
         color: "transparent"
+
+        // Hover bridge: keeps the popup alive while the pointer is inside it
+        MouseArea {
+            id: popupHover
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton
+            propagateComposedEvents: true
+            onEntered: hoverClose.stop()
+            onExited: hoverClose.restart()
+        }
 
         Rectangle {
             id: mainCard

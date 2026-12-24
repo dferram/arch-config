@@ -17,6 +17,19 @@ Item {
     property string activePopupId: ""
     signal togglePopup(string id)
 
+    // Hover-open: hovering reveals the popup unpinned; a click pins it open
+    // so it survives mouse-leave (e.g. while typing in a field).
+    property bool hoverPinned: false
+
+    Timer {
+        id: hoverClose
+        interval: 400
+        onTriggered: {
+            if (!popupHover.containsMouse && !root.hoverPinned && root.activePopupId === "storage")
+                root.togglePopup("storage");
+        }
+    }
+
     readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
 
     implicitHeight: pill.implicitHeight
@@ -51,6 +64,8 @@ Item {
     onActivePopupIdChanged: {
         if (activePopupId === "storage") {
             refreshStorage();
+        } else {
+            root.hoverPinned = false;
         }
     }
 
@@ -138,7 +153,13 @@ Item {
         active: root.activePopupId === "storage"
         customPadding: 8
 
-        onClicked: root.togglePopup("storage")
+        onClicked: {
+            if (root.activePopupId === "storage" && !root.hoverPinned) { root.hoverPinned = true; return; }
+            root.hoverPinned = root.activePopupId !== "storage";
+            root.togglePopup("storage");
+        }
+        onEntered: { hoverClose.stop(); if (root.activePopupId !== "storage") { root.hoverPinned = false; root.togglePopup("storage"); } }
+        onExited: hoverClose.restart()
         onRightClicked: root.showPercentageInBar = !root.showPercentageInBar
     }
 
@@ -154,6 +175,17 @@ Item {
         implicitWidth: 320
         implicitHeight: cardLayout.implicitHeight + 36
         color: "transparent"
+
+        // Hover bridge: keeps the popup alive while the pointer is inside it
+        MouseArea {
+            id: popupHover
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton
+            propagateComposedEvents: true
+            onEntered: hoverClose.stop()
+            onExited: hoverClose.restart()
+        }
 
         Rectangle {
             anchors.fill: parent

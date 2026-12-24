@@ -28,6 +28,19 @@ Item {
     property string activePopupId: ""
     signal togglePopup(string id)
 
+    // Hover-open: hovering reveals the popup unpinned; a click pins it open
+    // so it survives mouse-leave (e.g. while typing in a field).
+    property bool hoverPinned: false
+
+    Timer {
+        id: hoverClose
+        interval: 400
+        onTriggered: {
+            if (!popupHover.containsMouse && !root.hoverPinned && root.activePopupId === "media")
+                root.togglePopup("media");
+        }
+    }
+
     implicitHeight: embedded ? cardLayout.implicitHeight + 32 : pill.implicitHeight
     implicitWidth: embedded ? 350 : pill.implicitWidth
 
@@ -871,6 +884,7 @@ Item {
             root.syncPosition();
             root.updatePalette();
         }
+        if (activePopupId !== "media") root.hoverPinned = false;
     }
 
     // Only show pill if an allowed player (Spotify, YouTube, SoundCloud) has a track loaded
@@ -904,8 +918,12 @@ Item {
         pulsingIcon: false
 
         onClicked: {
+            if (root.activePopupId === "media" && !root.hoverPinned) { root.hoverPinned = true; return; }
+            root.hoverPinned = root.activePopupId !== "media";
             root.togglePopup("media");
         }
+        onEntered: { hoverClose.stop(); if (root.activePopupId !== "media") { root.hoverPinned = false; root.togglePopup("media"); } }
+        onExited: hoverClose.restart()
 
         onRightClicked: {
             if (root.activePlayer && root.activePlayer.canGoNext) root.activePlayer.next();
@@ -981,6 +999,17 @@ Item {
         implicitWidth: 350
         implicitHeight: cardLayout.implicitHeight + 42
         color: "transparent"
+
+        // Hover bridge: keeps the popup alive while the pointer is inside it
+        MouseArea {
+            id: popupHover
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton
+            propagateComposedEvents: true
+            onEntered: hoverClose.stop()
+            onExited: hoverClose.restart()
+        }
 
         Rectangle {
             id: cardContainer

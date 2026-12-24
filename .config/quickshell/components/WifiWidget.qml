@@ -17,6 +17,19 @@ Item {
     property string activePopupId: ""
     signal togglePopup(string id)
 
+    // Hover-open: hovering reveals the popup unpinned; a click pins it open
+    // so it survives mouse-leave (e.g. while typing in a field).
+    property bool hoverPinned: false
+
+    Timer {
+        id: hoverClose
+        interval: 400
+        onTriggered: {
+            if (!popupHover.containsMouse && !root.hoverPinned && root.activePopupId === "wifi")
+                root.togglePopup("wifi");
+        }
+    }
+
     readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
 
     implicitHeight: pill.implicitHeight
@@ -85,6 +98,7 @@ Item {
             root.passwordPromptSsid = "";
             root.showPassword = false;
             passwordInput.text = "";
+            root.hoverPinned = false;
         }
     }
 
@@ -274,9 +288,13 @@ Item {
         active: root.activePopupId === "wifi"
 
         onClicked: {
+            if (root.activePopupId === "wifi" && !root.hoverPinned) { root.hoverPinned = true; return; }
+            root.hoverPinned = root.activePopupId !== "wifi";
             root.togglePopup("wifi");
             root.refreshTelemetry();
         }
+        onEntered: { hoverClose.stop(); if (root.activePopupId !== "wifi") { root.hoverPinned = false; root.togglePopup("wifi"); root.refreshTelemetry(); } }
+        onExited: hoverClose.restart()
     }
 
     // Detailed Popover Card
@@ -292,6 +310,17 @@ Item {
         implicitWidth: 320
         implicitHeight: cardLayout.implicitHeight + 36
         color: "transparent"
+
+        // Hover bridge: keeps the popup alive while the pointer is inside it
+        MouseArea {
+            id: popupHover
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton
+            propagateComposedEvents: true
+            onEntered: hoverClose.stop()
+            onExited: hoverClose.restart()
+        }
 
         Rectangle {
             anchors.fill: parent
