@@ -266,8 +266,9 @@ def switch_to_speaker(notify=True):
 
     print("[headphone-jack-autoswitch] Switching to Speakers", flush=True)
     run_cmd(["amixer", "-c", CARD, "sset", "Auto-Mute Mode", "Disabled"])
-    run_cmd(["pactl", "set-card-profile", CARD_NAME, SPEAKER_PROFILE])
-    time.sleep(0.15)
+    if get_current_profile() != SPEAKER_PROFILE:
+        run_cmd(["pactl", "set-card-profile", CARD_NAME, SPEAKER_PROFILE])
+        time.sleep(0.15)
     # Keep underlying ALSA speaker sink fixed at 100% (0.00 dB) unmuted
     run_cmd(["amixer", "-c", CARD, "sset", "Speaker", "unmute"])
     run_cmd(["amixer", "-c", CARD, "sset", "Speaker", "100%"])
@@ -275,6 +276,15 @@ def switch_to_speaker(notify=True):
     run_cmd(["amixer", "-c", CARD, "sset", "Master", "100%"])
     run_cmd(["pactl", "set-sink-mute", SPEAKER_SINK, "0"])
     run_cmd(["pactl", "set-sink-volume", SPEAKER_SINK, "65536"])
+
+    # set-card-profile recreates the ALSA sinks, which kills matebook_speaker_boost
+    # (its dont-fallback target vanished). Restart filter-chain if the node is gone.
+    if not sink_exists(SPEAKER_BOOST_SINK):
+        run_cmd(["systemctl", "--user", "try-restart", "filter-chain.service"])
+    for _ in range(15):
+        if sink_exists(SPEAKER_BOOST_SINK):
+            break
+        time.sleep(0.2)
 
     target = SPEAKER_BOOST_SINK if sink_exists(SPEAKER_BOOST_SINK) else SPEAKER_SINK
     run_cmd(["pactl", "set-default-sink", target])
