@@ -26,6 +26,7 @@ Rectangle {
     property int customPadding: 10
     property string tooltipText: ""
     property bool pulsingIcon: false
+    property real iconOffsetX: 0
 
     readonly property bool hovered: mouseArea.containsMouse
 
@@ -137,6 +138,7 @@ Rectangle {
             Image {
                 id: pillImgBevel
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: root.iconOffsetX
                 anchors.verticalCenterOffset: 1.2
                 width: root.iconSize
                 height: root.iconSize
@@ -157,6 +159,7 @@ Rectangle {
             Image {
                 id: pillImg
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: root.iconOffsetX
                 width: root.iconSize
                 height: root.iconSize
                 sourceSize: Qt.size(root.iconSize * 2, root.iconSize * 2)
