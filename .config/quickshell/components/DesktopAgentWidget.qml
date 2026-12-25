@@ -75,6 +75,13 @@ Rectangle {
         return "";
     }
 
+    function fmtTokens(n) {
+        n = Number(n) || 0;
+        if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
+        if (n >= 1000) return Math.round(n / 1000) + "k";
+        return String(n);
+    }
+
     function isWhiteIcon(agent) {
         if (!agent || !agent.icon) return false;
         let s = agent.icon.toLowerCase();
@@ -128,6 +135,7 @@ Rectangle {
 
     function agentKey(a) {
         if (!a) return "";
+        if (a.deck) return "deck:" + (a.deckPort || "") + ":" + (a.paneId || a.name || "");
         return (a.name || "") + ":" + (a.source || "") + ":" + (a.pid || "");
     }
 
@@ -191,7 +199,7 @@ Rectangle {
 
     function focusAgent(a) {
         if (!a) return;
-        if (a.deck) runAgentAction("focus-deck", a.paneId || "deck");
+        if (a.deck) runAgentAction("focus-deck", (a.paneId || "deck") + ":" + (a.deckPort || ""));
         else if (a.browser) runAgentAction("focus-browser", a.browser);
         else if (a.pid) runAgentAction("focus", a.pid);
     }
@@ -394,7 +402,7 @@ Rectangle {
                 id: rowWrap
                 required property var modelData
                 width: ListView.view.width
-                height: modelData.header ? 22 : ((modelData.deck && modelData.lastLine) ? 56 : 44)
+                height: modelData.header ? 22 : ((modelData.deck && (modelData.lastLine || modelData.runningSubs > 0)) ? 56 : 44)
 
                 // Deck group section header — colored label + fading rule + count chip
                 RowLayout {
@@ -661,10 +669,15 @@ Rectangle {
                         }
                     }
 
-                    // State tag
-                    Rectangle {
-                        Layout.preferredHeight: 17
-                        Layout.preferredWidth: stateTxt.implicitWidth + 12
+                    ColumnLayout {
+                        spacing: 3
+                        Layout.alignment: Qt.AlignVCenter
+
+                        // State tag
+                        Rectangle {
+                            Layout.preferredHeight: 17
+                            Layout.preferredWidth: stateTxt.implicitWidth + 12
+                            Layout.alignment: Qt.AlignHCenter
                         radius: 6
                         color: root.isRetro ? "transparent" : Qt.rgba(agentRow.stColor.r, agentRow.stColor.g, agentRow.stColor.b, 0.14)
                         gradient: root.isRetro ? stTagGrad : null
@@ -693,14 +706,37 @@ Rectangle {
                             }
                         }
 
-                        Text {
-                            id: stateTxt
-                            anchors.centerIn: parent
-                            text: modelData.state || "Active"
-                            color: root.isRetro ? "#ffffff" : agentRow.stColor
-                            font.family: theme.fontFamily
-                            font.pixelSize: 8
-                            font.weight: Font.Bold
+                            Text {
+                                id: stateTxt
+                                anchors.centerIn: parent
+                                text: modelData.state || "Active"
+                                color: root.isRetro ? "#ffffff" : agentRow.stColor
+                                font.family: theme.fontFamily
+                                font.pixelSize: 8
+                                font.weight: Font.Bold
+                            }
+                        }
+
+                        // Subagent badge — total spawned, matching devin's "Subagents N" tab
+                        Rectangle {
+                            visible: (modelData.subagentCount || 0) > 0
+                            Layout.preferredHeight: 14
+                            Layout.preferredWidth: subBadgeTxt.implicitWidth + 12
+                            Layout.alignment: Qt.AlignHCenter
+                            radius: 5
+                            color: Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, (modelData.runningSubs || 0) > 0 ? 0.28 : 0.16)
+                            border.width: 1
+                            border.color: Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, (modelData.runningSubs || 0) > 0 ? 0.7 : 0.5)
+
+                            Text {
+                                id: subBadgeTxt
+                                anchors.centerIn: parent
+                                text: "\uf0e8 " + (modelData.subagentCount || 0)
+                                color: theme.blueLight
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 8
+                                font.weight: Font.Bold
+                            }
                         }
                     }
 
@@ -867,7 +903,8 @@ Rectangle {
                         return [
                             { "k": "UPTIME", "v": s.uptime || "—" },
                             { "k": "RAM",    "v": (s.memMb !== undefined && s.memMb > 0) ? (Math.round(s.memMb) + " MB") : "—" },
-                            { "k": "PID",    "v": s.pid ? String(s.pid) : "—" }
+                            { "k": "PID",    "v": s.pid ? String(s.pid) : "—" },
+                            { "k": "TOKENS", "v": s.tokensIn ? (root.fmtTokens(s.tokensIn) + "/" + root.fmtTokens(s.tokensOut)) : "—" }
                         ];
                     }
 
@@ -946,10 +983,18 @@ Rectangle {
                                     if (s.cwd) rows.push({ "i": "\uf07b", "k": "DIR", "v": s.cwd });
                                     rows.push({ "i": "\uf120", "k": "SOURCE", "v": s.source || "Session" });
                                     if (s.deck) {
-                                        rows.push({ "i": "󰚩", "k": "AGENT", "v": s.deckAgent || "shell" });
+                                        rows.push({ "i": "󰚩", "k": "AGENT", "v": (s.deckAgent || "shell") + "  ·  pane " + (s.paneNum || "?") + "  ·  :" + (s.deckPort || 4777) });
                                         rows.push({ "i": "\uf0c0", "k": "GROUP", "v": s.groupLabel || "Isolated" });
                                         if (s.branch) rows.push({ "i": "\uf126", "k": "BRANCH", "v": s.branch });
+                                        if (s.tokensIn > 0 || s.turns > 0) rows.push({ "i": "\uf201", "k": "TOKENS", "v": root.fmtTokens(s.tokensIn) + " in · " + root.fmtTokens(s.tokensOut) + " out · " + (s.turns || 0) + " turns" });
                                         if (s.queueLength > 0) rows.push({ "i": "\uf0ca", "k": "QUEUE", "v": String(s.queueLength) + " pending" });
+                                        if (s.subagentCount > 0) {
+                                            let subt = s.subagentCount + (s.runningSubs > 0 ? (" · " + s.runningSubs + " running") : " done");
+                                            let names = (s.subagentList || []).slice(0, 3).map(function (e) { return e.t; }).join(", ");
+                                            rows.push({ "i": "\uf0e8", "k": "SUBS", "v": names ? (subt + " — " + names + (s.subagentCount > 3 ? ",…" : "")) : subt });
+                                        }
+                                        if (s.bgJobs && s.bgJobs.length > 0) rows.push({ "i": "\uf085", "k": "JOBS", "v": s.bgJobs.join(", ") });
+                                        if (s.attention) rows.push({ "i": "\uf0f3", "k": "ALERT", "v": "Needs attention" });
                                     }
                                     return rows;
                                 }
@@ -1069,7 +1114,7 @@ Rectangle {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (root.selectedAgent && root.selectedAgent.deck && root.selectedAgent.paneId) {
-                                root.runAgentAction("close-deck-pane", root.selectedAgent.paneId);
+                                root.runAgentAction("close-deck-pane", root.selectedAgent.paneId + ":" + (root.selectedAgent.deckPort || 4777));
                             } else if (root.selectedAgent && root.selectedAgent.pid) {
                                 root.runAgentAction("kill", root.selectedAgent.pid);
                             }

@@ -4,6 +4,7 @@ import json
 import os
 import re
 import signal
+import sqlite3
 import subprocess
 import sys
 import time
@@ -34,8 +35,14 @@ BROWSER_EXES = {'chromium', 'chrome', 'google-chrome', 'brave', 'brave-browser',
 SESSION_DIR_GLOBS = ('.config/*/Sessions', '.config/*/*/Sessions')
 SESSION_FILE_MAX_AGE = 86400  # Ignore session saves older than a day.
 # deck (agent multiplexer) exposes pane state on its local HTTP API.
-DECK_API = 'http://127.0.0.1:4777/api/state'
-DECK_PANES_API = 'http://127.0.0.1:4777/api/panes/'
+# Each deck instance binds the next free port starting at 4777 — several
+# decks can run at once, so discovery must walk every deck process' sockets.
+DECK_API_PORT_START = 4777
+DECK_API_PORT_END = 4783
+# deck's allocator is findFreePort(4777+1, +20) — instances can bind up to 4797;
+# ports beyond the probe range are only reached via fd scan / close validation.
+DECK_API_PORT_MAX = 4797
+DECK_API = f'http://127.0.0.1:{DECK_API_PORT_START}/api/state'
 DECK_AGENT_ICONS = {
     'devin': 'devin-desktop.png', 'claude': 'claude.svg',
     'agy': 'antigravity.png', 'antigravity': 'antigravity.png',
@@ -43,6 +50,13 @@ DECK_AGENT_ICONS = {
     'shell': 'kitty.svg', 'terminal': 'kitty.svg',
 }
 DECK_PROC_RE = re.compile(r'(?:^|[/\\])deck(?:\.js)?(?:\s|$)|deck[/\\](?:server|tui)\.js')
+# deck's own `subagents` field is cumulative scrollback regex scrapes (stale
+# fragments, never pruned) — real running counts come from devin's sessions.db:
+# subagent_heads rows without a matching "agent_id=<id> completed" message.
+DEVIN_DB = Path.home() / '.local/share/devin/cli/sessions.db'
+AGENT_DONE_RE = re.compile(r'agent_id=([0-9a-f]{8,}) completed')
+AGENT_META_RE = re.compile(r'"subagent/agent_id"\s*:\s*"([0-9a-f]+)"')
+TCID_RE = re.compile(r'"tool_call_id"\s*:\s*"([^"]+)"')
 ASCII_RUN = re.compile(rb'[\x20-\x7e]{4,}')
 UTF16_RUN = re.compile(rb'(?:[\x20-\x7e]\x00){4,}')
 URL_RE = re.compile(r'https?://([A-Za-z0-9.-]+)([A-Za-z0-9._~/-]*)')
@@ -440,11 +454,11 @@ def focus_pid(pid_str):
     return {'ok': False, 'error': 'No matching window found'}
 
 
-def fetch_deck_state(timeout=0.5):
+def fetch_deck_state(url=DECK_API, timeout=0.5):
     """Fetch live pane state from the deck multiplexer, or None when offline."""
     try:
         import urllib.request
-        with urllib.request.urlopen(DECK_API, timeout=timeout) as r:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
             data = json.loads(r.read().decode('utf-8', 'replace'))
         return data if data.get('ok') else None
     except Exception:
@@ -460,6 +474,51 @@ def _deck_server_pids(processes):
     return pids
 
 
+def _listen_port_by_inode():
+    """socket inode -> TCP port for all LISTEN sockets."""
+    ports = {}
+    for table in ('/proc/net/tcp', '/proc/net/tcp6'):
+        try:
+            lines = Path(table).read_text().splitlines()[1:]
+        except OSError:
+            continue
+        for line in lines:
+            p = line.split()
+            if len(p) > 9 and p[3] == '0A':
+                ports[p[9]] = int(p[1].rsplit(':', 1)[1], 16)
+    return ports
+
+
+def _pid_listen_ports(pid, port_by_inode):
+    """TCP ports a process has bound in LISTEN state."""
+    out = set()
+    try:
+        fds = (Path('/proc') / str(pid) / 'fd').iterdir()
+        for fd in fds:
+            try:
+                link = os.readlink(fd)
+            except OSError:
+                continue
+            if link.startswith('socket:['):
+                port = port_by_inode.get(link[8:-1])
+                if port:
+                    out.add(port)
+    except OSError:
+        pass
+    return out
+
+
+def _deck_api_ports(deck_pids):
+    """Map deck API port -> owning deck pid, probing every deck process."""
+    port_by_inode = _listen_port_by_inode()
+    ports = {}
+    for dpid in deck_pids:
+        for port in _pid_listen_ports(dpid, port_by_inode):
+            if DECK_API_PORT_START <= port <= DECK_API_PORT_MAX:
+                ports[port] = dpid
+    return ports
+
+
 def _has_deck_ancestor(pid, processes, deck_pids):
     seen = {pid}
     cur = processes[pid]['ppid']
@@ -471,10 +530,14 @@ def _has_deck_ancestor(pid, processes, deck_pids):
     return False
 
 
-def deck_pane_rows(state, now):
+def deck_pane_rows(state, now, running_subs=None):
     """Convert deck panes into agent-status rows (richer than proc detection)."""
+    running_subs = running_subs or {}
+    port = state.get('_port') or DECK_API_PORT_START
     rows = []
     for p in state.get('panes') or []:
+        if not isinstance(p, dict):
+            continue
         agent = (p.get('agent') or 'shell').lower()
         raw_status = (p.get('status') or '').lower()
         if p.get('done') or raw_status == 'done':
@@ -487,7 +550,12 @@ def deck_pane_rows(state, now):
             state_str = 'Working'
         cwd = (p.get('cwd') or '').rstrip('/')
         created = p.get('createdAt') or 0
-        group_meta = p.get('groupMeta') or {}
+        group_meta = p.get('groupMeta')
+        group_meta = group_meta if isinstance(group_meta, dict) else {}
+        usage = p.get('usage')
+        usage = usage if isinstance(usage, dict) else {}
+        bg_jobs = p.get('bgJobs')
+        bg_jobs = bg_jobs if isinstance(bg_jobs, list) else []
         rows.append({
             'name': p.get('role') or f"pane {p.get('num')}",
             'icon': DECK_AGENT_ICONS.get(agent, ''),
@@ -503,30 +571,201 @@ def deck_pane_rows(state, now):
             'deck': True,
             'paneId': p.get('id'),
             'deckAgent': agent,
+            'deckPort': port,
+            'runningSubs': (running_subs.get((port, p.get('id'))) or {}).get('running', 0),
+            'subagentCount': (running_subs.get((port, p.get('id'))) or {}).get('count', 0),
+            'subagentList': (running_subs.get((port, p.get('id'))) or {}).get('list', []),
             'group': p.get('group') or 'isolated',
             'groupLabel': group_meta.get('label', ''),
             'groupColor': group_meta.get('color', ''),
             'branch': p.get('branch') or '',
             'lastLine': (p.get('lastLine') or '').strip(),
             'queueLength': p.get('queueLength') or 0,
+            'paneNum': p.get('num') or 0,
+            'paneRole': p.get('role') or '',
+            'attention': bool(p.get('attention')),
+            'remoteControl': bool(p.get('remoteControl')),
+            'tokensIn': usage.get('in') or 0,
+            'tokensOut': usage.get('out') or 0,
+            'turns': usage.get('turns') or 0,
+            'bgJobs': bg_jobs,
+            'outputBytes': p.get('outputBytes') or 0,
         })
     return rows
 
 
-def focus_deck(_arg=''):
-    """Focus the kitty window hosting deck; otherwise open a new tab."""
+def _devin_subagent_data(deck_states):
+    """(port, pane_id) -> {count, running, list} — real subagents per devin pane.
+
+    deck's own `subagents` field is cumulative scrollback regex scrapes (stale
+    fragments, never pruned). The real list — matching devin's own "Subagents N"
+    tab — is `subagent_heads` in sessions.db. An agent is "running" while its
+    agent_id lacks an `agent_id=<id> completed` message in message_nodes.
+    Titles/profiles come from the spawning run_subagent call: agent_id ->
+    tool_call_id (tool-result metadata) -> tool_call_state.tool_call_json."""
+    devin_panes = []
+    for st in deck_states:
+        for p in st.get('panes') or []:
+            if isinstance(p, dict) and (p.get('agent') or '').lower() == 'devin':
+                devin_panes.append((st.get('_port'), p))
+    if not devin_panes:
+        return {}
+    try:
+        con = sqlite3.connect(f'file:{DEVIN_DB}?mode=ro', uri=True, timeout=1)
+    except sqlite3.Error:
+        return {}
+    try:
+        sessions = con.execute(
+            "select id, working_directory, created_at from sessions where hidden=0").fetchall()
+        heads = con.execute(
+            'select session_id, agent_id, updated_at from subagent_heads').fetchall()
+        if not sessions or not heads:
+            return {}
+        by_cwd = {}
+        for sid, cwd, created in sessions:
+            by_cwd.setdefault(cwd or '', []).append((created or 0, sid))
+        # Assign each session to at most one pane (closest createdAt wins).
+        # A pane with a single same-cwd candidate accepts it at any delta (it
+        # may be a resumed `devin -c` session); ambiguous panes need <= 1 h.
+        match_pool = []
+        for port, p in devin_panes:
+            cands = by_cwd.get((p.get('cwd') or '').rstrip('/') or '')
+            if not cands:
+                continue
+            pane_s = (p.get('createdAt') or 0) / 1000.0
+            ambiguous = len(cands) > 1
+            for created, sid in cands:
+                match_pool.append((abs(created - pane_s), ambiguous, port, p.get('id'), sid))
+        match_pool.sort()
+        used_sessions = set()
+        pane_session = {}
+        for delta, ambiguous, port, pane_id, sid in match_pool:
+            if sid in used_sessions or (port, pane_id) in pane_session:
+                continue
+            if ambiguous and delta > 3600:
+                continue
+            used_sessions.add(sid)
+            pane_session[(port, pane_id)] = sid
+        sids = set(pane_session.values())
+        if not sids:
+            return {}
+        heads = [h for h in heads if h[0] in sids]
+        ph = ','.join('?' * len(sids))
+        done_ids = set()
+        aid_tcid = {}
+        aid_tcid_any = {}
+        for (msg,) in con.execute(
+                f"select chat_message from message_nodes "
+                f"where session_id in ({ph}) and chat_message like '%agent_id=%'",
+                tuple(sids)):
+            done_ids.update(AGENT_DONE_RE.findall(msg))
+            m = AGENT_META_RE.search(msg)
+            t = TCID_RE.search(msg)
+            if m and t:
+                # Prefer the run_subagent result (carries the call's title);
+                # read_subagent results also carry agent_id but no title.
+                if 'subagent started' in msg or 'completed successfully' in msg or 'failed to start' in msg:
+                    aid_tcid.setdefault(m.group(1), t.group(1))
+                else:
+                    aid_tcid_any.setdefault(m.group(1), t.group(1))
+        for aid, tcid in aid_tcid_any.items():
+            aid_tcid.setdefault(aid, tcid)
+        titles = {}
+        if aid_tcid:
+            tcid_aid = {}
+            for aid, tcid in aid_tcid.items():
+                tcid_aid.setdefault(tcid, aid)
+            tcids = list(tcid_aid)
+            ph2 = ','.join('?' * len(tcids))
+            for tcid, cj in con.execute(
+                    f"select tool_call_id, tool_call_json from tool_call_state "
+                    f"where tool_call_id in ({ph2})", tcids):
+                if not cj:
+                    continue
+                try:
+                    raw = json.loads(cj).get('rawInput') or {}
+                except (ValueError, TypeError, AttributeError):
+                    continue
+                titles[tcid_aid[tcid]] = (raw.get('title') or '', raw.get('profile') or '')
+        by_session = {}
+        for sid, aid, updated in heads:
+            ent = by_session.setdefault(sid, [])
+            tcid = aid_tcid.get(aid)
+            title, profile = titles.get(aid, ('', ''))
+            ent.append({
+                't': title or f'subagent {aid}',
+                'p': profile,
+                'run': aid not in done_ids,
+                'u': updated if isinstance(updated, (int, float)) else 0,
+            })
+        for ent in by_session.values():
+            ent.sort(key=lambda e: (not e['run'], -e['u']))
+        out = {}
+        for port, p in devin_panes:
+            sid = pane_session.get((port, p.get('id')))
+            if not sid:
+                continue
+            ent = by_session.get(sid, [])
+            out[(port, p.get('id'))] = {
+                'count': len(ent),
+                'running': sum(1 for e in ent if e['run']),
+                'list': [{'t': e['t'], 'p': e['p'], 'run': e['run']} for e in ent],
+            }
+        return out
+    except Exception:
+        return {}
+    finally:
+        con.close()
+
+
+def _kitty_pid_for_deck_port(port):
+    """PID of the kitty window owner that hosts the deck serving `port`."""
+    try:
+        processes = read_processes()
+        port_map = _deck_api_ports(_deck_server_pids(processes))
+        cur = port_map.get(int(port))
+        seen = set()
+        while cur in processes and cur not in seen:
+            seen.add(cur)
+            if Path(processes[cur]['exe']).name.startswith('kitty'):
+                return cur
+            cur = processes[cur]['ppid']
+    except Exception:
+        pass
+    return None
+
+
+def focus_deck(arg=''):
+    """Focus the kitty window hosting deck; otherwise open a new tab.
+
+    `arg` may be "pane-id" or "pane-id:port" — the port picks which deck
+    instance's window to raise when several are running."""
+    kitty_pid = None
+    if ':' in (arg or ''):
+        _, _, port = arg.rpartition(':')
+        if port:
+            kitty_pid = _kitty_pid_for_deck_port(port)
     try:
         raw = subprocess.check_output(['hyprctl', 'clients', '-j'], text=True, timeout=2)
         clients = json.loads(raw)
         best = None
+        pid_best = None
         for c in clients:
             cls = (c.get('class') or c.get('initialClass') or '').lower()
             title = (c.get('title') or '').lower()
             if 'kitty' not in cls:
                 continue
             if 'deck' in title or '/deck' in (c.get('initialTitle') or '').lower():
+                if kitty_pid:
+                    if c.get('pid') != kitty_pid:
+                        continue
+                    if pid_best is None or (c.get('focusHistoryID') or 0) > (pid_best.get('focusHistoryID') or 0):
+                        pid_best = c
+                    continue
                 if best is None or (c.get('focusHistoryID') or 0) > (best.get('focusHistoryID') or 0):
                     best = c
+        if kitty_pid and pid_best:
+            best = pid_best
         if best and best.get('address'):
             subprocess.run(['hyprctl', 'dispatch', f'hl.dsp.focus({{ window = "address:{best["address"]}" }})'],
                            capture_output=True, text=True, timeout=2)
@@ -541,13 +780,20 @@ def focus_deck(_arg=''):
         return {'ok': False, 'error': str(e)}
 
 
-def close_deck_pane(pane_id):
+def close_deck_pane(pane_id, port=None):
     if not pane_id:
         return {'ok': False, 'error': 'Missing pane id'}
     try:
+        port = int(port) if port else DECK_API_PORT_START
+    except (TypeError, ValueError):
+        return {'ok': False, 'error': 'Invalid port'}
+    if not DECK_API_PORT_START <= port <= DECK_API_PORT_MAX:
+        return {'ok': False, 'error': 'Port out of deck range'}
+    try:
         import urllib.request
+        from urllib.parse import quote
         req = urllib.request.Request(
-            DECK_PANES_API + str(pane_id), method='DELETE')
+            f'http://127.0.0.1:{port}/api/panes/' + quote(str(pane_id), safe=''), method='DELETE')
         with urllib.request.urlopen(req, timeout=1.5) as r:
             data = json.loads(r.read().decode('utf-8', 'replace'))
         return {'ok': bool(data.get('ok'))}
@@ -596,17 +842,34 @@ def main():
         print(json.dumps(focus_deck(sys.argv[2] if len(sys.argv) > 2 else '')))
         return
     if mode == 'close-deck-pane':
+        # Accepts "pane-id" or "pane-id:port" (multiple deck servers share ids).
         target = sys.argv[2] if len(sys.argv) > 2 else ''
-        print(json.dumps(close_deck_pane(target)))
+        pane_id, _, port = target.rpartition(':')
+        if not pane_id:
+            pane_id, port = target, ''
+        print(json.dumps(close_deck_pane(pane_id, port or None)))
         return
     try:
         processes = read_processes()
-        deck_state = fetch_deck_state()
-        deck_pids = _deck_server_pids(processes) if deck_state else set()
-        agents = summarize(processes, deck_pids)
+        deck_pids = _deck_server_pids(processes)
+        # Every deck instance binds its own API port (4777+); probe the whole
+        # range so panes from secondary decks are not missed.
+        port_map = _deck_api_ports(deck_pids)
+        deck_states = []
+        covered_deck_pids = set()
+        for port in range(DECK_API_PORT_START, DECK_API_PORT_END):
+            st = fetch_deck_state(f'http://127.0.0.1:{port}/api/state')
+            if st:
+                st['_port'] = port
+                deck_states.append(st)
+                owner = port_map.get(port)
+                covered_deck_pids.update(deck_pids if owner is None else {owner})
+        agents = summarize(processes, covered_deck_pids)
         agents += browser_agent_tabs(processes)
-        if deck_state:
-            agents += deck_pane_rows(deck_state, time.time())
+        now = time.time()
+        running_subs = _devin_subagent_data(deck_states)
+        for deck_state in deck_states:
+            agents += deck_pane_rows(deck_state, now, running_subs)
         order = {'Working': 0, 'Waiting': 1, 'Done': 2, 'Running': 2, 'Service': 3}
         agents.sort(key=lambda row: (order.get(row['state'], 1), row['name'], row['source'], row['cwd']))
         print(json.dumps({'available': bool(processes), 'agents': agents}))
