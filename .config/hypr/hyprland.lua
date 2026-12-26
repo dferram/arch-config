@@ -578,6 +578,10 @@ hl.layer_rule({
     ignore_alpha = 0.2,
 })
 hl.layer_rule({
+    match = { namespace = "quickshell" },
+    blur_popups = true,
+})
+hl.layer_rule({
     match = { namespace = "quickshell:launcher" },
     blur  = true,
 })
