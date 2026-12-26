@@ -112,7 +112,7 @@ gaps_out = 8,
 border_size = 2,
 
 col = {
-    active_border   = { colors = {'rgba(bf7913ee)', 'rgba(dba75bee)'}, angle = 45 },
+    active_border   = { colors = {'rgba(296bbfee)', 'rgba(6b9ddbee)'}, angle = 45 },
     inactive_border = "rgba(151a2455)",
 },
 
@@ -552,6 +552,15 @@ match = { class = ".*" },
 suppress_event = "maximize",
 })
 -- suppressMaximizeRule:set_enabled(false)
+
+hl.window_rule({
+    -- A fullscreen window keeps the session awake: no lock, screen-off or
+    -- suspend over a film. Browsers drop their own video wake lock at times.
+    name  = "fullscreen-inhibits-idle",
+    match = { class = ".*" },
+
+    idle_inhibit = "fullscreen",
+})
 
 hl.window_rule({
     -- Fix some dragging issues with XWayland
