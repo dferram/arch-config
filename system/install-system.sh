@@ -76,22 +76,10 @@ sudo pacman -S --needed man-db man-pages pkgfile powertop
 install_cfg etc/modules-load.d/ntsync.conf                 /etc/modules-load.d/ntsync.conf
 install_cfg etc/systemd/system/powertop-autotune.service   /etc/systemd/system/powertop-autotune.service
 install_cfg etc/NetworkManager/conf.d/90-wifi-powersave.conf /etc/NetworkManager/conf.d/90-wifi-powersave.conf
-install_cfg etc/cron.d/timeshift                           /etc/cron.d/timeshift
 
 # ---------------------------------------------------------------------------
 say "makepkg.conf: parallel AUR builds (-j$(nproc))"
 sudo sed -i -E 's/^#?MAKEFLAGS=.*/MAKEFLAGS="-j$(nproc)"/' /etc/makepkg.conf
-
-# ---------------------------------------------------------------------------
-say "Timeshift: enabling daily/weekly/monthly snapshots"
-if [ -f /etc/timeshift/timeshift.json ]; then
-    for k in schedule_daily schedule_weekly schedule_monthly; do
-        sudo sed -i -E "s/\"$k\"[[:space:]]*:[[:space:]]*\"false\"/\"$k\": \"true\"/" /etc/timeshift/timeshift.json
-    done
-    echo "    first snapshot will be created by the hourly cron check"
-else
-    warn "timeshift.json not found — open Timeshift once, then re-run this script"
-fi
 
 # ---------------------------------------------------------------------------
 # S3 ("deep") never resumes on this MateBook: every deep suspend ended in a
