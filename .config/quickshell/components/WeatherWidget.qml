@@ -25,7 +25,7 @@ Item {
         id: hoverClose
         interval: 400
         onTriggered: {
-            if (!popupHover.containsMouse && !root.hoverPinned && root.activePopupId === "weather")
+            if (!popupHover.hovered && !root.hoverPinned && root.activePopupId === "weather")
                 root.togglePopup("weather");
         }
     }
@@ -360,18 +360,14 @@ Item {
         implicitHeight: cardLayout.implicitHeight + 42
         color: "transparent"
 
-        // Hover bridge: keeps the popup alive while the pointer is inside it
-        MouseArea {
-            id: popupHover
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.NoButton
-            propagateComposedEvents: true
-            onEntered: hoverClose.stop()
-            onExited: hoverClose.restart()
-        }
-
         Rectangle {
+            // Hover bridge: keeps the popup alive while the pointer is inside it
+            HoverHandler {
+                id: popupHover
+                margin: 3
+                onHoveredChanged: hovered ? hoverClose.stop() : hoverClose.restart()
+            }
+
             id: cardContainer
             anchors.fill: parent
             anchors.topMargin: 3

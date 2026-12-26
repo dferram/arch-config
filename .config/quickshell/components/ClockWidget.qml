@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Widgets
 import Quickshell.Hyprland
 import "../theme"
 import "ReminderUtils.js" as ReminderUtils
@@ -29,7 +30,7 @@ Item {
         id: hoverClose
         interval: 400
         onTriggered: {
-            if (!popupHover.containsMouse && !root.hoverPinned && root.activePopupId === "clock")
+            if (!popupHover.hovered && !root.hoverPinned && root.activePopupId === "clock")
                 root.togglePopup("clock");
         }
     }
@@ -110,6 +111,14 @@ Item {
     property int ghTotal: 0
     property int ghPrsCount: 0
     property var ghPrs: []
+    property string ghName: ""
+    property string ghUser: "dferram"
+    property string ghAvatar: ""
+    property int ghLongest: 0
+    property var ghHeat: []
+    property string ghMonthName: ""
+    property int ghMonthCount: 0
+    property var ghWeek: []
     property var agentsList: []
 
     Process {
@@ -133,6 +142,20 @@ Item {
                         }
                     }
                     root.ghTodayCount = c;
+                    root.ghName = d.name || "";
+                    root.ghUser = d.username || "dferram";
+                    root.ghAvatar = d.avatar || "";
+                    root.ghLongest = d.longestStreak || 0;
+                    let days = Array.isArray(d.days) ? d.days : [];
+                    let ti = days.findIndex(x => x.isToday);
+                    // Current month as a calendar: one row per week, one column per weekday
+                    let mon = ti >= 0 ? days[ti].month : (days.length ? days[days.length - 1].month : 0);
+                    let mdays = days.filter(x => x.month === mon);
+                    let first = mdays.length ? mdays[0].col : 0;
+                    root.ghHeat = mdays.map(x => ({ c: x.row, r: x.col - first, level: x.level, future: !!x.isFuture, today: !!x.isToday }));
+                    root.ghMonthCount = mdays.reduce((n, x) => n + (x.isFuture ? 0 : (x.count || 0)), 0);
+                    root.ghMonthName = mon ? ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][mon - 1] : "";
+                    root.ghWeek = ti >= 0 ? days.slice(Math.max(0, ti - 6), ti + 1).map(x => x.level) : [];
                 } catch(e) {}
             }
         }
@@ -159,6 +182,13 @@ Item {
         repeat: true
         running: root.popupOpen
         onTriggered: if (!agentsProc.running) agentsProc.running = true
+    }
+
+    function ghLevelColor(level, future) {
+        if (future) return theme.isLight ? Qt.rgba(0, 0, 0, 0.03) : Qt.rgba(1, 1, 1, 0.025);
+        if (level <= 0) return theme.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.07);
+        let palette = theme.isLight ? ["#9be9a8", "#40c463", "#30a14e", "#216e39"] : ["#0e4429", "#006d32", "#26a641", "#39d353"];
+        return palette[Math.min(level, 4) - 1];
     }
 
     function agentStateColor(stateStr) {
@@ -234,28 +264,25 @@ Item {
         if (i === 3) return "file:///home/ferram/.local/share/icons/github.svg";
         return root.agentTileIconUri();
     }
-    function homeTileSub(i) {
-        if (i === 0) {
-            if (root.nextEvent) return root.nextEvent.title + " \u00b7 " + root.nextEvent.when;
-            return "No upcoming events";
-        }
+    function homeTilePrimary(i) {
+        if (i === 0) return root.nextEvent ? root.nextEvent.title : "No upcoming events";
         if (i === 1) return (root.weatherService && root.weatherService.currentTemp !== "--")
-            ? (root.weatherService.currentTemp + "\u00b0  " + root.weatherService.shortDesc + "  \u00b7  " + root.weatherService.currentCity)
+            ? (root.weatherService.shortDesc || "Weather")
             : "Loading weather\u2026";
         if (i === 2) {
             if (root.timerService) {
                 for (let k = 0; k < root.timerService.timers.length; k++) {
                     let t = root.timerService.timers[k];
-                    if (t.running) return t.label + " \u00b7 " + root.timerService.formatDuration(root.timerService.getRemainingSec(t)) + " left";
+                    if (t.running) return t.label;
                 }
             }
-            return "20:00 quick timer";
+            return "Quick timer";
         }
         if (i === 3) {
             if (root.ghPrs.length > 0)
-                return root.ghPrs[0].repo + " \u00b7 " + root.ghPrsCount + " open PR" + (root.ghPrsCount === 1 ? "" : "s") + " \u00b7 needs review";
+                return root.ghPrsCount + " open PR" + (root.ghPrsCount === 1 ? "" : "s");
             if (root.ghTodayCount > 0)
-                return root.ghTodayCount + " contribution" + (root.ghTodayCount === 1 ? "" : "s") + " today" + (root.ghStreak > 0 ? " \u00b7 " + root.ghStreak + "d streak" : "");
+                return root.ghTodayCount + " contribution" + (root.ghTodayCount === 1 ? "" : "s") + " today";
             return "All repos clean";
         }
         if (root.agentsList.length === 0) return "No agents running";
@@ -265,6 +292,55 @@ Item {
             if (names.indexOf(n) === -1) names.push(n);
         }
         return names.join(" + ") + " running";
+    }
+
+    function homeTileSecondary(i) {
+        if (i === 1) {
+            let ws = root.weatherService;
+            return (ws && ws.currentTemp !== "--" && ws.currentCity) ? "Weather \u00b7 " + ws.currentCity : "Weather";
+        }
+        if (i === 3 && root.ghPrs.length > 0)
+            return "GitHub \u00b7 " + root.ghPrs[0].repo + " #" + root.ghPrs[0].number + " \u00b7 " + root.ghPrs[0].ago;
+        return root.homeTileTitle(i);
+    }
+
+    function homeTileFigure(i) {
+        if (i === 0) {
+            if (!root.nextEvent) return "";
+            let parts = root.nextEvent.when.split(" \u00b7 ");
+            return parts.length > 1 ? parts[1] : parts[0];
+        }
+        if (i === 1) return (root.weatherService && root.weatherService.currentTemp !== "--")
+            ? root.weatherService.currentTemp + "\u00b0"
+            : "";
+        if (i === 2) {
+            if (root.timerService) {
+                for (let k = 0; k < root.timerService.timers.length; k++) {
+                    let t = root.timerService.timers[k];
+                    if (t.running) return root.timerService.formatDuration(root.timerService.getRemainingSec(t));
+                }
+            }
+            return "20:00";
+        }
+        if (i === 4) return root.agentsList.length > 0 ? String(root.agentsList.length) : "";
+        return "";
+    }
+
+    function homeTileCaption(i) {
+        if (i === 0) {
+            if (!root.nextEvent) return "";
+            let parts = root.nextEvent.when.split(" \u00b7 ");
+            return parts.length > 1 ? parts[0] : "All day";
+        }
+        if (i === 1) {
+            let ws = root.weatherService;
+            return (ws && ws.lowTemp !== "--" && ws.highTemp !== "--")
+                ? "↓" + ws.lowTemp + "°  ↑" + ws.highTemp + "°"
+                : "";
+        }
+        if (i === 2) return root.homeTilePrimary(i) !== "Quick timer" ? "left" : "";
+        if (i === 3) return root.ghStreak > 0 ? root.ghStreak + "-day streak" : (root.ghWeek.length > 0 ? "this week" : "");
+        return root.agentsList.length > 0 ? (root.agentsList.length === 1 ? "session" : "sessions") : "";
     }
 
     function homeTileAccent(i) {
@@ -279,6 +355,7 @@ Item {
     // Pill in the top bar (Pure clean time & date text, plus live timer SVG + countdown if running)
     BarPill {
         id: pill
+        flat: true
         iconSource: (root.timerService && root.timerService.barBadgeText !== "") ? root.timerIconUri : ""
         badgeText: (root.timerService && root.timerService.barBadgeText) ? root.timerService.barBadgeText : ""
         badgeColor: (root.timerService && root.timerService.finishedCount > 0) ? theme.red : theme.blueLight
@@ -363,7 +440,7 @@ Item {
     readonly property var communityLogos: [
         { id: "auto", label: "Auto", icon: "" },
         { id: "fof-qro", label: "FoF Qro", icon: "file://" + Quickshell.shellPath("icons/community-fof-qro.svg") },
-        { id: "claude", label: "Claude", icon: "file://" + Quickshell.shellPath("icons/claude.svg") },
+        { id: "claude", label: "Claude", icon: "file://" + Quickshell.shellPath("icons/claude.png") },
         { id: "devin", label: "Devin", icon: "file:///home/ferram/.local/share/icons/devin-desktop.png" },
         { id: "gdg", label: "GDG", icon: "file://" + Quickshell.shellPath("icons/community-gdg.svg") },
         { id: "default", label: "Generic", icon: "file://" + Quickshell.shellPath("icons/community-default.svg") }
@@ -426,7 +503,7 @@ Item {
             return "file://" + Quickshell.shellPath("icons/community-fof-qro.svg");
         }
         if (txt.indexOf("claude") !== -1 || txt.indexOf("anthropic") !== -1) {
-            return "file://" + Quickshell.shellPath("icons/claude.svg");
+            return "file://" + Quickshell.shellPath("icons/claude.png");
         }
         if (txt.indexOf("devin") !== -1 || txt.indexOf("cognition") !== -1) {
             return "file:///home/ferram/.local/share/icons/devin-desktop.png";
@@ -1144,14 +1221,9 @@ Item {
             radius: theme.radiusLarge
 
             // Hover bridge: keeps the popup alive while the pointer is inside it
-            MouseArea {
+            HoverHandler {
                 id: popupHover
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.NoButton
-                propagateComposedEvents: true
-                onEntered: hoverClose.stop()
-                onExited: hoverClose.restart()
+                onHoveredChanged: hovered ? hoverClose.stop() : hoverClose.restart()
             }
 
             PopupThemeBackdrop {
@@ -1281,26 +1353,44 @@ Item {
                                     width: parent.width
                                     spacing: 4
 
-                                    // Active option content — flat on the island surface (no inner pill)
+                                    // Active option content — accent-tinted plate (plain grouped card in Retro)
                                     Item {
                                         width: homeCol.width
-                                        implicitHeight: 60
+                                        implicitHeight: 76
 
-                                        Row {
+                                        Rectangle {
+                                            id: homePlate
+                                            anchors.fill: parent
+                                            radius: 12
+                                            property color acc: root.homeTileAccent(root.homeIdx)
+                                            readonly property bool retro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+                                            border.width: 1
+                                            border.color: retro ? theme.borderSubtle : Qt.rgba(acc.r, acc.g, acc.b, homeTileMa.containsMouse ? 0.42 : 0.22)
+                                            Behavior on border.color { ColorAnimation { duration: 160 } }
+                                            color: retro ? (homeTileMa.containsMouse ? theme.surfaceHover : theme.surface) : "transparent"
+                                            gradient: retro ? null : homePlateGrad
+                                            Gradient {
+                                                id: homePlateGrad
+                                                orientation: Gradient.Horizontal
+                                                GradientStop { position: 0.0; color: Qt.rgba(homePlate.acc.r, homePlate.acc.g, homePlate.acc.b, homeTileMa.containsMouse ? 0.24 : 0.17) }
+                                                GradientStop { position: 0.55; color: Qt.rgba(homePlate.acc.r, homePlate.acc.g, homePlate.acc.b, 0.05) }
+                                                GradientStop { position: 1.0; color: Qt.rgba(homePlate.acc.r, homePlate.acc.g, homePlate.acc.b, 0.02) }
+                                            }
+                                        }
+
+                                        RowLayout {
                                             id: homeContentRow
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            anchors.leftMargin: 4
-                                            anchors.rightMargin: 4
-                                            spacing: 13
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 14
+                                            anchors.rightMargin: 12
+                                            spacing: 12
 
                                             Rectangle {
                                                 id: homeIconBox
-                                                width: 42
-                                                height: 42
-                                                radius: 10
-                                                anchors.verticalCenter: parent.verticalCenter
+                                                Layout.preferredWidth: 46
+                                                Layout.preferredHeight: 46
+                                                Layout.alignment: Qt.AlignVCenter
+                                                radius: 12
                                                 property color acc: root.homeTileAccent(root.homeIdx)
                                                 color: "transparent"
                                                 gradient: Gradient {
@@ -1314,7 +1404,7 @@ Item {
                                                 ReminderCategoryIcon {
                                                     visible: root.homeIdx === 0 && !!root.nextEvent
                                                     anchors.centerIn: parent
-                                                    boxSize: 24
+                                                    boxSize: 26
                                                     category: root.nextEvent ? (root.nextEvent.category || "") : ""
                                                     title: root.nextEvent ? (root.nextEvent.title || "") : ""
                                                     notes: root.nextEvent ? (root.nextEvent.notes || "") : ""
@@ -1324,8 +1414,8 @@ Item {
                                                 Image {
                                                     visible: !(root.homeIdx === 0 && !!root.nextEvent)
                                                     anchors.centerIn: parent
-                                                    width: 22
-                                                    height: 22
+                                                    width: 24
+                                                    height: 24
                                                     source: root.homeTileIcon(root.homeIdx)
                                                     fillMode: Image.PreserveAspectFit
                                                     smooth: true
@@ -1334,29 +1424,83 @@ Item {
                                             }
 
                                             Column {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                width: parent.width - 42 - 13
-                                                spacing: 2
+                                                Layout.fillWidth: true
+                                                Layout.preferredWidth: 0
+                                                Layout.alignment: Qt.AlignVCenter
+                                                spacing: 3
 
                                                 Text {
                                                     width: parent.width
-                                                    text: root.homeTileTitle(root.homeIdx).toUpperCase()
-                                                    color: root.homeTileAccent(root.homeIdx)
+                                                    text: root.homeTilePrimary(root.homeIdx)
+                                                    color: theme.text
                                                     font.family: theme.fontFamily
-                                                    font.pixelSize: 9
-                                                    font.weight: Font.Bold
-                                                    font.letterSpacing: 1.2
+                                                    font.pixelSize: 15
+                                                    font.weight: Font.DemiBold
                                                     elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     width: parent.width
-                                                    text: root.homeTileSub(root.homeIdx)
-                                                    color: theme.text
+                                                    text: root.homeTileSecondary(root.homeIdx)
+                                                    color: theme.textMuted
                                                     font.family: theme.fontFamily
-                                                    font.pixelSize: 13
+                                                    font.pixelSize: 12
                                                     font.weight: Font.Medium
                                                     elide: Text.ElideRight
                                                 }
+                                            }
+
+                                            Column {
+                                                id: homeGlance
+                                                Layout.alignment: Qt.AlignVCenter
+                                                spacing: 3
+                                                visible: root.homeTileFigure(root.homeIdx) !== "" || root.homeTileCaption(root.homeIdx) !== ""
+
+                                                Text {
+                                                    anchors.right: parent.right
+                                                    visible: text !== ""
+                                                    text: root.homeTileFigure(root.homeIdx)
+                                                    color: theme.text
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 20
+                                                    font.weight: Font.DemiBold
+                                                    font.features: { "tnum": 1 }
+                                                }
+                                                Row {
+                                                    anchors.right: parent.right
+                                                    spacing: 3
+                                                    visible: root.homeIdx === 3 && root.ghWeek.length > 0
+
+                                                    Repeater {
+                                                        model: root.ghWeek
+                                                        Rectangle {
+                                                            width: 10
+                                                            height: 10
+                                                            radius: 3
+                                                            color: root.ghLevelColor(modelData, false)
+                                                            border.width: index === root.ghWeek.length - 1 ? 1 : 0
+                                                            border.color: Qt.rgba(theme.text.r, theme.text.g, theme.text.b, 0.7)
+                                                        }
+                                                    }
+                                                }
+                                                Text {
+                                                    anchors.right: parent.right
+                                                    visible: text !== ""
+                                                    text: root.homeTileCaption(root.homeIdx)
+                                                    color: theme.textMuted
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 11
+                                                    font.weight: Font.Medium
+                                                }
+                                            }
+
+                                            Image {
+                                                Layout.preferredWidth: 16
+                                                Layout.preferredHeight: 16
+                                                Layout.alignment: Qt.AlignVCenter
+                                                opacity: homeTileMa.containsMouse ? 0.9 : 0.45
+                                                Behavior on opacity { NumberAnimation { duration: 140 } }
+                                                sourceSize: Qt.size(32, 32)
+                                                source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='" + theme.urlColor(theme.textDim) + "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m9 6 6 6-6 6'/></svg>"
                                             }
                                         }
 
@@ -1368,7 +1512,10 @@ Item {
 
                                         // Horizontal swipe cycles options; a short press opens the page
                                         MouseArea {
+                                            id: homeTileMa
                                             anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
                                             property real pressX: 0
                                             onPressed: pressX = mouse.x
                                             onReleased: {
@@ -5157,7 +5304,7 @@ Item {
                                 implicitHeight: ghTabCol.implicitHeight
                                 visible: pageSwipe.currentIndex === 4
 
-                            onVisibleChanged: if (visible) { x = 46 * pageSwipe.swipeDir; opacity = 0; enterGh.restart(); }
+                            onVisibleChanged: if (visible) { x = 46 * pageSwipe.swipeDir; opacity = 0; enterGh.restart(); ghRevealAnim.restart(); }
                             ParallelAnimation {
                                 id: enterGh
                                 NumberAnimation { target: ghPageItem; property: "x"; to: 0; duration: 300; easing.type: Easing.OutCubic }
@@ -5168,90 +5315,231 @@ Item {
                                     width: parent.width
                                     spacing: 10
 
-                                    // Today / streak / year-total card
+                                    // Profile + stats card
                                     Rectangle {
                                         width: parent.width
-                                        implicitHeight: ghNowCol.implicitHeight + 22
+                                        implicitHeight: ghProfileCol.implicitHeight + 28
                                         color: theme.surface
                                         radius: theme.radius
                                         border.color: theme.borderSubtle
                                         border.width: 1
 
                                         Column {
-                                            id: ghNowCol
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            anchors.margins: 14
-                                            spacing: 6
+                                            id: ghProfileCol
+                                            anchors.centerIn: parent
+                                            width: parent.width - 28
+                                            spacing: 12
 
                                             RowLayout {
                                                 width: parent.width
-                                                spacing: 14
+                                                spacing: 12
 
-                                                Rectangle {
-                                                    Layout.preferredWidth: 42
-                                                    Layout.preferredHeight: 42
-                                                    Layout.alignment: Qt.AlignVCenter
-                                                    radius: 10
-                                                    color: Qt.rgba(1, 1, 1, 0.07)
-                                                    border.color: theme.borderSubtle
-                                                    border.width: 1
+                                                ClippingRectangle {
+                                                    Layout.preferredWidth: 40
+                                                    Layout.preferredHeight: 40
+                                                    radius: 20
+                                                    color: theme.isLight ? Qt.rgba(0, 0, 0, 0.07) : Qt.rgba(1, 1, 1, 0.07)
 
                                                     Image {
-                                                        anchors.centerIn: parent
-                                                        width: 22
-                                                        height: 22
-                                                        source: "file:///home/ferram/.local/share/icons/github.svg"
-                                                        fillMode: Image.PreserveAspectFit
-                                                        smooth: true
-                                                        mipmap: true
+                                                        anchors.fill: parent
+                                                        source: root.ghAvatar !== "" ? "file://" + root.ghAvatar : ""
+                                                        fillMode: Image.PreserveAspectCrop
+                                                        asynchronous: true
+                                                        sourceSize: Qt.size(96, 96)
                                                     }
                                                 }
 
                                                 Column {
+                                                    Layout.fillWidth: true
+                                                    Layout.preferredWidth: 0
                                                     Layout.alignment: Qt.AlignVCenter
-                                                    spacing: 1
+                                                    spacing: 2
+
                                                     Text {
-                                                        text: root.ghTodayCount > 0
-                                                            ? ("Today: " + root.ghTodayCount + " contribution" + (root.ghTodayCount === 1 ? "" : "s"))
-                                                            : "No contributions yet today"
+                                                        width: parent.width
+                                                        text: root.ghName !== "" ? root.ghName : root.ghUser
+                                                        elide: Text.ElideRight
                                                         color: theme.text
                                                         font.family: theme.fontFamily
                                                         font.pixelSize: 14
-                                                        font.weight: Font.Bold
+                                                        font.weight: Font.DemiBold
                                                     }
                                                     Text {
-                                                        text: "Current streak: " + root.ghStreak + " day" + (root.ghStreak === 1 ? "" : "s")
-                                                        color: theme.textSub
+                                                        width: parent.width
+                                                        text: "@" + root.ghUser
+                                                        elide: Text.ElideRight
+                                                        color: theme.textMuted
                                                         font.family: theme.fontFamily
-                                                        font.pixelSize: 11
+                                                        font.pixelSize: 12
                                                         font.weight: Font.Medium
                                                     }
                                                 }
 
-                                                Item { Layout.fillWidth: true }
-
-                                                Column {
+                                                Image {
+                                                    Layout.preferredWidth: 20
+                                                    Layout.preferredHeight: 20
                                                     Layout.alignment: Qt.AlignVCenter
-                                                    spacing: 1
-                                                    Text {
-                                                        anchors.right: parent.right
-                                                        text: root.ghTotal
-                                                        color: theme.text
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 16
-                                                        font.weight: Font.Bold
+                                                    source: "file:///home/ferram/.local/share/icons/github.svg"
+                                                    visible: !theme.isLight
+                                                    opacity: 0.75
+                                                    fillMode: Image.PreserveAspectFit
+                                                    smooth: true
+                                                    mipmap: true
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                width: parent.width
+                                                height: 1
+                                                color: theme.isLight ? Qt.rgba(0, 0, 0, 0.10) : theme.borderSubtle
+                                            }
+
+                                            RowLayout {
+                                                width: parent.width
+                                                spacing: 0
+
+                                                Repeater {
+                                                    model: [
+                                                        { v: String(root.ghTodayCount), l: "today" },
+                                                        { v: root.ghStreak + "d", l: "streak" },
+                                                        { v: root.ghLongest + "d", l: "longest" },
+                                                        { v: String(root.ghTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ","), l: "this year" }
+                                                    ]
+
+                                                    Column {
+                                                        Layout.fillWidth: true
+                                                        Layout.preferredWidth: 1
+                                                        spacing: 2
+
+                                                        Text {
+                                                            text: modelData.v
+                                                            font.features: { "tnum": 1 }
+                                                            color: theme.text
+                                                            font.family: theme.fontFamily
+                                                            font.pixelSize: 17
+                                                            font.weight: Font.DemiBold
+                                                        }
+                                                        Text {
+                                                            text: modelData.l
+                                                            color: theme.textMuted
+                                                            font.family: theme.fontFamily
+                                                            font.pixelSize: 11
+                                                            font.weight: Font.Medium
+                                                        }
                                                     }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Contribution heatmap card
+                                    Rectangle {
+                                        visible: root.ghHeat.length > 0
+                                        width: parent.width
+                                        implicitHeight: ghHeatCol.implicitHeight + 28
+                                        color: theme.surface
+                                        radius: theme.radius
+                                        border.color: theme.borderSubtle
+                                        border.width: 1
+
+                                        Column {
+                                            id: ghHeatCol
+                                            anchors.centerIn: parent
+                                            width: parent.width - 28
+                                            spacing: 8
+
+                                            RowLayout {
+                                                width: parent.width
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: root.ghMonthName
+                                                    color: theme.textMuted
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 12
+                                                    font.weight: Font.DemiBold
+                                                }
+                                                Text {
+                                                    text: root.ghMonthCount.toLocaleString(Qt.locale("en_US"), 'f', 0) + (root.ghMonthCount === 1 ? " contribution" : " contributions")
+                                                    color: theme.textDim
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 11
+                                                    font.weight: Font.Medium
+                                                }
+                                            }
+
+                                            Item {
+                                                width: parent.width
+                                                height: 12
+
+                                                Repeater {
+                                                    model: ["S", "M", "T", "W", "T", "F", "S"]
                                                     Text {
-                                                        anchors.right: parent.right
-                                                        text: "THIS YEAR"
+                                                        x: index * ghGrid.step
+                                                        width: ghGrid.cell
+                                                        horizontalAlignment: Text.AlignHCenter
+                                                        text: modelData
                                                         color: theme.textDim
                                                         font.family: theme.fontFamily
-                                                        font.pixelSize: 9
-                                                        font.weight: Font.DemiBold
-                                                        font.letterSpacing: 0.5
+                                                        font.pixelSize: 10
                                                     }
+                                                }
+                                            }
+
+                                            Item {
+                                                id: ghGrid
+                                                property real cell: (width - 6 * 4) / 7
+                                                property real step: cell + 4
+                                                property int weeks: root.ghHeat.reduce((n, x) => Math.max(n, x.r + 1), 0)
+                                                property real reveal: 1
+                                                width: parent.width
+                                                height: weeks * 22 + Math.max(0, weeks - 1) * 4
+
+                                                NumberAnimation { id: ghRevealAnim; target: ghGrid; property: "reveal"; from: 0; to: 1; duration: 620; easing.type: Easing.OutCubic }
+
+                                                Repeater {
+                                                    model: root.ghHeat
+                                                    Rectangle {
+                                                        x: modelData.c * ghGrid.step
+                                                        y: modelData.r * 26
+                                                        width: ghGrid.cell
+                                                        height: 22
+                                                        radius: 5
+                                                        color: root.ghLevelColor(modelData.level, modelData.future)
+                                                        border.width: modelData.today ? 1 : 0
+                                                        border.color: Qt.rgba(theme.text.r, theme.text.g, theme.text.b, 0.8)
+                                                        opacity: Math.max(0, Math.min(1, (ghGrid.reveal * 9 - modelData.r) / 3))
+                                                    }
+                                                }
+                                            }
+
+                                            Row {
+                                                anchors.right: parent.right
+                                                spacing: 3
+
+                                                Text {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: "Less"
+                                                    color: theme.textDim
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 10
+                                                }
+                                                Repeater {
+                                                    model: 5
+                                                    Rectangle {
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: 9
+                                                        height: 9
+                                                        radius: 2
+                                                        color: root.ghLevelColor(index, false)
+                                                    }
+                                                }
+                                                Text {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: "More"
+                                                    color: theme.textDim
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 10
                                                 }
                                             }
                                         }
@@ -5261,7 +5549,7 @@ Item {
                                     Rectangle {
                                         visible: root.ghPrs.length > 0
                                         width: parent.width
-                                        implicitHeight: ghPrsCol.implicitHeight + 18
+                                        implicitHeight: ghPrsCol.implicitHeight + 24
                                         color: theme.surface
                                         radius: theme.radius
                                         border.color: theme.borderSubtle
@@ -5270,54 +5558,104 @@ Item {
                                         Column {
                                             id: ghPrsCol
                                             anchors.centerIn: parent
-                                            width: parent.width - 24
-                                            spacing: 8
+                                            width: parent.width - 28
+                                            spacing: 0
 
-                                            Text {
-                                                text: "OPEN PULL REQUESTS"
-                                                color: theme.textDim
-                                                font.family: theme.fontFamily
-                                                font.pixelSize: 9
-                                                font.weight: Font.DemiBold
-                                                font.letterSpacing: 0.5
+                                            RowLayout {
+                                                width: parent.width
+                                                height: 20
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: "Open pull requests"
+                                                    color: theme.textMuted
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 12
+                                                    font.weight: Font.DemiBold
+                                                }
+                                                Text {
+                                                    text: root.ghPrsCount
+                                                    color: theme.textDim
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 12
+                                                    font.weight: Font.Medium
+                                                }
                                             }
+
+                                            Item { width: 1; height: 8 }
 
                                             Repeater {
                                                 model: root.ghPrs
 
-                                                Row {
-                                                    width: parent.width
-                                                    spacing: 8
+                                                Item {
+                                                    width: ghPrsCol.width
+                                                    height: 46
 
-                                                    Text {
-                                                        width: 64
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        text: modelData.repo
-                                                        color: theme.blueLight
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 10
-                                                        font.weight: Font.DemiBold
-                                                        elide: Text.ElideRight
+                                                    Rectangle {
+                                                        anchors.top: parent.top
+                                                        width: parent.width
+                                                        height: 1
+                                                        color: theme.isLight ? Qt.rgba(0, 0, 0, 0.10) : theme.borderSubtle
                                                     }
-                                                    Text {
-                                                        width: parent.width - 64 - 40 - 16
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        text: "#" + modelData.number + "  " + modelData.title
-                                                        color: theme.text
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 11
-                                                        font.weight: Font.Medium
-                                                        elide: Text.ElideRight
+
+                                                    Rectangle {
+                                                        anchors.fill: prMa
+                                                        anchors.topMargin: 2
+                                                        anchors.bottomMargin: 1
+                                                        radius: 8
+                                                        color: theme.surfaceHover
+                                                        opacity: prMa.containsMouse ? 1 : 0
+                                                        Behavior on opacity { NumberAnimation { duration: 140 } }
                                                     }
-                                                    Text {
-                                                        width: 40
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        horizontalAlignment: Text.AlignRight
-                                                        text: modelData.ago
-                                                        color: theme.textDim
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 10
-                                                        font.weight: Font.Medium
+
+                                                    MouseArea {
+                                                        id: prMa
+                                                        anchors.fill: parent
+                                                        anchors.leftMargin: -8
+                                                        anchors.rightMargin: -8
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: if (modelData.url) Qt.openUrlExternally(modelData.url)
+                                                    }
+
+                                                    RowLayout {
+                                                        anchors.fill: parent
+                                                        spacing: 10
+
+                                                        Image {
+                                                            Layout.preferredWidth: 16
+                                                            Layout.preferredHeight: 16
+                                                            Layout.alignment: Qt.AlignVCenter
+                                                            sourceSize: Qt.size(32, 32)
+                                                            source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233fb950' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='6' cy='6' r='2.5'/><circle cx='6' cy='18' r='2.5'/><circle cx='18' cy='18' r='2.5'/><path d='M6 8.5v7'/><path d='M18 15.5V10a4 4 0 0 0-4-4h-2'/><path d='m14 3.5-2.5 2.5L14 8.5'/></svg>"
+                                                        }
+
+                                                        Column {
+                                                            Layout.fillWidth: true
+                                                            Layout.preferredWidth: 0
+                                                            Layout.alignment: Qt.AlignVCenter
+                                                            spacing: 2
+
+                                                            Text {
+                                                                width: parent.width
+                                                                text: modelData.title
+                                                                elide: Text.ElideRight
+                                                                maximumLineCount: 1
+                                                                color: theme.text
+                                                                font.family: theme.fontFamily
+                                                                font.pixelSize: 13
+                                                                font.weight: Font.Medium
+                                                            }
+                                                            Text {
+                                                                width: parent.width
+                                                                text: modelData.repo + " #" + modelData.number + " \u00b7 " + modelData.ago
+                                                                elide: Text.ElideRight
+                                                                color: theme.textMuted
+                                                                font.family: theme.fontFamily
+                                                                font.pixelSize: 11
+                                                                font.weight: Font.Medium
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }
