@@ -109,12 +109,15 @@ PanelWindow {
     readonly property int gridCols: 6
     readonly property int gridRows: 4
     readonly property real gridGap: 16
-    readonly property real sideMargin: Math.max(24, Math.round(desktopWindow.width * 0.022))
+    // Matches the bar's side margin (shell.qml) so widget edges line up with the bar pills
+    readonly property real sideMargin: 12
     readonly property real topMargin: 56
-    readonly property real bottomMargin: 24
-    readonly property real cellWidth: Math.floor((desktopWindow.width - (sideMargin * 2) - ((gridCols - 1) * gridGap)) / gridCols)
-    readonly property real cellHeight: Math.floor((desktopWindow.height - topMargin - bottomMargin - ((gridRows - 1) * gridGap)) / gridRows)
-    readonly property real gridStartX: Math.round((desktopWindow.width - (gridCols * cellWidth + (gridCols - 1) * gridGap)) / 2)
+    readonly property real bottomMargin: 12
+    // Cells snap to device pixels, not logical ones, so the grid fills the width on HiDPI
+    readonly property real gridDpr: (modelData && modelData.devicePixelRatio > 0) ? modelData.devicePixelRatio : 1
+    readonly property real cellWidth: Math.floor(((desktopWindow.width - (sideMargin * 2) - ((gridCols - 1) * gridGap)) / gridCols) * gridDpr) / gridDpr
+    readonly property real cellHeight: Math.floor(((desktopWindow.height - topMargin - bottomMargin - ((gridRows - 1) * gridGap)) / gridRows) * gridDpr) / gridDpr
+    readonly property real gridStartX: Math.round(((desktopWindow.width - (gridCols * cellWidth + (gridCols - 1) * gridGap)) / 2) * gridDpr) / gridDpr
     readonly property real gridStartY: topMargin
 
     // Global drag and grid state
@@ -954,7 +957,7 @@ PanelWindow {
             }
         }
 
-        // 19b. deck Agent Quota pools
+        // 19b. AI usage quota pools
         GridWidgetWrapper {
             id: itemDeckQuota
             overlay: desktopWindow
@@ -1424,7 +1427,7 @@ PanelWindow {
                                 { "key": "agenda",    "name": "Today Agenda", "icon": "󰃰", "span": "1x1", "c": 1, "r": 1 },
                                 { "key": "focus",     "name": "Focus Timer",  "icon": "󱎫", "span": "1x1", "c": 1, "r": 1 },
                                 { "key": "agents",    "name": "AI Agents",    "icon": "󰚩", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "deck_quota", "name": "Agent Quota",  "icon": "󰓅", "span": "1x1", "c": 1, "r": 1 },
+                                { "key": "deck_quota", "name": "AI Usage",     "icon": "󰓅", "span": "1x1", "c": 1, "r": 1 },
                                 { "key": "doomsday",        "name": "Doomsday",          "icon": "󰚌", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "nsqk",            "name": "NSQK Tour",         "icon": "󰔘", "span": "2x1", "c": 2, "r": 1 },
                                 { "key": "spiderverse",     "name": "Spider-Verse",      "icon": "󰯊", "span": "2x1", "c": 2, "r": 1 },

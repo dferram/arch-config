@@ -28,6 +28,7 @@ Rectangle {
         retroHeaderHeight: 40
         retroHeaderTop: "#2a3b57"
         retroHeaderBot: "#16233a"
+        retroRivets: "none"
     }
 
     function findWrapper() {
@@ -42,16 +43,18 @@ Rectangle {
     readonly property var wrapper: findWrapper()
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
 
-    property bool online: false
-    property var quota: null
-    property var pools: []
-    property string planName: ""
-    property string creditsLine: ""
+    property var providers: []
 
     function pctColor(pct) {
-        if (pct > 50) return "#30d158";
-        if (pct > 25) return "#ff9f0a";
-        return "#ff453a";
+        if (pct > 50) return theme.green;
+        if (pct > 25) return theme.peach;
+        return theme.red;
+    }
+
+    function logoSource(id) {
+        if (id === "claude") return "file://" + Quickshell.shellPath("icons/claude.png");
+        let file = { "devin": "devin-desktop.png", "codex": "codex.svg", "antigravity": "antigravity.png" }[id];
+        return file ? "file:///home/ferram/.local/share/icons/" + file : "";
     }
 
     function resetEta(isoStr) {
@@ -66,28 +69,26 @@ Rectangle {
         return (mins % 60) + "m";
     }
 
+    function applyQuota(text) {
+        let txt = text.trim();
+        if (!txt || !txt.startsWith("{")) return;
+        try {
+            let q = JSON.parse(txt).modelQuota;
+            root.providers = (q && q.providers) ? q.providers : [];
+        } catch(e) {}
+    }
+
     Process {
         id: quotaProc
-        command: ["curl", "-s", "--max-time", "2", "http://127.0.0.1:4777/api/state"]
+        command: ["python3", Quickshell.shellPath("scripts/ai-quota.py")]
         running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let txt = text.trim();
-                if (!txt || !txt.startsWith("{")) { root.online = false; return; }
-                try {
-                    let d = JSON.parse(txt);
-                    root.online = !!d.ok;
-                    let q = d.modelQuota;
-                    root.quota = q;
-                    root.pools = (q && q.pools) ? q.pools : [];
-                    root.planName = (q && q.planName) ? q.planName : "";
-                    let credits = [];
-                    if (q && q.promptCredits !== null && q.promptCredits !== undefined) credits.push(q.promptCredits + " prompts");
-                    if (q && q.flowCredits !== null && q.flowCredits !== undefined) credits.push(q.flowCredits + " flow");
-                    root.creditsLine = credits.join(" · ");
-                } catch(e) { root.online = false; }
-            }
-        }
+        stdout: StdioCollector { onStreamFinished: root.applyQuota(text) }
+    }
+
+    Process {
+        id: forceProc
+        command: ["python3", Quickshell.shellPath("scripts/ai-quota.py"), "--force"]
+        stdout: StdioCollector { onStreamFinished: root.applyQuota(text) }
     }
 
     Timer {
@@ -97,7 +98,7 @@ Rectangle {
         onTriggered: if (!quotaProc.running) quotaProc.running = true;
     }
 
-    function refreshNow() { if (!quotaProc.running) quotaProc.running = true; }
+    function refreshNow() { if (!forceProc.running) forceProc.running = true; }
 
     MouseArea {
         anchors.fill: parent
@@ -135,57 +136,38 @@ Rectangle {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.topMargin: 13
-        anchors.bottomMargin: 12
+        anchors.topMargin: 10
+        anchors.bottomMargin: 3
         anchors.leftMargin: 14
         anchors.rightMargin: 14
-        spacing: 8
+        spacing: 9
 
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 22
             spacing: 6
 
-            Image {
-                Layout.preferredWidth: 16
-                Layout.preferredHeight: 16
-                source: "file:///home/ferram/.local/share/icons/deck.png"
-                sourceSize: Qt.size(32, 32)
-                fillMode: Image.PreserveAspectFit
-                smooth: true
+            Text {
+                text: "󰓅"
+                color: root.isRetro ? "#ffffff" : theme.text
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 14
             }
 
             Text {
                 Layout.fillWidth: true
-                text: "Agent Quota"
-                color: root.isRetro ? "#ffffff" : (root.isLight ? "#0f172a" : theme.text)
+                text: "AI Usage"
+                color: root.isRetro ? "#ffffff" : theme.text
                 font.family: theme.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.Bold
             }
-
-            Text {
-                visible: root.creditsLine !== ""
-                text: root.creditsLine
-                color: root.isLight ? "#475569" : theme.textDim
-                font.family: theme.fontFamily
-                font.pixelSize: 9
-            }
-        }
-
-        Text {
-            Layout.fillWidth: true
-            visible: root.online && (root.planName !== "")
-            text: root.planName
-            color: root.isLight ? "#475569" : theme.textDim
-            font.family: theme.fontFamily
-            font.pixelSize: 10
         }
 
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: !root.online || root.pools.length === 0
+            visible: root.providers.length === 0
 
             Column {
                 anchors.centerIn: parent
@@ -201,7 +183,7 @@ Rectangle {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: !root.online ? "deck offline" : "No quota data"
+                    text: "No quota data"
                     color: theme.textMuted
                     font.family: theme.fontFamily
                     font.pixelSize: 11
@@ -210,7 +192,7 @@ Rectangle {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: !root.online ? "open deck to sync" : "waiting for quota sync"
+                    text: "Could not run ai-quota.py"
                     color: theme.textDim
                     font.family: theme.fontFamily
                     font.pixelSize: 9
@@ -218,62 +200,134 @@ Rectangle {
             }
         }
 
-        ListView {
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.online && root.pools.length > 0
-            model: root.pools
-            spacing: 7
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
+            visible: root.providers.length > 0
+            spacing: 0
 
-            delegate: Column {
-                required property var modelData
-                width: ListView.view.width
-                spacing: 3
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 14
+                spacing: 6
 
-                RowLayout {
-                    width: parent.width
-                    spacing: 6
+                Item { Layout.fillWidth: true }
+
+                Repeater {
+                    model: ["Session", "Week"]
 
                     Text {
-                        Layout.fillWidth: true
-                        text: modelData.label || "Pool"
-                        elide: Text.ElideRight
-                        color: root.isLight ? "#0f172a" : theme.text
-                        font.family: theme.fontFamily
-                        font.pixelSize: 10
-                        font.weight: Font.DemiBold
-                    }
-
-                    Text {
-                        visible: !!modelData.resetTime
-                        text: "↻ " + root.resetEta(modelData.resetTime)
-                        color: root.isLight ? "#475569" : theme.textDim
+                        required property string modelData
+                        Layout.preferredWidth: 44
+                        horizontalAlignment: Text.AlignRight
+                        text: modelData
+                        color: theme.textDim
                         font.family: theme.fontFamily
                         font.pixelSize: 9
-                    }
-
-                    Text {
-                        text: (modelData.remainingPct !== undefined ? modelData.remainingPct : 0) + "%"
-                        color: root.pctColor(modelData.remainingPct || 0)
-                        font.family: theme.fontFamily
-                        font.pixelSize: 10
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                     }
                 }
+            }
 
-                Rectangle {
-                    width: parent.width
-                    height: 6
-                    radius: 3
-                    color: root.isLight ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.10)
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                model: root.providers
+                spacing: 0
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height
+
+                delegate: Item {
+                    id: row
+                    required property var modelData
+                    required property int index
+                    width: ListView.view.width
+                    height: 30
 
                     Rectangle {
-                        width: parent.width * Math.max(0, Math.min(100, modelData.remainingPct || 0)) / 100
-                        height: parent.height
-                        radius: 3
-                        color: root.pctColor(modelData.remainingPct || 0)
+                        width: parent.width
+                        height: 1
+                        visible: row.index > 0
+                        color: root.isRetro ? (root.isLight ? "#e2e6ec" : "#233042")
+                                            : (root.isLight ? Qt.rgba(0, 0, 0, 0.10) : theme.borderSubtle)
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        spacing: 6
+
+                        Image {
+                            Layout.preferredWidth: 16
+                            Layout.preferredHeight: 16
+                            Layout.alignment: Qt.AlignVCenter
+                            source: root.logoSource(row.modelData.id)
+                            sourceSize: Qt.size(32, 32)
+                            fillMode: Image.PreserveAspectFit
+                            opacity: row.modelData.short || row.modelData.week ? 1 : 0.45
+                        }
+
+                        Column {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 0
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 0
+
+                            Text {
+                                width: parent.width
+                                text: row.modelData.name
+                                elide: Text.ElideRight
+                                color: theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                            }
+
+                            Text {
+                                width: parent.width
+                                visible: row.modelData.sub !== ""
+                                text: row.modelData.sub
+                                elide: Text.ElideRight
+                                color: theme.textDim
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                            }
+                        }
+
+                        Repeater {
+                            model: [row.modelData.short, row.modelData.week]
+
+                            Column {
+                                id: cell
+                                required property var modelData
+                                Layout.preferredWidth: 44
+                                Layout.alignment: Qt.AlignVCenter
+                                spacing: 0
+
+                                Text {
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignRight
+                                    text: !cell.modelData ? "–" : (cell.modelData.text !== undefined ? cell.modelData.text : cell.modelData.pct + "%")
+                                    color: !cell.modelData ? theme.textDim : (cell.modelData.text !== undefined ? theme.green : root.pctColor(cell.modelData.pct))
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 11
+                                    font.weight: cell.modelData ? Font.Bold : Font.Normal
+                                    font.features: { "tnum": 1 }
+                                    opacity: cell.modelData && cell.modelData.stale ? 0.45 : 1
+                                }
+
+                                Text {
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignRight
+                                    visible: !!(cell.modelData && cell.modelData.reset)
+                                    text: cell.modelData && cell.modelData.reset ? root.resetEta(cell.modelData.reset) : ""
+                                    color: theme.textDim
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: 9
+                                    font.features: { "tnum": 1 }
+                                }
+                            }
+                        }
                     }
                 }
             }

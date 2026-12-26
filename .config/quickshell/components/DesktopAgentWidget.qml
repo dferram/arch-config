@@ -402,7 +402,7 @@ Rectangle {
                 id: rowWrap
                 required property var modelData
                 width: ListView.view.width
-                height: modelData.header ? 22 : ((modelData.deck && (modelData.lastLine || modelData.runningSubs > 0)) ? 56 : 44)
+                height: modelData.header ? 22 : (((modelData.deck && modelData.lastLine) || modelData.runningSubs > 0) ? 56 : 44)
 
                 // Deck group section header — colored label + fading rule + count chip
                 RowLayout {
@@ -988,11 +988,13 @@ Rectangle {
                                         if (s.branch) rows.push({ "i": "\uf126", "k": "BRANCH", "v": s.branch });
                                         if (s.tokensIn > 0 || s.turns > 0) rows.push({ "i": "\uf201", "k": "TOKENS", "v": root.fmtTokens(s.tokensIn) + " in · " + root.fmtTokens(s.tokensOut) + " out · " + (s.turns || 0) + " turns" });
                                         if (s.queueLength > 0) rows.push({ "i": "\uf0ca", "k": "QUEUE", "v": String(s.queueLength) + " pending" });
-                                        if (s.subagentCount > 0) {
-                                            let subt = s.subagentCount + (s.runningSubs > 0 ? (" · " + s.runningSubs + " running") : " done");
-                                            let names = (s.subagentList || []).slice(0, 3).map(function (e) { return e.t; }).join(", ");
-                                            rows.push({ "i": "\uf0e8", "k": "SUBS", "v": names ? (subt + " — " + names + (s.subagentCount > 3 ? ",…" : "")) : subt });
-                                        }
+                                    }
+                                    if (s.subagentCount > 0) {
+                                        let subt = s.subagentCount + (s.runningSubs > 0 ? (" · " + s.runningSubs + " running") : " done");
+                                        let names = (s.subagentList || []).slice(0, 3).map(function (e) { return e.t; }).join(", ");
+                                        rows.push({ "i": "\uf0e8", "k": "SUBS", "v": names ? (subt + " — " + names + (s.subagentCount > 3 ? ",…" : "")) : subt });
+                                    }
+                                    if (s.deck) {
                                         if (s.bgJobs && s.bgJobs.length > 0) rows.push({ "i": "\uf085", "k": "JOBS", "v": s.bgJobs.join(", ") });
                                         if (s.attention) rows.push({ "i": "\uf0f3", "k": "ALERT", "v": "Needs attention" });
                                     }

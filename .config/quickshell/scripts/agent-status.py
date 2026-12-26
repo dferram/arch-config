@@ -12,7 +12,7 @@ from pathlib import Path
 
 AGENTS = {
     'codex': ('Codex', 'chatgpt.svg'), 'openai-codex': ('Codex', 'chatgpt.svg'),
-    'claude': ('Claude Code', 'claude.svg'), 'claude-code': ('Claude Code', 'claude.svg'),
+    'claude': ('Claude Code', 'claude.png'), 'claude-code': ('Claude Code', 'claude.png'),
     'agy': ('Antigravity', 'antigravity.png'), 'gemini': ('Gemini', 'gemini.svg'),
     'opencode': ('OpenCode', 'opencode.png'), 'aider': ('Aider', ''),
     'devin': ('Devin', ''), 'devin-cli': ('Devin', ''),
@@ -44,7 +44,7 @@ DECK_API_PORT_END = 4783
 DECK_API_PORT_MAX = 4797
 DECK_API = f'http://127.0.0.1:{DECK_API_PORT_START}/api/state'
 DECK_AGENT_ICONS = {
-    'devin': 'devin-desktop.png', 'claude': 'claude.svg',
+    'devin': 'devin-desktop.png', 'claude': 'claude.png',
     'agy': 'antigravity.png', 'antigravity': 'antigravity.png',
     'opencode': 'opencode.png', 'gemini': 'gemini.svg',
     'shell': 'kitty.svg', 'terminal': 'kitty.svg',
@@ -54,6 +54,8 @@ DECK_PROC_RE = re.compile(r'(?:^|[/\\])deck(?:\.js)?(?:\s|$)|deck[/\\](?:server|
 # fragments, never pruned) — real running counts come from devin's sessions.db:
 # subagent_heads rows without a matching "agent_id=<id> completed" message.
 DEVIN_DB = Path.home() / '.local/share/devin/cli/sessions.db'
+DEVIN_LOG_DIR = Path.home() / '.local/share/devin/cli/logs'
+RESUMED_RE = re.compile(r'Resuming selected session: ([\w-]+)')
 AGENT_DONE_RE = re.compile(r'agent_id=([0-9a-f]{8,}) completed')
 AGENT_META_RE = re.compile(r'"subagent/agent_id"\s*:\s*"([0-9a-f]+)"')
 TCID_RE = re.compile(r'"tool_call_id"\s*:\s*"([^"]+)"')
@@ -594,8 +596,47 @@ def deck_pane_rows(state, now, running_subs=None):
     return rows
 
 
-def _devin_subagent_data(deck_states):
-    """(port, pane_id) -> {count, running, list} — real subagents per devin pane.
+def _resumed_session(pid):
+    """Session id a `devin --resume` process logged, or '' (last one wins)."""
+    try:
+        logs = sorted(DEVIN_LOG_DIR.glob(f'devin_*_{pid}.log'), key=lambda f: f.stat().st_mtime)
+        found = RESUMED_RE.findall(logs[-1].read_text(errors='replace')) if logs else []
+    except OSError:
+        return ''
+    return found[-1] if found else ''
+
+
+def _proc_sessions(devin_procs, sessions, taken):
+    """('pid', pid) -> session id for devin processes running outside deck.
+
+    A resumed session is named in the process log. A fresh one is the session
+    in the same directory created right after the process started; failing
+    that, the one with activity since the process started."""
+    by_id = {sid: (cwd, created, active) for sid, cwd, created, active in sessions}
+    out = {}
+    for pid, cwd, started in devin_procs:
+        sid = _resumed_session(pid)
+        if sid in by_id and sid not in taken:
+            out[('pid', pid)] = sid
+            taken.add(sid)
+    for pid, cwd, started in devin_procs:
+        if ('pid', pid) in out:
+            continue
+        same_dir = [(sid, c, a) for sid, (d, c, a) in by_id.items() if d == cwd and sid not in taken]
+        fresh = [(abs(c - started), sid) for sid, c, a in same_dir if abs(c - started) <= 600]
+        active = [(-a, sid) for sid, c, a in same_dir if a >= started]
+        pick = min(fresh or active, default=None)
+        if pick:
+            out[('pid', pid)] = pick[1]
+            taken.add(pick[1])
+    return out
+
+
+def _devin_subagent_data(deck_states, devin_procs=()):
+    """key -> {count, running, list} — real subagents per devin session.
+
+    Keys are (port, pane_id) for deck panes and ('pid', pid) for the
+    `devin_procs` (pid, absolute cwd, start time) running outside deck.
 
     deck's own `subagents` field is cumulative scrollback regex scrapes (stale
     fragments, never pruned). The real list — matching devin's own "Subagents N"
@@ -608,15 +649,16 @@ def _devin_subagent_data(deck_states):
         for p in st.get('panes') or []:
             if isinstance(p, dict) and (p.get('agent') or '').lower() == 'devin':
                 devin_panes.append((st.get('_port'), p))
-    if not devin_panes:
+    if not devin_panes and not devin_procs:
         return {}
     try:
         con = sqlite3.connect(f'file:{DEVIN_DB}?mode=ro', uri=True, timeout=1)
     except sqlite3.Error:
         return {}
     try:
-        sessions = con.execute(
-            "select id, working_directory, created_at from sessions where hidden=0").fetchall()
+        proc_rows = con.execute(
+            "select id, working_directory, created_at, last_activity_at from sessions where hidden=0").fetchall()
+        sessions = [r[:3] for r in proc_rows]
         heads = con.execute(
             'select session_id, agent_id, updated_at from subagent_heads').fetchall()
         if not sessions or not heads:
@@ -646,6 +688,12 @@ def _devin_subagent_data(deck_states):
                 continue
             used_sessions.add(sid)
             pane_session[(port, pane_id)] = sid
+        proc_session = _proc_sessions(devin_procs, proc_rows, used_sessions)
+        pane_session.update(proc_session)
+        # A subagent that never finished and was last touched before its devin
+        # process started died with the previous process; devin drops it too.
+        proc_started = {pid: started for pid, cwd, started in devin_procs}
+        orphan_before = {sid: proc_started[key[1]] for key, sid in proc_session.items()}
         sids = set(pane_session.values())
         if not sids:
             return {}
@@ -689,6 +737,9 @@ def _devin_subagent_data(deck_states):
                 titles[tcid_aid[tcid]] = (raw.get('title') or '', raw.get('profile') or '')
         by_session = {}
         for sid, aid, updated in heads:
+            updated = updated if isinstance(updated, (int, float)) else 0
+            if aid not in done_ids and updated < orphan_before.get(sid, 0):
+                continue
             ent = by_session.setdefault(sid, [])
             tcid = aid_tcid.get(aid)
             title, profile = titles.get(aid, ('', ''))
@@ -696,17 +747,14 @@ def _devin_subagent_data(deck_states):
                 't': title or f'subagent {aid}',
                 'p': profile,
                 'run': aid not in done_ids,
-                'u': updated if isinstance(updated, (int, float)) else 0,
+                'u': updated,
             })
         for ent in by_session.values():
             ent.sort(key=lambda e: (not e['run'], -e['u']))
         out = {}
-        for port, p in devin_panes:
-            sid = pane_session.get((port, p.get('id')))
-            if not sid:
-                continue
+        for key, sid in pane_session.items():
             ent = by_session.get(sid, [])
-            out[(port, p.get('id'))] = {
+            out[key] = {
                 'count': len(ent),
                 'running': sum(1 for e in ent if e['run']),
                 'list': [{'t': e['t'], 'p': e['p'], 'run': e['run']} for e in ent],
@@ -867,7 +915,20 @@ def main():
         agents = summarize(processes, covered_deck_pids)
         agents += browser_agent_tabs(processes)
         now = time.time()
-        running_subs = _devin_subagent_data(deck_states)
+        devin_procs = []
+        for row in agents:
+            if row['name'] != 'Devin' or not row.get('pid'):
+                continue
+            try:
+                devin_procs.append((row['pid'], os.readlink(f"/proc/{row['pid']}/cwd"),
+                                    now - processes[row['pid']]['uptimeSecs']))
+            except (OSError, KeyError):
+                pass
+        running_subs = _devin_subagent_data(deck_states, devin_procs)
+        for row in agents:
+            subs = running_subs.get(('pid', row.get('pid')))
+            if subs:
+                row.update(runningSubs=subs['running'], subagentCount=subs['count'], subagentList=subs['list'])
         for deck_state in deck_states:
             agents += deck_pane_rows(deck_state, now, running_subs)
         order = {'Working': 0, 'Waiting': 1, 'Done': 2, 'Running': 2, 'Service': 3}
