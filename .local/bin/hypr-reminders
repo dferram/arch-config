@@ -353,10 +353,12 @@ QS_ICONS_DIR = _QS_HOME_ICONS if _QS_HOME_ICONS.exists() else _QS_DOTFILES_ICONS
 ICON_BEAN_CUSTOM = Path.home() / ".local" / "share" / "icons" / "bean.svg"
 ICON_BEAN = str(ICON_BEAN_CUSTOM) if ICON_BEAN_CUSTOM.exists() else (str(QS_ICONS_DIR / "bean.svg") if (QS_ICONS_DIR / "bean.svg").exists() else ICON_REMINDER)
 ICON_COMM_FOF = str(QS_ICONS_DIR / "community-fof-qro.svg") if (QS_ICONS_DIR / "community-fof-qro.svg").exists() else ICON_REMINDER
-ICON_COMM_CLAUDE = str(QS_ICONS_DIR / "claude.svg") if (QS_ICONS_DIR / "claude.svg").exists() else ICON_REMINDER
+ICON_COMM_CLAUDE = str(QS_ICONS_DIR / "claude.png") if (QS_ICONS_DIR / "claude.png").exists() else ICON_REMINDER
 ICON_COMM_DEVIN = str(Path.home() / ".local" / "share" / "icons" / "devin-desktop.png") if (Path.home() / ".local" / "share" / "icons" / "devin-desktop.png").exists() else ICON_REMINDER
 ICON_COMM_GDG = str(QS_ICONS_DIR / "community-gdg.svg") if (QS_ICONS_DIR / "community-gdg.svg").exists() else ICON_REMINDER
 ICON_COMM_DEFAULT = str(QS_ICONS_DIR / "community-default.svg") if (QS_ICONS_DIR / "community-default.svg").exists() else ICON_REMINDER
+ICON_AWS = str(QS_ICONS_DIR / "aws.svg") if (QS_ICONS_DIR / "aws.svg").exists() else ICON_REMINDER
+ICON_LEETCODE = str(QS_ICONS_DIR / "leetcode.svg") if (QS_ICONS_DIR / "leetcode.svg").exists() else ICON_REMINDER
 
 def play_sound(sound_name="message"):
     for ext in [".oga", ".wav", ".ogg", ".mp3"]:
@@ -445,12 +447,17 @@ def check_and_notify(reminders=None):
         is_school = cat_low in ("school", "troyanos") or ("troyanos" in title_low)
         is_bean = (cat_low == "bean") or bool(re.search(r"\bbean\b", title_low))
         is_community = (cat_low == "community") or ("figma" in title_low) or ("meetup" in title_low)
-        if is_f1:
+        rem_title_low = rem.get("title", "").lower()
+        if is_sara:
+            icon_to_use = ICON_HEART
+        elif re.search(r"\baws\b", rem_title_low):
+            icon_to_use = ICON_AWS
+        elif "leetcode" in rem_title_low:
+            icon_to_use = ICON_LEETCODE
+        elif is_f1:
             icon_to_use = ICON_F1
         elif is_nba:
             icon_to_use = ICON_NBA
-        elif is_sara:
-            icon_to_use = ICON_HEART
         elif is_marvel:
             icon_to_use = ICON_MARVEL
         elif is_cp:

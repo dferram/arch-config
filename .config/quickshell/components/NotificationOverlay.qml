@@ -1176,6 +1176,12 @@ PanelWindow {
                         return isOff ? "file:///home/ferram/.local/share/icons/dnd-off.svg" : "file:///home/ferram/.local/share/icons/dnd-on.svg";
                     }
 
+                    // Google Calendar official SVG icon (local Reminders keep their category icons below)
+                    if (!lowerApp.includes("remind") && !lowerApp.includes("recordatorio") &&
+                        (ctx.includes("google calendar") || ctx.includes("calendar.google") || ctx.includes("calendario de google"))) {
+                        return "file:///home/ferram/.local/share/icons/calendar.svg";
+                    }
+
                     // Reminders custom icons by category/type (never use calendar icon)
                     if (lowerApp.includes("remind") || lowerApp.includes("recordatorio") || lowerApp.includes("calendar") ||
                         lowerSum.includes("reminder") || lowerSum.includes("recordatorio")) {
@@ -1183,6 +1189,8 @@ PanelWindow {
                         switch (ReminderUtils.categoryKey("", remCtx, "", "")) {
                         case "sara": return "file:///home/ferram/.local/share/icons/heart.svg";
                         case "marvel": return "file:///home/ferram/.local/share/icons/marvel.svg";
+                        case "aws": return "file:///home/ferram/.local/share/icons/aws.svg";
+                        case "leetcode": return "file:///home/ferram/.local/share/icons/leetcode.svg";
                         case "f1": return "file:///home/ferram/.local/share/icons/f1.svg";
                         case "nba": case "nba-finals": case "nba-playin": case "nba-playoffs": return "file:///home/ferram/.local/share/icons/nba.svg";
                         case "colgate": return "file:///home/ferram/.local/share/icons/cp.svg";
@@ -1203,7 +1211,7 @@ PanelWindow {
                         case "sport":
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2384cc16' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9v6'/><path d='M6.5 6.5v11'/><path d='M6.5 12h11'/><path d='M17.5 6.5v11'/><path d='M20 9v6'/></svg>";
                         case "community-fof-qro": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-fof-qro.svg";
-                        case "community-claude": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/claude.svg";
+                        case "community-claude": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/claude.png";
                         case "community-devin": return "file:///home/ferram/.local/share/icons/devin-desktop.png";
                         case "community-gdg": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-gdg.svg";
                         case "community": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-default.svg";
@@ -1227,7 +1235,7 @@ PanelWindow {
 
                     // Claude
                     if (lowerApp.includes("claude") || ctx.includes("claude") || ctx.includes("anthropic")) {
-                        return "file:///home/ferram/.local/share/icons/claude.svg";
+                        return "file:///home/ferram/.local/share/icons/claude.png";
                     }
 
                     // deck agent multiplexer

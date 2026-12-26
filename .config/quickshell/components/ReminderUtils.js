@@ -57,6 +57,9 @@ function categoryKey(cat, title, notes, logo) {
     const hay = c + " " + t + " " + n;
 
     if (c === "sara" || hay.indexOf("sara") !== -1) return "sara";
+    // Brand logos picked from the title, whatever the category
+    if (/\baws\b/.test(t)) return "aws";
+    if (t.indexOf("leetcode") !== -1) return "leetcode";
     if (c === "marvel" || hay.indexOf("doomsday") !== -1 || hay.indexOf("marvel") !== -1) return "marvel";
     if (c === "f1" || hay.indexOf("formula 1") !== -1 || hay.indexOf("formula1") !== -1 || hay.indexOf("grand prix") !== -1) return "f1";
     if (c === "nba" || c === "basketball" || hay.indexOf("nba") !== -1 || hay.indexOf("basketball") !== -1) {

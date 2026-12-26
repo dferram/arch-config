@@ -30,7 +30,7 @@ def pick_icon_key(text: str, url: str = "") -> str:
     if "gdg" in t or "google developer" in t or "devfest" in t:
         return "community-gdg.svg"
     if "claude" in t or "anthropic" in t:
-        return "claude.svg"
+        return "claude.png"
     if "gemini" in t:
         return "gemini.svg"
     if "openai" in t or "chatgpt" in t or "inteligencia artificial" in t or " ai" in t or "ia " in t:
@@ -270,7 +270,7 @@ def get_events():
             "city": "CDMX",
             "place": "CDMX · Luma Tech",
             "tag": "CDMX",
-            "icon": "claude.svg",
+            "icon": "claude.png",
             "thumb": "",
             "url": "https://lu.ma/mexico-city",
         },
