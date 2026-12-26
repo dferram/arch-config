@@ -54,7 +54,6 @@ PanelWindow {
     }
 
     property bool enabled: true
-    property var timerService: null
     readonly property bool shouldBeVisible: enabled
 
     // Pause widget live timers/processes when an opaque non-terminal window covers this workspace
@@ -242,6 +241,10 @@ PanelWindow {
                 try {
                     let d = JSON.parse(txt);
                     if (d && typeof d === "object" && Object.keys(d).length > 0) {
+                        // A removed widget type would keep its cells without ever being drawn
+                        for (let k of Object.keys(d)) {
+                            if (!desktopWindow.isPhotoWidgetKey(k, d[k]) && !addGallery.galleryTypes.some(t => t.key === k)) delete d[k];
+                        }
                         desktopWindow.gridMap = d;
                         desktopWindow.gridLoaded = true;
                     }
@@ -599,24 +602,6 @@ PanelWindow {
             }
         }
 
-        // 7b. Calculator Widget
-        GridWidgetWrapper {
-            id: itemCalculator
-            overlay: desktopWindow
-            widgetKey: "calculator"
-            Loader {
-                anchors.fill: parent
-                active: itemCalculator.opacity > 0.001
-                sourceComponent: Component {
-                    DesktopCalculatorWidget {
-                        anchors.fill: parent
-                        widgetTheme: desktopWindow.widgetTheme
-                        widgetColorMode: desktopWindow.widgetColorMode
-                    }
-                }
-            }
-        }
-
         // 8. Notes Widget
         GridWidgetWrapper {
             id: itemNotes
@@ -714,25 +699,6 @@ PanelWindow {
             }
         }
 
-        // 17. Moon Phase, Sunrise/Sunset & AQI
-        GridWidgetWrapper {
-            id: itemMoon
-            overlay: desktopWindow
-            widgetKey: "moon"
-            Loader {
-                anchors.fill: parent
-                active: itemMoon.opacity > 0.001
-                sourceComponent: Component {
-                    DesktopMoonWidget {
-                        anchors.fill: parent
-                        isLive: itemMoon.isLive
-                        widgetTheme: desktopWindow.widgetTheme
-                        widgetColorMode: desktopWindow.widgetColorMode
-                    }
-                }
-            }
-        }
-
         // 18. Stocks & Currency Markets
         GridWidgetWrapper {
             id: itemStocks
@@ -802,26 +768,6 @@ PanelWindow {
                     DesktopAgendaWidget {
                         anchors.fill: parent
                         isLive: itemAgenda.isLive
-                        widgetTheme: desktopWindow.widgetTheme
-                        widgetColorMode: desktopWindow.widgetColorMode
-                    }
-                }
-            }
-        }
-
-        // 16d. Focus / Pomodoro Timer
-        GridWidgetWrapper {
-            id: itemFocus
-            overlay: desktopWindow
-            widgetKey: "focus"
-            Loader {
-                anchors.fill: parent
-                active: itemFocus.opacity > 0.001
-                sourceComponent: Component {
-                    DesktopFocusWidget {
-                        anchors.fill: parent
-                        timerService: desktopWindow.timerService
-                        isLive: itemFocus.isLive
                         widgetTheme: desktopWindow.widgetTheme
                         widgetColorMode: desktopWindow.widgetColorMode
                     }
@@ -1026,6 +972,25 @@ PanelWindow {
                     DesktopGitWorkspaceWidget {
                         anchors.fill: parent
                         isLive: itemGitRepos.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
+        // GitHub Actions status per local repo
+        GridWidgetWrapper {
+            id: itemCi
+            overlay: desktopWindow
+            widgetKey: "ci"
+            Loader {
+                anchors.fill: parent
+                active: itemCi.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopCiWidget {
+                        anchors.fill: parent
+                        isLive: itemCi.isLive
                         widgetTheme: desktopWindow.widgetTheme
                         widgetColorMode: desktopWindow.widgetColorMode
                     }
@@ -1294,8 +1259,8 @@ PanelWindow {
                 width: 680
                 height: galleryCol.implicitHeight + 28
                 radius: 18
-                color: Qt.rgba(0.06, 0.06, 0.10, 0.98)
-                border.color: theme.borderGlow
+                color: (isRetro && isLight) ? "#dce4ee" : Qt.rgba(0.06, 0.06, 0.10, 0.98)
+                border.color: (isRetro && isLight) ? "#b9c2ce" : theme.borderGlow
                 border.width: 1
                 z: 1001
                 visible: opacity > 0.01
@@ -1304,6 +1269,99 @@ PanelWindow {
 
                 Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                readonly property bool isRetro: desktopWindow.widgetTheme === "retro"
+                readonly property bool isLight: desktopWindow.widgetColorMode === "light"
+
+                readonly property var galleryTypes: [
+                    { "key": "clock",     "name": "Clock",        "icon": "󰥔", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "battery",   "name": "Battery",      "icon": "󱐋", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "calendar",  "name": "Calendar",     "icon": "󰸗", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "weather",   "name": "Weather",      "icon": "󰖐", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "screentime", "name": "Screen Time",  "icon": "󱑎", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "media",     "name": "Now Playing",  "icon": "󰎈", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "reminders",  "name": "Reminders",    "icon": "󰝖", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "notes",      "name": "Quick Notes",  "icon": "󰈔", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "f1",        "name": "Formula 1",    "icon": "󰈼", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "nba",       "name": "NBA Hub",      "icon": "󰠆", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "github",     "name": "GitHub Wall",  "icon": "󰊤", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "github_prs", "name": "GitHub Inbox", "icon": "󰓂", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "gitrepos",   "name": "Git Repos",    "icon": "󰊢", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "ci",         "name": "CI",           "icon": "󰄬", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "devports",   "name": "Dev Ports",    "icon": "󰒍", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "leetcode",   "name": "LeetCode",     "icon": "󰅩", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "agenda",    "name": "Today Agenda", "icon": "󰃰", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "agents",    "name": "AI Agents",    "icon": "󰚩", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "deck_quota", "name": "AI Usage",     "icon": "󰓅", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "doomsday",        "name": "Doomsday",          "icon": "󰚌", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "nsqk",            "name": "NSQK Tour",         "icon": "󰔘", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "spiderverse",     "name": "Spider-Verse",      "icon": "󰯊", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "friendly_spidey", "name": "Spidey S2",         "icon": "󱇪", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "secretwars",      "name": "Secret Wars",       "icon": "󰚌", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "rivalsdoom",      "name": "Rivals Doom",       "icon": "󰊴", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "setup",     "name": "Desk Setup",   "icon": "󰌌", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "stocks",    "name": "Markets",      "icon": "󰄪", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "technews",  "name": "Tech & QRO",   "icon": "󰈮", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "photo",     "name": "Photos",       "icon": "󰄀", "span": "2x2", "c": 2, "r": 2, "multi": true }
+                ]
+
+                readonly property var activeByWs: {
+                    let m = desktopWindow.gridMap || {};
+                    let groups = {};
+                    let add = (def, key) => {
+                        let ws = m[key].workspace !== undefined ? m[key].workspace : 1;
+                        if (!groups[ws]) groups[ws] = [];
+                        groups[ws].push(Object.assign({}, def, { "key": key, "active": true }));
+                    };
+                    let photoDef = galleryTypes.find(t => t.multi);
+                    for (let t of galleryTypes) {
+                        if (!t.multi && m[t.key]) add(t, t.key);
+                    }
+                    let photos = Object.keys(m).filter(k => desktopWindow.isPhotoWidgetKey(k, m[k]));
+                    photos.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+                    for (let k of photos) {
+                        add(Object.assign({}, photoDef, { "name": "Photo " + (k.replace(/^photo/, "") || "1"), "multi": false }), k);
+                    }
+                    return Object.keys(groups).map(Number).sort((a, b) => a - b).map(ws => ({ "ws": ws, "items": groups[ws] }));
+                }
+                readonly property var availableTypes: galleryTypes.filter(t => t.multi || !(desktopWindow.gridMap && desktopWindow.gridMap[t.key]))
+                readonly property int activeCount: activeByWs.reduce((n, g) => n + g.items.length, 0)
+
+                // iOS 6 skeuomorphic app-icon faces: [top, bottom, glyph]
+                function faceFor(key) {
+                    let m = {
+                        "clock":     ["#5a5a5e", "#1c1c1e", "#ffffff"],
+                        "battery":   ["#4cd964", "#1d8a38", "#ffffff"],
+                        "calendar":  ["#f8f9fa", "#d5dbe3", "#d23f31"],
+                        "weather":   ["#5bc6f5", "#1e7fe8", "#ffffff"],
+                        "screentime":["#a76bf5", "#6d28d9", "#ffffff"],
+                        "media":     ["#f7a13d", "#d65a12", "#ffffff"],
+                        "reminders": ["#fbfbfb", "#dfe3e8", "#3a3a3c"],
+                        "notes":     ["#f7e26b", "#ddb311", "#7c5e10"],
+                        "f1":        ["#ff5f57", "#c01616", "#ffffff"],
+                        "nba":       ["#4a7de2", "#1f3d9c", "#ffffff"],
+                        "github":    ["#57606a", "#24292f", "#ffffff"],
+                        "github_prs":["#4d5a80", "#2b3245", "#ffffff"],
+                        "gitrepos":  ["#f26a4d", "#b02815", "#ffffff"],
+                        "ci":        ["#34c759", "#1f8a3b", "#ffffff"],
+                        "devports":  ["#30b0c7", "#0e7490", "#ffffff"],
+                        "leetcode":  ["#ffa116", "#cc6f00", "#ffffff"],
+                        "agenda":    ["#6366f1", "#3730a3", "#ffffff"],
+                        "agents":    ["#a78bfa", "#5b21b6", "#ffffff"],
+                        "deck_quota":["#67e8f9", "#0e7490", "#ffffff"],
+                        "doomsday":  ["#7f1d1d", "#3f0a0a", "#ffffff"],
+                        "nsqk":      ["#f472b6", "#a1104f", "#ffffff"],
+                        "spiderverse":   ["#ef4444", "#7f1d1d", "#ffffff"],
+                        "friendly_spidey":["#3b82f6", "#1e3a8a", "#ffffff"],
+                        "secretwars": ["#f8fafc", "#94a3b8", "#ffffff"],
+                        "rivalsdoom": ["#3ee6dc", "#065f46", "#ffffff"],
+                        "setup":     ["#8e8e93", "#43434a", "#ffffff"],
+                        "stocks":    ["#22c55e", "#116932", "#ffffff"],
+                        "technews":  ["#64748b", "#2c3e50", "#ffffff"],
+                        "photo":     ["#fbfbfb", "#dde2e8", "#3a86ff"]
+                    };
+                    return m[key] || ["#64748b", "#334155", "#ffffff"];
+                }
 
                 MouseArea {
                     anchors.fill: parent
@@ -1322,15 +1380,27 @@ PanelWindow {
                         width: parent.width
                         height: 22
 
-                        Text {
+                        Row {
                             anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "DESKTOP WIDGET GALLERY • CLICK TO ADD OR REMOVE"
-                            color: theme.textDim
-                            font.family: theme.fontFamily
-                            font.pixelSize: 10
-                            font.weight: Font.Bold
-                            font.letterSpacing: 0.6
+                            spacing: 8
+
+                            Text {
+                                id: galleryTitle
+                                text: "Widgets"
+                                color: theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: 14
+                                font.weight: Font.DemiBold
+                            }
+
+                            Text {
+                                anchors.baseline: galleryTitle.baseline
+                                text: addGallery.activeCount + " on the desktop"
+                                color: theme.textDim
+                                font.family: theme.fontFamily
+                                font.pixelSize: 12
+                            }
                         }
 
                         Rectangle {
@@ -1359,246 +1429,260 @@ PanelWindow {
                         }
                     }
 
-                    // Widget Grid Cards
-                    Grid {
-                        id: galleryGrid
-                        columns: 4
-                        spacing: 8
+                    Flickable {
                         width: parent.width
+                        // 62 = panel margins (28) + header (22) + spacing (12)
+                        height: Math.min(sectionsCol.implicitHeight, desktopWindow.height - 140 - 62)
+                        contentWidth: width
+                        contentHeight: sectionsCol.implicitHeight
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
 
-                        readonly property bool isRetro: desktopWindow.widgetTheme === "retro"
+                        Column {
+                            id: sectionsCol
+                            width: parent.width
+                            spacing: 12
 
-                        // iOS 6 skeuomorphic app-icon faces: [top, bottom, glyph]
-                        function faceFor(key) {
-                            let m = {
-                                "clock":     ["#5a5a5e", "#1c1c1e", "#ffffff"],
-                                "battery":   ["#4cd964", "#1d8a38", "#ffffff"],
-                                "calendar":  ["#f8f9fa", "#d5dbe3", "#d23f31"],
-                                "weather":   ["#5bc6f5", "#1e7fe8", "#ffffff"],
-                                "screentime":["#a76bf5", "#6d28d9", "#ffffff"],
-                                "media":     ["#f7a13d", "#d65a12", "#ffffff"],
-                                "reminders": ["#fbfbfb", "#dfe3e8", "#3a3a3c"],
-                                "calculator":["#5a5a5e", "#2e2e33", "#ff9f0a"],
-                                "notes":     ["#f7e26b", "#ddb311", "#7c5e10"],
-                                "f1":        ["#ff5f57", "#c01616", "#ffffff"],
-                                "nba":       ["#4a7de2", "#1f3d9c", "#ffffff"],
-                                "github":    ["#57606a", "#24292f", "#ffffff"],
-                                "github_prs":["#4d5a80", "#2b3245", "#ffffff"],
-                                "gitrepos":  ["#f26a4d", "#b02815", "#ffffff"],
-                                "devports":  ["#30b0c7", "#0e7490", "#ffffff"],
-                                "leetcode":  ["#ffa116", "#cc6f00", "#ffffff"],
-                                "agenda":    ["#6366f1", "#3730a3", "#ffffff"],
-                                "focus":     ["#ff6b58", "#c2261c", "#ffffff"],
-                                "agents":    ["#a78bfa", "#5b21b6", "#ffffff"],
-                                "deck_quota":["#67e8f9", "#0e7490", "#ffffff"],
-                                "doomsday":  ["#7f1d1d", "#3f0a0a", "#ffffff"],
-                                "nsqk":      ["#f472b6", "#a1104f", "#ffffff"],
-                                "spiderverse":   ["#ef4444", "#7f1d1d", "#ffffff"],
-                                "friendly_spidey":["#3b82f6", "#1e3a8a", "#ffffff"],
-                                "secretwars": ["#f8fafc", "#94a3b8", "#ffffff"],
-                                "rivalsdoom": ["#3ee6dc", "#065f46", "#ffffff"],
-                                "setup":     ["#8e8e93", "#43434a", "#ffffff"],
-                                "moon":      ["#6366f1", "#1e1b4b", "#ffffff"],
-                                "stocks":    ["#22c55e", "#116932", "#ffffff"],
-                                "technews":  ["#64748b", "#2c3e50", "#ffffff"],
-                                "photo":     ["#fbfbfb", "#dde2e8", "#3a86ff"]
-                            };
-                            return m[key] || ["#64748b", "#334155", "#ffffff"];
-                        }
+                            // One section per occupied workspace, then "Available" (ws 0)
+                            Repeater {
+                                model: addGallery.activeByWs.concat([{ "ws": 0, "items": addGallery.availableTypes }])
 
-                        Repeater {
-                            model: [
-                                { "key": "clock",     "name": "Clock",        "icon": "󰥔", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "battery",   "name": "Battery",      "icon": "󱐋", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "calendar",  "name": "Calendar",     "icon": "󰸗", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "weather",   "name": "Weather",      "icon": "󰖐", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "screentime", "name": "Screen Time",  "icon": "󱑎", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "media",     "name": "Now Playing",  "icon": "󰎈", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "reminders",  "name": "Reminders",    "icon": "󰝖", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "calculator", "name": "Calculator",   "icon": "󰃬", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "notes",      "name": "Quick Notes",  "icon": "󰈔", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "f1",        "name": "Formula 1",    "icon": "󰈼", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "nba",       "name": "NBA Hub",      "icon": "󰠆", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "github",     "name": "GitHub Wall",  "icon": "󰊤", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "github_prs", "name": "GitHub Inbox", "icon": "󰓂", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "gitrepos",   "name": "Git Repos",    "icon": "󰊢", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "devports",   "name": "Dev Ports",    "icon": "󰒍", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "leetcode",   "name": "LeetCode",     "icon": "󰅩", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "agenda",    "name": "Today Agenda", "icon": "󰃰", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "focus",     "name": "Focus Timer",  "icon": "󱎫", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "agents",    "name": "AI Agents",    "icon": "󰚩", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "deck_quota", "name": "AI Usage",     "icon": "󰓅", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "doomsday",        "name": "Doomsday",          "icon": "󰚌", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "nsqk",            "name": "NSQK Tour",         "icon": "󰔘", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "spiderverse",     "name": "Spider-Verse",      "icon": "󰯊", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "friendly_spidey", "name": "Spidey S2",         "icon": "󱇪", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "secretwars",      "name": "Secret Wars",       "icon": "󰚌", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "rivalsdoom",      "name": "Rivals Doom",       "icon": "󰊴", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "setup",     "name": "Desk Setup",   "icon": "󰌌", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "moon",      "name": "Moon & Sky",   "icon": "󰖔", "span": "1x1", "c": 1, "r": 1 },
-                                { "key": "stocks",    "name": "Markets",      "icon": "󰄪", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "technews",  "name": "Tech & QRO",   "icon": "󰈮", "span": "2x1", "c": 2, "r": 1 },
-                                { "key": "photo",     "name": "Photos",       "icon": "󰄀", "span": "2x2", "c": 2, "r": 2, "multi": true }
-                            ]
+                                delegate: Column {
+                                    id: section
+                                    required property var modelData
+                                    width: sectionsCol.width
+                                    spacing: 8
 
-                            delegate: Rectangle {
-                                width: (galleryCol.width - 24) / 4
-                                height: galleryGrid.isRetro ? 74 : 64
-                                radius: 10
-                                readonly property bool isMulti: !!modelData.multi
-                                readonly property int multiCount: isMulti ? photoKeysModel.count : 0
-                                readonly property bool isAdded: !isMulti && !!(desktopWindow.gridMap && desktopWindow.gridMap[modelData.key])
-                                readonly property int widgetWs: isAdded ? ((desktopWindow.gridMap[modelData.key].workspace !== undefined) ? desktopWindow.gridMap[modelData.key].workspace : 1) : 0
-                                readonly property var face: galleryGrid.faceFor(modelData.key)
-                                color: galleryGrid.isRetro
-                                    ? (isAdded && cardHover.containsMouse ? "#1d1216" : (cardHover.containsMouse ? "#141d29" : "#0c1219"))
-                                    : (isMulti
-                                        ? (cardHover.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28) : Qt.rgba(1, 1, 1, 0.08))
-                                        : (isAdded ? (cardHover.containsMouse ? Qt.rgba(1, 0.2, 0.2, 0.18) : Qt.rgba(1, 1, 1, 0.05)) : (cardHover.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28) : Qt.rgba(1, 1, 1, 0.08))))
-                                border.color: galleryGrid.isRetro
-                                    ? (isAdded && cardHover.containsMouse ? "#ff453a" : (cardHover.containsMouse ? "#3d5a78" : "#23303f"))
-                                    : (isMulti
-                                        ? (cardHover.containsMouse ? theme.blue : Qt.rgba(255, 255, 255, 0.18))
-                                        : (isAdded ? (cardHover.containsMouse ? "#ff453a" : Qt.rgba(255, 255, 255, 0.12)) : (cardHover.containsMouse ? theme.blue : Qt.rgba(255, 255, 255, 0.18))))
-                                border.width: 1
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: galleryGrid.isRetro ? 2 : 4
-
-                                    // iOS 6 skeuomorphic app icon (retro only)
                                     Item {
-                                        visible: galleryGrid.isRetro
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        width: 34
-                                        height: 34
+                                        width: parent.width
+                                        height: 22
 
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            anchors.topMargin: 2
-                                            radius: 9
-                                            color: Qt.rgba(0, 0, 0, 0.4)
-                                        }
-
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            radius: 9
-                                            border.color: Qt.rgba(0, 0, 0, 0.5)
-                                            border.width: 1
-                                            gradient: Gradient {
-                                                GradientStop { position: 0.0; color: face[0] }
-                                                GradientStop { position: 1.0; color: face[1] }
-                                            }
-                                        }
-
-                                        Rectangle {
-                                            anchors.top: parent.top
+                                        Row {
                                             anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.margins: 1
-                                            height: Math.round(parent.height * 0.5)
-                                            radius: 9
-                                            gradient: Gradient {
-                                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
-                                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.08) }
-                                            }
-                                        }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            anchors.verticalCenterOffset: 1
-                                            text: modelData.icon
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 17
-                                            color: face[2]
-                                            style: Text.Raised
-                                            styleColor: Qt.rgba(0, 0, 0, 0.45)
-                                        }
-
-                                        Rectangle {
-                                            visible: isAdded || cardHover.containsMouse
-                                            anchors.top: parent.top
-                                            anchors.right: parent.right
-                                            anchors.topMargin: -5
-                                            anchors.rightMargin: -5
-                                            width: 15
-                                            height: 15
-                                            radius: 8
-                                            color: isAdded ? (cardHover.containsMouse ? "#3a1010" : "#1a2029") : "#1a2029"
-                                            border.width: 1
-                                            border.color: isAdded && cardHover.containsMouse ? "#ff453a" : "#4a5a6a"
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            spacing: 8
 
                                             Text {
-                                                anchors.centerIn: parent
-                                                anchors.verticalCenterOffset: -1
-                                                text: isAdded ? "−" : "+"
-                                                color: isAdded && cardHover.containsMouse ? "#ff453a" : "#e8eef5"
-                                                font.pixelSize: 11
-                                                font.weight: Font.Bold
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: section.modelData.ws ? "Workspace " + section.modelData.ws : "Available"
+                                                color: theme.textMuted
+                                                font.family: theme.fontFamily
+                                                font.pixelSize: 12
+                                                font.weight: Font.DemiBold
+                                            }
+
+                                            Rectangle {
+                                                visible: section.modelData.ws === desktopWindow.currentWorkspaceId
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: onScreenTxt.implicitWidth + 14
+                                                height: 16
+                                                radius: 8
+                                                color: addGallery.isRetro ? "#3b6db3" : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.22)
+                                                gradient: addGallery.isRetro ? onScreenGloss : null
+                                                border.width: 1
+                                                border.color: addGallery.isRetro ? "#284c80" : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.55)
+
+                                                Gradient {
+                                                    id: onScreenGloss
+                                                    GradientStop { position: 0.0; color: "#6f9bd6" }
+                                                    GradientStop { position: 1.0; color: "#3b6db3" }
+                                                }
+
+                                                Text {
+                                                    id: onScreenTxt
+                                                    anchors.centerIn: parent
+                                                    text: "On screen"
+                                                    color: addGallery.isRetro ? "#ffffff" : theme.text
+                                                    font.family: theme.fontFamily
+                                                    font.pixelSize: 9
+                                                    font.weight: Font.DemiBold
+                                                }
                                             }
                                         }
-                                    }
 
-                                    Row {
-                                        visible: !galleryGrid.isRetro
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        spacing: 6
                                         Text {
-                                            text: modelData.icon
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 14
-                                            color: isAdded ? (cardHover.containsMouse ? "#ff453a" : theme.blueLight) : "#0a84ff"
+                                            anchors.right: parent.right
                                             anchors.verticalCenter: parent.verticalCenter
-                                        }
-                                        Text {
-                                            text: modelData.name
-                                            color: theme.text
+                                            text: section.modelData.items.length + (section.modelData.items.length === 1 ? " widget" : " widgets")
+                                            color: theme.textDim
                                             font.family: theme.fontFamily
                                             font.pixelSize: 11
-                                            font.weight: Font.DemiBold
-                                            anchors.verticalCenter: parent.verticalCenter
                                         }
                                     }
 
-                                    Text {
-                                        visible: galleryGrid.isRetro
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: modelData.name
-                                        color: "#e8eef5"
-                                        font.family: theme.fontFamily
-                                        font.pixelSize: 10
-                                        font.weight: Font.DemiBold
-                                    }
+                                    Grid {
+                                        columns: 4
+                                        spacing: 8
+                                        width: parent.width
 
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: isMulti
-                                            ? (multiCount > 0 ? ("󰐕 Add (" + multiCount + " active)") : ("󰐕 Add (" + modelData.span + ")"))
-                                            : (isAdded ? (cardHover.containsMouse ? "󰅖 Remove Widget" : ("󰄬 Active (WS " + widgetWs + ")")) : ("󰐕 Add (" + modelData.span + ")"))
-                                        color: isMulti
-                                            ? theme.blueLight
-                                            : (isAdded ? (cardHover.containsMouse ? "#ff453a" : (galleryGrid.isRetro ? "#8fa3b8" : theme.textDim)) : theme.blueLight)
-                                        font.family: theme.fontFamily
-                                        font.pixelSize: galleryGrid.isRetro ? 8 : 9
-                                        font.weight: cardHover.containsMouse ? Font.Bold : Font.Normal
-                                    }
-                                }
+                                        Repeater {
+                                            model: section.modelData.items
 
-                                MouseArea {
-                                    id: cardHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (isMulti) {
-                                            desktopWindow.addNewPhotoWidget();
-                                        } else if (!isAdded) {
-                                            desktopWindow.addWidgetKey(modelData.key, modelData.key, modelData.c, modelData.r);
-                                        } else {
-                                            let m = Object.assign({}, desktopWindow.gridMap);
-                                            delete m[modelData.key];
-                                            desktopWindow.gridMap = m;
-                                            desktopWindow.savePositions();
+                                            delegate: Rectangle {
+                                                id: card
+                                                required property var modelData
+                                                readonly property bool isMulti: !!modelData.multi
+                                                readonly property bool isActive: !!modelData.active
+                                                readonly property bool hovered: cardHover.containsMouse
+                                                readonly property bool removing: isActive && hovered
+                                                readonly property bool dimmed: !isActive && !hovered
+                                                readonly property var face: addGallery.faceFor(isActive && modelData.key.startsWith("photo") ? "photo" : modelData.key)
+                                                width: (galleryCol.width - 24) / 4
+                                                height: addGallery.isRetro ? 74 : 64
+                                                radius: 10
+                                                border.width: 1
+                                                color: {
+                                                    let light = addGallery.isLight;
+                                                    if (removing) return addGallery.isRetro ? (light ? "#fde8e8" : "#2a1418") : Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.14);
+                                                    if (!addGallery.isRetro) return isActive ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.16) : (hovered ? theme.surfaceHover : theme.surface);
+                                                    if (isActive) return light ? "#ffffff" : "#151e2b";
+                                                    if (hovered) return light ? "#ffffff" : "#141d29";
+                                                    return light ? "#eef2f8" : "#0c1219";
+                                                }
+                                                border.color: {
+                                                    let light = addGallery.isLight;
+                                                    if (removing) return theme.red;
+                                                    if (!addGallery.isRetro) return isActive ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.55) : (hovered ? theme.border : theme.borderSubtle);
+                                                    if (isActive) return light ? "#4c70a1" : "#3b6db3";
+                                                    if (hovered) return "#3d5a78";
+                                                    return light ? "#b9c2ce" : "#23303f";
+                                                }
+
+                                                Column {
+                                                    anchors.centerIn: parent
+                                                    spacing: addGallery.isRetro ? 2 : 4
+
+                                                    // iOS 6 skeuomorphic app icon (retro only)
+                                                    Item {
+                                                        visible: addGallery.isRetro
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        width: 34
+                                                        height: 34
+                                                        opacity: card.dimmed ? 0.35 : 1.0
+
+                                                        Rectangle {
+                                                            anchors.fill: parent
+                                                            anchors.topMargin: 2
+                                                            radius: 9
+                                                            color: Qt.rgba(0, 0, 0, 0.4)
+                                                        }
+
+                                                        Rectangle {
+                                                            anchors.fill: parent
+                                                            radius: 9
+                                                            border.color: Qt.rgba(0, 0, 0, 0.5)
+                                                            border.width: 1
+                                                            gradient: Gradient {
+                                                                GradientStop { position: 0.0; color: card.face[0] }
+                                                                GradientStop { position: 1.0; color: card.face[1] }
+                                                            }
+                                                        }
+
+                                                        Rectangle {
+                                                            anchors.top: parent.top
+                                                            anchors.left: parent.left
+                                                            anchors.right: parent.right
+                                                            anchors.margins: 1
+                                                            height: Math.round(parent.height * 0.5)
+                                                            radius: 9
+                                                            gradient: Gradient {
+                                                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
+                                                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.08) }
+                                                            }
+                                                        }
+
+                                                        Text {
+                                                            anchors.centerIn: parent
+                                                            anchors.verticalCenterOffset: 1
+                                                            text: card.modelData.icon
+                                                            font.family: "JetBrainsMono Nerd Font"
+                                                            font.pixelSize: 17
+                                                            color: card.face[2]
+                                                            style: Text.Raised
+                                                            styleColor: Qt.rgba(0, 0, 0, 0.45)
+                                                        }
+                                                    }
+
+                                                    Row {
+                                                        visible: !addGallery.isRetro
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        spacing: 6
+                                                        opacity: card.dimmed ? 0.6 : 1.0
+                                                        Text {
+                                                            text: card.modelData.icon
+                                                            font.family: "JetBrainsMono Nerd Font"
+                                                            font.pixelSize: 14
+                                                            color: card.isActive ? theme.blueLight : theme.textMuted
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                        }
+                                                        Text {
+                                                            text: card.modelData.name
+                                                            color: card.isActive ? theme.text : theme.textMuted
+                                                            font.family: theme.fontFamily
+                                                            font.pixelSize: 11
+                                                            font.weight: Font.DemiBold
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                        }
+                                                    }
+
+                                                    Text {
+                                                        visible: addGallery.isRetro
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        text: card.modelData.name
+                                                        color: card.dimmed
+                                                            ? (addGallery.isLight ? "#4c566c" : "#8fa3b8")
+                                                            : (addGallery.isLight ? "#0f172a" : "#e8eef5")
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 11
+                                                        font.weight: Font.DemiBold
+                                                    }
+
+                                                    Text {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        text: {
+                                                            if (card.isActive) {
+                                                                if (card.hovered) return "Remove";
+                                                                let g = desktopWindow.gridMap ? desktopWindow.gridMap[card.modelData.key] : null;
+                                                                return g ? (g.colSpan || 1) + "x" + (g.rowSpan || 1) : card.modelData.span;
+                                                            }
+                                                            if (card.hovered) return "Add to workspace " + desktopWindow.currentWorkspaceId;
+                                                            if (card.isMulti) return (photoKeysModel.count > 0 ? "Add another \u00b7 " : "Add \u00b7 ") + card.modelData.span;
+                                                            return "Add · " + card.modelData.span;
+                                                        }
+                                                        color: {
+                                                            if (card.removing) return theme.red;
+                                                            let lightCard = addGallery.isRetro && addGallery.isLight;
+                                                            if (card.isActive) return addGallery.isRetro ? (lightCard ? "#4c566c" : "#8fa3b8") : theme.textMuted;
+                                                            if (card.hovered) return lightCard ? "#0f172a" : theme.text;
+                                                            return lightCard ? "#4c566c" : theme.textDim;
+                                                        }
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 10
+                                                        font.weight: Font.Medium
+                                                    }
+                                                }
+
+                                                MouseArea {
+                                                    id: cardHover
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if (card.isMulti) {
+                                                            desktopWindow.addNewPhotoWidget();
+                                                        } else if (!card.isActive) {
+                                                            desktopWindow.addWidgetKey(card.modelData.key, card.modelData.key, card.modelData.c, card.modelData.r);
+                                                        } else {
+                                                            // Reassigning gridMap destroys this delegate, so hold the window
+                                                            const win = desktopWindow;
+                                                            let m = Object.assign({}, win.gridMap);
+                                                            delete m[card.modelData.key];
+                                                            win.gridMap = m;
+                                                            win.savePositions();
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }

@@ -225,7 +225,7 @@ Use `RetroSwitch.qml` (the iOS 6 ON/OFF pill) inside a grouped row: label on the
 ### Desktop widgets
 - Every Retro card is drawn by `RetroWidgetChrome`: a pinstriped body (the same stripes as the bar popups), a 2 px rim with an inner bevel, slotted screws, and an optional glossy header. Don't paint a per-widget Retro background; make the widget root transparent in Retro and put the chrome behind the content.
 - `RetroWidgetChrome` options: `headerHeight` (0 = no header), `headerTop`/`headerBot` for a custom Dark header color, `rivets` (`"bottom"`, `"corners"`, `"none"`), and children are clipped to the rounded card. Keep content 3 px in from the edges so the rim stays visible, and use `rivets: "none"` when content reaches the bottom corners.
-- Widgets built on `WidgetThemeBackdrop` get the chrome through it. The Retro header is always iOS 6 blue in Light. Set `retroHeaderHeight: 0` for widgets that don't need a header (e.g. Moon).
+- Widgets built on `WidgetThemeBackdrop` get the chrome through it. The Retro header is always iOS 6 blue in Light. Set `retroHeaderHeight: 0` for widgets that don't need a header.
 - **All text inside the blue header is white**: titles, subtitles and counters. Use `Qt.rgba(1,1,1,0.85–0.9)` for secondary text.
 - Put logos in the header inside an **iOS 6 squircle**: radius 6–8, 1px light border, and a top gloss (`rgba(1,1,1,0.35–0.48)` → transparent over ~46% of the height).
 - Logo backgrounds that used to be black should become header blue `#4c70a1` in Light.

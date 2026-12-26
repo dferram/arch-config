@@ -327,7 +327,7 @@ Item {
     readonly property bool isGlassMode: !overlay || overlay.widgetTheme !== "retro"
     readonly property bool isLightMode: !!(overlay && overlay.widgetColorMode === "light")
     readonly property real glassRadius: {
-        let r12 = { "media": 1, "f1": 1, "moon": 1, "nba": 1, "stocks": 1, "technews": 1 };
+        let r12 = { "media": 1, "f1": 1, "nba": 1, "stocks": 1, "technews": 1 };
         if (wrapper.widgetKey === "nsqk") return 13;
         return r12[wrapper.widgetKey] ? 12 : 20;
     }

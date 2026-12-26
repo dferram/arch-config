@@ -95,7 +95,7 @@ switch on the right. Do not add separate "Turn X off" buttons.
 ### Desktop Widgets
 
 - Use `WidgetThemeBackdrop`. The Retro header is always iOS 6 blue in Light. Set
-  `retroHeaderHeight: 0` for widgets that do not need a header (e.g. Moon).
+  `retroHeaderHeight: 0` for widgets that do not need a header.
 - All text inside the blue header is white: titles, subtitles, and counters. Use
   `Qt.rgba(1,1,1,0.85–0.9)` for secondary text.
 - Place logos in the header inside an **iOS 6 squircle**: radius 6–8, 1px light border,

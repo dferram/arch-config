@@ -725,7 +725,6 @@ ShellRoot {
                 showGridGuide: shell.showGridGuide
                 widgetTheme: shell.widgetTheme
                 widgetColorMode: shell.widgetColorMode
-                timerService: sharedTimerService
             }
         }
     }

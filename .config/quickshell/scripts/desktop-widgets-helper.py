@@ -124,7 +124,6 @@ DEFAULT_GRID = {
     "photo4":     { "col": 1, "row": 3, "colSpan": 2, "rowSpan": 1, "type": "photo4",     "workspace": 3 },
     "leetcode":   { "col": 3, "row": 3, "colSpan": 1, "rowSpan": 1, "type": "leetcode",   "workspace": 3 },
     "agenda":     { "col": 4, "row": 2, "colSpan": 1, "rowSpan": 1, "type": "agenda",     "workspace": 3 },
-    "focus":      { "col": 5, "row": 2, "colSpan": 1, "rowSpan": 1, "type": "focus",      "workspace": 3 },
     "agents":     { "col": 4, "row": 3, "colSpan": 1, "rowSpan": 1, "type": "agents",     "workspace": 3 },
     "github_prs": { "col": 0, "row": 3, "colSpan": 2, "rowSpan": 1, "type": "github_prs", "workspace": 1 },
     "devports":   { "col": 3, "row": 3, "colSpan": 1, "rowSpan": 1, "type": "devports",   "workspace": 3 },

@@ -63,18 +63,16 @@ alphabetically within each group. For each entry we give:
 | ` DesktopAgentWidget.qml` | Mini “agent” widget (shows status of background tasks). | — |
 | ` DesktopAgendaWidget.qml` | Agenda list (upcoming events). | — |
 | ` DesktopBatteryWidget.qml` | Alternative battery display (often secondary). | — |
-| ` DesktopCalculatorWidget.qml` | Simple calculator popup. | — |
 | ` DesktopClockWidget.qml` | Clock widget for the desktop area (different from the bar clock). | — |
 | ` DesktopDevPortsWidget.qml` | Shows development‑related port usage (e.g., Docker, local services). | — |
 | ` DesktopDoomsdayWidget.qml` | Widget with Doom‑style aesthetics (often for fun). | Keep brand colours (Doom logo untouched). |
-| ` DesktopFocusWidget.qml` | Indicates focused window or “focus mode”. | — |
 | ` DesktopFriendlySpideyWidget.qml` | Spider‑Man themed widget (logo must keep original colours). | |
 | ` DesktopGitWorkspaceWidget.qml` | Git workspace summary (current branch, status). | — |
+| ` DesktopCiWidget.qml` | Latest GitHub Actions run per local repo (backed by `scripts/ci-status.py`). | — |
 | ` DesktopGithubPrWidget.qml` | Pull‑request overview (GitHub). | |
 | ` DesktopGithubWidget.qml` | General GitHub stats. | |
 | ` DesktopLeetcodeWidget.qml` | LeetCode progress / recent problems. | |
 | ` DesktopMediaWidget.qml` | Media player controls (prev/pause/next, album art). | Album‑art may use dynamic colour; keep within accent palette. |
-| ` DesktopMoonWidget.qml` | Moon phase display. | Set `retroHeaderHeight: 0` (no header needed). |
 | ` DesktopNsqkWidget.qml` | Nsqk widget. | — |
 | ` DesktopNotesWidget.qml` | Sticky notes / quick‑type notes. | — |
 | ` DesktopPhotoWidget.qml` | Shows a random photo (unsplash‑style). | — |
