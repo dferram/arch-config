@@ -10,6 +10,7 @@ var ICONS = "file://" + QS.Quickshell.env("HOME") + "/.local/share/icons/";
 // Single-regex-chain resolver for media players (title+artist+album blob).
 function iconUri(t) {
     if (!t) return "";
+    t = t.normalize("NFC");
     if (/marvel zombi|zombi(?:e)?s marvel/i.test(t)) return ICONS + "marvelzombies.png";
     if (/\biron.?man\b|tony stark|arc reactor|stark industries/i.test(t)) return ICONS + "ironman.png";
     if (/\bthor\b|ragnarok|love and thunder|mjolnir|mjölnir|asgard|god of thunder/i.test(t)) return ICONS + "thor.png";

@@ -382,7 +382,8 @@ Item {
 
         let lower = cls.toLowerCase();
         let title = client.title || "";
-        let titleLower = title.toLowerCase();
+        // YouTube titles often arrive with combining accents (a + U+0301); keywords are precomposed
+        let titleLower = title.normalize("NFC").toLowerCase();
         let proc = (client.processName || "").toLowerCase();
 
         let isTerm = (lower.indexOf("kitty") !== -1 || lower.indexOf("terminal") !== -1 || 
