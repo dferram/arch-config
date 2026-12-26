@@ -1209,7 +1209,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             width: root.popupOpen ? parent.width : Math.max(96, pill.implicitWidth + 14)
-            height: root.popupOpen ? Math.min(parent.height - anchors.topMargin, cardLayout.implicitHeight + 38) : 30
+            height: root.popupOpen ? Math.min(parent.height - anchors.topMargin, cardLayout.implicitHeight + mainScroll.anchors.topMargin + 24) : 30
             Behavior on width { NumberAnimation { duration: 520; easing.type: Easing.OutExpo } }
             Behavior on height { NumberAnimation { duration: 520; easing.type: Easing.OutExpo } }
             anchors.topMargin: 3
@@ -1259,7 +1259,7 @@ Item {
 
                 Text {
                     anchors.centerIn: parent
-                    text: "Calendar"
+                    text: ["Today", "Calendar", "Timers", "Weather", "GitHub", "AI Agents"][pageSwipe.currentIndex]
                     color: "#ffffff"
                     font.family: theme.fontFamily
                     font.pixelSize: 16
