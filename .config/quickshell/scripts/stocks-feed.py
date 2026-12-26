@@ -12,12 +12,15 @@ from datetime import datetime, timedelta
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) quickshell-widgets"}
 
 STOCKS = [
+    ("CL",    "Colgate",   "CP"),
     ("^GSPC", "S&P 500",   "SPX"),
     ("AAPL",  "Apple",     "AAPL"),
     ("MSFT",  "Microsoft", "MSFT"),
     ("NVDA",  "NVIDIA",    "NVDA"),
     ("TSLA",  "Tesla",     "TSLA"),
 ]
+# symbol -> (file in icons/, chip color behind the white mark)
+LOGOS = {"CL": ("cp.svg", "#dc2626")}
 CRYPTO = ["BTC-USD", "ETH-USD"]
 FX_BASES = ["USD", "EUR", "GBP"]
 FX_QUOTE = "MXN"
@@ -39,7 +42,10 @@ def fetch_stock(symbol, name, label):
         if price is None:
             return None
         chg = ((price - prev) / prev * 100.0) if prev else 0.0
-        return {"sym": label, "name": name, "price": round(price, 2), "chg": round(chg, 2)}
+        row = {"sym": label, "name": name, "price": round(price, 2), "chg": round(chg, 2)}
+        if symbol in LOGOS:
+            row["logo"], row["logoBg"] = LOGOS[symbol]
+        return row
     except Exception:
         return None
 

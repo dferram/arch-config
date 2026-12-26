@@ -115,7 +115,9 @@ Rectangle {
         property real startX: 0
         property real startY: 0
         property bool isDragging: false
+        property bool dragged: false
         onPressed: (mouse) => {
+            dragged = false;
             if (mouse.button === Qt.RightButton) {
                 let w = root.wrapper || root.findWrapper();
                 if (w && w.overlay && w.overlay.openContextMenu) w.overlay.openContextMenu(w);
@@ -139,11 +141,15 @@ Rectangle {
             let cx = mouse.x, cy = mouse.y;
             if (target) { let pt = hoverArea.mapToItem(target, mouse.x, mouse.y); cx = pt.x; cy = pt.y; }
             let dx = cx - startX, dy = cy - startY;
-            if (!isDragging && Math.hypot(dx, dy) > 5) { isDragging = true; if (w) w.startDrag(mouse.x, mouse.y); }
+            if (!isDragging && Math.hypot(dx, dy) > 5) { isDragging = true; dragged = true; if (w) w.startDrag(mouse.x, mouse.y); }
             if (isDragging && w) w.updateDrag(dx, dy);
         }
         onReleased: {
             if (isDragging) { let w = root.wrapper || root.findWrapper(); if (w) w.endDrag(); isDragging = false; }
+        }
+        // A click on the header refreshes the feed
+        onClicked: (mouse) => {
+            if (mouse.button === Qt.LeftButton && !dragged && mouse.y <= 44 && !feedProc.running) feedProc.running = true;
         }
     }
 
@@ -282,30 +288,6 @@ Rectangle {
                 }
             }
 
-            Rectangle {
-                Layout.preferredWidth: 22
-                Layout.preferredHeight: 22
-                Layout.alignment: Qt.AlignVCenter
-                radius: root.isRetro ? 11 : 6
-                color: refMa.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : (root.isRetro ? "#1e293b" : Qt.rgba(1, 1, 1, 0.08))
-                border.width: root.isRetro ? 1 : 0
-                border.color: Qt.rgba(1, 1, 1, 0.22)
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰑐"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
-                    color: root.isRetro ? "#ffffff" : (root.isLight ? "#0f172a" : "#ffffff")
-                }
-                MouseArea {
-                    id: refMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: if (!feedProc.running) feedProc.running = true
-                }
-            }
         }
 
         // Featured #1 Event / Story Hero Card with Glossy Logo Squircle

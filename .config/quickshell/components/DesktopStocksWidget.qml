@@ -100,7 +100,9 @@ Rectangle {
         property real startX: 0
         property real startY: 0
         property bool isDragging: false
+        property bool dragged: false
         onPressed: (mouse) => {
+            dragged = false;
             if (mouse.button === Qt.RightButton) {
                 let w = root.wrapper || root.findWrapper();
                 if (w && w.overlay && w.overlay.openContextMenu) w.overlay.openContextMenu(w);
@@ -124,11 +126,15 @@ Rectangle {
             let cx = mouse.x, cy = mouse.y;
             if (target) { let pt = hoverArea.mapToItem(target, mouse.x, mouse.y); cx = pt.x; cy = pt.y; }
             let dx = cx - startX, dy = cy - startY;
-            if (!isDragging && Math.hypot(dx, dy) > 5) { isDragging = true; if (w) w.startDrag(mouse.x, mouse.y); }
+            if (!isDragging && Math.hypot(dx, dy) > 5) { isDragging = true; dragged = true; if (w) w.startDrag(mouse.x, mouse.y); }
             if (isDragging && w) w.updateDrag(dx, dy);
         }
         onReleased: {
             if (isDragging) { let w = root.wrapper || root.findWrapper(); if (w) w.endDrag(); isDragging = false; }
+        }
+        // A click on the header refreshes the feed
+        onClicked: (mouse) => {
+            if (mouse.button === Qt.LeftButton && !dragged && mouse.y <= 44 && !feedProc.running) feedProc.running = true;
         }
     }
 
@@ -198,30 +204,6 @@ Rectangle {
                 elide: Text.ElideRight
             }
 
-            Rectangle {
-                Layout.preferredWidth: 22
-                Layout.preferredHeight: 22
-                Layout.alignment: Qt.AlignVCenter
-                radius: root.isRetro ? 11 : 6
-                color: refMa.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : (root.isRetro ? "#1e293b" : Qt.rgba(1, 1, 1, 0.08))
-                border.width: root.isRetro ? 1 : 0
-                border.color: Qt.rgba(1, 1, 1, 0.22)
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰑐"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
-                    color: root.isRetro ? "#ffffff" : (root.isLight ? "#0f172a" : "#ffffff")
-                }
-                MouseArea {
-                    id: refMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: if (!feedProc.running) feedProc.running = true
-                }
-            }
         }
 
         // Two market panels side by side
@@ -253,9 +235,12 @@ Rectangle {
                 }
 
                 Column {
+                    id: stocksCol
+                    // Rows shrink so the whole list fits the panel
+                    readonly property real rowH: Math.max(15, Math.min(25, Math.floor((height - 12) / Math.max(1, root.stockList.length)) - spacing))
                     anchors.fill: parent
                     anchors.margins: 7
-                    spacing: 4
+                    spacing: 3
 
                     Text {
                         text: "STOCKS"
@@ -272,7 +257,7 @@ Rectangle {
                             id: sRow
                             required property var modelData
                             width: parent.width
-                            height: 25
+                            height: stocksCol.rowH
                             radius: 5
                             color: sMa.containsMouse
                                 ? (root.isLight ? Qt.rgba(0, 0, 0, 0.09) : Qt.rgba(1, 1, 1, 0.10))
@@ -286,13 +271,33 @@ Rectangle {
                                 anchors.rightMargin: 5
                                 spacing: 6
 
+                                // Company logo chip (white mark on the brand color)
+                                Rectangle {
+                                    visible: !!sRow.modelData.logo
+                                    Layout.preferredWidth: 22
+                                    Layout.preferredHeight: 15
+                                    radius: 3
+                                    color: sRow.modelData.logoBg || "#1e293b"
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: 16
+                                        height: 11
+                                        sourceSize: Qt.size(64, 44)
+                                        source: sRow.modelData.logo ? "file://" + Quickshell.shellPath("icons/" + sRow.modelData.logo) : ""
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                        mipmap: true
+                                    }
+                                }
+
                                 Text {
                                     text: sRow.modelData.sym
                                     color: root.isLight ? "#0f172a" : "#ffffff"
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 10
                                     font.bold: true
-                                    Layout.preferredWidth: 34
+                                    Layout.preferredWidth: sRow.modelData.logo ? 16 : 34
                                     elide: Text.ElideRight
                                 }
 
@@ -314,7 +319,7 @@ Rectangle {
 
                                 Rectangle {
                                     Layout.preferredWidth: 46
-                                    Layout.preferredHeight: 17
+                                    Layout.preferredHeight: Math.min(17, sRow.height - 4)
                                     radius: 4
                                     color: sRow.modelData.chg >= 0
                                         ? (root.isRetro ? "#047857" : Qt.rgba(16/255, 185/255, 129/255, 0.22))
@@ -367,9 +372,12 @@ Rectangle {
                 }
 
                 Column {
+                    id: fxCol
+                    // Rows shrink so the whole list fits the panel
+                    readonly property real rowH: Math.max(15, Math.min(25, Math.floor((height - 12) / Math.max(1, root.fxList.length)) - spacing))
                     anchors.fill: parent
                     anchors.margins: 7
-                    spacing: 4
+                    spacing: 3
 
                     Text {
                         text: "FX & CRYPTO"
@@ -386,7 +394,7 @@ Rectangle {
                             id: fRow
                             required property var modelData
                             width: parent.width
-                            height: 25
+                            height: fxCol.rowH
                             radius: 5
                             color: fMa.containsMouse
                                 ? (root.isLight ? Qt.rgba(0, 0, 0, 0.09) : Qt.rgba(1, 1, 1, 0.10))
@@ -428,7 +436,7 @@ Rectangle {
 
                                 Rectangle {
                                     Layout.preferredWidth: 46
-                                    Layout.preferredHeight: 17
+                                    Layout.preferredHeight: Math.min(17, fRow.height - 4)
                                     radius: 4
                                     color: fRow.modelData.chg >= 0
                                         ? (root.isRetro ? "#047857" : Qt.rgba(16/255, 185/255, 129/255, 0.22))

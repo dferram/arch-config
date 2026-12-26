@@ -185,33 +185,11 @@ Rectangle {
                 }
             }
 
-            Rectangle {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                width: 20
-                height: 20
-                radius: 10
-                color: refreshHover.containsMouse ? theme.surfaceActive : "transparent"
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰑐"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
-                    color: weatherProc.running ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : (root.widgetTheme === "retro" ? "#ffffff" : (root.isLight ? "#475569" : theme.textDim))
-                    rotation: weatherProc.running ? 180 : 0
-                    Behavior on rotation { NumberAnimation { duration: 400 } }
-                }
-
-                MouseArea {
-                    id: refreshHover
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (!weatherProc.running) weatherProc.running = true;
-                    }
-                }
+            // A click on the header refreshes the forecast
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: if (!weatherProc.running) weatherProc.running = true
             }
         }
 
