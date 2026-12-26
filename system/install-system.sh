@@ -35,6 +35,8 @@ sudo pacman -S --needed zram-generator
 say "Installing versioned config files"
 install_cfg etc/systemd/zram-generator.conf            /etc/systemd/zram-generator.conf
 install_cfg etc/systemd/journald.conf.d/99-settings.conf /etc/systemd/journald.conf.d/99-settings.conf
+install_cfg etc/systemd/sleep.conf.d/10-suspend-then-hibernate.conf /etc/systemd/sleep.conf.d/10-suspend-then-hibernate.conf
+install_cfg etc/systemd/logind.conf.d/10-lid.conf        /etc/systemd/logind.conf.d/10-lid.conf
 install_cfg etc/sysctl.d/99-swappiness.conf            /etc/sysctl.d/99-swappiness.conf
 install_cfg etc/udev/rules.d/99-power-profile.rules    /etc/udev/rules.d/99-power-profile.rules
 install_cfg etc/xdg/reflector/reflector.conf           /etc/xdg/reflector/reflector.conf

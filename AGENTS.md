@@ -60,6 +60,12 @@
   recovers it (5 of 5 deep suspends, vs 16 of 16 s2idle resumes in the
   journal). hypridle suspends after 20 min idle, so this looked like a
   freeze "after 20 minutes on the lock clock".
+- **Hibernation works** (resumes from the 18 GB swap partition `nvme0n1p9`,
+  no `resume=` parameter needed with the systemd initramfs). Idle and lid
+  close use `suspend-then-hibernate`, `HibernateDelaySec=2h`
+  (`system/etc/systemd/sleep.conf.d/`). Hibernate through systemd
+  (`systemctl hibernate`), never `rtcwake -m disk`: only systemd records
+  where the image is. Waking from hibernation needs the power button.
 - No `kbd_backlight` in `/sys/class/leds` — keyboard backlight is
   firmware-controlled (EC ~15s auto-off, no OS knob; check BIOS).
 - Mic OSD icons fixed white(on)/red(off) — user asked for non-dynamic
