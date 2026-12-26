@@ -59,6 +59,7 @@ QtObject {
     // Unified border radius matching Hyprland window rounding (4px)
     readonly property int windowRadius: 4
     readonly property real radiusSmall: 9.5         // Bar pills, workspaces, internal buttons
+    readonly property int barRadius: 10           // Bar islands — same as decoration.rounding in hyprland.lua
     readonly property int radius: 12              // Main status bar container
     readonly property int radiusLarge: 12         // Popups and cards
     readonly property int barHeight: 38

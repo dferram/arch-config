@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 import "../theme"
@@ -17,11 +16,11 @@ Rectangle {
     // Glass | Dynamic (Wallpaper Color) | Retro
     color: widgetTheme === "dynamic"
         ? Qt.rgba(Math.min(1, theme.blue.r * 0.50 + 0.10), Math.min(1, theme.blue.g * 0.50 + 0.10), Math.min(1, theme.blue.b * 0.50 + 0.10), 0.58)
-        : (widgetTheme === "retro" ? (isLight ? "#cfd8e4" : "#1a2636") : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass))
+        : (widgetTheme === "retro" ? "transparent" : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass))
     border.color: widgetTheme === "dynamic"
         ? Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, 0.50)
         : (widgetTheme === "retro" ? (isLight ? "#94a3b8" : "#64748b") : (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle))
-    border.width: widgetTheme === "retro" ? 1.5 : 1
+    border.width: widgetTheme === "retro" ? 0 : 1
     clip: true
 
     readonly property var wrapper: (root.parent && root.parent.parent && root.parent.parent.startDrag) ? root.parent.parent : null
@@ -179,27 +178,12 @@ Rectangle {
     readonly property color accentCol: theme.blueLight != "" ? theme.blueLight : theme.blue
     readonly property bool isRetro: root.widgetTheme === "retro"
 
-    // Retro Paper Background when Retro Mode is active (Masked cleanly to card corners)
-    Item {
+    // Retro card: shared chrome with the stitched leather strip on top
+    RetroWidgetChrome {
         id: retroRemBg
         visible: root.isRetro
-        anchors.fill: parent
-        layer.enabled: true
-        layer.effect: OpacityMask {
-            maskSource: Rectangle {
-                width: retroRemBg.width
-                height: retroRemBg.height
-                radius: 20
-            }
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: root.isLight ? "#e2e8f0" : "#1a2636" }
-                GradientStop { position: 1.0; color: root.isLight ? "#c6d0de" : "#0e151f" }
-            }
-        }
+        isLight: root.isLight
+        topSheen: false
 
         // Glossy Retro iOS 5/6 Stitched Orange-Leather Header Bar
         Rectangle {
@@ -426,6 +410,8 @@ Rectangle {
                                     switch (remKey) {
                                     case "sara": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg";
                                     case "marvel": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/marvel.svg";
+                                    case "aws": return "file://" + Quickshell.shellPath("icons/aws.svg");
+                                    case "leetcode": return "file://" + Quickshell.shellPath("icons/leetcode.svg");
                                     case "f1": return "file:///home/ferram/.local/share/icons/f1.svg";
                                     case "colgate": return "file:///home/ferram/.local/share/icons/cp.svg";
                                     case "school": return "file:///home/ferram/.local/share/icons/troyanos.svg";
@@ -440,7 +426,7 @@ Rectangle {
                                     case "freelance": return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2306b6d4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>";
                                     case "sport": return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2384cc16' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9v6'/><path d='M6.5 6.5v11'/><path d='M6.5 12h11'/><path d='M17.5 6.5v11'/><path d='M20 9v6'/></svg>";
                                     case "community-fof-qro": return "file://" + Quickshell.shellPath("icons/community-fof-qro.svg");
-                                    case "community-claude": return "file://" + Quickshell.shellPath("icons/claude.svg");
+                                    case "community-claude": return "file://" + Quickshell.shellPath("icons/claude.png");
                                     case "community-devin": return "file:///home/ferram/.local/share/icons/devin-desktop.png";
                                     case "community-gdg": return "file://" + Quickshell.shellPath("icons/community-gdg.svg");
                                     case "community": return "file://" + Quickshell.shellPath("icons/community-default.svg");

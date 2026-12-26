@@ -236,7 +236,7 @@ Item {
         { keywords: ["instagram"], icon: root.instagramSvgUri },
         { keywords: ["chatgpt", "openai"], icon: "file:///home/ferram/.local/share/icons/chatgpt.svg" },
         { keywords: ["codex", "codex.openai"], icon: "file:///home/ferram/.local/share/icons/chatgpt.svg" },
-        { keywords: ["claude", "anthropic"], icon: "file:///home/ferram/.local/share/icons/claude.svg" },
+        { keywords: ["claude", "anthropic"], icon: "file:///home/ferram/.local/share/icons/claude.png" },
         { keywords: ["gemini", "bard.google"], icon: "file:///home/ferram/.local/share/icons/gemini.svg" },
         { keywords: ["muse.ai", "agent.meta.ai"], pattern: /(?:^|[^a-z0-9])muse(?:$|[^a-z0-9])/, icon: root.museSvgUri },
         { keywords: ["meta ai", "meta.ai"], icon: root.metaAiSvgUri },
@@ -430,7 +430,7 @@ Item {
             if (proc.indexOf("claude") !== -1 || proc.indexOf("anthropic") !== -1 ||
                 titleLower.indexOf("claude") !== -1 || titleLower.indexOf("anthropic") !== -1) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/claude.svg",
+                    icon: "file:///home/ferram/.local/share/icons/claude.png",
                     isTerminal: true,
                     isAi: true
                 };
@@ -948,12 +948,12 @@ Item {
     Rectangle {
         id: dockFrame
         height: 28
-        implicitWidth: wsRow.implicitWidth + 8
+        implicitWidth: wsRow.implicitWidth + (root.isRetro ? 0 : 8)
         anchors.verticalCenter: parent.verticalCenter
-        radius: root.isRetro ? 8 : theme.radiusSmall
+        radius: root.isRetro ? 6 : theme.radiusSmall
         color: "transparent"
-        border.color: root.isRetro ? (root.isLight ? "#32527e" : "#475569") : "transparent"
-        border.width: 1
+        border.color: "transparent"
+        border.width: root.isRetro ? 0 : 1
         clip: true
 
         // Retro 3D Aqua / iOS 6 bevelled face
@@ -970,19 +970,18 @@ Item {
             }
         }
 
-        // Retro Aqua glossy top cap
+        // Retro inner top highlight (iOS 6 bar control)
         Rectangle {
             visible: root.isRetro
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            height: parent.height * 0.48
-            radius: parent.radius
-            z: 0
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.36 : 0.28) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
-            }
+            anchors.topMargin: 1
+            anchors.leftMargin: 3
+            anchors.rightMargin: 3
+            height: 1
+            z: 6
+            color: Qt.rgba(1, 1, 1, root.isLight ? 0.45 : 0.18)
         }
 
         WheelHandler {
@@ -994,7 +993,7 @@ Item {
         Row {
             id: wsRow
             anchors.centerIn: parent
-            spacing: 4
+            spacing: root.isRetro ? 0 : 4
             z: 1
 
             Repeater {
@@ -1016,11 +1015,17 @@ Item {
                     property color wsAccent: hasClients ? root.wsAccentColor(wsData) : theme.blue
                     // Assets that are already full retro tiles skip the pill-level iOS 6 treatment
                     readonly property bool iconIsRetroTile: ("" + iconSource).indexOf("-retro") !== -1
+                    readonly property bool iconIsWide: ("" + iconSource).indexOf("claude.png") !== -1
 
                     // Dynamic width for fluid modern feel
-                    width: isFocused ? 38 : (isCurrent ? 34 : (hasClients ? (isTerminalClient ? 32 : 30) : 26))
-                    height: 24
-                    radius: theme.radiusSmall - 2
+                    width: root.isRetro ? (isFocused ? 40 : (hasClients ? 34 : 30)) : (isFocused ? 38 : (isCurrent ? 34 : (hasClients ? (isTerminalClient ? 32 : 30) : 26)))
+                    height: root.isRetro ? dockFrame.height : 24
+                    radius: root.isRetro ? 0 : theme.radiusSmall - 2
+                    // Outer segments follow the frame's rounded corners (retro); undefined resets to radius
+                    topLeftRadius: (root.isRetro && index === 0) ? dockFrame.radius : undefined
+                    bottomLeftRadius: (root.isRetro && index === 0) ? dockFrame.radius : undefined
+                    topRightRadius: (root.isRetro && index === root.workspacesModel.length - 1) ? dockFrame.radius : undefined
+                    bottomRightRadius: (root.isRetro && index === root.workspacesModel.length - 1) ? dockFrame.radius : undefined
                     anchors.verticalCenter: parent.verticalCenter
 
                     Behavior on width {
@@ -1068,19 +1073,19 @@ Item {
                         if (wsMouse.containsMouse) return theme.border;
                         return "transparent";
                     }
-                    border.width: 1
+                    border.width: root.isRetro ? 0 : 1
                     clip: true
 
                     Behavior on color { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
                     Behavior on border.color { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
 
-                    scale: wsMouse.containsMouse ? 1.03 : 1.0
+                    scale: (!root.isRetro && wsMouse.containsMouse) ? 1.03 : 1.0
                     Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
 
                     // Luminous glowing bottom capsule indicator for active workspace
                     Rectangle {
                         id: activeIndicator
-                        visible: wsPill.isCurrent
+                        visible: wsPill.isCurrent && !root.isRetro
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 1.5
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -1101,8 +1106,8 @@ Item {
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: wsPill.isCurrent ? -1 : 0
                         // One fixed icon size for everything in retro (18px); glass keeps legacy sizes
-                        width: root.isRetro ? 18 : 22
-                        height: root.isRetro ? 18 : (wsPill.iconIsRetroTile ? 20 : 18)
+                        width: wsPill.iconIsWide ? 21 : (root.isRetro ? 18 : 22)
+                        height: wsPill.iconIsWide ? 18 : (root.isRetro ? 18 : (wsPill.iconIsRetroTile ? 20 : 18))
                         source: wsPill.iconSource
                         sourceSize: Qt.size(64, 64)
                         fillMode: Image.PreserveAspectFit
@@ -1110,7 +1115,7 @@ Item {
                         mipmap: false
                         visible: wsPill.hasClients && wsPill.iconSource !== "" && !wsPill.imageError
 
-                        scale: wsPill.isFocused ? 1.08 : (wsMouse.containsMouse ? 1.05 : 1.0)
+                        scale: wsPill.iconIsWide ? 1.0 : (wsPill.isFocused ? 1.08 : (wsMouse.containsMouse ? 1.05 : 1.0))
                         Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
 
                         onStatusChanged: {
@@ -1125,7 +1130,7 @@ Item {
                     // iOS 6 curved specular cap over the whole tile (retro) /
                     // flat sheen band (glass — non-baked only)
                     Image {
-                        visible: root.isRetro && appIconImg.visible
+                        visible: root.isRetro && appIconImg.visible && !wsPill.isCurrent
                         anchors.fill: parent
                         fillMode: Image.Stretch
                         smooth: true
@@ -1157,11 +1162,15 @@ Item {
                         opacity: wsPill.isFocused ? 1.0 : 0.65
                         anchors.fill: parent
                         radius: parent.radius
+                        topLeftRadius: wsPill.topLeftRadius
+                        bottomLeftRadius: wsPill.bottomLeftRadius
+                        topRightRadius: wsPill.topRightRadius
+                        bottomRightRadius: wsPill.bottomRightRadius
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.42) }
-                            GradientStop { position: 0.3; color: Qt.rgba(0, 0, 0, 0.16) }
-                            GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.0) }
-                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.07) }
+                            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.60) }
+                            GradientStop { position: 0.18; color: Qt.rgba(0, 0, 0, 0.26) }
+                            GradientStop { position: 0.45; color: Qt.rgba(0, 0, 0, 0.12) }
+                            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.10) }
                         }
                     }
 
@@ -1176,6 +1185,7 @@ Item {
                                 if (wsPill.isFocused || wsPill.isCurrent || wsMouse.containsMouse || wsPill.hasClients) return "#ffffff";
                                 return Qt.rgba(1, 1, 1, 0.72);
                             }
+                            if (root.isRetro) return wsPill.isCurrent ? "#ffffff" : (wsPill.hasClients ? "#e2e8f0" : "#b8c2d0");
                             if (wsPill.isFocused) return theme.text;
                             if (wsPill.isCurrent) return theme.blueLight;
                             if (wsMouse.containsMouse) return theme.text;
@@ -1183,8 +1193,10 @@ Item {
                             return Qt.rgba(theme.textMuted.r, theme.textMuted.g, theme.textMuted.b, 0.6);
                         }
                         font.family: theme.fontFamily
-                        font.pixelSize: wsPill.isCurrent ? 11 : 10
-                        font.weight: wsPill.isCurrent ? Font.Bold : (wsPill.hasClients ? Font.DemiBold : Font.Normal)
+                        font.pixelSize: root.isRetro ? 12 : (wsPill.isCurrent ? 11 : 10)
+                        font.weight: wsPill.isCurrent ? Font.Bold : ((wsPill.hasClients || root.isRetro) ? Font.DemiBold : Font.Normal)
+                        style: root.isRetro ? Text.Sunken : Text.Normal
+                        styleColor: Qt.rgba(0, 0, 0, root.isLight ? 0.45 : 0.8)
                         verticalAlignment: Text.AlignVCenter
                         horizontalAlignment: Text.AlignHCenter
 
@@ -1200,8 +1212,8 @@ Item {
 
                         anchors.top: parent.top
                         anchors.right: parent.right
-                        anchors.topMargin: 0.5
-                        anchors.rightMargin: 0.5
+                        anchors.topMargin: root.isRetro ? 1.5 : 0.5
+                        anchors.rightMargin: root.isRetro ? 3.5 : 0.5
                         width: 9
                         height: 9
                         radius: 4.5
@@ -1218,9 +1230,11 @@ Item {
                         Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
 
                         anchors.bottom: parent.bottom
-                        anchors.left: parent.left
+                        anchors.left: wsPill.iconIsWide ? undefined : parent.left
+                        anchors.right: wsPill.iconIsWide ? parent.right : undefined
                         anchors.bottomMargin: -2.5
                         anchors.leftMargin: -2.5
+                        anchors.rightMargin: -2.5
                         width: 17
                         height: 17
                         source: root.kittySvgUri
@@ -1228,6 +1242,16 @@ Item {
                         smooth: true
                         mipmap: false
                         z: 3
+                    }
+
+                    Row {
+                        visible: root.isRetro && index < root.workspacesModel.length - 1
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        z: 4
+                        Rectangle { width: 1; height: parent.height; color: root.isLight ? Qt.rgba(0.12, 0.2, 0.35, 0.65) : Qt.rgba(0, 0, 0, 0.7) }
+                        Rectangle { width: 1; height: parent.height; color: Qt.rgba(1, 1, 1, root.isLight ? 0.28 : 0.10) }
                     }
 
                     // Workspace indicator (visual only; switching is strictly via keyboard shortcuts)
@@ -1240,6 +1264,16 @@ Item {
                     }
                 }
             }
+        }
+
+        Rectangle {
+            visible: root.isRetro
+            anchors.fill: parent
+            radius: parent.radius
+            color: "transparent"
+            border.width: 1
+            border.color: root.isLight ? "#32527e" : "#0a0d12"
+            z: 5
         }
     }
 }

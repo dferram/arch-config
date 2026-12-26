@@ -62,7 +62,7 @@ Item {
         id: hoverClose
         interval: 400
         onTriggered: {
-            if (!popupHover.containsMouse && !root.hoverPinned && root.activePopupId === "host")
+            if (!popupHover.hovered && !root.hoverPinned && root.activePopupId === "host")
                 root.togglePopup("host");
         }
     }
@@ -172,7 +172,7 @@ Item {
     BarPill {
         id: pill
         iconSource: root.archPillSvgUri
-        iconOffsetX: 2
+        iconOffsetX: (root.parentWindow && root.parentWindow.isRetro) ? -2 : 2
         text: "Arch"
         showText: pill.hovered || root.activePopupId === "host"
         customPadding: 14
@@ -202,18 +202,14 @@ Item {
         implicitHeight: cardContent.implicitHeight + 20
         color: "transparent"
 
-        // Hover bridge: keeps the popup alive while the pointer is inside it
-        MouseArea {
-            id: popupHover
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.NoButton
-            propagateComposedEvents: true
-            onEntered: hoverClose.stop()
-            onExited: hoverClose.restart()
-        }
-
         Rectangle {
+            // Hover bridge: keeps the popup alive while the pointer is inside it
+            HoverHandler {
+                id: popupHover
+                margin: 3
+                onHoveredChanged: hovered ? hoverClose.stop() : hoverClose.restart()
+            }
+
             id: mainCard
             anchors.fill: parent
             anchors.topMargin: 3

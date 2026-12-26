@@ -14,14 +14,14 @@ Rectangle {
     height: implicitHeight
 
     radius: 20
-    // Glass (Obsidian) | Dynamic (Wallpaper Color) | Retro (Mac OS X iCal Paper)
+    // Glass (Obsidian) | Dynamic (Wallpaper Color) | Retro (drawn by RetroWidgetChrome)
     color: widgetTheme === "dynamic"
         ? Qt.rgba(Math.min(1, theme.blue.r * 0.50 + 0.10), Math.min(1, theme.blue.g * 0.50 + 0.10), Math.min(1, theme.blue.b * 0.50 + 0.10), 0.58)
-        : (widgetTheme === "retro" ? (isLight ? "#cfd8e4" : "#1a2636") : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass))
+        : (widgetTheme === "retro" ? "transparent" : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass))
     border.color: widgetTheme === "dynamic"
         ? Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, 0.50)
         : (widgetTheme === "retro" ? (isLight ? "#94a3b8" : "#64748b") : (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle))
-    border.width: widgetTheme === "retro" ? 1.5 : 1
+    border.width: widgetTheme === "retro" ? 0 : 1
     clip: true
 
     SystemClock {
@@ -94,6 +94,10 @@ Rectangle {
         "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
         "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
     ]
+    readonly property var monthNamesTitle: [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+    ]
     readonly property var shortMonthNames: [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun",
         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
@@ -162,8 +166,178 @@ Rectangle {
         }
     }
 
+    // Retro card: shared chrome; the month view lives inside it so its grid is clipped to the corners
+    RetroWidgetChrome {
+        visible: root.widgetTheme === "retro"
+        isLight: root.isLight
+        headerHeight: root.calViewMode === 0 ? 34 : 0
+        rivets: "none"
+        topSheen: false
+
+        Item {
+            id: retroMonth
+            visible: root.calViewMode === 0
+            anchors.fill: parent
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: Math.round((34 - height) / 2)
+                text: root.monthNamesTitle[root.currentMonth] + " " + root.currentYear
+                color: "#ffffff"
+                font.family: theme.fontFamily
+                font.pixelSize: 14
+                font.weight: Font.Bold
+                style: Text.Sunken
+                styleColor: Qt.rgba(0, 0, 0, 0.5)
+            }
+
+            // Weekday strip
+            Rectangle {
+                x: 3
+                y: 35
+                width: parent.width - 6
+                height: 17
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: root.isLight ? "#c9d2de" : "#1d232d" }
+                    GradientStop { position: 1.0; color: root.isLight ? "#b7c2d1" : "#161b23" }
+                }
+
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 1
+                    color: root.isLight ? "#8f9cae" : Qt.rgba(0, 0, 0, 0.6)
+                }
+
+                Repeater {
+                    model: root.dayLabels
+                    delegate: Text {
+                        required property int index
+                        required property string modelData
+                        x: retroGrid.colX(index)
+                        width: retroGrid.colX(index + 1) - x
+                        anchors.verticalCenter: parent.verticalCenter
+                        horizontalAlignment: Text.AlignHCenter
+                        text: modelData
+                        color: root.isLight ? "#4b5a70" : "#9aa7b8"
+                        font.family: theme.fontFamily
+                        font.pixelSize: 9
+                        font.weight: Font.Bold
+                        style: root.isLight ? Text.Raised : Text.Sunken
+                        styleColor: root.isLight ? Qt.rgba(1, 1, 1, 0.8) : Qt.rgba(0, 0, 0, 0.6)
+                    }
+                }
+            }
+
+            // Day grid: embossed tiles on integer edges
+            Item {
+                id: retroGrid
+                x: 3
+                y: 52
+                width: parent.width - 6
+                height: parent.height - 55
+
+                function colX(i) { return Math.round(i * width / 7); }
+                function rowY(i) { return Math.round(i * height / root.numRows); }
+
+                Repeater {
+                    model: root.numRows * 7
+                    delegate: Rectangle {
+                        id: tile
+                        required property int index
+                        readonly property int col: index % 7
+                        readonly property int row: Math.floor(index / 7)
+                        x: retroGrid.colX(col)
+                        y: retroGrid.rowY(row)
+                        width: retroGrid.colX(col + 1) - retroGrid.colX(col)
+                        height: retroGrid.rowY(row + 1) - retroGrid.rowY(row)
+
+                        property int dayNumber: {
+                            let d = index - root.startDayOfWeek + 1;
+                            if (d <= 0) {
+                                return root.daysInPrevMonth + d;
+                            } else if (d > root.daysInMonth) {
+                                return d - root.daysInMonth;
+                            }
+                            return d;
+                        }
+                        property bool isCurrentMonth: (index >= root.startDayOfWeek) && (index < root.startDayOfWeek + root.daysInMonth)
+                        property bool isToday: isCurrentMonth && (dayNumber === root.currentDay)
+
+                        gradient: isToday ? todayGrad : dayGrad
+                        border.width: isToday ? 1 : 0
+                        border.color: "#284c80"
+
+                        Gradient {
+                            id: dayGrad
+                            GradientStop { position: 0.0; color: tile.isCurrentMonth ? (root.isLight ? "#eef1f5" : "#2a323f") : (root.isLight ? "#d3d9e2" : "#1c222c") }
+                            GradientStop { position: 1.0; color: tile.isCurrentMonth ? (root.isLight ? "#dde2ea" : "#222935") : (root.isLight ? "#c9d0db" : "#181d26") }
+                        }
+                        Gradient {
+                            id: todayGrad
+                            GradientStop { position: 0.0; color: "#6f9bd6" }
+                            GradientStop { position: 0.49; color: "#4a7cc0" }
+                            GradientStop { position: 0.50; color: "#3b6db3" }
+                            GradientStop { position: 1.0; color: "#325f9f" }
+                        }
+
+                        // Highlight (top, left) and shade (right, bottom)
+                        Rectangle {
+                            visible: !tile.isToday
+                            width: parent.width
+                            height: 1
+                            color: Qt.rgba(1, 1, 1, root.isLight ? 0.9 : 0.11)
+                        }
+                        Rectangle {
+                            visible: !tile.isToday
+                            width: 1
+                            height: parent.height
+                            color: Qt.rgba(1, 1, 1, root.isLight ? 0.9 : 0.11)
+                        }
+                        Rectangle {
+                            visible: !tile.isToday
+                            anchors.right: parent.right
+                            width: 1
+                            height: parent.height
+                            color: root.isLight ? "#a7b1bf" : Qt.rgba(0, 0, 0, 0.55)
+                        }
+                        Rectangle {
+                            visible: !tile.isToday
+                            anchors.bottom: parent.bottom
+                            width: parent.width
+                            height: 1
+                            color: root.isLight ? "#a7b1bf" : Qt.rgba(0, 0, 0, 0.55)
+                        }
+
+                        // Pressed-in shadow for today
+                        Rectangle {
+                            visible: tile.isToday
+                            x: 1
+                            y: 1
+                            width: parent.width - 2
+                            height: 2
+                            color: Qt.rgba(0, 0, 0, 0.22)
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: tile.dayNumber.toString()
+                            color: tile.isToday ? "#ffffff"
+                                : (tile.isCurrentMonth ? (root.isLight ? "#27303d" : "#e8edf4") : (root.isLight ? "#8c97a6" : "#5b6676"))
+                            font.family: theme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: tile.isToday ? Font.Bold : (tile.isCurrentMonth ? Font.DemiBold : Font.Medium)
+                            style: (root.isLight && !tile.isToday) ? Text.Raised : Text.Sunken
+                            styleColor: tile.isToday ? Qt.rgba(0, 0, 0, 0.5) : (root.isLight ? Qt.rgba(1, 1, 1, 0.8) : Qt.rgba(0, 0, 0, 0.6))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // =========================================================================
-    // VIEW 0: Monthly Grid (Glass / Dynamic / Retro iCal Paper)
+    // VIEW 0: Monthly Grid (Glass / Dynamic)
     // =========================================================================
     Rectangle {
         visible: root.calViewMode === 0
@@ -172,43 +346,8 @@ Rectangle {
         radius: 20
         color: "transparent"
 
-        // Classic Ivory Paper + Glossy Crimson iCal Header (Cleanly Masked to Card Corners)
         Item {
-            id: retroMonthBg
-            visible: root.widgetTheme === "retro"
-            anchors.fill: parent
-            layer.enabled: true
-            layer.effect: OpacityMask {
-                maskSource: Rectangle {
-                    width: retroMonthBg.width
-                    height: retroMonthBg.height
-                    radius: 20
-                }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: root.isLight ? "#ffffff" : "#151e2a" }
-                    GradientStop { position: 1.0; color: root.isLight ? "#edf2f7" : "#0b1018" }
-                }
-            }
-
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: 36
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: root.isLight ? "#9ebae0" : "#334357" }
-                    GradientStop { position: 0.49; color: root.isLight ? "#6e93c2" : "#222f40" }
-                    GradientStop { position: 0.50; color: root.isLight ? "#5b81b3" : "#1a2533" }
-                    GradientStop { position: 1.0; color: root.isLight ? "#4c70a1" : "#131c27" }
-                }
-            }
-        }
-
-        Item {
+            visible: root.widgetTheme !== "retro"
             anchors.fill: parent
             anchors.topMargin: 12
             anchors.bottomMargin: 12
@@ -227,7 +366,7 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.monthNames[root.currentMonth]
-                color: root.widgetTheme === "retro" ? "#ffffff" : (root.widgetTheme === "dynamic" ? "#ffffff" : (root.isLight ? "#0f172a" : "#ffffff"))
+                color: root.widgetTheme === "dynamic" ? "#ffffff" : (root.isLight ? "#0f172a" : "#ffffff")
                 font.family: theme.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.Bold
@@ -238,7 +377,7 @@ Rectangle {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.currentYear.toString()
-                color: root.widgetTheme === "retro" ? Qt.rgba(1, 1, 1, 0.88) : (root.widgetTheme === "dynamic" ? Qt.rgba(1, 1, 1, 0.78) : (root.isLight ? "#0f172a" : "#cbd5e1"))
+                color: root.widgetTheme === "dynamic" ? Qt.rgba(1, 1, 1, 0.78) : (root.isLight ? "#0f172a" : "#cbd5e1")
                 font.family: theme.fontFamily
                 font.pixelSize: 12
                 font.weight: Font.Medium
@@ -264,9 +403,7 @@ Rectangle {
                     Text {
                         anchors.centerIn: parent
                         text: modelData
-                        color: root.widgetTheme === "retro"
-                            ? (root.isLight ? "#475569" : "#94a3b8")
-                            : (root.widgetTheme === "dynamic" ? Qt.rgba(1, 1, 1, 0.72) : (root.isLight ? "#475569" : theme.textDim))
+                        color: root.widgetTheme === "dynamic" ? Qt.rgba(1, 1, 1, 0.72) : (root.isLight ? "#475569" : theme.textDim)
                         font.family: theme.fontFamily
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
@@ -312,22 +449,12 @@ Rectangle {
                     property bool isChristmasEve: root.isDecember && isCurrentMonth && (dayNumber === 24)
                     property bool isChristmasDay: root.isDecember && isCurrentMonth && (dayNumber === 25)
 
-                    // Dynamic Today Indicator (Minimalist Blue Tile)
-                    CalendarDayTile {
-                        id: todayTile
-                        anchors.centerIn: parent
-                        width: Math.min(24, Math.min(parent.width, cell.height) - 2)
-                        height: width
-                        visible: cell.isToday && root.widgetTheme === "retro"
-                        accentColor: "#4c70a1"
-                    }
-
                     Text {
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: cell.isToday ? 1 : 0
                         text: cell.dayNumber.toString()
                         color: cell.isToday
-                            ? (root.widgetTheme === "retro" ? "#ffffff" : (theme.blueLight != "" ? theme.blueLight : theme.blue))
+                            ? (theme.blueLight != "" ? theme.blueLight : theme.blue)
                             : (root.isLight ? (cell.isCurrentMonth ? "#0f172a" : "#94a3b8") : (cell.isCurrentMonth ? "#f8fafc" : "#64748b"))
                         opacity: cell.isToday ? 1.0 : (cell.isCurrentMonth ? 0.95 : 0.45)
                         font.family: theme.fontFamily
@@ -414,12 +541,13 @@ Rectangle {
         visible: root.calViewMode === 1 && root.widgetTheme === "retro"
         z: 1
         anchors.fill: parent
+        anchors.margins: 3
         layer.enabled: true
         layer.effect: OpacityMask {
             maskSource: Rectangle {
                 width: retroDayRoot.width
                 height: retroDayRoot.height
-                radius: 20
+                radius: 17
             }
         }
 

@@ -1106,7 +1106,7 @@ Rectangle {
                 RetroWell {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
-                    height: 52
+                    height: root.isRetro ? parent.height : 52
                     isRetro: root.isRetro
                     isLight: root.isLight
                     flatColor: Qt.rgba(0, 0, 0, 0.45)
@@ -1129,13 +1129,25 @@ Rectangle {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
 
+                                // Retro: a column of unlit LED segments
+                                Image {
+                                    visible: root.isRetro
+                                    anchors.fill: parent
+                                    fillMode: Image.TileVertically
+                                    verticalAlignment: Image.AlignBottom
+                                    smooth: false
+                                    source: "file://" + Quickshell.shellPath("icons/retro-led-off.png")
+                                }
+
                                 Rectangle {
+                                    visible: !root.isRetro
                                     anchors.fill: parent
                                     radius: 2
                                     color: Qt.rgba(0, 0, 0, 0.28)
                                 }
 
                                 Rectangle {
+                                    visible: !root.isRetro
                                     anchors.bottom: parent.bottom
                                     anchors.left: parent.left
                                     anchors.right: parent.right
@@ -1145,6 +1157,7 @@ Rectangle {
                                 }
 
                                 Rectangle {
+                                    visible: !root.isRetro
                                     anchors.bottom: parent.bottom
                                     anchors.bottomMargin: 6
                                     anchors.left: parent.left
@@ -1932,7 +1945,7 @@ Rectangle {
         id: artBackdropClip
         anchors.fill: parent
         z: 0
-        visible: root.hasActiveMedia && root.trackArtUrl !== ""
+        visible: !root.isRetro && root.hasActiveMedia && root.trackArtUrl !== ""
 
         layer.enabled: true
         layer.effect: OpacityMask {

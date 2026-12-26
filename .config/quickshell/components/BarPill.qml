@@ -27,6 +27,8 @@ Rectangle {
     property string tooltipText: ""
     property bool pulsingIcon: false
     property real iconOffsetX: 0
+    property bool flat: false
+    readonly property bool retroChrome: root.isRetro && (!root.flat || root.active)
 
     readonly property bool hovered: mouseArea.containsMouse
 
@@ -41,7 +43,7 @@ Rectangle {
         return Math.max(28, w);
     }
     Behavior on implicitWidth { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-    radius: root.isRetro ? 8 : theme.radiusSmall
+    radius: root.isRetro ? 6 : theme.radiusSmall
 
     color: {
         if (root.isRetro) return "transparent";
@@ -51,15 +53,17 @@ Rectangle {
     }
 
     border.color: {
+        if (root.isRetro && !root.retroChrome) return "transparent";
         if (root.active) return (root.isRetro && root.isLight) ? "#1e3759" : root.accentColor;
+        if (root.isRetro) return root.isLight ? (mouseArea.containsMouse ? "#1e3759" : "#32527e") : (mouseArea.containsMouse ? "#000000" : "#0a0d12");
         if (mouseArea.containsMouse) return theme.border;
-        return root.isRetro ? (root.isLight ? "#32527e" : "#475569") : "transparent";
+        return "transparent";
     }
     border.width: 1
 
     // Retro 3D Aqua / iOS 6 Bevelled Pill Base
     Rectangle {
-        visible: root.isRetro
+        visible: root.retroChrome
         anchors.fill: parent
         radius: root.radius
         z: 0
@@ -71,22 +75,18 @@ Rectangle {
         }
     }
 
-    // Retro Aqua Glossy Top Cap on BarPills
+    // Retro inner top highlight (iOS 6 bar button)
     Rectangle {
-        visible: root.isRetro
+        visible: root.retroChrome
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.topMargin: 1
-        anchors.leftMargin: 1.5
-        anchors.rightMargin: 1.5
-        height: parent.height * 0.49
-        radius: 6.5
+        anchors.leftMargin: 3
+        anchors.rightMargin: 3
+        height: 1
         z: 0
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.65 : 0.36) }
-            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.18 : 0.08) }
-        }
+        color: Qt.rgba(1, 1, 1, root.isLight ? 0.45 : 0.18)
     }
 
     Behavior on color { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
@@ -194,10 +194,12 @@ Rectangle {
             id: label
             visible: root.showText && root.text !== ""
             text: root.text
-            color: (root.active || (root.isRetro && root.isLight)) ? "#ffffff" : theme.text
+            color: (root.active || (root.isRetro && (root.isLight || root.flat))) ? "#ffffff" : theme.text
             font.family: theme.fontFamily
-            font.pixelSize: 12
-            font.weight: Font.DemiBold
+            font.pixelSize: (root.isRetro && root.flat) ? 15 : 12
+            font.weight: (root.isRetro && root.flat) ? Font.Bold : Font.DemiBold
+            style: (root.isRetro && root.flat) ? Text.Sunken : Text.Normal
+            styleColor: Qt.rgba(0, 0, 0, root.isLight ? 0.45 : 0.7)
             verticalAlignment: Text.AlignVCenter
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: 1.5

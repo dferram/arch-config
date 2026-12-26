@@ -16,78 +16,23 @@ Rectangle {
     radius: 20
     // Glass (Obsidian) | Retro (Mac OS X Tiger Dashboard Clock)
     color: widgetTheme === "retro"
-        ? (isLight ? "#f1f5f9" : "#1a2636")
+        ? "transparent"
         : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass)
     border.color: widgetTheme === "retro"
         ? (isLight ? "#94a3b8" : "#64748b")
         : (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle)
-    border.width: widgetTheme === "retro" ? 1.5 : 1
+    border.width: widgetTheme === "retro" ? 0 : 1
     clip: true
 
     property string widgetTheme: "glass"
     property string widgetColorMode: "dark"
     readonly property bool isLight: widgetColorMode === "light"
 
-    // Retro Mac OS X Dashboard Dark Brushed Housing + 4 Corner Rivets
-    Item {
+    // Retro housing: shared chrome with a screw in every corner
+    RetroWidgetChrome {
         visible: root.widgetTheme === "retro"
-        anchors.fill: parent
-        z: 0
-
-        Rectangle {
-            anchors.fill: parent
-            radius: 20
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: root.isLight ? "#dce3ec" : "#273446" }
-                GradientStop { position: 0.5; color: root.isLight ? "#cfd8e4" : "#182231" }
-                GradientStop { position: 1.0; color: root.isLight ? "#bec9d8" : "#0e151f" }
-            }
-
-            // Glossy curved iOS 6 top reflection
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.margins: 2
-                height: 36
-                radius: 18
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: root.isLight ? Qt.rgba(1, 1, 1, 0.44) : Qt.rgba(1, 1, 1, 0.22) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
-                }
-            }
-        }
-
-        Repeater {
-            model: [
-                { "ax": 11, "ay": 11 },
-                { "ax": -1, "ay": 11 },
-                { "ax": 11, "ay": -1 },
-                { "ax": -1, "ay": -1 }
-            ]
-            delegate: Rectangle {
-                required property var modelData
-                width: 6
-                height: 6
-                radius: 3
-                x: modelData.ax > 0 ? modelData.ax : (parent.width - 17)
-                y: modelData.ay > 0 ? modelData.ay : (parent.height - 17)
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: root.isLight ? "#f1f5f9" : "#94a3b8" }
-                    GradientStop { position: 1.0; color: root.isLight ? "#cbd5e1" : "#334155" }
-                }
-                border.width: 0.6
-                border.color: root.isLight ? "#94a3b8" : "#0f172a"
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 4
-                    height: 0.8
-                    rotation: 35
-                    color: root.isLight ? "#64748b" : "#0f172a"
-                }
-            }
-        }
+        isLight: root.isLight
+        rivets: "corners"
     }
 
     function findWrapper() {

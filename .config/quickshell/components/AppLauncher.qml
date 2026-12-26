@@ -402,6 +402,7 @@ PanelWindow {
             widgetTheme: launcherWindow.widgetTheme
             widgetColorMode: launcherWindow.widgetColorMode
             retroHeaderHeight: 54
+            retroRivets: "none"
             retroHeaderTop: launcherWindow.visualWebSearch
                 ? Qt.darker(launcherWindow.visualWebSearch.color, 1.25)
                 : (launcherWindow.isLight ? "#5b9bf2" : "#3b5978")
