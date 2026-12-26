@@ -64,23 +64,23 @@ case "$MODE" in
             exit 0
         fi
         wait_slurp_gone
-        timeout 3 grim -g "$GEOM" "$FILEPATH" || exit 1
+        timeout 10 grim -l 1 -g "$GEOM" "$FILEPATH" || { rm -f "$FILEPATH"; exit 1; }
         cleanup_freeze
         trap - EXIT
         wl-copy < "$FILEPATH" >/dev/null 2>&1
         notify_success
         ;;
     "full"|"screen"|"all")
-        timeout 3 grim "$FILEPATH" || exit 1
+        timeout 10 grim -l 1 "$FILEPATH" || { rm -f "$FILEPATH"; exit 1; }
         wl-copy < "$FILEPATH" >/dev/null 2>&1
         notify_success
         ;;
     "window"|"active")
         GEOM=$(hyprctl activewindow -j | jq -r '"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' 2>/dev/null)
         if [ -z "$GEOM" ] || [ "$GEOM" = "null,null nullxnull" ]; then
-            timeout 3 grim "$FILEPATH" || exit 1
+            timeout 10 grim -l 1 "$FILEPATH" || { rm -f "$FILEPATH"; exit 1; }
         else
-            timeout 3 grim -g "$GEOM" "$FILEPATH" || exit 1
+            timeout 10 grim -l 1 -g "$GEOM" "$FILEPATH" || { rm -f "$FILEPATH"; exit 1; }
         fi
         wl-copy < "$FILEPATH" >/dev/null 2>&1
         notify_success
@@ -93,7 +93,7 @@ case "$MODE" in
         fi
         TMP_FILE="/tmp/screenshot_edit_${TIMESTAMP}.png"
         wait_slurp_gone
-        timeout 3 grim -g "$GEOM" "$TMP_FILE" || exit 1
+        timeout 10 grim -l 1 -g "$GEOM" "$TMP_FILE" || exit 1
         cleanup_freeze
         trap - EXIT
         swappy -f "$TMP_FILE" -o "$FILEPATH"
