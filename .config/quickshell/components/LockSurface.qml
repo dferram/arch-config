@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Services.UPower
+import Quickshell.Services.Mpris
 import "../theme"
 
 // ==============================================================================
@@ -137,6 +138,34 @@ Item {
     readonly property bool countdownFocused: root.revealed && root.ctx.focusedCountdown !== ""
     readonly property bool showFocusedCountdown: countdownFocused && (root.ctx.focusedScreen !== "" ? root.ctx.focusedScreen === root.screenName : isLaptopScreen)
     readonly property bool showControlPanel: root.revealed && !countdownFocused && root.isLaptopScreen
+    // Now-playing hint under the password field (revealed view only)
+    readonly property var nowPlayingPlayer: {
+        const players = Mpris.players.values || [];
+        for (let i = 0; i < players.length; i++) {
+            if (players[i] && players[i].playbackState === MprisPlaybackState.Playing) return players[i];
+        }
+        return null;
+    }
+    readonly property string nowPlayingTitle: {
+        const p = nowPlayingPlayer;
+        if (!p) return "";
+        return (p.trackTitle || "").trim() || (p.trackArtist || "").trim() || "Playing";
+    }
+    readonly property string nowPlayingArtist: {
+        const p = nowPlayingPlayer;
+        if (!p) return "";
+        const title = (p.trackTitle || "").trim();
+        const artist = (p.trackArtist || "").trim();
+        if (!title || title.toLowerCase().indexOf(artist.toLowerCase()) !== -1) return "";
+        return artist;
+    }
+    readonly property string nowPlayingArt: {
+        const p = nowPlayingPlayer;
+        if (!p) return "";
+        return String(p.trackArtUrl || "");
+    }
+    readonly property bool showNowPlaying: showControlPanel && nowPlayingPlayer !== null
+    readonly property color authAccent: theme.blue
     readonly property color accent: lockMedia.hasTrack ? lockMedia.mediaAccentColor : theme.blue
     // Browser players dump a tiny thumbnail to a /tmp file; when the MPRIS
     // metadata carries the YouTube watch URL the canonical ytimg thumb is
@@ -1650,15 +1679,15 @@ Item {
             // (macOS Sonoma layout). Reads ~/.face; falls back to a monogram.
             Item {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 104
-                height: 104
+                width: 128
+                height: 128
 
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2
                     color: root.isRetro
                         ? (root.isLight ? "#e8eef6" : "#1b2536")
-                        : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.14)
+                        : Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.14)
                     border.width: 1
                     border.color: root.isRetro
                         ? (root.isLight ? "#b9c2ce" : "#3b4c63")
@@ -1671,9 +1700,9 @@ Item {
                     layer.enabled: true
                     layer.effect: OpacityMask {
                         maskSource: Rectangle {
-                            width: 98
-                            height: 98
-                            radius: 49
+                            width: 122
+                            height: 122
+                            radius: 61
                         }
                     }
 
@@ -1700,7 +1729,7 @@ Item {
                     text: root.userInitial
                     color: root.isRetro ? (root.isLight ? "#4c70a1" : "#8fa1b5") : Qt.rgba(255, 255, 255, 0.88)
                     font.family: theme.fontFamily
-                    font.pixelSize: 44
+                    font.pixelSize: 54
                     font.weight: Font.DemiBold
                 }
             }
@@ -1710,7 +1739,7 @@ Item {
                 text: root.userDisplayName
                 color: root.isRetro ? (root.isLight ? "#1e293b" : "#e2e8f0") : Qt.rgba(255, 255, 255, 0.88)
                 font.family: theme.fontFamily
-                font.pixelSize: 16
+                font.pixelSize: 18
                 font.weight: Font.DemiBold
             }
 
@@ -1718,8 +1747,8 @@ Item {
             Rectangle {
                 id: pill
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 344
-                height: 46
+                width: 400
+                height: 54
                 radius: root.isRetro ? 12 : theme.radius
                 clip: true
                 color: root.isRetro
@@ -1732,7 +1761,7 @@ Item {
                     ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.85)
                     : (root.isRetro
                         ? (root.isLight ? "#43648f" : "#475569")
-                        : ((root.ctx.authBusy || input.text.length > 0) ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.65) : Qt.rgba(255, 255, 255, 0.14)))
+                        : ((root.ctx.authBusy || input.text.length > 0) ? Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.65) : Qt.rgba(255, 255, 255, 0.14)))
 
                 Rectangle {
                     visible: root.isRetro && !root.ctx.authFailed
@@ -1771,8 +1800,8 @@ Item {
                     Behavior on opacity { NumberAnimation { duration: 220 } }
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.12) }
-                        GradientStop { position: 0.45; color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.02) }
+                        GradientStop { position: 0.0; color: Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.12) }
+                        GradientStop { position: 0.45; color: Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.02) }
                         GradientStop { position: 1.0; color: "transparent" }
                     }
                 }
@@ -1821,15 +1850,15 @@ Item {
                     id: lockBadge
                     x: 8
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 30
-                    height: 30
+                    width: 36
+                    height: 36
                     radius: theme.radiusSmall
                     color: root.ctx.authFailed
                         ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.16)
                         : root.isRetro
                             ? (root.isLight ? "#f8fafc" : "#101824")
                             : (input.text.length > 0 || root.ctx.authBusy)
-                                ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.18)
+                                ? Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.18)
                                 : Qt.rgba(255, 255, 255, 0.05)
                     border.width: 1
                     border.color: root.ctx.authFailed
@@ -1837,20 +1866,20 @@ Item {
                         : root.isRetro
                             ? (root.isLight ? "#b9c2ce" : "#243244")
                             : (input.text.length > 0 || root.ctx.authBusy)
-                                ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.38)
+                                ? Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.38)
                                 : Qt.rgba(255, 255, 255, 0.08)
                     Behavior on color { ColorAnimation { duration: 180 } }
                     Behavior on border.color { ColorAnimation { duration: 180 } }
 
                     Image {
                         anchors.centerIn: parent
-                        width: 15
-                        height: 15
+                        width: 18
+                        height: 18
                         source: {
                             const col = theme.urlColor(
                                 root.ctx.authFailed ? theme.red
                                 : root.isRetro ? (root.isLight ? "#4c70a1" : "#8fa1b5")
-                                : (input.text.length > 0 || root.ctx.authBusy) ? Qt.lighter(root.accent, 1.25)
+                                : (input.text.length > 0 || root.ctx.authBusy) ? Qt.lighter(root.authAccent, 1.25)
                                 : theme.textMuted
                             );
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='11' width='18' height='11' rx='2.5' ry='2.5'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/></svg>";
@@ -1876,7 +1905,7 @@ Item {
                         text: root.ctx.authBusy ? "Verifying…" : root.ctx.statusText
                         color: root.ctx.authFailed ? theme.red : theme.textSub
                         font.family: theme.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         font.weight: Font.Medium
                         elide: Text.ElideRight
                         width: Math.min(implicitWidth, parent.width)
@@ -1887,16 +1916,16 @@ Item {
                         id: dotsRow
                         anchors.verticalCenter: parent.verticalCenter
                         x: implicitWidth > parent.width ? (parent.width - implicitWidth) : ((parent.width - implicitWidth) / 2)
-                        spacing: 7
+                        spacing: 9
                         visible: input.text.length > 0
                         Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                         Repeater {
                             model: input.text.length
                             delegate: Rectangle {
-                                width: 7; height: 7; radius: 3.5
+                                width: 9; height: 9; radius: 4.5
                                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                                color: index === input.text.length - 1 ? (root.isRetro ? (root.isLight ? "#4c70a1" : "#60a5fa") : Qt.lighter(root.accent, 1.35)) : "#ffffff"
+                                color: index === input.text.length - 1 ? (root.isRetro ? (root.isLight ? "#4c70a1" : "#60a5fa") : Qt.lighter(root.authAccent, 1.35)) : "#ffffff"
                                 scale: 0
                                 Component.onCompleted: scale = 1
                                 Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
@@ -1919,8 +1948,8 @@ Item {
                         id: capsBadge
                         anchors.verticalCenter: parent.verticalCenter
                         visible: root.ctx.capsLock
-                        width: 28
-                        height: 28
+                        width: 34
+                        height: 34
                         radius: theme.radiusSmall
                         color: root.isRetro
                             ? (root.isLight ? "#ffffff" : "#1e2736")
@@ -1932,8 +1961,8 @@ Item {
 
                         Image {
                             anchors.centerIn: parent
-                            width: 14
-                            height: 14
+                            width: 16
+                            height: 16
                             source: {
                                 const col = theme.urlColor(
                                     root.isRetro ? (root.isLight ? "#4c70a1" : "#8fa1b5") : theme.peach
@@ -1948,19 +1977,19 @@ Item {
                     Rectangle {
                         id: submitPill
                         anchors.verticalCenter: parent.verticalCenter
-                        width: (input.text.length > 0 && !root.ctx.authBusy) ? 30 : 0
-                        height: 30
+                        width: (input.text.length > 0 && !root.ctx.authBusy) ? 36 : 0
+                        height: 36
                         radius: theme.radiusSmall
                         visible: width > 1
                         clip: true
                         color: root.isRetro ? "transparent" : (submitMa.containsMouse
-                            ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.90)
-                            : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.24))
+                            ? Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.90)
+                            : Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.24))
                         gradient: root.isRetro ? submitGrad : null
                         border.width: 1
                         border.color: root.isRetro
                             ? (root.isLight ? "#32527e" : "#1e3759")
-                            : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.65)
+                            : Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.65)
                         scale: submitMa.pressed ? 0.90 : 1.0
                         Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                         Behavior on color { ColorAnimation { duration: 140 } }
@@ -1989,8 +2018,8 @@ Item {
 
                         Image {
                             anchors.centerIn: parent
-                            width: 14
-                            height: 14
+                            width: 16
+                            height: 16
                             source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg>"
                             fillMode: Image.PreserveAspectFit
                         }
@@ -2003,6 +2032,141 @@ Item {
                             onClicked: {
                                 root.ctx.poke();
                                 root.ctx.submit();
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Now playing capsule (only while something is playing)
+            Item {
+                id: nowPlayingHint
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: pill.width
+                height: root.showNowPlaying ? 38 : 0
+                clip: true
+                opacity: root.showNowPlaying ? 1 : 0
+                Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+
+                readonly property color markColor: root.isRetro ? (root.isLight ? "#4c70a1" : "#60a5fa") : theme.blueLight
+                readonly property color textColor: root.isRetro ? (root.isLight ? "#1e293b" : "#e2e8f0") : Qt.rgba(255, 255, 255, 0.92)
+                readonly property real textAvail: pill.width - 6 - 26 - 9 - 9 - npBars.width - 13   // capsule paddings + art + gaps + bars
+
+                Rectangle {
+                    id: npCapsule
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    height: 38
+                    width: Math.min(npRow.implicitWidth + 19, pill.width)      // 6 left + 13 right
+                    radius: 19
+                    color: root.isRetro
+                        ? (root.isLight ? "#eef4fa" : "#151e2b")
+                        : Qt.rgba(0.05, 0.06, 0.10, 0.46)
+                    border.width: 1
+                    border.color: root.isRetro
+                        ? (root.isLight ? "#b9c2ce" : "#3b4c63")
+                        : Qt.rgba(255, 255, 255, 0.12)
+
+                    Row {
+                        id: npRow
+                        x: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 9
+
+                        Item {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 26
+                            height: 26
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 13
+                                color: Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.22)
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                visible: npArt.status !== Image.Ready
+                                text: "󰎈"
+                                color: nowPlayingHint.markColor
+                                font.family: root.iconFont
+                                font.pixelSize: 13
+                            }
+
+                            Item {
+                                anchors.fill: parent
+                                visible: npArt.status === Image.Ready
+                                layer.enabled: true
+                                layer.effect: OpacityMask {
+                                    maskSource: Rectangle {
+                                        width: 26
+                                        height: 26
+                                        radius: 13
+                                    }
+                                }
+
+                                Image {
+                                    id: npArt
+                                    anchors.fill: parent
+                                    source: root.showNowPlaying ? root.nowPlayingArt : ""
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    sourceSize.width: 64
+                                    sourceSize.height: 64
+                                }
+                            }
+                        }
+
+                        Text {
+                            id: npTitle
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, nowPlayingHint.textAvail)
+                            text: root.nowPlayingTitle
+                            color: nowPlayingHint.textColor
+                            font.family: theme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, Math.max(0, nowPlayingHint.textAvail - npTitle.width - 9))
+                            visible: root.nowPlayingArtist !== "" && width > 24
+                            text: root.nowPlayingArtist
+                            color: Qt.rgba(nowPlayingHint.textColor.r, nowPlayingHint.textColor.g, nowPlayingHint.textColor.b, 0.55)
+                            font.family: theme.fontFamily
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                        }
+
+                        Row {
+                            id: npBars
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+                            height: 10
+
+                            Repeater {
+                                model: 3
+                                Rectangle {
+                                    id: npBar
+                                    required property int index
+                                    anchors.bottom: parent.bottom
+                                    width: 2
+                                    height: [4, 9, 6][index]
+                                    radius: 1
+                                    color: nowPlayingHint.markColor
+
+                                    SequentialAnimation on height {
+                                        running: root.showNowPlaying
+                                        loops: Animation.Infinite
+                                        NumberAnimation { to: 10; duration: 420 + npBar.index * 130; easing.type: Easing.InOutSine }
+                                        NumberAnimation { to: 3; duration: 420 + npBar.index * 130; easing.type: Easing.InOutSine }
+                                    }
+                                }
                             }
                         }
                     }
