@@ -173,7 +173,7 @@ Item {
 
     // Doctor Doom logo (shown when a window/tab title mentions Doom/Doomsday)
     property string doomUri: Paths.icons + "doom.png"
-    property var doomKeywords: ["doomsday", "doctor doom", "dr doom", "dr. doom", "victor von doom", "von doom", "avengers: doomsday", "avengers doomsday", "doom slayer", "doomguy", "fantastic four: first steps"]
+    property var doomKeywords: ["doomsday", "doctor doom", "dr doom", "dr. doom", "victor von doom", "von doom", "avengers: doomsday", "avengers doomsday", "doom slayer", "doomguy"]
 
     // Franchise/hero emblems — same content-brand priority as F1/NBA/Spider/Doom
     property var heroRules: HeroIcons.heroRules
@@ -223,6 +223,7 @@ Item {
         { keywords: ["github", "dferram (fernando", "your repositories", "new repository", "· pull request #", "· issue #", "· discussion #", "dferram/", "colgate-palmolive-interns/", "unaq-hackathon/"], pattern: /^comparing\s+.+\.\.\..+\s+·\s+/, icon: root.githubSvgUri },
         { keywords: ["formula 1", "formula1", "formula one", "f1 tv", "f1tv", "grand prix", "fia f1", "motorsport", "red bull racing", "ferrari f1", "mercedes f1", "checo perez", "verstappen", "hamilton", "f1 -", "f1 |", " f1 "], icon: root.f1SvgUri },
         { keywords: ["nba", "basketball", "nba league pass", "nba.com", "national basketball association", "nba playoffs", "nba finals", "nba highlights", "lakers", "warriors", "celtics", "bulls", "dallas mavericks", "heat", "bucks"], icon: root.nbaSvgUri },
+        HeroIcons.zombiesRule,
         { keywords: root.spiderVerseKeywords, icon: root.milesLogoUri },
         { keywords: root.spiderKeywords, icon: root.spiderUri },
         { keywords: root.doomKeywords, pattern: /\bdoom\b/i, icon: root.doomUri },
@@ -650,6 +651,10 @@ Item {
             return { icon: root.nbaSvgUri, isTerminal: false, isAi: false };
         }
 
+        for (let i = 0; i < HeroIcons.zombiesRule.keywords.length; i++) {
+            if (titleLower.indexOf(HeroIcons.zombiesRule.keywords[i]) !== -1) return { icon: HeroIcons.zombiesRule.icon, isTerminal: false, isAi: false };
+        }
+
         // Spider-Man content (Stremio, streaming PWAs, browser tabs...) takes priority
         let spiderIcon = root.resolveSpiderIcon(titleLower);
         if (spiderIcon) return { icon: spiderIcon, isTerminal: false, isAi: false };
@@ -1015,7 +1020,7 @@ Item {
                     property color wsAccent: hasClients ? root.wsAccentColor(wsData) : theme.blue
                     // Assets that are already full retro tiles skip the pill-level iOS 6 treatment
                     readonly property bool iconIsRetroTile: ("" + iconSource).indexOf("-retro") !== -1
-                    readonly property bool iconIsWide: ("" + iconSource).indexOf("claude.png") !== -1
+                    readonly property bool iconIsWide: /(claude|marvelzombies)\.png/.test("" + iconSource)
 
                     // Dynamic width for fluid modern feel
                     width: root.isRetro ? (isFocused ? 40 : (hasClients ? 34 : 30)) : (isFocused ? 38 : (isCurrent ? 34 : (hasClients ? (isTerminalClient ? 32 : 30) : 26)))
