@@ -22,6 +22,8 @@ Item {
     property bool embeddedActive: false
     property bool embeddedRetro: false
     property bool embeddedLight: false
+    // Data only (no position polling or hi-res art search): the lock screen reads the artwork from it.
+    property bool modelOnly: false
     readonly property bool cardOpen: embedded ? embeddedActive : activePopupId === "media"
     readonly property bool retroCard: root.embedded ? root.embeddedRetro : (root.parentWindow && root.parentWindow.isRetro)
     readonly property bool hasTrack: activePlayer !== null && currentPlatform !== "" && trackTitle !== ""
@@ -390,6 +392,7 @@ Item {
     property string searchedArtForKey: ""
 
     function maybeSearchHiResArt() {
+        if (root.modelOnly) return;
         if (root.rawArtUrl.indexOf("file:///tmp/") !== 0) return;
         if (root.currentPlatform !== "youtube") return;
         const title = (root.trackTitle || "").trim();
@@ -845,7 +848,7 @@ Item {
     Timer {
         id: progressTimer
         interval: 500
-        running: root.isPlaying && root.trackTitle !== "" && !root.isDraggingSeek
+        running: !root.modelOnly && root.isPlaying && root.trackTitle !== "" && !root.isDraggingSeek
         repeat: true
         onTriggered: root.syncPosition()
     }
@@ -854,7 +857,7 @@ Item {
     Timer {
         id: pausedSyncTimer
         interval: 1000
-        running: root.activePlayer !== null && (!root.isPlaying || root.cardOpen)
+        running: !root.modelOnly && root.activePlayer !== null && (!root.isPlaying || root.cardOpen)
         repeat: true
         onTriggered: root.syncPosition()
     }
