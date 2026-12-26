@@ -17,9 +17,9 @@ Rectangle {
 
     radius: 20
     // Apple Sonoma Translucent Obsidian Glass (or Retro Mac OS X Leather-Header Legal Pad)
-    color: isRetro ? (isLight ? "#fef08a" : "#1a2636") : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass)
-    border.color: isRetro ? (isLight ? "#78350f" : "#64748b") : (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle)
-    border.width: isRetro ? 1.5 : 1
+    color: isRetro ? (isLight ? "#fef08a" : "transparent") : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass)
+    border.color: isRetro ? "#78350f" : (isLight ? Qt.rgba(1, 1, 1, 0.72) : theme.borderSubtle)
+    border.width: isRetro ? (isLight ? 1.5 : 0) : 1
     clip: true
 
     property string widgetTheme: "glass"
@@ -30,7 +30,7 @@ Rectangle {
     // Classic Mac OS X Dashboard Brown Leather Header + Cream-Yellow Legal Pad (Masked cleanly)
     Item {
         id: retroStickyBg
-        visible: root.isRetro
+        visible: root.isRetro && root.isLight
         anchors.fill: parent
         z: 0
         layer.enabled: true
@@ -42,55 +42,26 @@ Rectangle {
             }
         }
 
-        // Cream-yellow sticky note paper (Light) or Dark Slate (Dark)
+        // Cream-yellow sticky note paper
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: root.isLight ? "#fef9c3" : "#1a2636" }
-                GradientStop { position: 1.0; color: root.isLight ? "#fef08a" : "#0e151f" }
+                GradientStop { position: 0.0; color: "#fef9c3" }
+                GradientStop { position: 1.0; color: "#fef08a" }
             }
         }
 
-        // Subtle horizontal ruled notebook lines across the paper
-        Column {
-            anchors.top: parent.top
-            anchors.topMargin: 64
-            anchors.left: parent.left
-            anchors.right: parent.right
-            spacing: 19
+        NotePaperDecor { isLight: true }
+    }
 
-            Repeater {
-                model: 8
-                delegate: Rectangle {
-                    width: parent.width
-                    height: 1
-                    color: root.isLight ? Qt.rgba(146/255, 64/255, 14/255, 0.13) : Qt.rgba(1, 1, 1, 0.06)
-                }
-            }
-        }
+    // Retro Dark: shared chrome with the leather header on top
+    RetroWidgetChrome {
+        visible: root.isRetro && !root.isLight
+        isLight: false
+        topSheen: false
+        rivets: "bottom"
 
-        // Rich Glossy Brown Leather (Dark) or Soft Warm Cream (Light) Top Header Bar
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            height: 44
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: root.isLight ? "#fde68a" : "#78350f" }
-                GradientStop { position: 0.48; color: root.isLight ? "#fcd34d" : "#5c280b" }
-                GradientStop { position: 1.0; color: root.isLight ? "#fbbf24" : "#451a03" }
-            }
-        }
-
-        // Subtle stitched accent line under header
-        Rectangle {
-            anchors.top: parent.top
-            anchors.topMargin: 44
-            anchors.left: parent.left
-            anchors.right: parent.right
-            height: 2
-            color: root.isLight ? "#f59e0b" : "#92400e"
-        }
+        NotePaperDecor {}
     }
 
     function findWrapper() {
@@ -328,6 +299,7 @@ Rectangle {
         Row {
             width: parent.width
             spacing: 4
+            leftPadding: root.isRetro && !root.isLight ? 4 : 0
 
             Text {
                 text: "󰄟 " + (root.lastUpdated || "Saved automatically")

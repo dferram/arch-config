@@ -16,6 +16,14 @@
   + `-t 1200` + optional `int:value:<pct>` (see `hypr-volume`,
   `hypr-brightness`, `hypr-kbd-brightness`). mako is masked; Quickshell's
   NotificationOverlay is the notification server.
+- Quickshell QML never hardcodes the home directory: use the `Paths`
+  singleton from `theme/` (`Paths.icons`, `Paths.shellIcons`, `Paths.bin`,
+  `Paths.sounds`, `Paths.home`).
+- After editing QML, `qmllint` passing is not enough: check the journal for
+  `Configuration Loaded` (`journalctl --user -u quickshell -n 8`). Inline
+  `component X: ...` declarations do not load in this Quickshell build; use
+  a separate file.
+- Script tests: `python3 -m unittest discover -s .config/quickshell/scripts/tests -t .config/quickshell/scripts/tests`
 - Hyprland config is **Lua**: `hypr/hyprland.lua`, binds via
   `hl.bind("KEY", hl.dsp.exec_cmd("..."))`.
 
@@ -47,6 +55,11 @@
   hypr-mic's command). `hyprctl reload` DOES rebuild binds cleanly from
   the config file. `exec_raw` does not split args or use a shell.
 - F-keys report via huawei-wmi 0x0380-0x0385 range (unknown codes).
+- **Suspend must stay on s2idle.** `mem_sleep_default=deep` (S3) suspends
+  but never resumes: screen stays off, fans run, only a hard power-off
+  recovers it (5 of 5 deep suspends, vs 16 of 16 s2idle resumes in the
+  journal). hypridle suspends after 20 min idle, so this looked like a
+  freeze "after 20 minutes on the lock clock".
 - No `kbd_backlight` in `/sys/class/leds` — keyboard backlight is
   firmware-controlled (EC ~15s auto-off, no OS knob; check BIOS).
 - Mic OSD icons fixed white(on)/red(off) — user asked for non-dynamic

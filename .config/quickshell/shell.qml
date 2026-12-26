@@ -46,7 +46,7 @@ ShellRoot {
             { id: "bell", label: "Bell", path: "/usr/share/sounds/freedesktop/stereo/bell.oga" },
             { id: "complete", label: "Complete", path: "/usr/share/sounds/freedesktop/stereo/complete.oga" },
             { id: "message", label: "Chime", path: "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga" },
-            { id: "f1", label: "F1 Radio", path: "/home/ferram/.local/share/sounds/f1.oga" },
+            { id: "f1", label: "F1 Radio", path: Paths.sounds + "f1.oga" },
             { id: "silent", label: "Stop Playing", path: "" }
         ]
 
@@ -134,7 +134,7 @@ ShellRoot {
         function persist() {
             saveTimersProc.running = false;
             let payload = { timers: timers, recents: recents };
-            saveTimersProc.command = ["/home/ferram/.local/bin/hypr-reminders", "timers-save", "--data", JSON.stringify(payload)];
+            saveTimersProc.command = [Paths.bin + "hypr-reminders", "timers-save", "--data", JSON.stringify(payload)];
             saveTimersProc.running = true;
         }
 
@@ -255,7 +255,7 @@ ShellRoot {
             timerNotifyProc.running = false;
             timerNotifyProc.command = [
                 "notify-send", "-a", "Timer",
-                "-i", "/home/ferram/.local/share/icons/calendar-3d.svg",
+                "-i", Paths.home + "/.local/share/icons/calendar-3d.svg",
                 "-u", "critical",
                 "-t", "12000",
                 "Timer Finished: " + t.label,
@@ -331,7 +331,7 @@ ShellRoot {
 
     Process {
         id: loadTimersProc
-        command: ["/home/ferram/.local/bin/hypr-reminders", "timers-list"]
+        command: [Paths.bin + "hypr-reminders", "timers-list"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {

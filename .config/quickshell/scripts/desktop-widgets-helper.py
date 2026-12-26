@@ -26,6 +26,8 @@ BAK_FILE = DATA_DIR / "photos_config.json.bak"
 LOCK_FILE = DATA_DIR / "photos_config.lock"
 DECK_FILE = DATA_DIR / "photo_decks.json"
 DECK_LOCK = DATA_DIR / "photo_decks.lock"
+HIDDEN_FILE = DATA_DIR / "photos_hidden.json"
+HIDDEN_LOCK = DATA_DIR / "photos_hidden.lock"
 NOTES_FILE = DATA_DIR / "notes.json"
 GRID_FILE = DATA_DIR / "grid_positions.json"
 
@@ -207,6 +209,42 @@ def atomic_update_config(widget_id: str, update_fn):
         finally:
             fcntl.flock(lf, fcntl.LOCK_UN)
 
+def load_hidden(strict=False):
+    try:
+        with open(HIDDEN_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, list):
+            raise ValueError("photos_hidden.json is not a list")
+        return [p for p in data if isinstance(p, str)]
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError):
+        if strict:
+            raise
+        return []
+
+def save_hidden(paths):
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = HIDDEN_FILE.with_suffix(".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(paths, f, indent=2, ensure_ascii=False)
+    os.replace(tmp, HIDDEN_FILE)
+
+def atomic_update_hidden(update_fn):
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with open(HIDDEN_LOCK, "w") as lf:
+        fcntl.flock(lf, fcntl.LOCK_EX)
+        try:
+            try:
+                paths = load_hidden(strict=True)
+            except (OSError, ValueError):
+                return False  # unreadable list: leave it alone instead of overwriting it
+            update_fn(paths)
+            save_hidden(paths)
+            return True
+        finally:
+            fcntl.flock(lf, fcntl.LOCK_UN)
+
 def load_notes():
     ensure_data()
     try:
@@ -300,6 +338,7 @@ def scan_images_for_widget(w_cfg):
     recursive = w_cfg.get("recursive", True)
     photos = []
     album_name = "Photos"
+    hidden = set(load_hidden())
 
     if mode == "files":
         file_list = w_cfg.get("files", [])
@@ -307,6 +346,7 @@ def scan_images_for_widget(w_cfg):
             pth = Path(p)
             if pth.is_file() and pth.suffix in IMAGE_EXTS:
                 photos.append(str(pth.resolve()))
+        photos = [p for p in photos if p not in hidden]
         album_name = f"Selection ({len(photos)})"
     else:
         # Check for multiple folders
@@ -353,7 +393,7 @@ def scan_images_for_widget(w_cfg):
                     if item.is_file() and item.suffix in IMAGE_EXTS:
                         deduped.append(str(item.resolve()))
 
-        photos = deduped
+        photos = [p for p in deduped if p not in hidden]
         if len(valid_folders) == 1:
             base_name = valid_folders[0].name or "Pictures"
             if recursive and valid_folders[0] == HOME / "Pictures":
@@ -505,7 +545,8 @@ def get_widget_state(widget_id: str, requested_photo: str = None, requested_inde
         "current_index": cur_idx,
         "current_photo": cur_photo,
         "photo_filename": photo_filename,
-        "photo_subfolder": photo_subfolder
+        "photo_subfolder": photo_subfolder,
+        "hidden_count": len(load_hidden())
     }
 
 def cycle_widget(widget_id: str, step: int, current_photo: str = ""):
@@ -533,6 +574,41 @@ def cycle_widget(widget_id: str, step: int, current_photo: str = ""):
             cur_idx = w_cfg.get("current_index", 0) % total
         next_idx = (cur_idx + step) % total
         return get_widget_state(widget_id, requested_index=next_idx)
+
+def widget_photos(widget_id: str):
+    cfg = load_config()
+    w_cfg = cfg.get(widget_id, DEFAULT_CONFIG.get(widget_id, DEFAULT_CONFIG["1"]))
+    return scan_images_for_widget(w_cfg)[0]
+
+def hide_photo(widget_id: str, photo: str):
+    path = str(Path(photo).resolve()) if photo else ""
+    before = widget_photos(widget_id)
+    if path not in before:
+        return get_widget_state(widget_id)
+    def _u(paths):
+        if path not in paths:
+            paths.append(path)
+    if not atomic_update_hidden(_u):
+        return get_widget_state(widget_id, requested_photo=path)
+    if load_config().get(widget_id, {}).get("shuffle", True):
+        return cycle_widget(widget_id, 1, current_photo=path)
+    # Sequential: the photo that followed the hidden one now sits at its index
+    left = len(before) - 1
+    return get_widget_state(widget_id, requested_index=before.index(path) % left if left else None)
+
+def unhide_last_photo(widget_id: str):
+    removed = []
+    def _u(paths):
+        if paths:
+            removed.append(paths.pop())
+    atomic_update_hidden(_u)
+    if removed and removed[0] in widget_photos(widget_id):
+        return get_widget_state(widget_id, requested_photo=removed[0])
+    return get_widget_state(widget_id)
+
+def unhide_all_photos(widget_id: str, current_photo: str = ""):
+    atomic_update_hidden(lambda paths: paths.clear())
+    return get_widget_state(widget_id, requested_photo=current_photo or None)
 
 def pick_album(widget_id: str):
     cfg = load_config()
@@ -1670,6 +1746,23 @@ def main():
         wid = sys.argv[2] if len(sys.argv) > 2 else "1"
         cur = sys.argv[3] if len(sys.argv) > 3 else ""
         res = cycle_widget(wid, -1, current_photo=cur)
+        print(json.dumps(res, ensure_ascii=False))
+
+    elif cmd == "photos-hide":
+        wid = sys.argv[2] if len(sys.argv) > 2 else "1"
+        photo = sys.argv[3] if len(sys.argv) > 3 else ""
+        res = hide_photo(wid, photo)
+        print(json.dumps(res, ensure_ascii=False))
+
+    elif cmd == "photos-unhide-last":
+        wid = sys.argv[2] if len(sys.argv) > 2 else "1"
+        res = unhide_last_photo(wid)
+        print(json.dumps(res, ensure_ascii=False))
+
+    elif cmd == "photos-unhide-all":
+        wid = sys.argv[2] if len(sys.argv) > 2 else "1"
+        cur = sys.argv[3] if len(sys.argv) > 3 else ""
+        res = unhide_all_photos(wid, cur)
         print(json.dumps(res, ensure_ascii=False))
 
     elif cmd == "photos-pick-album":

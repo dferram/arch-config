@@ -94,12 +94,15 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-say "Kernel: mem_sleep_default=deep (suspend uses ~3x less battery)"
+# S3 ("deep") never resumes on this MateBook: every deep suspend ended in a
+# hard power-off, while s2idle (the kernel default here) resumed every time.
+say "Kernel: suspend stays on s2idle (deep sleep does not resume on this laptop)"
 if grep -q mem_sleep_default /etc/default/grub; then
-    echo "    already set"
-else
-    sudo sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"/GRUB_CMDLINE_LINUX_DEFAULT="\1 mem_sleep_default=deep"/' /etc/default/grub
+    sudo sed -i 's/ *mem_sleep_default=[a-z0-9]*//' /etc/default/grub
     sudo grub-mkconfig -o /boot/grub/grub.cfg
+    echo s2idle | sudo tee /sys/power/mem_sleep >/dev/null
+else
+    echo "    already on the default"
 fi
 
 # ---------------------------------------------------------------------------
@@ -115,4 +118,3 @@ sudo pkgfile --update || true
 
 say "Done. Verify with: swapon --show | free -h | findmnt -o OPTIONS /"
 warn "GRUB menu now shows for 1s — press any key during that second to stop it (Windows entry still available)."
-warn "Suspend now uses 'deep' sleep — resume takes ~2s longer but drains much less battery."

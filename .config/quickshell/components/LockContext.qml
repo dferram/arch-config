@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
+import "../theme"
 
 // ==============================================================================
 // LOCK CONTEXT — shared state for every lock surface (one per monitor)
@@ -371,7 +372,7 @@ Scope {
     }
     Process {
         id: remProc
-        command: ["/home/ferram/.local/bin/hypr-reminders", "list"]
+        command: [Paths.bin + "hypr-reminders", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {

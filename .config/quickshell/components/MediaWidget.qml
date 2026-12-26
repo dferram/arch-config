@@ -397,7 +397,7 @@ Item {
         const key = (root.activePlayer ? (root.activePlayer.dbusName || "") : "") + "|" + title;
         if (key === root.searchedArtForKey) return;
         root.searchedArtForKey = key;
-        artSearchProc.command = ["/home/ferram/.local/bin/hypr-media-art",
+        artSearchProc.command = [Paths.bin + "hypr-media-art",
             root.rawArtUrl.substring(7), title];
         artSearchProc.running = true;
     }
@@ -416,7 +416,7 @@ Item {
         if (!url) return "";
         if (url.startsWith("https://i.scdn.co/image/")) {
             let id = url.substring(url.lastIndexOf("/") + 1).split("?")[0];
-            if (id) return "file:///home/ferram/.cache/spotify-covers/" + id + ".jpg";
+            if (id) return "file://" + Paths.home + "/.cache/spotify-covers/" + id + ".jpg";
         }
         // YouTube/MPRIS thumbnails ship low-res (default/mqdefault ~120-320px) —
         // request the max-res variant; the Image falls back on error.
@@ -697,7 +697,7 @@ Item {
 
     Process {
         id: paletteProc
-        command: ["/home/ferram/.local/bin/hypr-media-palette", "--with-art", root.rawArtUrl, root.trackTitle, root.trackAlbum]
+        command: [Paths.bin + "hypr-media-palette", "--with-art", root.rawArtUrl, root.trackTitle, root.trackAlbum]
         stdout: StdioCollector {
             function parsePalette(raw) {
                 let trimmed = (raw || "").trim();
@@ -744,7 +744,7 @@ Item {
             if (paletteProc.running) {
                 paletteProc.running = false;
             }
-            let cmd = ["/home/ferram/.local/bin/hypr-media-palette", "--with-art"];
+            let cmd = [Paths.bin + "hypr-media-palette", "--with-art"];
             if (shouldResolvePoster) cmd.push("--resolve-poster");
             cmd.push(root.rawArtUrl, root.trackTitle, root.trackAlbum);
             paletteProc.command = cmd;
@@ -778,8 +778,8 @@ Item {
     }
 
     // Official Formula 1 and NBA Icons
-    property string f1SvgUri: "file:///home/ferram/.local/share/icons/f1.png"
-    property string nbaSvgUri: "file:///home/ferram/.local/share/icons/nba.svg"
+    property string f1SvgUri: Paths.icons + "f1.png"
+    property string nbaSvgUri: Paths.icons + "nba.svg"
 
     // Official SoundCloud SVG vector
     property string soundcloudSvgUri: Qt.resolvedUrl("../icons/soundcloud.svg")
@@ -800,15 +800,15 @@ Item {
     // Generic clean audio note SVG vector
     property string defaultMediaSvgUri: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><g transform='translate(12, 12) scale(0.78) translate(-12, -12)'><path d='M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z' fill='%2394a3b8'/></g></svg>"
 
-    property string netflixSvgUri: "file:///home/ferram/.local/share/icons/netflix.svg"
-    property string disneySvgUri: "file:///home/ferram/.local/share/icons/disney.svg"
-    property string primeSvgUri: "file:///home/ferram/.local/share/icons/prime.svg"
-    property string hboMaxSvgUri: "file:///home/ferram/.local/share/icons/hbo.svg"
-    property string stremioSvgUri: "file:///home/ferram/.local/share/icons/stremio.svg"
-    property string spiderSvgUri: "file:///home/ferram/.local/share/icons/spiderman.png"
+    property string netflixSvgUri: Paths.icons + "netflix.svg"
+    property string disneySvgUri: Paths.icons + "disney.svg"
+    property string primeSvgUri: Paths.icons + "prime.svg"
+    property string hboMaxSvgUri: Paths.icons + "hbo.svg"
+    property string stremioSvgUri: Paths.icons + "stremio.svg"
+    property string spiderSvgUri: Paths.icons + "spiderman.png"
     property string milesLogoUri: "file://" + Quickshell.shellPath("assets/miles-spider-logo.png")
     property string milesSpiderUri: "file://" + Quickshell.shellPath("assets/miles-spider-graffiti.png")
-    property string doomSvgUri: "file:///home/ferram/.local/share/icons/doom.png"
+    property string doomSvgUri: Paths.icons + "doom.png"
 
     // Franchise/hero emblems — override platform icon like Spider/Doom do
     readonly property string heroIconUri: HeroIcons.iconUri(trackTitle + " " + trackArtist + " " + trackAlbum)

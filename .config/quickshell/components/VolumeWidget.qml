@@ -55,7 +55,7 @@ Item {
 
     Process {
         id: outputProc
-        command: ["/home/ferram/.local/bin/headphone-jack-autoswitch", "status"]
+        command: [Paths.bin + "headphone-jack-autoswitch", "status"]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
@@ -67,7 +67,7 @@ Item {
 
     Process {
         id: queryProc
-        command: ["/home/ferram/.local/bin/hypr-volume", "get"]
+        command: [Paths.bin + "hypr-volume", "get"]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
@@ -101,9 +101,9 @@ Item {
     function setVol(action, arg) {
         autoCloseTimer.restart();
         if (arg !== undefined) {
-            execProc.command = ["/home/ferram/.local/bin/hypr-volume", action, String(arg)];
+            execProc.command = [Paths.bin + "hypr-volume", action, String(arg)];
         } else {
-            execProc.command = ["/home/ferram/.local/bin/hypr-volume", action];
+            execProc.command = [Paths.bin + "hypr-volume", action];
         }
         execProc.running = true;
     }
@@ -417,7 +417,7 @@ Item {
                             onClicked: {
                                 autoCloseTimer.restart();
                                 root.activeOutput = "Speaker";
-                                execProc.command = ["/home/ferram/.local/bin/headphone-jack-autoswitch", "spk"];
+                                execProc.command = [Paths.bin + "headphone-jack-autoswitch", "spk"];
                                 execProc.running = true;
                             }
                         }
@@ -454,7 +454,7 @@ Item {
                             onClicked: {
                                 autoCloseTimer.restart();
                                 root.activeOutput = "Headphones";
-                                execProc.command = ["/home/ferram/.local/bin/headphone-jack-autoswitch", "hp"];
+                                execProc.command = [Paths.bin + "headphone-jack-autoswitch", "hp"];
                                 execProc.running = true;
                             }
                         }

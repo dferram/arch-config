@@ -1,10 +1,11 @@
 .pragma library
+.import Quickshell as QS
 
 // Shared hero/franchise icon resolution — single source of truth for
 // MediaWidget, DesktopMediaWidget and WorkspacesWidget (window + tab titles).
 // Add a new hero in ONE place and every surface picks it up.
 
-var ICONS = "file:///home/ferram/.local/share/icons/";
+var ICONS = "file://" + QS.Quickshell.env("HOME") + "/.local/share/icons/";
 
 // Single-regex-chain resolver for media players (title+artist+album blob).
 function iconUri(t) {

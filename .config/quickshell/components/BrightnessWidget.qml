@@ -52,7 +52,7 @@ Item {
     // Query brightness
     Process {
         id: queryProc
-        command: ["/home/ferram/.local/bin/hypr-brightness", "get"]
+        command: [Paths.bin + "hypr-brightness", "get"]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
@@ -66,7 +66,7 @@ Item {
     // Query night mode status
     Process {
         id: queryNightProc
-        command: ["/home/ferram/.local/bin/hypr-night-mode", "status"]
+        command: [Paths.bin + "hypr-night-mode", "status"]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
@@ -102,16 +102,16 @@ Item {
     function setBright(action, arg) {
         autoCloseTimer.restart();
         if (arg !== undefined) {
-            execProc.command = ["/home/ferram/.local/bin/hypr-brightness", action, String(arg)];
+            execProc.command = [Paths.bin + "hypr-brightness", action, String(arg)];
         } else {
-            execProc.command = ["/home/ferram/.local/bin/hypr-brightness", action];
+            execProc.command = [Paths.bin + "hypr-brightness", action];
         }
         execProc.running = true;
     }
 
     function toggleNight() {
         autoCloseTimer.restart();
-        execProc.command = ["/home/ferram/.local/bin/hypr-night-mode", "toggle"];
+        execProc.command = [Paths.bin + "hypr-night-mode", "toggle"];
         execProc.running = true;
     }
 

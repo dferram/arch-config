@@ -15,7 +15,7 @@ Item {
 
     Process {
         id: statusProc
-        command: ["/home/ferram/.local/bin/hypr-night-mode", "status"]
+        command: [Paths.bin + "hypr-night-mode", "status"]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
@@ -35,7 +35,7 @@ Item {
 
     Process {
         id: toggleProc
-        command: ["/home/ferram/.local/bin/hypr-night-mode", "toggle"]
+        command: [Paths.bin + "hypr-night-mode", "toggle"]
         onExited: {
             if (!statusProc.running) statusProc.running = true;
         }

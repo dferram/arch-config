@@ -101,7 +101,7 @@ PanelWindow {
     // Lucide SVG vector icons (Volume, Brightness, Keyboard Backlight, Mic, Night Light, Caps Lock)
     property string iconDataUri: {
         if (isOpacity) {
-            return "file:///home/ferram/.local/share/icons/kitty.svg";
+            return Paths.icons + "kitty.svg";
         }
         if (isKbdBrightness) {
             var kbdCol = theme.urlColor(isMuted ? theme.textMuted : theme.yellow);

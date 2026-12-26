@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import "theme"
 
 ShellRoot {
     FloatingWindow {
@@ -24,8 +25,8 @@ ShellRoot {
         property var batCfg: ({
             "warning": "/usr/share/sounds/freedesktop/stereo/message.oga",
             "critical": "/usr/share/sounds/freedesktop/stereo/complete.oga",
-            "ac_connected": "/home/ferram/.local/share/sounds/macos/macos-power-plug.oga",
-            "ac_disconnected": "/home/ferram/.local/share/sounds/macos/macos-power-unplug.oga"
+            "ac_connected": Paths.sounds + "macos/macos-power-plug.oga",
+            "ac_disconnected": Paths.sounds + "macos/macos-power-unplug.oga"
         })
         property var notifCfg: ({
             "login": "/usr/share/sounds/freedesktop/stereo/service-login.oga",
@@ -41,13 +42,13 @@ ShellRoot {
             "cal_freelance": "",
             "cal_school": "",
             "cal_bean": "",
-            "cal_nba": "/home/ferram/.local/share/sounds/nba.oga",
+            "cal_nba": Paths.sounds + "nba.oga",
             "cal_general": "",
             "message": "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga",
             "agent": "",
             "media_browser": "",
             "system": "",
-            "f1": "/home/ferram/.local/share/sounds/f1.oga",
+            "f1": Paths.sounds + "f1.oga",
             "critical": "/usr/share/sounds/freedesktop/stereo/dialog-warning.oga",
             "default": ""
         })
@@ -304,7 +305,7 @@ ShellRoot {
         Process { id: testNotifProc }
         Process {
             id: allNotifProc
-            command: ["/home/ferram/.local/bin/test-all-notifications"]
+            command: [Paths.bin + "test-all-notifications"]
         }
 
         // Local retro kit — the shared components/ dir can't be imported here

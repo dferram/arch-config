@@ -98,7 +98,7 @@ Item {
 
     Process {
         id: nightStatusProc
-        command: ["bash", "-c", "/home/ferram/.local/bin/hypr-night-mode status; /home/ferram/.local/bin/hypr-night-mode temp"]
+        command: ["bash", "-c", Paths.bin + "hypr-night-mode status; " + Paths.bin + "hypr-night-mode temp"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
@@ -114,7 +114,7 @@ Item {
 
     Process {
         id: nightToggleProc
-        command: ["/home/ferram/.local/bin/hypr-night-mode", "toggle"]
+        command: [Paths.bin + "hypr-night-mode", "toggle"]
         onExited: nightStatusProc.running = true
     }
 
@@ -127,7 +127,7 @@ Item {
         id: nightTempDebounce
         interval: 200
         onTriggered: {
-            nightTempProc.command = ["/home/ferram/.local/bin/hypr-night-mode", "temp", String(root.nightTemp)];
+            nightTempProc.command = [Paths.bin + "hypr-night-mode", "temp", String(root.nightTemp)];
             nightTempProc.running = true;
         }
     }
@@ -148,7 +148,7 @@ Item {
 
     Process {
         id: sysInfoProc
-        command: ["/home/ferram/.local/bin/hypr-telemetry"]
+        command: [Paths.bin + "hypr-telemetry"]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
@@ -555,7 +555,7 @@ Item {
                             }
                             MouseArea {
                                 id: retroSndMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: { root.togglePopup(""); Quickshell.execDetached(["/home/ferram/.local/bin/settings"]); }
+                                onClicked: { root.togglePopup(""); Quickshell.execDetached([Paths.bin + "settings"]); }
                             }
                         }
                         Rectangle { width: parent.width; height: 1; color: parent.parent.divCol }
@@ -1104,7 +1104,7 @@ Item {
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     root.togglePopup("");
-                                    Quickshell.execDetached(["/home/ferram/.local/bin/settings"]);
+                                    Quickshell.execDetached([Paths.bin + "settings"]);
                                 }
                             }
                         }

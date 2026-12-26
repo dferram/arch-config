@@ -315,8 +315,8 @@ Rectangle {
         return "Media";
     }
 
-    readonly property string f1SvgUri: "file:///home/ferram/.local/share/icons/f1.png"
-    readonly property string nbaSvgUri: "file:///home/ferram/.local/share/icons/nba.svg"
+    readonly property string f1SvgUri: Paths.icons + "f1.png"
+    readonly property string nbaSvgUri: Paths.icons + "nba.svg"
     readonly property string soundcloudSvgUri: Qt.resolvedUrl("../icons/soundcloud.svg")
     readonly property string spotifySvgUri: {
         let col = root.isRetro ? "%23ffffff" : theme.urlColor(root.albumColorPrimary);
@@ -329,14 +329,14 @@ Rectangle {
         let col = root.isRetro ? "%23ffffff" : "%2394a3b8";
         return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><g transform='translate(12, 12) scale(0.78) translate(-12, -12)'><path d='M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z' fill='" + col + "'/></g></svg>";
     }
-    readonly property string netflixSvgUri: "file:///home/ferram/.local/share/icons/netflix.svg"
-    readonly property string disneySvgUri: "file:///home/ferram/.local/share/icons/disney.svg"
-    readonly property string primeSvgUri: "file:///home/ferram/.local/share/icons/prime.svg"
-    readonly property string hboMaxSvgUri: "file:///home/ferram/.local/share/icons/hbo.svg"
-    readonly property string stremioSvgUri: "file:///home/ferram/.local/share/icons/stremio.svg"
-    readonly property string spiderSvgUri: "file:///home/ferram/.local/share/icons/spiderman.png"
+    readonly property string netflixSvgUri: Paths.icons + "netflix.svg"
+    readonly property string disneySvgUri: Paths.icons + "disney.svg"
+    readonly property string primeSvgUri: Paths.icons + "prime.svg"
+    readonly property string hboMaxSvgUri: Paths.icons + "hbo.svg"
+    readonly property string stremioSvgUri: Paths.icons + "stremio.svg"
+    readonly property string spiderSvgUri: Paths.icons + "spiderman.png"
     readonly property string milesLogoUri: "file://" + Quickshell.shellPath("assets/miles-spider-logo.png")
-    readonly property string doomSvgUri: "file:///home/ferram/.local/share/icons/doom.png"
+    readonly property string doomSvgUri: Paths.icons + "doom.png"
     readonly property string heroIconUri: HeroIcons.iconUri(trackTitle + " " + trackArtist + " " + trackAlbum)
     readonly property string platformIconSource: {
         if (isF1) return f1SvgUri;
@@ -393,7 +393,7 @@ Rectangle {
         if (isNativeArtPlatform) {
             if (isChromiumImg) {
                 artCheckProc.running = false;
-                artCheckProc.command = ["/home/ferram/.local/bin/hypr-media-palette", "--check-art", rawArtUrl, trackTitle];
+                artCheckProc.command = [Paths.bin + "hypr-media-palette", "--check-art", rawArtUrl, trackTitle];
                 artCheckProc.running = true;
             }
             return;
@@ -401,7 +401,7 @@ Rectangle {
 
         if (isChromiumImg || (rawArtUrl === "" && hasValidTitle)) {
             artCheckProc.running = false;
-            artCheckProc.command = ["/home/ferram/.local/bin/hypr-media-palette", "--check-art", "--resolve-poster", rawArtUrl, trackTitle];
+            artCheckProc.command = [Paths.bin + "hypr-media-palette", "--check-art", "--resolve-poster", rawArtUrl, trackTitle];
             artCheckProc.running = true;
         }
     }
@@ -424,7 +424,7 @@ Rectangle {
         const key = (root.activePlayer ? (root.activePlayer.dbusName || "") : "") + "|" + title;
         if (key === root.searchedArtForKey) return;
         root.searchedArtForKey = key;
-        artSearchProc.command = ["/home/ferram/.local/bin/hypr-media-art",
+        artSearchProc.command = [Paths.bin + "hypr-media-art",
             root.rawArtUrl.substring(7), title];
         artSearchProc.running = true;
     }
@@ -624,7 +624,7 @@ Rectangle {
         let art = root.trackArtUrl;
         if (art && art !== "") {
             if (paletteProc.running) paletteProc.running = false;
-            paletteProc.command = ["/home/ferram/.local/bin/hypr-media-palette", art, root.trackTitle, root.trackAlbum];
+            paletteProc.command = [Paths.bin + "hypr-media-palette", art, root.trackTitle, root.trackAlbum];
             paletteProc.running = true;
         } else {
             root.hasDynamicPalette = false;
@@ -639,7 +639,7 @@ Rectangle {
         if (!url) return "";
         if (url.startsWith("https://i.scdn.co/image/")) {
             let id = url.substring(url.lastIndexOf("/") + 1).split("?")[0];
-            if (id) return "file:///home/ferram/.cache/spotify-covers/" + id + ".jpg";
+            if (id) return "file://" + Paths.home + "/.cache/spotify-covers/" + id + ".jpg";
         }
         // YouTube/MPRIS thumbnails ship low-res (default/mqdefault ~120-320px) —
         // request the max-res variant; the Image falls back on error.
@@ -1024,23 +1024,25 @@ Rectangle {
             Layout.preferredHeight: 28
             spacing: 6
 
-            Rectangle {
+            Item {
                 Layout.preferredWidth: root.isRetro ? 28 : 26
                 Layout.preferredHeight: root.isRetro ? 28 : 26
                 Layout.alignment: Qt.AlignVCenter
-                radius: root.isRetro ? 6 : 0
-                color: "transparent"
-                gradient: root.isRetro ? platformBadgeGrad : null
-                border.width: root.isRetro ? 1 : 0
-                border.color: Qt.rgba(0, 0, 0, 0.55)
-                clip: true
 
-                Gradient {
-                    id: platformBadgeGrad
-                    GradientStop { position: 0.0; color: "#3d4c68" }
-                    GradientStop { position: 0.49; color: "#28354c" }
-                    GradientStop { position: 0.50; color: "#1c2637" }
-                    GradientStop { position: 1.0; color: "#141b28" }
+                // Retro squircle. Kept as its own item: clearing an opaque gradient on a
+                // transparent Rectangle leaves a see-through hole after a live theme switch.
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.fill: parent
+                    radius: 6
+                    border.width: 1
+                    border.color: Qt.rgba(0, 0, 0, 0.55)
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#3d4c68" }
+                        GradientStop { position: 0.49; color: "#28354c" }
+                        GradientStop { position: 0.50; color: "#1c2637" }
+                        GradientStop { position: 1.0; color: "#141b28" }
+                    }
                 }
 
                 Image {

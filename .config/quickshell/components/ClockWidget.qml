@@ -3,7 +3,6 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import Quickshell.Widgets
 import Quickshell.Hyprland
 import "../theme"
 import "ReminderUtils.js" as ReminderUtils
@@ -200,9 +199,9 @@ Item {
     }
 
     function agentIconUri(a) {
-        if (a && a.name === "Devin") return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+        if (a && a.name === "Devin") return Paths.icons + "devin-desktop.png";
         if (a && a.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + a.icon;
-        return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+        return Paths.icons + "devin-desktop.png";
     }
 
     function agentTileIconUri() {
@@ -213,7 +212,7 @@ Item {
             return root.agentIconUri(a);
         }
         if (root.agentsList.length > 0) return root.agentIconUri(root.agentsList[0]);
-        return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+        return Paths.icons + "devin-desktop.png";
     }
 
     readonly property var nextEvent: {
@@ -261,7 +260,7 @@ Item {
         if (i === 0) return root.calendarIconUri;
         if (i === 1) return root.weatherService ? root.weatherService.weatherIconUri : "";
         if (i === 2) return root.timerIconUri;
-        if (i === 3) return "file:///home/ferram/.local/share/icons/github.svg";
+        if (i === 3) return Paths.icons + "github.svg";
         return root.agentTileIconUri();
     }
     function homeTilePrimary(i) {
@@ -441,7 +440,7 @@ Item {
         { id: "auto", label: "Auto", icon: "" },
         { id: "fof-qro", label: "FoF Qro", icon: "file://" + Quickshell.shellPath("icons/community-fof-qro.svg") },
         { id: "claude", label: "Claude", icon: "file://" + Quickshell.shellPath("icons/claude.png") },
-        { id: "devin", label: "Devin", icon: "file:///home/ferram/.local/share/icons/devin-desktop.png" },
+        { id: "devin", label: "Devin", icon: Paths.icons + "devin-desktop.png" },
         { id: "gdg", label: "GDG", icon: "file://" + Quickshell.shellPath("icons/community-gdg.svg") },
         { id: "default", label: "Generic", icon: "file://" + Quickshell.shellPath("icons/community-default.svg") }
     ]
@@ -506,7 +505,7 @@ Item {
             return "file://" + Quickshell.shellPath("icons/claude.png");
         }
         if (txt.indexOf("devin") !== -1 || txt.indexOf("cognition") !== -1) {
-            return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+            return Paths.icons + "devin-desktop.png";
         }
         if (txt.indexOf("gdg") !== -1 || txt.indexOf("google developer") !== -1 || txt.indexOf("devfest") !== -1 || txt.indexOf("google") !== -1) {
             return "file://" + Quickshell.shellPath("icons/community-gdg.svg");
@@ -519,22 +518,22 @@ Item {
         let cLow = c.toLowerCase();
         let tLow = (title || "").toLowerCase();
         if (c === "All") return { source: "", width: 8, height: 8 };
-        if (c === "F1") return { source: "file:///home/ferram/.local/share/icons/f1.svg", width: 14, height: 10 };
+        if (c === "F1") return { source: Paths.icons + "f1.svg", width: 14, height: 10 };
         if (c === "NBA") {
             let nLow = (notes || "").toLowerCase();
             let hay = tLow + " " + nLow;
             if (hay.indexOf("nba finals") !== -1 || hay.indexOf("finales") !== -1 || (hay.indexOf("finals") !== -1 && hay.indexOf("conference") === -1))
-                return { source: "file:///home/ferram/.local/share/icons/nba-finals.svg", width: 13, height: 13 };
+                return { source: Paths.icons + "nba-finals.svg", width: 13, height: 13 };
             if (hay.indexOf("play-in") !== -1 || hay.indexOf("playin") !== -1 || hay.indexOf("play in") !== -1)
-                return { source: "file:///home/ferram/.local/share/icons/nba-playin.svg", width: 13, height: 13 };
+                return { source: Paths.icons + "nba-playin.svg", width: 13, height: 13 };
             if (hay.indexOf("playoff") !== -1 || hay.indexOf("conference finals") !== -1 || hay.indexOf("semifinal") !== -1)
-                return { source: "file:///home/ferram/.local/share/icons/nba-playoffs.svg", width: 13, height: 13 };
-            return { source: "file:///home/ferram/.local/share/icons/nba.svg", width: 10, height: 13 };
+                return { source: Paths.icons + "nba-playoffs.svg", width: 13, height: 13 };
+            return { source: Paths.icons + "nba.svg", width: 10, height: 13 };
         }
-        if (c === "Colgate-Palmolive") return { source: "file:///home/ferram/.local/share/icons/cp.svg", width: 13, height: 9 };
-        if (c === "School") return { source: "file:///home/ferram/.local/share/icons/troyanos.svg", width: 12, height: 12 };
-        if (cLow === "sara" || tLow.indexOf("sara") !== -1) return { source: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg", width: 12, height: 12 };
-        if (cLow === "marvel" || tLow.indexOf("doomsday") !== -1 || tLow.indexOf("secret wars") !== -1 || tLow.indexOf("marvel") !== -1) return { source: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/marvel.svg", width: 18, height: 9 };
+        if (c === "Colgate-Palmolive") return { source: Paths.icons + "cp.svg", width: 13, height: 9 };
+        if (c === "School") return { source: Paths.icons + "troyanos.svg", width: 12, height: 12 };
+        if (cLow === "sara" || tLow.indexOf("sara") !== -1) return { source: Paths.shellIcons + "holiday-heart.svg", width: 12, height: 12 };
+        if (cLow === "marvel" || tLow.indexOf("doomsday") !== -1 || tLow.indexOf("secret wars") !== -1 || tLow.indexOf("marvel") !== -1) return { source: Paths.shellIcons + "marvel.svg", width: 18, height: 9 };
         if (cLow === "projects") return { source: codeIconUri("#14b8a6"), width: 13, height: 13 };
         if (cLow === "free lance" || cLow === "free-lance" || cLow === "freelance") return { source: codeIconUri("#84cc16"), width: 13, height: 13 };
         if (cLow === "cumpleaños" || cLow === "cumpleanos" || cLow === "birthday" || cLow === "birthdays" || tLow.indexOf("cumpleaños") !== -1 || tLow.indexOf("cumpleanos") !== -1 || tLow.indexOf("birthday") !== -1) return { source: birthdayIconUri(), width: 13, height: 13 };
@@ -542,7 +541,7 @@ Item {
         if (cLow === "personal") return { source: personalIconUri(), width: 13, height: 13 };
         if (cLow === "workshops" || cLow === "workshop") return { source: workshopsIconUri(), width: 13, height: 13 };
         if (cLow === "community") return { source: resolveCommunityLogo(logoKey, title, notes), width: 13, height: 13 };
-        if (cLow === "bean") return { source: "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/bean.svg", width: 13, height: 13 };
+        if (cLow === "bean") return { source: Paths.shellIcons + "bean.svg", width: 13, height: 13 };
         if (cLow === "sport" || cLow === "sports" || cLow === "deporte" || cLow === "deportes") return { source: sportIconUri(), width: 13, height: 13 };
         return { source: "", width: 8, height: 8 };
     }
@@ -564,7 +563,7 @@ Item {
 
     Process {
         id: loadCategoriesProc
-        command: ["/home/ferram/.local/bin/hypr-reminders", "categories"]
+        command: [Paths.bin + "hypr-reminders", "categories"]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
@@ -588,7 +587,7 @@ Item {
     Process {
         id: addCategoryProc
         property string catToAdd: ""
-        command: ["/home/ferram/.local/bin/hypr-reminders", "add-category", catToAdd]
+        command: [Paths.bin + "hypr-reminders", "add-category", catToAdd]
         onExited: {
             if (!loadCategoriesProc.running) loadCategoriesProc.running = true;
         }
@@ -610,12 +609,12 @@ Item {
     // F1 Sound Preview Process
     Process {
         id: f1SoundProc
-        command: ["pw-play", "/home/ferram/.local/share/sounds/f1.oga"]
+        command: ["pw-play", Paths.sounds + "f1.oga"]
     }
 
     Process {
         id: nbaSoundProc
-        command: ["pw-play", "/home/ferram/.local/share/sounds/nba.oga"]
+        command: ["pw-play", Paths.sounds + "nba.oga"]
     }
 
     function playNbaSound() {
@@ -693,7 +692,7 @@ Item {
 
     Process {
         id: loadRemindersProc
-        command: ["/home/ferram/.local/bin/hypr-reminders", "list"]
+        command: [Paths.bin + "hypr-reminders", "list"]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
@@ -739,7 +738,7 @@ Item {
         if (!title.trim()) return;
         actionProc.running = false;
         let cmd = [
-            "/home/ferram/.local/bin/hypr-reminders", "add",
+            Paths.bin + "hypr-reminders", "add",
             title.trim(),
             "--date", dateStr,
             "--time", timeStr,
@@ -761,7 +760,7 @@ Item {
         if (!remId || !title.trim()) return;
         actionProc.running = false;
         let cmd = [
-            "/home/ferram/.local/bin/hypr-reminders", "edit", remId,
+            Paths.bin + "hypr-reminders", "edit", remId,
             "--title", title.trim(),
             "--date", dateStr,
             "--time", timeStr,
@@ -808,13 +807,13 @@ Item {
 
     function toggleReminder(remId) {
         actionProc.running = false;
-        actionProc.command = ["/home/ferram/.local/bin/hypr-reminders", "toggle", remId];
+        actionProc.command = [Paths.bin + "hypr-reminders", "toggle", remId];
         actionProc.running = true;
     }
 
     function deleteReminder(remId) {
         actionProc.running = false;
-        actionProc.command = ["/home/ferram/.local/bin/hypr-reminders", "delete", remId];
+        actionProc.command = [Paths.bin + "hypr-reminders", "delete", remId];
         actionProc.running = true;
     }
 
@@ -3663,7 +3662,7 @@ Item {
                                             Image {
                                                 id: f1SvgIcon
                                                 anchors.centerIn: parent
-                                                source: "file:///home/ferram/.local/share/icons/f1.svg"
+                                                source: Paths.icons + "f1.svg"
                                                 sourceSize.width: 32
                                                 sourceSize.height: 22
                                                 width: 28
@@ -5047,254 +5046,11 @@ Item {
                                 NumberAnimation { target: wxPageItem; property: "x"; to: 0; duration: 300; easing.type: Easing.OutCubic }
                                 NumberAnimation { target: wxPageItem; property: "opacity"; to: 1; duration: 300; easing.type: Easing.OutCubic }
                             }
-                                Column {
+                                ClockWeatherPage {
                                     id: wxTabCol
                                     width: parent.width
-                                    spacing: 12
-
-                                    // Current conditions card
-                                    Rectangle {
-                                        width: parent.width
-                                        implicitHeight: wxNowCol.implicitHeight + 22
-                                        color: (root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
-                                        radius: (root.parentWindow && root.parentWindow.isRetro) ? 10 : theme.radius
-                                        border.color: theme.borderSubtle
-                                        border.width: 1
-
-                                        Column {
-                                            id: wxNowCol
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            anchors.margins: 14
-                                            spacing: 6
-
-                                            RowLayout {
-                                                width: parent.width
-                                                spacing: 14
-
-                                                Image {
-                                                    width: 46
-                                                    height: 46
-                                                    Layout.alignment: Qt.AlignVCenter
-                                                    source: root.weatherService ? root.weatherService.weatherIconUri : ""
-                                                    fillMode: Image.PreserveAspectFit
-                                                    smooth: true
-                                                    mipmap: true
-                                                }
-
-                                                Column {
-                                                    Layout.alignment: Qt.AlignVCenter
-                                                    spacing: 1
-                                                    Text {
-                                                        text: (root.weatherService ? root.weatherService.currentTemp : "--") + "°"
-                                                        color: theme.text
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 30
-                                                        font.weight: Font.Bold
-                                                    }
-                                                    Text {
-                                                        text: root.weatherService ? (root.weatherService.shortDesc + "  ·  feels " + root.weatherService.feelsLike + "°") : ""
-                                                        color: theme.textSub
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 11
-                                                        font.weight: Font.Medium
-                                                    }
-                                                }
-
-                                                Item { Layout.fillWidth: true }
-
-                                                Column {
-                                                    Layout.alignment: Qt.AlignVCenter
-                                                    spacing: 1
-                                                    Text {
-                                                        anchors.right: parent.right
-                                                        text: root.weatherService ? root.weatherService.currentCity : ""
-                                                        color: theme.textSub
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 11
-                                                        font.weight: Font.Medium
-                                                    }
-                                                    Text {
-                                                        anchors.right: parent.right
-                                                        text: root.weatherService ? ("↓" + root.weatherService.lowTemp + "°  ↑" + root.weatherService.highTemp + "°") : ""
-                                                        color: theme.textDim
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 11
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // Stat chips: humidity / wind / precip / UV
-                                    Row {
-                                        width: parent.width
-                                        spacing: 8
-
-                                        Repeater {
-                                            model: [
-                                                { k: "HUMIDITY", v: root.weatherService ? root.weatherService.currentHumidity : "--" },
-                                                { k: "WIND", v: root.weatherService ? root.weatherService.currentWind : "--" },
-                                                { k: "PRECIP", v: root.weatherService ? root.weatherService.currentPrecip : "--" },
-                                                { k: "UV", v: root.weatherService ? root.weatherService.currentUv : "--" }
-                                            ]
-
-                                            Rectangle {
-                                                width: (parent.width - 24) / 4
-                                                implicitHeight: wxChipCol.implicitHeight + 14
-                                                color: theme.surface
-                                                radius: 8
-                                                border.color: theme.borderSubtle
-                                                border.width: 1
-
-                                                Column {
-                                                    id: wxChipCol
-                                                    anchors.centerIn: parent
-                                                    spacing: 1
-                                                    Text {
-                                                        anchors.horizontalCenter: parent.horizontalCenter
-                                                        text: modelData.k
-                                                        color: theme.textDim
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 9
-                                                        font.weight: Font.DemiBold
-                                                        font.letterSpacing: 0.4
-                                                    }
-                                                    Text {
-                                                        anchors.horizontalCenter: parent.horizontalCenter
-                                                        text: modelData.v
-                                                        color: theme.text
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 11
-                                                        font.weight: Font.DemiBold
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // Hourly strip
-                                    Rectangle {
-                                        visible: root.weatherService && root.weatherService.hourlyData.length > 0
-                                        width: parent.width
-                                        implicitHeight: wxHourRow.implicitHeight + 20
-                                        color: theme.surface
-                                        radius: theme.radius
-                                        border.color: theme.borderSubtle
-                                        border.width: 1
-
-                                        Column {
-                                            anchors.centerIn: parent
-                                            width: parent.width - 24
-                                            spacing: 6
-
-                                            Text {
-                                                text: "NEXT HOURS"
-                                                color: theme.textDim
-                                                font.family: theme.fontFamily
-                                                font.pixelSize: 9
-                                                font.weight: Font.DemiBold
-                                                font.letterSpacing: 0.5
-                                            }
-
-                                            Row {
-                                                id: wxHourRow
-                                                width: parent.width
-                                                spacing: 0
-
-                                                Repeater {
-                                                    model: root.weatherService ? root.weatherService.hourlyData.slice(0, 6) : []
-
-                                                    Column {
-                                                        width: parent.width / 6
-                                                        spacing: 2
-                                                        Text {
-                                                            anchors.horizontalCenter: parent.horizontalCenter
-                                                            text: modelData.time
-                                                            color: theme.textDim
-                                                            font.family: theme.fontFamily
-                                                            font.pixelSize: 10
-                                                            font.weight: Font.Medium
-                                                        }
-                                                        Text {
-                                                            anchors.horizontalCenter: parent.horizontalCenter
-                                                            text: modelData.temp + "°"
-                                                            color: theme.text
-                                                            font.family: theme.fontFamily
-                                                            font.pixelSize: 12
-                                                            font.weight: Font.DemiBold
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // 3-day forecast
-                                    Rectangle {
-                                        visible: root.weatherService && root.weatherService.dailyForecast.length > 0
-                                        width: parent.width
-                                        implicitHeight: wxDaysCol.implicitHeight + 18
-                                        color: theme.surface
-                                        radius: theme.radius
-                                        border.color: theme.borderSubtle
-                                        border.width: 1
-
-                                        Column {
-                                            id: wxDaysCol
-                                            anchors.centerIn: parent
-                                            width: parent.width - 24
-                                            spacing: 8
-
-                                            Repeater {
-                                                model: root.weatherService ? root.weatherService.dailyForecast : []
-
-                                                Row {
-                                                    width: parent.width
-                                                    spacing: 10
-
-                                                    Text {
-                                                        width: 76
-                                                        text: modelData.label
-                                                        color: index === 0 ? theme.text : theme.textSub
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 11
-                                                        font.weight: index === 0 ? Font.DemiBold : Font.Medium
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                    }
-
-                                                    Image {
-                                                        width: 15
-                                                        height: 15
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        source: root.weatherService ? root.weatherService.weatherSvgUri(modelData.kind, false) : ""
-                                                        fillMode: Image.PreserveAspectFit
-                                                        smooth: true
-                                                    }
-
-                                                    Item { width: Math.max(4, parent.width - 76 - 15 - 84 - 30); height: 1 }
-
-                                                    Text {
-                                                        text: modelData.low + "°"
-                                                        color: theme.textDim
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 11
-                                                        font.weight: Font.Medium
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                    }
-                                                    Text {
-                                                        text: modelData.high + "°"
-                                                        color: theme.text
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 11
-                                                        font.weight: Font.DemiBold
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
+                                    clock: root
+                                    theme: theme
                                 }
                             }
                             // PAGE 5: GITHUB — today's contributions, streak and open PRs
@@ -5304,363 +5060,17 @@ Item {
                                 implicitHeight: ghTabCol.implicitHeight
                                 visible: pageSwipe.currentIndex === 4
 
-                            onVisibleChanged: if (visible) { x = 46 * pageSwipe.swipeDir; opacity = 0; enterGh.restart(); ghRevealAnim.restart(); }
+                            onVisibleChanged: if (visible) { x = 46 * pageSwipe.swipeDir; opacity = 0; enterGh.restart(); ghTabCol.reveal(); }
                             ParallelAnimation {
                                 id: enterGh
                                 NumberAnimation { target: ghPageItem; property: "x"; to: 0; duration: 300; easing.type: Easing.OutCubic }
                                 NumberAnimation { target: ghPageItem; property: "opacity"; to: 1; duration: 300; easing.type: Easing.OutCubic }
                             }
-                                Column {
+                                ClockGithubPage {
                                     id: ghTabCol
                                     width: parent.width
-                                    spacing: 10
-
-                                    // Profile + stats card
-                                    Rectangle {
-                                        width: parent.width
-                                        implicitHeight: ghProfileCol.implicitHeight + 28
-                                        color: theme.surface
-                                        radius: theme.radius
-                                        border.color: theme.borderSubtle
-                                        border.width: 1
-
-                                        Column {
-                                            id: ghProfileCol
-                                            anchors.centerIn: parent
-                                            width: parent.width - 28
-                                            spacing: 12
-
-                                            RowLayout {
-                                                width: parent.width
-                                                spacing: 12
-
-                                                ClippingRectangle {
-                                                    Layout.preferredWidth: 40
-                                                    Layout.preferredHeight: 40
-                                                    radius: 20
-                                                    color: theme.isLight ? Qt.rgba(0, 0, 0, 0.07) : Qt.rgba(1, 1, 1, 0.07)
-
-                                                    Image {
-                                                        anchors.fill: parent
-                                                        source: root.ghAvatar !== "" ? "file://" + root.ghAvatar : ""
-                                                        fillMode: Image.PreserveAspectCrop
-                                                        asynchronous: true
-                                                        sourceSize: Qt.size(96, 96)
-                                                    }
-                                                }
-
-                                                Column {
-                                                    Layout.fillWidth: true
-                                                    Layout.preferredWidth: 0
-                                                    Layout.alignment: Qt.AlignVCenter
-                                                    spacing: 2
-
-                                                    Text {
-                                                        width: parent.width
-                                                        text: root.ghName !== "" ? root.ghName : root.ghUser
-                                                        elide: Text.ElideRight
-                                                        color: theme.text
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 14
-                                                        font.weight: Font.DemiBold
-                                                    }
-                                                    Text {
-                                                        width: parent.width
-                                                        text: "@" + root.ghUser
-                                                        elide: Text.ElideRight
-                                                        color: theme.textMuted
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 12
-                                                        font.weight: Font.Medium
-                                                    }
-                                                }
-
-                                                Image {
-                                                    Layout.preferredWidth: 20
-                                                    Layout.preferredHeight: 20
-                                                    Layout.alignment: Qt.AlignVCenter
-                                                    source: "file:///home/ferram/.local/share/icons/github.svg"
-                                                    visible: !theme.isLight
-                                                    opacity: 0.75
-                                                    fillMode: Image.PreserveAspectFit
-                                                    smooth: true
-                                                    mipmap: true
-                                                }
-                                            }
-
-                                            Rectangle {
-                                                width: parent.width
-                                                height: 1
-                                                color: theme.isLight ? Qt.rgba(0, 0, 0, 0.10) : theme.borderSubtle
-                                            }
-
-                                            RowLayout {
-                                                width: parent.width
-                                                spacing: 0
-
-                                                Repeater {
-                                                    model: [
-                                                        { v: String(root.ghTodayCount), l: "today" },
-                                                        { v: root.ghStreak + "d", l: "streak" },
-                                                        { v: root.ghLongest + "d", l: "longest" },
-                                                        { v: String(root.ghTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ","), l: "this year" }
-                                                    ]
-
-                                                    Column {
-                                                        Layout.fillWidth: true
-                                                        Layout.preferredWidth: 1
-                                                        spacing: 2
-
-                                                        Text {
-                                                            text: modelData.v
-                                                            font.features: { "tnum": 1 }
-                                                            color: theme.text
-                                                            font.family: theme.fontFamily
-                                                            font.pixelSize: 17
-                                                            font.weight: Font.DemiBold
-                                                        }
-                                                        Text {
-                                                            text: modelData.l
-                                                            color: theme.textMuted
-                                                            font.family: theme.fontFamily
-                                                            font.pixelSize: 11
-                                                            font.weight: Font.Medium
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // Contribution heatmap card
-                                    Rectangle {
-                                        visible: root.ghHeat.length > 0
-                                        width: parent.width
-                                        implicitHeight: ghHeatCol.implicitHeight + 28
-                                        color: theme.surface
-                                        radius: theme.radius
-                                        border.color: theme.borderSubtle
-                                        border.width: 1
-
-                                        Column {
-                                            id: ghHeatCol
-                                            anchors.centerIn: parent
-                                            width: parent.width - 28
-                                            spacing: 8
-
-                                            RowLayout {
-                                                width: parent.width
-
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: root.ghMonthName
-                                                    color: theme.textMuted
-                                                    font.family: theme.fontFamily
-                                                    font.pixelSize: 12
-                                                    font.weight: Font.DemiBold
-                                                }
-                                                Text {
-                                                    text: root.ghMonthCount.toLocaleString(Qt.locale("en_US"), 'f', 0) + (root.ghMonthCount === 1 ? " contribution" : " contributions")
-                                                    color: theme.textDim
-                                                    font.family: theme.fontFamily
-                                                    font.pixelSize: 11
-                                                    font.weight: Font.Medium
-                                                }
-                                            }
-
-                                            Item {
-                                                width: parent.width
-                                                height: 12
-
-                                                Repeater {
-                                                    model: ["S", "M", "T", "W", "T", "F", "S"]
-                                                    Text {
-                                                        x: index * ghGrid.step
-                                                        width: ghGrid.cell
-                                                        horizontalAlignment: Text.AlignHCenter
-                                                        text: modelData
-                                                        color: theme.textDim
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 10
-                                                    }
-                                                }
-                                            }
-
-                                            Item {
-                                                id: ghGrid
-                                                property real cell: (width - 6 * 4) / 7
-                                                property real step: cell + 4
-                                                property int weeks: root.ghHeat.reduce((n, x) => Math.max(n, x.r + 1), 0)
-                                                property real reveal: 1
-                                                width: parent.width
-                                                height: weeks * 22 + Math.max(0, weeks - 1) * 4
-
-                                                NumberAnimation { id: ghRevealAnim; target: ghGrid; property: "reveal"; from: 0; to: 1; duration: 620; easing.type: Easing.OutCubic }
-
-                                                Repeater {
-                                                    model: root.ghHeat
-                                                    Rectangle {
-                                                        x: modelData.c * ghGrid.step
-                                                        y: modelData.r * 26
-                                                        width: ghGrid.cell
-                                                        height: 22
-                                                        radius: 5
-                                                        color: root.ghLevelColor(modelData.level, modelData.future)
-                                                        border.width: modelData.today ? 1 : 0
-                                                        border.color: Qt.rgba(theme.text.r, theme.text.g, theme.text.b, 0.8)
-                                                        opacity: Math.max(0, Math.min(1, (ghGrid.reveal * 9 - modelData.r) / 3))
-                                                    }
-                                                }
-                                            }
-
-                                            Row {
-                                                anchors.right: parent.right
-                                                spacing: 3
-
-                                                Text {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    text: "Less"
-                                                    color: theme.textDim
-                                                    font.family: theme.fontFamily
-                                                    font.pixelSize: 10
-                                                }
-                                                Repeater {
-                                                    model: 5
-                                                    Rectangle {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 9
-                                                        height: 9
-                                                        radius: 2
-                                                        color: root.ghLevelColor(index, false)
-                                                    }
-                                                }
-                                                Text {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    text: "More"
-                                                    color: theme.textDim
-                                                    font.family: theme.fontFamily
-                                                    font.pixelSize: 10
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // Open pull requests card
-                                    Rectangle {
-                                        visible: root.ghPrs.length > 0
-                                        width: parent.width
-                                        implicitHeight: ghPrsCol.implicitHeight + 24
-                                        color: theme.surface
-                                        radius: theme.radius
-                                        border.color: theme.borderSubtle
-                                        border.width: 1
-
-                                        Column {
-                                            id: ghPrsCol
-                                            anchors.centerIn: parent
-                                            width: parent.width - 28
-                                            spacing: 0
-
-                                            RowLayout {
-                                                width: parent.width
-                                                height: 20
-
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: "Open pull requests"
-                                                    color: theme.textMuted
-                                                    font.family: theme.fontFamily
-                                                    font.pixelSize: 12
-                                                    font.weight: Font.DemiBold
-                                                }
-                                                Text {
-                                                    text: root.ghPrsCount
-                                                    color: theme.textDim
-                                                    font.family: theme.fontFamily
-                                                    font.pixelSize: 12
-                                                    font.weight: Font.Medium
-                                                }
-                                            }
-
-                                            Item { width: 1; height: 8 }
-
-                                            Repeater {
-                                                model: root.ghPrs
-
-                                                Item {
-                                                    width: ghPrsCol.width
-                                                    height: 46
-
-                                                    Rectangle {
-                                                        anchors.top: parent.top
-                                                        width: parent.width
-                                                        height: 1
-                                                        color: theme.isLight ? Qt.rgba(0, 0, 0, 0.10) : theme.borderSubtle
-                                                    }
-
-                                                    Rectangle {
-                                                        anchors.fill: prMa
-                                                        anchors.topMargin: 2
-                                                        anchors.bottomMargin: 1
-                                                        radius: 8
-                                                        color: theme.surfaceHover
-                                                        opacity: prMa.containsMouse ? 1 : 0
-                                                        Behavior on opacity { NumberAnimation { duration: 140 } }
-                                                    }
-
-                                                    MouseArea {
-                                                        id: prMa
-                                                        anchors.fill: parent
-                                                        anchors.leftMargin: -8
-                                                        anchors.rightMargin: -8
-                                                        hoverEnabled: true
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: if (modelData.url) Qt.openUrlExternally(modelData.url)
-                                                    }
-
-                                                    RowLayout {
-                                                        anchors.fill: parent
-                                                        spacing: 10
-
-                                                        Image {
-                                                            Layout.preferredWidth: 16
-                                                            Layout.preferredHeight: 16
-                                                            Layout.alignment: Qt.AlignVCenter
-                                                            sourceSize: Qt.size(32, 32)
-                                                            source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233fb950' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='6' cy='6' r='2.5'/><circle cx='6' cy='18' r='2.5'/><circle cx='18' cy='18' r='2.5'/><path d='M6 8.5v7'/><path d='M18 15.5V10a4 4 0 0 0-4-4h-2'/><path d='m14 3.5-2.5 2.5L14 8.5'/></svg>"
-                                                        }
-
-                                                        Column {
-                                                            Layout.fillWidth: true
-                                                            Layout.preferredWidth: 0
-                                                            Layout.alignment: Qt.AlignVCenter
-                                                            spacing: 2
-
-                                                            Text {
-                                                                width: parent.width
-                                                                text: modelData.title
-                                                                elide: Text.ElideRight
-                                                                maximumLineCount: 1
-                                                                color: theme.text
-                                                                font.family: theme.fontFamily
-                                                                font.pixelSize: 13
-                                                                font.weight: Font.Medium
-                                                            }
-                                                            Text {
-                                                                width: parent.width
-                                                                text: modelData.repo + " #" + modelData.number + " \u00b7 " + modelData.ago
-                                                                elide: Text.ElideRight
-                                                                color: theme.textMuted
-                                                                font.family: theme.fontFamily
-                                                                font.pixelSize: 11
-                                                                font.weight: Font.Medium
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
+                                    clock: root
+                                    theme: theme
                                 }
                             }
                             // PAGE 6: AI AGENTS — running agent sessions
@@ -5676,111 +5086,11 @@ Item {
                                 NumberAnimation { target: agentsPageItem; property: "x"; to: 0; duration: 300; easing.type: Easing.OutCubic }
                                 NumberAnimation { target: agentsPageItem; property: "opacity"; to: 1; duration: 300; easing.type: Easing.OutCubic }
                             }
-                                Column {
+                                ClockAgentsPage {
                                     id: agentsTabCol
                                     width: parent.width
-                                    spacing: 10
-
-                                    Rectangle {
-                                        width: parent.width
-                                        implicitHeight: agentsRowsCol.implicitHeight + 18
-                                        color: theme.surface
-                                        radius: theme.radius
-                                        border.color: theme.borderSubtle
-                                        border.width: 1
-
-                                        Column {
-                                            id: agentsRowsCol
-                                            anchors.centerIn: parent
-                                            width: parent.width - 24
-                                            spacing: 8
-
-                                            Text {
-                                                text: "RUNNING AGENTS"
-                                                color: theme.textDim
-                                                font.family: theme.fontFamily
-                                                font.pixelSize: 9
-                                                font.weight: Font.DemiBold
-                                                font.letterSpacing: 0.5
-                                            }
-
-                                            Repeater {
-                                                model: root.agentsList
-
-                                                RowLayout {
-                                                    width: parent.width
-                                                    spacing: 10
-
-                                                    Rectangle {
-                                                        Layout.preferredWidth: 26
-                                                        Layout.preferredHeight: 26
-                                                        Layout.alignment: Qt.AlignVCenter
-                                                        radius: 7
-                                                        id: agentLogoBox
-                                                        property color sc: root.agentStateColor(modelData.state)
-                                                        color: "transparent"
-                                                        gradient: Gradient {
-                                                            GradientStop { position: 0.0; color: Qt.rgba(agentLogoBox.sc.r, agentLogoBox.sc.g, agentLogoBox.sc.b, 0.30) }
-                                                            GradientStop { position: 1.0; color: Qt.rgba(agentLogoBox.sc.r, agentLogoBox.sc.g, agentLogoBox.sc.b, 0.08) }
-                                                        }
-                                                        border.color: Qt.rgba(agentLogoBox.sc.r, agentLogoBox.sc.g, agentLogoBox.sc.b, 0.5)
-                                                        border.width: 1
-                                                        clip: true
-
-                                                        Image {
-                                                            anchors.centerIn: parent
-                                                            width: 18
-                                                            height: 18
-                                                            source: root.agentIconUri(modelData)
-                                                            fillMode: Image.PreserveAspectFit
-                                                            smooth: true
-                                                            mipmap: true
-                                                        }
-                                                    }
-                                                    Text {
-                                                        Layout.fillWidth: true
-                                                        Layout.alignment: Qt.AlignVCenter
-                                                        text: modelData.name + ((modelData.count || 1) > 1 ? "  ×" + modelData.count : "")
-                                                        color: theme.text
-                                                        font.family: theme.fontFamily
-                                                        font.pixelSize: 12
-                                                        font.weight: Font.Medium
-                                                        elide: Text.ElideRight
-                                                    }
-                                                    Rectangle {
-                                                        Layout.preferredWidth: stateChipTxt.implicitWidth + 14
-                                                        Layout.preferredHeight: 17
-                                                        Layout.alignment: Qt.AlignVCenter
-                                                        radius: 8.5
-                                                        property color sc: root.agentStateColor(modelData.state)
-                                                        color: Qt.rgba(sc.r, sc.g, sc.b, 0.14)
-                                                        border.color: Qt.rgba(sc.r, sc.g, sc.b, 0.4)
-                                                        border.width: 1
-
-                                                        Text {
-                                                            id: stateChipTxt
-                                                            anchors.centerIn: parent
-                                                            text: (modelData.state || "Running").toUpperCase()
-                                                            color: parent.sc
-                                                            font.family: theme.fontFamily
-                                                            font.pixelSize: 8
-                                                            font.weight: Font.Bold
-                                                            font.letterSpacing: 0.6
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            Text {
-                                                visible: root.agentsList.length === 0
-                                                text: "No agents running"
-                                                color: theme.textSub
-                                                font.family: theme.fontFamily
-                                                font.pixelSize: 12
-                                                font.weight: Font.Medium
-                                            }
-                                        }
-                                    }
+                                    clock: root
+                                    theme: theme
                                 }
                             }
                         } // end pageSwipe

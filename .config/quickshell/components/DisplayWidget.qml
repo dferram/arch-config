@@ -48,7 +48,7 @@ Item {
 
     Process {
         id: statusProc
-        command: ["/home/ferram/.local/bin/hypr-display-manager", "--status"]
+        command: [Paths.bin + "hypr-display-manager", "--status"]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
@@ -87,7 +87,7 @@ Item {
             "mirror": "Mirror"
         };
         root.positionLabel = labels[pos] || pos;
-        applyProc.command = ["/home/ferram/.local/bin/hypr-display-manager", "--set", pos];
+        applyProc.command = [Paths.bin + "hypr-display-manager", "--set", pos];
         applyProc.running = true;
     }
 
@@ -487,7 +487,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.togglePopup("");
-                            applyProc.command = ["/home/ferram/.local/bin/hypr-display-manager", "--gui"];
+                            applyProc.command = [Paths.bin + "hypr-display-manager", "--gui"];
                             applyProc.running = true;
                         }
                     }

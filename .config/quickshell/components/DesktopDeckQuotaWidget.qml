@@ -54,7 +54,7 @@ Rectangle {
     function logoSource(id) {
         if (id === "claude") return "file://" + Quickshell.shellPath("icons/claude.png");
         let file = { "devin": "devin-desktop.png", "codex": "codex.svg", "antigravity": "antigravity.png" }[id];
-        return file ? "file:///home/ferram/.local/share/icons/" + file : "";
+        return file ? Paths.icons + file : "";
     }
 
     function resetEta(isoStr) {

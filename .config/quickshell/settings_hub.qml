@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Qt5Compat.GraphicalEffects
+import "theme"
 
 ShellRoot {
     FloatingWindow {
@@ -169,11 +170,11 @@ ShellRoot {
         }
         function applyWall(path) {
             win.currentWall = path;
-            Quickshell.execDetached(["/home/ferram/.local/bin/hypr-wallpaper", path]);
+            Quickshell.execDetached([Paths.bin + "hypr-wallpaper", path]);
             flash("Applying wallpaper…");
         }
         function randomWall() {
-            Quickshell.execDetached(["/home/ferram/.local/bin/hypr-wallpaper", "random"]);
+            Quickshell.execDetached([Paths.bin + "hypr-wallpaper", "random"]);
             flash("Random wallpaper…");
             wallRefreshTimer.restart();
         }
@@ -184,22 +185,22 @@ ShellRoot {
         }
         function applyPosition(pos) {
             win.currentPosition = pos;
-            applyDispProc.command = ["/home/ferram/.local/bin/hypr-display-manager", "--set", pos];
+            applyDispProc.command = [Paths.bin + "hypr-display-manager", "--set", pos];
             applyDispProc.running = false;
             applyDispProc.running = true;
             flash("Layout applied");
         }
         function setDnd(on) {
             win.dndOn = on;
-            Quickshell.execDetached(["/home/ferram/.local/bin/hypr-dnd", on ? "on" : "off"]);
+            Quickshell.execDetached([Paths.bin + "hypr-dnd", on ? "on" : "off"]);
         }
         function setNight(on) {
             win.nightOn = on;
-            Quickshell.execDetached(["/home/ferram/.local/bin/hypr-night-mode", on ? "on" : "off"]);
+            Quickshell.execDetached([Paths.bin + "hypr-night-mode", on ? "on" : "off"]);
         }
         function setNightTemp(k) {
             win.nightTemp = k;
-            Quickshell.execDetached(["/home/ferram/.local/bin/hypr-night-mode", "temp", String(k)]);
+            Quickshell.execDetached([Paths.bin + "hypr-night-mode", "temp", String(k)]);
         }
         function setPower(p) {
             win.powerProfile = p;
@@ -303,7 +304,7 @@ ShellRoot {
         }
         Process {
             id: wallListProc
-            command: ["/home/ferram/.local/bin/hypr-wallpaper", "list"]
+            command: [Paths.bin + "hypr-wallpaper", "list"]
             running: true
             stdout: StdioCollector {
                 onStreamFinished: {
@@ -326,7 +327,7 @@ ShellRoot {
         }
         Process {
             id: dispStatusProc
-            command: ["/home/ferram/.local/bin/hypr-display-manager", "--status"]
+            command: [Paths.bin + "hypr-display-manager", "--status"]
             running: true
             stdout: StdioCollector {
                 onStreamFinished: {
@@ -346,19 +347,19 @@ ShellRoot {
         Process { id: applyDispProc }
         Process {
             id: dndCat
-            command: ["/home/ferram/.local/bin/hypr-dnd", "status"]
+            command: [Paths.bin + "hypr-dnd", "status"]
             running: true
             stdout: StdioCollector { onStreamFinished: win.dndOn = (text.trim() === "on") }
         }
         Process {
             id: nightStatusProc
-            command: ["/home/ferram/.local/bin/hypr-night-mode", "status"]
+            command: [Paths.bin + "hypr-night-mode", "status"]
             running: true
             stdout: StdioCollector { onStreamFinished: win.nightOn = (text.trim() === "on") }
         }
         Process {
             id: nightTempProc
-            command: ["/home/ferram/.local/bin/hypr-night-mode", "temp"]
+            command: [Paths.bin + "hypr-night-mode", "temp"]
             running: true
             stdout: StdioCollector { onStreamFinished: { let v = parseInt(text.trim(), 10); if (!isNaN(v)) win.nightTemp = v; } }
         }
@@ -1247,7 +1248,7 @@ ShellRoot {
                             SettingRow {
                                 title: "Sound & Alert Preferences"
                                 sub: "Battery, calendar categories, notifications and more"
-                                ActionBtn { label: "Open"; glyph: "󰂞"; onActivated: Quickshell.execDetached(["/home/ferram/.local/bin/notif-sounds"]) }
+                                ActionBtn { label: "Open"; glyph: "󰂞"; onActivated: Quickshell.execDetached([Paths.bin + "notif-sounds"]) }
                             }
                             SettingRow {
                                 title: "Do Not Disturb"

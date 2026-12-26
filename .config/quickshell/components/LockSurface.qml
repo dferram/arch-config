@@ -4,15 +4,13 @@ import QtQuick.Effects
 import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
-import Quickshell.Widgets
-import Quickshell.Services.UPower
 import Quickshell.Services.Mpris
 import "../theme"
 
 // ==============================================================================
 // LOCK SURFACE — per-monitor lock UI
 //  · Idle:     monumental OLED flip clock (same look as the old hyprlock)
-//  · Revealed: clock shrinks to the top, control panel rises (media, status, auth)
+//  · Revealed: clock shrinks to the top, control panel rises (status, auth)
 // Reveal on click or on any key press; Esc / 20 s idle returns to the clock.
 // ==============================================================================
 Item {
@@ -165,83 +163,7 @@ Item {
         return String(p.trackArtUrl || "");
     }
     readonly property bool showNowPlaying: showControlPanel && nowPlayingPlayer !== null
-    readonly property color authAccent: theme.blue
-    readonly property color accent: lockMedia.hasTrack ? lockMedia.mediaAccentColor : theme.blue
-    // Browser players dump a tiny thumbnail to a /tmp file; when the MPRIS
-    // metadata carries the YouTube watch URL the canonical ytimg thumb is
-    // far sharper. sddefault always exists — getResolvedArtUrl upgrades it
-    // to maxresdefault and the per-Image fallback tiers walk back down.
-    readonly property string artUrl: {
-        if (!lockMedia.hasTrack) return "";
-        try {
-            const meta = lockMedia.activePlayer ? lockMedia.activePlayer.metadata : null;
-            const xu = meta ? (meta["xesam:url"] || "").toString() : "";
-            const m = /(?:youtube\.com\/watch\?[^ ]*v=|youtu\.be\/|youtube\.com\/(?:shorts|embed)\/)([A-Za-z0-9_-]{6,20})/.exec(xu);
-            if (m) return "https://i.ytimg.com/vi/" + m[1] + "/sddefault.jpg";
-        } catch(e) {}
-        return lockMedia.artUrl;
-    }
-    readonly property bool hasArt: artUrl !== ""
-
-    function getResolvedArtUrl(url) {
-        if (!url) return "";
-        if (url.startsWith("https://i.scdn.co/image/")) {
-            let id = url.substring(url.lastIndexOf("/") + 1).split("?")[0];
-            if (id) return "file:///home/ferram/.cache/spotify-covers/" + id + ".jpg";
-        }
-        // YouTube/MPRIS thumbnails ship low-res (default/mqdefault ~120-320px) —
-        // request the max-res variant; the Image falls back on error.
-        if (/^(https?:)?\/\/(i\d*\.)?ytimg\.com\//.test(url)) {
-            return url.replace(/\/(default|mqdefault|hqdefault|sddefault|maxresdefault)(\d*)(\.(jpg|jpeg|webp|png))/,
-                               "/maxresdefault$2$3");
-        }
-        // Google-hosted art (YouTube Music / ggpht) carries a =w60-h60 size
-        // suffix — bump it to hi-res.
-        if (/googleusercontent\.com\//.test(url) || /ggpht\.com\//.test(url)) {
-            if (/=w\d+/.test(url))
-                return url.replace(/=w\d+(-h\d+)?(-[a-z0-9]+)*$/i, "=w1200-h1200");
-            return url.replace(/=s\d+(-[a-z0-9]+)*$/i, "=s1200");
-        }
-        return url;
-    }
-
-    // One quality tier below getResolvedArtUrl: maxres -> hq (exists for
-    // virtually every video). Returns "" when nothing sensible exists.
-    function getArtFallbackUrl(url) {
-        if (/maxresdefault/.test(url)) {
-            return url.replace(/maxresdefault(\d*)(\.(jpg|jpeg|webp|png))/, "hqdefault$1$2");
-        }
-        return "";
-    }
-
-    function getPastelWaveColor(col) {
-        if (!col) return Qt.rgba(0.85, 0.82, 0.95, 0.95);
-        let r = col.r, g = col.g, b = col.b;
-        let max = Math.max(r, g, b);
-        let min = Math.min(r, g, b);
-        let d = max - min;
-        let h = 0;
-        if (d > 0.001) {
-            if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-            else if (max === g) h = ((b - r) / d + 2) / 6;
-            else h = ((r - g) / d + 4) / 6;
-        }
-        // Material You Tone 80/85 mapping: soft, luminous, aesthetic pastel
-        let s = 0.38;
-        let v = 0.94;
-        let i = Math.floor(h * 6);
-        let f = h * 6 - i;
-        let p = v * (1 - s);
-        let q = v * (1 - f * s);
-        let t = v * (1 - (1 - f) * s);
-        let mod = i % 6;
-        let ro = [v, q, p, p, t, v][mod];
-        let go = [t, v, v, q, p, p][mod];
-        let bo = [p, p, t, v, v, q][mod];
-        return Qt.rgba(ro, go, bo, 0.96);
-    }
-    property color waveColor: getPastelWaveColor(root.accent)
-    Behavior on waveColor { ColorAnimation { duration: 600; easing.type: Easing.InOutQuad } }
+    readonly property color accent: theme.blue
 
     // Smooth, slightly springy curve shared by every reveal transition
     readonly property int revealDuration: 620
@@ -274,21 +196,16 @@ Item {
     }
 
     // ==========================================================================
-    // BACKGROUND (revealed only): blurred album art + accent glow on OLED black
+    // BACKGROUND: blurred wallpaper + accent glow on OLED black
     // ==========================================================================
-    property bool flipArt: false
-    onArtUrlChanged: {
-        if (root.artUrl !== "") flipArt = !flipArt;
-    }
-
     Item {
         id: backdrop
         anchors.fill: parent
-        opacity: root.ctx.wallpaperMode ? 0.0 : (root.showControlPanel ? 1.0 : (((!root.isClockRetro || root.hasArt) && !root.showFocusedCountdown) ? (root.isClockRetro ? 0.75 : 1.0) : 0.0))
+        opacity: root.ctx.wallpaperMode ? 0.0 : (root.showControlPanel ? 1.0 : ((!root.isClockRetro && !root.showFocusedCountdown) ? 1.0 : 0.0))
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutCubic } }
 
-        // Blurred wallpaper base (shown only when no media is playing or no artwork)
+        // Blurred wallpaper base
         CrossfadeImage {
             id: wallImg
             anchors.fill: parent
@@ -306,82 +223,8 @@ Item {
             blurMax: 48
             saturation: 0.35
             brightness: 0.10
-            opacity: (!root.hasArt && wallImg.status === Image.Ready) ? 0.92 : 0.0
+            opacity: (wallImg.status === Image.Ready) ? 0.92 : 0.0
             Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
-        }
-
-        // Blurred album art A (crossfade layer)
-        Image {
-            id: bgArtA
-            anchors.fill: parent
-            // 3-tier quality: maxres -> hq -> raw (each level only steps down
-            // once, so a 404 can never loop).
-            property int artTier: 0
-            property string trackedArtUrl: root.artUrl
-            onTrackedArtUrlChanged: artTier = 0
-            readonly property string tier0Src: root.getResolvedArtUrl(root.artUrl)
-            readonly property string tier1Src: root.getArtFallbackUrl(tier0Src)
-            source: !root.flipArt ? (artTier === 0 ? tier0Src : (artTier === 1 && tier1Src !== "" ? tier1Src : root.artUrl)) : ""
-            // Stremio art is usually a wide title-logo PNG — fit it so the
-            // whole title stays readable instead of zooming/cropping it.
-            fillMode: lockMedia.isStremio ? Image.PreserveAspectFit : Image.PreserveAspectCrop
-            sourceSize.width: root.clockBgBlur ? 640 : 1280
-            sourceSize.height: root.clockBgBlur ? 640 : 1280
-            asynchronous: true
-            visible: false
-
-            onStatusChanged: {
-                if (status === Image.Error && artTier < 2) {
-                    artTier = (artTier === 0 && tier1Src !== "") ? 1 : 2;
-                }
-            }
-        }
-        MultiEffect {
-            anchors.fill: parent
-            source: bgArtA
-            visible: opacity > 0.01
-            blurEnabled: root.clockBgBlur
-            blur: 0.34
-            blurMax: 52
-            saturation: 0.80
-            brightness: -0.02
-            opacity: (!root.flipArt && root.hasArt && bgArtA.status === Image.Ready) ? 0.95 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 800; easing.type: Easing.InOutQuad } }
-        }
-
-        // Blurred album art B (crossfade layer)
-        Image {
-            id: bgArtB
-            anchors.fill: parent
-            property int artTier: 0
-            property string trackedArtUrl: root.artUrl
-            onTrackedArtUrlChanged: artTier = 0
-            readonly property string tier0Src: root.getResolvedArtUrl(root.artUrl)
-            readonly property string tier1Src: root.getArtFallbackUrl(tier0Src)
-            source: root.flipArt ? (artTier === 0 ? tier0Src : (artTier === 1 && tier1Src !== "" ? tier1Src : root.artUrl)) : ""
-            fillMode: lockMedia.isStremio ? Image.PreserveAspectFit : Image.PreserveAspectCrop
-            sourceSize.width: root.clockBgBlur ? 640 : 1280
-            sourceSize.height: root.clockBgBlur ? 640 : 1280
-            asynchronous: true
-            visible: false
-
-            onStatusChanged: {
-                if (status === Image.Error && artTier < 2) {
-                    artTier = (artTier === 0 && tier1Src !== "") ? 1 : 2;
-                }
-            }
-        }
-        MultiEffect {
-            anchors.fill: parent
-            source: bgArtB
-            visible: opacity > 0.01
-            blurEnabled: root.clockBgBlur
-            blur: 0.34
-            blurMax: 52
-            saturation: 0.80
-            brightness: -0.02
-            opacity: (root.flipArt && root.hasArt && bgArtB.status === Image.Ready) ? 0.95 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 800; easing.type: Easing.InOutQuad } }
         }
 
         // Accent bloom rising from the bottom
@@ -427,7 +270,7 @@ Item {
         width: 1308
         height: 820
         x: (root.width - width) / 2
-        y: root.height / 2 - height / 2 - (lockMedia.hasTrack ? 16 : 8) * root.baseScale
+        y: root.height / 2 - height / 2 - 8 * root.baseScale
         scale: root.baseScale
         opacity: (root.showControlPanel || root.showFocusedCountdown || (root.ctx.wallpaperMode && !root.showControlPanel)) ? 0.0 : 1.0
         visible: root.isClockRetro && opacity > 0.01
@@ -563,7 +406,7 @@ Item {
         Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
 
         // What the digit lenses actually refract: the live layer that sits
-        // behind the clock in each mode (blurred wallpaper / album art, or
+        // behind the clock in each mode (blurred wallpaper, or
         // the crisp wallpaper while in wallpaperMode with the panel up).
         readonly property var glassLensSource: root.ctx.wallpaperMode ? wallOnly : backdrop
 
@@ -1265,377 +1108,6 @@ Item {
     }
 
     // ==========================================================================
-    // MINI MEDIA PILL (idle flip-clock mode) — Dark Obsidian Liquid Glass capsule
-    // ==========================================================================
-    Rectangle {
-        id: miniMediaPill
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Math.max(16, Math.round(root.height * 0.022))
-        width: Math.min(360, root.width - 40)
-        height: 50
-        radius: 25
-        color: Qt.rgba(0.04, 0.04, 0.06, 0.88)
-        border.width: 1
-        border.color: lockMedia.isSpiderVerse
-            ? Qt.rgba(255/255, 45/255, 85/255, 0.55)
-            : (lockMedia.isDoomsday ? Qt.rgba(16/255, 185/255, 129/255, 0.48) : Qt.rgba(255, 255, 255, 0.10))
-
-        opacity: 0.0
-        visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-
-        // 1. Subtle album artwork background (dimmed / tenue, Android style)
-        Item {
-            anchors.fill: parent
-            layer.enabled: true
-            layer.effect: OpacityMask {
-                maskSource: Rectangle {
-                    width: miniMediaPill.width
-                    height: miniMediaPill.height
-                    radius: miniMediaPill.radius
-                }
-            }
-
-            Image {
-                anchors.fill: parent
-                source: root.artUrl
-                fillMode: Image.PreserveAspectCrop
-                sourceSize.width: 360
-                sourceSize.height: 120
-                asynchronous: true
-                visible: root.hasArt && status === Image.Ready
-                opacity: 0.12
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: Qt.rgba(4, 5, 8, 0.80)
-                }
-            }
-
-            // Spider-Verse dimensional glitch & comic finish (masked, behind the pill content)
-            SpiderVerseGlitchFx {
-                anchors.fill: parent
-                active: lockMedia.isSpiderVerse && miniMediaPill.visible
-                isLive: true
-                posterSource: (lockMedia.isMetroSpiderAlbum && root.artUrl !== "") ? root.artUrl : lockMedia.milesSpiderUri
-                palette: (root.hasArt && lockMedia.hasDynamicPalette) ? [lockMedia.dynamicAlbumColor, lockMedia.dynamicAlbumColorSecondary, lockMedia.dynamicAlbumColorAccent] : []
-                sliceOpacity: 0.50
-                frameEnabled: false
-                speedLinesEnabled: false
-                halftoneOpacity: 0.24
-                washOpacity: 0.10
-                cornerRadius: miniMediaPill.radius
-            }
-        }
-
-        // 2. Liquid glass ambient refraction tint (soft subtle accent glow)
-        Rectangle {
-            anchors.fill: parent
-            radius: parent.radius
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.12) }
-                GradientStop { position: 0.40; color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.02) }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
-
-        // 3. Top specular hairline (light reflection across curved dark glass edge)
-        Rectangle {
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width - 48
-            height: 1
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.25; color: Qt.rgba(255, 255, 255, 0.14) }
-                GradientStop { position: 0.75; color: Qt.rgba(255, 255, 255, 0.14) }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
-
-        // 4. Inset Progress Bar (matching top bar MediaWidget, cleanly inset within the pill)
-        Item {
-            id: miniProgressTrack
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 4
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: 26
-            anchors.rightMargin: 26
-            height: 3
-            visible: lockMedia.trackLength > 0
-
-            // Unplayed track trough
-            Rectangle {
-                id: miniProgressTrough
-                anchors.fill: parent
-                radius: 1.5
-                color: Qt.rgba(255, 255, 255, 0.08)
-            }
-
-            // Played track fill (matching top bar MediaWidget styling and mediaAccentColor)
-            Rectangle {
-                id: miniProgressFill
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                radius: 1.5
-                width: {
-                    if (lockMedia.trackLength <= 0) return 0;
-                    let cur = lockMedia.currentPosition;
-                    let pct = Math.max(0, Math.min(1.0, cur / lockMedia.trackLength));
-                    return Math.round(parent.width * pct);
-                }
-                color: root.accent
-
-                Behavior on width {
-                    NumberAnimation { duration: 500; easing.type: Easing.OutCubic }
-                }
-            }
-
-            // Click & drag to seek
-            MouseArea {
-                id: seekMa
-                anchors.fill: parent
-                anchors.topMargin: -8
-                anchors.bottomMargin: -6
-                cursorShape: Qt.PointingHandCursor
-                hoverEnabled: true
-                preventStealing: true
-
-                function handleSeek(mouseX) {
-                    let r = Math.max(0, Math.min(1.0, mouseX / miniProgressTrack.width));
-                    lockMedia.seekToRatio(r);
-                    root.ctx.poke();
-                }
-
-                onClicked: mouse => handleSeek(mouse.x)
-                onPositionChanged: mouse => {
-                    if (pressed) handleSeek(mouse.x);
-                }
-            }
-        }
-
-        Row {
-            anchors.fill: parent
-            anchors.leftMargin: 10
-            anchors.rightMargin: 12
-            anchors.verticalCenterOffset: -4
-            spacing: 10
-
-            // Circular Album Artwork thumbnail / Platform Icon
-            Item {
-                id: miniThumbContainer
-                width: 30
-                height: 30
-                anchors.verticalCenter: parent.verticalCenter
-
-                // Perfect circle mask via OpacityMask
-                Item {
-                    id: miniThumbMasked
-                    anchors.fill: parent
-                    layer.enabled: true
-                    layer.effect: OpacityMask {
-                        maskSource: Rectangle {
-                            width: miniThumbContainer.width
-                            height: miniThumbContainer.height
-                            radius: miniThumbContainer.width / 2
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.fill: parent
-                        color: Qt.rgba(0, 0, 0, 0.40)
-                    }
-
-                    Image {
-                        id: miniThumb
-                        anchors.fill: parent
-                        property int artTier: 0
-                        property string trackedArtUrl: root.artUrl
-                        onTrackedArtUrlChanged: artTier = 0
-                        readonly property string tier0Src: root.getResolvedArtUrl(root.artUrl)
-                        readonly property string tier1Src: root.getArtFallbackUrl(tier0Src)
-                        source: artTier === 0 ? tier0Src : (artTier === 1 && tier1Src !== "" ? tier1Src : root.artUrl)
-                        fillMode: lockMedia.isStremio ? Image.PreserveAspectFit : Image.PreserveAspectCrop
-                        sourceSize.width: 64
-                        sourceSize.height: 64
-                        asynchronous: true
-                        visible: status === Image.Ready
-
-                        onStatusChanged: {
-                            if (status === Image.Error && artTier < 2) {
-                                artTier = (artTier === 0 && tier1Src !== "") ? 1 : 2;
-                            }
-                        }
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        visible: !miniThumb.visible
-                        text: "󰝚"
-                        font.family: root.iconFont
-                        font.pixelSize: 15
-                        color: root.accent
-                    }
-                }
-
-                // Specular circular ring around cover
-                Rectangle {
-                    anchors.fill: parent
-                    radius: width / 2
-                    color: "transparent"
-                    border.width: 1
-                    border.color: Qt.rgba(255, 255, 255, 0.08)
-                }
-            }
-
-            // Track Title & Artist (Clicking reveals the full unlock panel)
-            MouseArea {
-                id: miniTrackMa
-                anchors.verticalCenter: parent.verticalCenter
-                height: parent.height
-                width: Math.max(60, miniMediaPill.width - miniThumbContainer.width - miniCtrlRow.width - 48)
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    root.ctx.reveal();
-                    input.forceActiveFocus();
-                }
-
-                Column {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 1
-
-                    Text {
-                        width: parent.width
-                        text: lockMedia.trackTitle || "Media playing"
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                        color: Qt.rgba(255, 255, 255, 0.88)
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        width: parent.width
-                        text: lockMedia.trackArtist || (lockMedia.currentPlatform.toUpperCase())
-                        font.family: theme.fontFamily
-                        font.pixelSize: 10
-                        color: Qt.rgba(root.waveColor.r, root.waveColor.g, root.waveColor.b, 0.75)
-                        elide: Text.ElideRight
-                    }
-                }
-            }
-
-            // Mini Playback Controls
-            Row {
-                id: miniCtrlRow
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
-
-                // Previous Track
-                Rectangle {
-                    width: 26
-                    height: 26
-                    radius: 13
-                    color: miniPrevMa.containsMouse ? Qt.rgba(255, 255, 255, 0.08) : "transparent"
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰒮"
-                        font.family: root.iconFont
-                        font.pixelSize: 13
-                        color: miniPrevMa.containsMouse ? "#ffffff" : Qt.rgba(255, 255, 255, 0.70)
-                    }
-
-                    MouseArea {
-                        id: miniPrevMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (lockMedia.activePlayer && lockMedia.activePlayer.canGoPrevious)
-                                lockMedia.activePlayer.previous();
-                            root.ctx.poke();
-                        }
-                    }
-                }
-
-                // Play / Pause Button (Dark liquid glass pill, soft white icon)
-                Rectangle {
-                    width: 28
-                    height: 28
-                    radius: 14
-                    color: miniPlayMa.containsMouse ? Qt.rgba(255, 255, 255, 0.12) : Qt.rgba(255, 255, 255, 0.05)
-                    border.width: 1
-                    border.color: miniPlayMa.containsMouse ? root.waveColor : Qt.rgba(255, 255, 255, 0.08)
-                    anchors.verticalCenter: parent.verticalCenter
-                    scale: miniPlayMa.pressed ? 0.92 : (miniPlayMa.containsMouse ? 1.04 : 1.0)
-                    Behavior on scale { NumberAnimation { duration: 120 } }
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                    Text {
-                        anchors.centerIn: parent
-                        anchors.horizontalCenterOffset: lockMedia.isPlaying ? 0 : 1
-                        text: lockMedia.isPlaying ? "󰏤" : "󰐊"
-                        font.family: root.iconFont
-                        font.pixelSize: 13
-                        color: "#ffffff"
-                    }
-
-                    MouseArea {
-                        id: miniPlayMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (lockMedia.activePlayer)
-                                lockMedia.activePlayer.togglePlaying();
-                            root.ctx.poke();
-                        }
-                    }
-                }
-
-                // Next Track
-                Rectangle {
-                    width: 26
-                    height: 26
-                    radius: 13
-                    color: miniNextMa.containsMouse ? Qt.rgba(255, 255, 255, 0.08) : "transparent"
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰒭"
-                        font.family: root.iconFont
-                        font.pixelSize: 13
-                        color: miniNextMa.containsMouse ? "#ffffff" : Qt.rgba(255, 255, 255, 0.70)
-                    }
-
-                    MouseArea {
-                        id: miniNextMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (lockMedia.activePlayer && lockMedia.activePlayer.canGoNext)
-                                lockMedia.activePlayer.next();
-                            root.ctx.poke();
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // ==========================================================================
     // CONTROL PANEL
     // ==========================================================================
     Column {
@@ -1687,7 +1159,7 @@ Item {
                     radius: width / 2
                     color: root.isRetro
                         ? (root.isLight ? "#e8eef6" : "#1b2536")
-                        : Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.14)
+                        : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.14)
                     border.width: 1
                     border.color: root.isRetro
                         ? (root.isLight ? "#b9c2ce" : "#3b4c63")
@@ -1761,7 +1233,7 @@ Item {
                     ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.85)
                     : (root.isRetro
                         ? (root.isLight ? "#43648f" : "#475569")
-                        : ((root.ctx.authBusy || input.text.length > 0) ? Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.65) : Qt.rgba(255, 255, 255, 0.14)))
+                        : ((root.ctx.authBusy || input.text.length > 0) ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.65) : Qt.rgba(255, 255, 255, 0.14)))
 
                 Rectangle {
                     visible: root.isRetro && !root.ctx.authFailed
@@ -1800,8 +1272,8 @@ Item {
                     Behavior on opacity { NumberAnimation { duration: 220 } }
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.12) }
-                        GradientStop { position: 0.45; color: Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.02) }
+                        GradientStop { position: 0.0; color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.12) }
+                        GradientStop { position: 0.45; color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.02) }
                         GradientStop { position: 1.0; color: "transparent" }
                     }
                 }
@@ -1858,7 +1330,7 @@ Item {
                         : root.isRetro
                             ? (root.isLight ? "#f8fafc" : "#101824")
                             : (input.text.length > 0 || root.ctx.authBusy)
-                                ? Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.18)
+                                ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.18)
                                 : Qt.rgba(255, 255, 255, 0.05)
                     border.width: 1
                     border.color: root.ctx.authFailed
@@ -1866,7 +1338,7 @@ Item {
                         : root.isRetro
                             ? (root.isLight ? "#b9c2ce" : "#243244")
                             : (input.text.length > 0 || root.ctx.authBusy)
-                                ? Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.38)
+                                ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.38)
                                 : Qt.rgba(255, 255, 255, 0.08)
                     Behavior on color { ColorAnimation { duration: 180 } }
                     Behavior on border.color { ColorAnimation { duration: 180 } }
@@ -1879,7 +1351,7 @@ Item {
                             const col = theme.urlColor(
                                 root.ctx.authFailed ? theme.red
                                 : root.isRetro ? (root.isLight ? "#4c70a1" : "#8fa1b5")
-                                : (input.text.length > 0 || root.ctx.authBusy) ? Qt.lighter(root.authAccent, 1.25)
+                                : (input.text.length > 0 || root.ctx.authBusy) ? Qt.lighter(root.accent, 1.25)
                                 : theme.textMuted
                             );
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='11' width='18' height='11' rx='2.5' ry='2.5'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/></svg>";
@@ -1925,7 +1397,7 @@ Item {
                             delegate: Rectangle {
                                 width: 9; height: 9; radius: 4.5
                                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                                color: index === input.text.length - 1 ? (root.isRetro ? (root.isLight ? "#4c70a1" : "#60a5fa") : Qt.lighter(root.authAccent, 1.35)) : "#ffffff"
+                                color: index === input.text.length - 1 ? (root.isRetro ? (root.isLight ? "#4c70a1" : "#60a5fa") : Qt.lighter(root.accent, 1.35)) : "#ffffff"
                                 scale: 0
                                 Component.onCompleted: scale = 1
                                 Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
@@ -1983,13 +1455,13 @@ Item {
                         visible: width > 1
                         clip: true
                         color: root.isRetro ? "transparent" : (submitMa.containsMouse
-                            ? Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.90)
-                            : Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.24))
+                            ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.90)
+                            : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.24))
                         gradient: root.isRetro ? submitGrad : null
                         border.width: 1
                         border.color: root.isRetro
                             ? (root.isLight ? "#32527e" : "#1e3759")
-                            : Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.65)
+                            : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.65)
                         scale: submitMa.pressed ? 0.90 : 1.0
                         Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                         Behavior on color { ColorAnimation { duration: 140 } }
@@ -2082,7 +1554,7 @@ Item {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: 13
-                                color: Qt.rgba(root.authAccent.r, root.authAccent.g, root.authAccent.b, 0.22)
+                                color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.22)
                             }
 
                             Text {
@@ -2247,14 +1719,6 @@ Item {
             if (!root.ctx.revealed) root.ctx.reveal();
             root.ctx.poke();
         }
-    }
-
-    function fmtTime(us) {
-        // MPRIS position/length are in seconds (Quickshell converts)
-        let s = Math.max(0, Math.floor(us));
-        let m = Math.floor(s / 60);
-        let r = s % 60;
-        return m + ":" + (r < 10 ? "0" : "") + r;
     }
 
     Timer {

@@ -21,7 +21,7 @@ Item {
     // Process to query Do Not Disturb status
     Process {
         id: statusProc
-        command: ["/home/ferram/.local/bin/hypr-dnd", "status"]
+        command: [Paths.bin + "hypr-dnd", "status"]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
@@ -45,7 +45,7 @@ Item {
 
     Process {
         id: toggleProc
-        command: ["/home/ferram/.local/bin/hypr-dnd", "toggle"]
+        command: [Paths.bin + "hypr-dnd", "toggle"]
         onExited: {
             if (!statusProc.running) statusProc.running = true;
         }

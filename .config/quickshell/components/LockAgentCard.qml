@@ -12,7 +12,7 @@ Rectangle {
     property bool isLight: false
     // Use the exact asset paths used by WorkspacesWidget.
     function iconFor(agent) {
-        if (agent.name === "Devin") return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+        if (agent.name === "Devin") return Paths.icons + "devin-desktop.png";
         if (agent.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + agent.icon;
         return "";
     }
@@ -136,7 +136,7 @@ Rectangle {
                                 anchors.centerIn: parent
                                 width: 11
                                 height: 11
-                                source: "file:///home/ferram/.local/share/icons/kitty.svg"
+                                source: Paths.icons + "kitty.svg"
                                 sourceSize: Qt.size(22, 22)
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true

@@ -83,7 +83,7 @@ PanelWindow {
 
     Process {
         id: dndStatusProc
-        command: ["/home/ferram/.local/bin/hypr-dnd", "status"]
+        command: [Paths.bin + "hypr-dnd", "status"]
         running: true
         stdout: StdioCollector {
             onTextChanged: {
@@ -101,7 +101,7 @@ PanelWindow {
     }
 
     property var notifSoundConfig: ({
-        "f1": "/home/ferram/.local/share/sounds/f1.oga",
+        "f1": Paths.sounds + "f1.oga",
         "cal_colgate": "",
         "cal_personal": "",
         "cal_projects": "",
@@ -113,7 +113,7 @@ PanelWindow {
         "cal_freelance": "",
         "cal_school": "",
         "cal_bean": "",
-        "cal_nba": "/home/ferram/.local/share/sounds/nba.oga",
+        "cal_nba": Paths.sounds + "nba.oga",
         "cal_general": "",
         "agent": "",
         "message": "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga",
@@ -1173,13 +1173,13 @@ PanelWindow {
                         lowerSum.includes("disturb") || lowerSum.includes("molestar") || lowerSum.includes("dnd") ||
                         lowerIcon.includes("dnd")) {
                         let isOff = lowerSum.includes("disable") || lowerSum.includes("desactivad") || lowerBody.includes("all") || lowerBody.includes("todas");
-                        return isOff ? "file:///home/ferram/.local/share/icons/dnd-off.svg" : "file:///home/ferram/.local/share/icons/dnd-on.svg";
+                        return isOff ? Paths.icons + "dnd-off.svg" : Paths.icons + "dnd-on.svg";
                     }
 
                     // Google Calendar official SVG icon (local Reminders keep their category icons below)
                     if (!lowerApp.includes("remind") && !lowerApp.includes("recordatorio") &&
                         (ctx.includes("google calendar") || ctx.includes("calendar.google") || ctx.includes("calendario de google"))) {
-                        return "file:///home/ferram/.local/share/icons/calendar.svg";
+                        return Paths.icons + "calendar.svg";
                     }
 
                     // Reminders custom icons by category/type (never use calendar icon)
@@ -1187,15 +1187,15 @@ PanelWindow {
                         lowerSum.includes("reminder") || lowerSum.includes("recordatorio")) {
                         let remCtx = ((card.hintCategory || "") + " " + ctx).toLowerCase();
                         switch (ReminderUtils.categoryKey("", remCtx, "", "")) {
-                        case "sara": return "file:///home/ferram/.local/share/icons/heart.svg";
-                        case "marvel": return "file:///home/ferram/.local/share/icons/marvel.svg";
-                        case "aws": return "file:///home/ferram/.local/share/icons/aws.svg";
-                        case "leetcode": return "file:///home/ferram/.local/share/icons/leetcode.svg";
-                        case "f1": return "file:///home/ferram/.local/share/icons/f1.svg";
-                        case "nba": case "nba-finals": case "nba-playin": case "nba-playoffs": return "file:///home/ferram/.local/share/icons/nba.svg";
-                        case "colgate": return "file:///home/ferram/.local/share/icons/cp.svg";
-                        case "school": return "file:///home/ferram/.local/share/icons/troyanos.svg";
-                        case "bean": return "file:///home/ferram/.local/share/icons/bean.svg";
+                        case "sara": return Paths.icons + "heart.svg";
+                        case "marvel": return Paths.icons + "marvel.svg";
+                        case "aws": return Paths.icons + "aws.svg";
+                        case "leetcode": return Paths.icons + "leetcode.svg";
+                        case "f1": return Paths.icons + "f1.svg";
+                        case "nba": case "nba-finals": case "nba-playin": case "nba-playoffs": return Paths.icons + "nba.svg";
+                        case "colgate": return Paths.icons + "cp.svg";
+                        case "school": return Paths.icons + "troyanos.svg";
+                        case "bean": return Paths.icons + "bean.svg";
                         case "birthday":
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23ec4899' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8'/><path d='M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1'/><path d='M2 21h20'/><path d='M7 8v3'/><path d='M12 8v3'/><path d='M17 8v3'/><path d='M7 4h.01'/><path d='M12 4h.01'/><path d='M17 4h.01'/></svg>";
                         case "friends":
@@ -1210,11 +1210,11 @@ PanelWindow {
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2384cc16' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>";
                         case "sport":
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2384cc16' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9v6'/><path d='M6.5 6.5v11'/><path d='M6.5 12h11'/><path d='M17.5 6.5v11'/><path d='M20 9v6'/></svg>";
-                        case "community-fof-qro": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-fof-qro.svg";
-                        case "community-claude": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/claude.png";
-                        case "community-devin": return "file:///home/ferram/.local/share/icons/devin-desktop.png";
-                        case "community-gdg": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-gdg.svg";
-                        case "community": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/community-default.svg";
+                        case "community-fof-qro": return Paths.shellIcons + "community-fof-qro.svg";
+                        case "community-claude": return Paths.shellIcons + "claude.png";
+                        case "community-devin": return Paths.icons + "devin-desktop.png";
+                        case "community-gdg": return Paths.shellIcons + "community-gdg.svg";
+                        case "community": return Paths.shellIcons + "community-default.svg";
                         }
                         return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2338bdf8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/><path d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/></svg>";
                     }
@@ -1225,66 +1225,66 @@ PanelWindow {
 
                     // Devin official desktop logo
                     if (lowerApp.includes("devin") || desktopEntry.includes("devin") || lowerIcon.includes("devin") || ctx.includes("devin")) {
-                        return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+                        return Paths.icons + "devin-desktop.png";
                     }
 
                     // ChatGPT / OpenAI Codex
                     if (lowerApp.includes("chatgpt") || ctx.includes("chatgpt") || lowerApp.includes("codex") || ctx.includes("codex") || ctx.includes("openai")) {
-                        return "file:///home/ferram/.local/share/icons/chatgpt.svg";
+                        return Paths.icons + "chatgpt.svg";
                     }
 
                     // Claude
                     if (lowerApp.includes("claude") || ctx.includes("claude") || ctx.includes("anthropic")) {
-                        return "file:///home/ferram/.local/share/icons/claude.png";
+                        return Paths.icons + "claude.png";
                     }
 
                     // deck agent multiplexer
                     if (lowerApp === "deck" || ctx.includes("agy-deck") || ctx.includes("agent deck")) {
-                        return "file:///home/ferram/.local/share/icons/deck.png";
+                        return Paths.icons + "deck.png";
                     }
 
                     // OpenCode
                     if (lowerApp.includes("opencode") || ctx.includes("opencode") || ctx.includes("open code")) {
-                        return "file:///home/ferram/.local/share/icons/opencode.png";
+                        return Paths.icons + "opencode.png";
                     }
 
                     // Gemini
                     if (lowerApp.includes("gemini") || ctx.includes("gemini") || ctx.includes("bard")) {
-                        return "file:///home/ferram/.local/share/icons/gemini.svg";
+                        return Paths.icons + "gemini.svg";
                     }
 
                     // Formula 1 official SVG icon
                     if (ctx.includes("formula 1") || ctx.includes("formula1") || ctx.includes("grand prix") ||
                         ctx.includes("f1 tv") || ctx.includes("f1tv") ||
                         /(?:^|[\s\-_/|(\[])f1(?:$|[\s\-_/|)\].:])/i.test(ctx)) {
-                        return "file:///home/ferram/.local/share/icons/f1.svg";
+                        return Paths.icons + "f1.svg";
                     }
 
                     // WhatsApp official SVG icon
                     if (card.isWhatsApp) {
-                        return "file:///home/ferram/.local/share/icons/whatsapp.svg";
+                        return Paths.icons + "whatsapp.svg";
                     }
 
                     // Instagram official SVG icon (retro glossy tile in iOS 6 mode)
                     if (card.isInstagram) {
                         return notifWindow.isRetro
                             ? Quickshell.shellPath("icons/instagram-retro.png")
-                            : "file:///home/ferram/.local/share/icons/instagram.svg";
+                            : Paths.icons + "instagram.svg";
                     }
 
                     // GitHub official SVG icon
                     if (lowerApp.includes("github") || ctx.includes("github") || ctx.includes("github.com")) {
-                        return "file:///home/ferram/.local/share/icons/github.svg";
+                        return Paths.icons + "github.svg";
                     }
 
                     // LinkedIn official SVG icon
                     if (lowerApp.includes("linkedin") || lowerSum.includes("linkedin") || ctx.includes("linkedin")) {
-                        return "file:///home/ferram/.local/share/icons/linkedin.svg";
+                        return Paths.icons + "linkedin.svg";
                     }
 
                     // Spotify official SVG icon
                     if (lowerApp.includes("spotify") || lowerIcon.includes("spotify") || ctx.includes("spotify")) {
-                        return "file:///home/ferram/.local/share/icons/spotify.svg";
+                        return Paths.icons + "spotify.svg";
                     }
 
                     // YouTube official SVG icon
@@ -1296,39 +1296,39 @@ PanelWindow {
 
                     // Google Classroom official SVG icon
                     if (lowerApp.includes("classroom") || lowerSum.includes("classroom") || ctx.includes("classroom")) {
-                        return "file:///home/ferram/.local/share/icons/classroom.svg";
+                        return Paths.icons + "classroom.svg";
                     }
 
                     // Google Docs official SVG icon
                     if (ctx.includes("google docs") || ctx.includes("docs.google") || ctx.includes("documentos de google")) {
-                        return "file:///home/ferram/.local/share/icons/docs.svg";
+                        return Paths.icons + "docs.svg";
                     }
 
                     // Google Drive official SVG icon
                     if (ctx.includes("google drive") || ctx.includes("drive.google") || ctx.includes("mi unidad") || ctx.includes("my drive")) {
-                        return "file:///home/ferram/.local/share/icons/drive.svg";
+                        return Paths.icons + "drive.svg";
                     }
 
                     // Gmail official SVG icon
                     if (lowerApp.includes("gmail") || ctx.includes("gmail") || ctx.includes("mail.google")) {
-                        return "file:///home/ferram/.local/share/icons/gmail.svg";
+                        return Paths.icons + "gmail.svg";
                     }
 
                     // Chromium official SVG icon (monochromatic blue)
                     if (lowerApp.includes("chromium") || lowerIcon.includes("chromium") || ctx.includes("chromium")) {
-                        return "file:///home/ferram/.local/share/icons/chromium.svg";
+                        return Paths.icons + "chromium.svg";
                     }
 
                     // Hyprland / Arch Linux official SVG logo
                     if (lowerApp.includes("hypr") || lowerApp.includes("arch") || lowerSum.includes("hypr") || lowerSum.includes("arch") || ctx.includes("hypr") || ctx.includes("arch")) {
-                        return "file:///home/ferram/.local/share/icons/arch.svg";
+                        return Paths.icons + "arch.svg";
                     }
 
                     // Hearing Safety / Headphone Connected vector icon
                     if (lowerApp.includes("hearing") || lowerSum.includes("hearing") || lowerSum.includes("high volume") ||
                         lowerApp.includes("headphone") || lowerSum.includes("headphone") || lowerIcon.includes("headphone") ||
                         lowerSum.includes("audífono") || lowerSum.includes("audifono")) {
-                        return "file:///home/ferram/.local/share/icons/headphones.svg";
+                        return Paths.icons + "headphones.svg";
                     }
 
                     // Battery & Power official vector SVG icons
@@ -1337,14 +1337,14 @@ PanelWindow {
                         lowerIcon.includes("battery") ||
                         (lowerApp.includes("power") && (lowerSum.includes("power") || lowerSum.includes("battery")))) {
                         if (lowerIcon.includes("charging") || lowerSum.includes("charging") || lowerSum.includes("ac power") || lowerSum.includes("conectad")) {
-                            return "file:///home/ferram/.local/share/icons/battery-charging.svg";
+                            return Paths.icons + "battery-charging.svg";
                         }
                         if (lowerIcon.includes("caution") || lowerIcon.includes("empty") || lowerIcon.includes("warning") ||
                             lowerSum.includes("critical") || lowerSum.includes("crític") || lowerSum.includes("low") ||
                             lowerSum.includes("baja") || lowerSum.includes("warning") || card.urgency === 2) {
-                            return "file:///home/ferram/.local/share/icons/battery-warning.svg";
+                            return Paths.icons + "battery-warning.svg";
                         }
-                        return "file:///home/ferram/.local/share/icons/battery.svg";
+                        return Paths.icons + "battery.svg";
                     }
 
                     if (card.notifImage && card.notifImage !== "") {
@@ -1360,7 +1360,7 @@ PanelWindow {
                     }
 
                     // Pure vector logo fallback: Arch Linux official logo (never empty, never letters)
-                    return "file:///home/ferram/.local/share/icons/arch.svg";
+                    return Paths.icons + "arch.svg";
                 }
 
                 // Fixed-duration auto-dismiss timer (synchronized with border animation)
@@ -1664,7 +1664,7 @@ PanelWindow {
                                 visible: !iconImg.visible
                                 width: 18
                                 height: 18
-                                source: "file:///home/ferram/.local/share/icons/arch.svg"
+                                source: Paths.icons + "arch.svg"
                                 sourceSize.width: 36
                                 sourceSize.height: 36
                                 fillMode: Image.PreserveAspectFit

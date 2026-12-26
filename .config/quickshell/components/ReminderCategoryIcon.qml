@@ -37,23 +37,23 @@ Item {
     readonly property bool isSport: catLow === "sport" || catLow === "sports" || catLow === "health" || catLow === "gym" || catLow === "fitness" || catLow === "workout" || titleLow.indexOf("gym") !== -1 || titleLow.indexOf("workout") !== -1 || titleLow.indexOf("run") !== -1
 
     readonly property string iconSource: {
-        if (isSara) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg";
+        if (isSara) return Paths.shellIcons + "holiday-heart.svg";
         if (/\baws\b/.test(titleLow)) return "file://" + Quickshell.shellPath("icons/aws.svg");
         if (titleLow.indexOf("leetcode") !== -1) return "file://" + Quickshell.shellPath("icons/leetcode.svg");
-        if (isMarvel) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/marvel.svg";
-        if (isF1) return "file:///home/ferram/.local/share/icons/f1.svg";
-        if (isCP) return "file:///home/ferram/.local/share/icons/cp.svg";
-        if (isSchool) return "file:///home/ferram/.local/share/icons/troyanos.svg";
-        if (isBean) return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/bean.svg";
+        if (isMarvel) return Paths.shellIcons + "marvel.svg";
+        if (isF1) return Paths.icons + "f1.svg";
+        if (isCP) return Paths.icons + "cp.svg";
+        if (isSchool) return Paths.icons + "troyanos.svg";
+        if (isBean) return Paths.shellIcons + "bean.svg";
         if (isNba) {
             let hay = titleLow + " " + notesLow;
             if (hay.indexOf("nba finals") !== -1 || hay.indexOf("finales") !== -1 || (hay.indexOf("finals") !== -1 && hay.indexOf("conference") === -1))
-                return "file:///home/ferram/.local/share/icons/nba-finals.svg";
+                return Paths.icons + "nba-finals.svg";
             if (hay.indexOf("play-in") !== -1 || hay.indexOf("playin") !== -1 || hay.indexOf("play in") !== -1)
-                return "file:///home/ferram/.local/share/icons/nba-playin.svg";
+                return Paths.icons + "nba-playin.svg";
             if (hay.indexOf("playoff") !== -1 || hay.indexOf("conference finals") !== -1 || hay.indexOf("semifinal") !== -1)
-                return "file:///home/ferram/.local/share/icons/nba-playoffs.svg";
-            return "file:///home/ferram/.local/share/icons/nba.svg";
+                return Paths.icons + "nba-playoffs.svg";
+            return Paths.icons + "nba.svg";
         }
         if (isBirthday) {
             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23ec4899' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8'/><path d='M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1'/><path d='M2 21h20'/><path d='M7 8v3'/><path d='M12 8v3'/><path d='M17 8v3'/><path d='M7 4h.01'/><path d='M12 4h.01'/><path d='M17 4h.01'/></svg>";
@@ -77,13 +77,13 @@ Item {
         if (isCommunity) {
             if (logoLow === "fof-qro") return "file://" + Quickshell.shellPath("icons/community-fof-qro.svg");
             if (logoLow === "claude") return "file://" + Quickshell.shellPath("icons/claude.png");
-            if (logoLow === "devin") return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+            if (logoLow === "devin") return Paths.icons + "devin-desktop.png";
             if (logoLow === "gdg") return "file://" + Quickshell.shellPath("icons/community-gdg.svg");
             if (logoLow === "default") return "file://" + Quickshell.shellPath("icons/community-default.svg");
             const full = titleLow + " " + notesLow;
             if (full.indexOf("figma") !== -1 || full.indexOf("fof") !== -1) return "file://" + Quickshell.shellPath("icons/community-fof-qro.svg");
             if (full.indexOf("claude") !== -1 || full.indexOf("anthropic") !== -1) return "file://" + Quickshell.shellPath("icons/claude.png");
-            if (full.indexOf("devin") !== -1 || full.indexOf("cognition") !== -1) return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+            if (full.indexOf("devin") !== -1 || full.indexOf("cognition") !== -1) return Paths.icons + "devin-desktop.png";
             if (full.indexOf("gdg") !== -1 || full.indexOf("google developer") !== -1 || full.indexOf("devfest") !== -1 || full.indexOf("google") !== -1) return "file://" + Quickshell.shellPath("icons/community-gdg.svg");
             return "file://" + Quickshell.shellPath("icons/community-default.svg");
         }

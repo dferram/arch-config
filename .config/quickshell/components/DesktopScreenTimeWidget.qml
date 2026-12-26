@@ -57,7 +57,7 @@ Rectangle {
     // Fetch stats
     Process {
         id: statsProc
-        command: ["/home/ferram/.local/bin/hypr-screentime", "stats", "--json"]
+        command: [Paths.bin + "hypr-screentime", "stats", "--json"]
         running: false
         stdout: StdioCollector {
             onTextChanged: {
@@ -104,7 +104,7 @@ Rectangle {
 
     Process {
         id: guiProc
-        command: ["/home/ferram/.local/bin/hypr-screentime-gui"]
+        command: [Paths.bin + "hypr-screentime-gui"]
     }
 
     MouseArea {

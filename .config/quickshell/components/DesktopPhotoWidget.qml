@@ -39,6 +39,10 @@ Item {
     property bool isHovered: false
     property bool selectorOpen: false
     property var availableAlbums: []
+    property int hiddenCount: 0
+    property bool menuOpen: false
+    property real menuX: 0
+    property real menuY: 0
 
     property string widgetTheme: "glass"
     property string widgetColorMode: "dark"
@@ -112,6 +116,7 @@ Item {
 
     onSelectorOpenChanged: {
         if (root.selectorOpen) {
+            root.menuOpen = false;
             singleClickTimer.stop();
             if (!loadAlbumsListProc.running) loadAlbumsListProc.running = true;
             // Preserve current photo if already loaded instead of randomizing a new one
@@ -125,6 +130,10 @@ Item {
                 root.wrapper.overlay.requestsKeyboardFocus = false;
             }
         }
+    }
+
+    onIsLiveChanged: {
+        if (!root.isLive) root.menuOpen = false;
     }
 
     function applyWidgetState(d) {
@@ -148,6 +157,7 @@ Item {
         if (d.fit_mode !== undefined) root.fitMode = d.fit_mode;
         if (d.photo_subfolder !== undefined) root.photoSubfolder = d.photo_subfolder;
         if (d.photo_filename !== undefined) root.photoFilename = d.photo_filename;
+        if (d.hidden_count !== undefined) root.hiddenCount = d.hidden_count;
     }
 
     onCurrentPhotoChanged: {
@@ -283,6 +293,20 @@ Item {
         }
     }
 
+    Process {
+        id: hideProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let txt = text.trim();
+                if (!txt) return;
+                try {
+                    let d = JSON.parse(txt);
+                    root.applyWidgetState(d);
+                } catch(e) {}
+            }
+        }
+    }
+
     // Dedicated process for setting album folder directly
     Process {
         id: setFolderProc
@@ -403,6 +427,25 @@ Item {
         }
     }
 
+    function runHideCommand(args) {
+        root.menuOpen = false;
+        if (hideProc.running) return;
+        hideProc.command = ["python3", Quickshell.shellPath("scripts/desktop-widgets-helper.py")].concat(args);
+        hideProc.running = true;
+    }
+
+    function hideCurrentPhoto() {
+        if (root.currentPhotoRaw() !== "") root.runHideCommand(["photos-hide", root.widgetId, root.currentPhotoRaw()]);
+    }
+
+    function unhideLast() {
+        root.runHideCommand(["photos-unhide-last", root.widgetId]);
+    }
+
+    function unhideAll() {
+        root.runHideCommand(["photos-unhide-all", root.widgetId, root.currentPhotoRaw()]);
+    }
+
     function setFolder(fPath) {
         setFolderProc.command = ["python3", Quickshell.shellPath("scripts/desktop-widgets-helper.py"), "photos-set-folder", root.widgetId, fPath];
         setFolderProc.running = true;
@@ -459,7 +502,7 @@ Item {
         id: autoRotateTimer
         interval: Math.max(5000, root.intervalSecs * 1000)
         repeat: true
-        running: root.isLive && root.totalPhotos > 1 && !root.selectorOpen && root.intervalSecs > 0
+        running: root.isLive && root.totalPhotos > 1 && !root.selectorOpen && !root.menuOpen && root.intervalSecs > 0
         onTriggered: root.nextPhoto()
     }
 
@@ -694,14 +737,24 @@ Item {
         anchors.fill: parent
         hoverEnabled: false
         cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.ArrowCursor
-        acceptedButtons: Qt.LeftButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         z: 2
 
         property real startScreenX: 0
         property real startScreenY: 0
         property bool isDragging: false
+        property bool dismissedMenu: false
 
         onPressed: (mouse) => {
+            if (mouse.button === Qt.RightButton) {
+                singleClickTimer.stop();
+                if (!root.selectorOpen && !isDragging) {
+                    root.menuX = mouse.x;
+                    root.menuY = mouse.y;
+                    root.menuOpen = true;
+                }
+                return;
+            }
             if (mouse.button !== Qt.LeftButton) return;
             let targetParent = (root.wrapper && root.wrapper.parent) ? root.wrapper.parent : root.parent;
             let pt = mapToItem(targetParent, mouse.x, mouse.y);
@@ -743,12 +796,18 @@ Item {
         }
 
         onReleased: (mouse) => {
+            if (mouse.button !== Qt.LeftButton) return;
+            dismissedMenu = false;
             if (isDragging) {
                 isDragging = false;
+                root.menuOpen = false;
                 if (root.wrapper) {
                     root.wrapper.endDrag();
                 }
-            } else if (mouse.button === Qt.LeftButton) {
+            } else if (root.menuOpen) {
+                root.menuOpen = false;
+                dismissedMenu = true;
+            } else {
                 // Single click advances photo
                 if (!root.selectorOpen) singleClickTimer.restart();
             }
@@ -762,8 +821,110 @@ Item {
         }
 
         onClicked: (mouse) => {
-            if (mouse.button !== Qt.LeftButton || isDragging) return;
+            if (mouse.button !== Qt.LeftButton || isDragging || dismissedMenu) return;
             if (!loadAlbumProc.running) loadAlbumProc.running = true;
+        }
+    }
+
+    Rectangle {
+        id: photoMenu
+        z: 6
+        width: 176
+        height: menuColumn.height + 8
+        x: Math.max(8, Math.min(root.width - width - 8, root.menuX))
+        y: Math.max(8, Math.min(root.height - height - 8, root.menuY))
+        radius: root.isRetro ? 10 : theme.radius
+        color: root.isRetro ? (root.isLight ? "#ffffff" : "#151e2b") : Qt.rgba(18/255, 21/255, 32/255, 0.97)
+        border.color: root.isRetro ? (root.isLight ? "#b9c2ce" : "#243244") : theme.border
+        border.width: 1
+        clip: true
+        enabled: root.menuOpen
+        visible: opacity > 0.01
+        opacity: root.menuOpen ? 1 : 0
+        scale: root.menuOpen ? 1 : 0.96
+        transformOrigin: Item.TopLeft
+
+        Behavior on opacity {
+            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+        }
+        Behavior on scale {
+            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+        }
+
+        Column {
+            id: menuColumn
+            y: 4
+            width: parent.width
+
+            Repeater {
+                model: [
+                    { "label": "Don't show again", "shown": true, "usable": root.currentPhotoRaw() !== "" },
+                    { "label": "Restore last hidden", "shown": root.hiddenCount > 0, "usable": true },
+                    { "label": "Restore all hidden (" + root.hiddenCount + ")", "shown": root.hiddenCount > 1, "usable": true }
+                ]
+                delegate: Item {
+                    id: menuRow
+                    required property var modelData
+                    required property int index
+                    readonly property int dividerHeight: index === 1 ? 1 : 0
+                    width: menuColumn.width
+                    height: 32 + dividerHeight
+                    visible: modelData.shown
+
+                    Rectangle {
+                        width: parent.width
+                        height: menuRow.dividerHeight
+                        color: root.isRetro ? (root.isLight ? "#e2e6ec" : "#233042") : theme.borderSubtle
+                    }
+
+                    Item {
+                        y: menuRow.dividerHeight
+                        width: parent.width
+                        height: 32
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.leftMargin: root.isRetro ? 1 : 4
+                            anchors.rightMargin: root.isRetro ? 1 : 4
+                            radius: root.isRetro ? 0 : 6
+                            visible: rowMa.containsMouse
+                            color: root.isRetro ? (root.isLight ? "#eef2f8" : "#1d293a") : theme.surfaceHover
+                        }
+
+                        Text {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            verticalAlignment: Text.AlignVCenter
+                            text: menuRow.modelData.label
+                            color: root.isRetro ? (root.isLight ? "#0f172a" : "#ffffff") : theme.text
+                            opacity: menuRow.modelData.usable ? 1 : 0.4
+                            font.family: theme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            elide: Text.ElideRight
+                        }
+
+                        MouseArea {
+                            id: rowMa
+                            anchors.fill: parent
+                            enabled: menuRow.modelData.usable
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (menuRow.index === 0) root.hideCurrentPhoto();
+                                else if (menuRow.index === 1) root.unhideLast();
+                                else root.unhideAll();
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

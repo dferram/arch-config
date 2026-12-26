@@ -146,25 +146,25 @@ Item {
     property string spotifySvgUri: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><g transform='translate(12, 12) scale(0.78) translate(-12, -12)'><path fill-rule='evenodd' clip-rule='evenodd' d='M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z' fill='%231ed760'/></g></svg>"
 
     // Official GitHub Octocat SVG (Pure White vector, transparent background)
-    property string githubSvgUri: "file:///home/ferram/.local/share/icons/github.svg"
+    property string githubSvgUri: Paths.icons + "github.svg"
 
     // Official Git SVG
     property string gitSvgUri: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='%23F05032'><path d='M13.09 23.549a1.54 1.54 0 0 1-2.18 0L.451 13.089a1.54 1.54 0 0 1 0-2.179l7.191-7.19 2.733 2.733a1.85 1.85 0 0 0 .964 2.326v6.66a1.849 1.849 0 1 0 1.54 0V8.957l2.508 2.508a1.85 1.85 0 1 0 1.09-1.09l-2.634-2.634a1.85 1.85 0 0 0-2.378-2.377L8.73 2.63 10.91.451a1.54 1.54 0 0 1 2.179 0l10.459 10.46a1.54 1.54 0 0 1 0 2.179z'/></svg>"
 
     // Official Node.js SVG
-    property string nodeSvgUri: "file:///home/ferram/.local/share/icons/node.svg"
+    property string nodeSvgUri: Paths.icons + "node.svg"
 
     // Official Swagger API SVG
-    property string swaggerSvgUri: "file:///home/ferram/.local/share/icons/swagger.svg"
+    property string swaggerSvgUri: Paths.icons + "swagger.svg"
 
     // Official Colgate-Palmolive 8-bit SVG
-    property string cpSvgUri: "file:///home/ferram/.local/share/icons/cp.svg"
+    property string cpSvgUri: Paths.icons + "cp.svg"
 
     // Official Troyanos UAQ SVG
-    property string troyanosSvgUri: "file:///home/ferram/.local/share/icons/troyanos.svg"
+    property string troyanosSvgUri: Paths.icons + "troyanos.svg"
 
     // Spider-Man logo (shown when a window/tab title mentions him)
-    property string spiderUri: "file:///home/ferram/.local/share/icons/spiderman.png"
+    property string spiderUri: Paths.icons + "spiderman.png"
     property var spiderKeywords: ["spider-man", "spiderman", "spider man", "spider.man", "spider_man", "hombre araña", "hombre arana", "peter parker", "miles morales", "spider-verse", "spiderverse"]
 
     // Miles Morales logo for Spider-Verse film content specifically (checked before generic Spider-Man)
@@ -172,50 +172,50 @@ Item {
     property var spiderVerseKeywords: ["spider-verse", "spiderverse", "spider verse", "into the spider", "across the spider", "beyond the spider", "miles morales", "gwen stacy", "spider-gwen", "spider gwen", "spider-punk", "spider punk", "hobie brown", "pavitr", "spider-ham", "spider-noir", "spider noir", "peni parker", "miguel o'hara", "miguel ohara", "spider-society", "spider society"]
 
     // Doctor Doom logo (shown when a window/tab title mentions Doom/Doomsday)
-    property string doomUri: "file:///home/ferram/.local/share/icons/doom.png"
+    property string doomUri: Paths.icons + "doom.png"
     property var doomKeywords: ["doomsday", "doctor doom", "dr doom", "dr. doom", "victor von doom", "von doom", "avengers: doomsday", "avengers doomsday", "doom slayer", "doomguy", "fantastic four: first steps"]
 
     // Franchise/hero emblems — same content-brand priority as F1/NBA/Spider/Doom
     property var heroRules: HeroIcons.heroRules
 
     // Official Kitty Terminal SVG
-    property string kittySvgUri: "file:///home/ferram/.local/share/icons/kitty.svg"
+    property string kittySvgUri: Paths.icons + "kitty.svg"
 
     // Official Visual Studio Code SVG
-    property string vscodeSvgUri: "file:///home/ferram/.local/share/icons/vscode.svg"
+    property string vscodeSvgUri: Paths.icons + "vscode.svg"
 
     // Google SVG (retro glossy tile in iOS 6 mode, same art as AppLauncher web search)
     property string googleSvgUri: root.isRetro
         ? Quickshell.shellPath("icons/google-retro.svg")
-        : "file:///home/ferram/.local/share/icons/google.svg"
+        : Paths.icons + "google.svg"
 
     // Chromium SVG (retro mode shows the Google logo instead)
     property string chromiumSvgUri: root.isRetro
         ? root.googleSvgUri
-        : "file:///home/ferram/.local/share/icons/chromium.svg"
+        : Paths.icons + "chromium.svg"
 
     // Google Cloud (console, qwiklabs labs, skills boost)
-    property string gcpUri: "file:///home/ferram/.local/share/icons/google-cloud.png"
+    property string gcpUri: Paths.icons + "google-cloud.png"
 
     // AWS + Azure (consoles, academies, learn portals)
-    property string awsUri: "file:///home/ferram/.local/share/icons/aws.svg"
-    property string azureUri: "file:///home/ferram/.local/share/icons/azure.png"
+    property string awsUri: Paths.icons + "aws.svg"
+    property string azureUri: Paths.icons + "azure.png"
 
     // Official Formula 1 and NBA icons
     property string f1SvgUri: root.isRetro
         ? Quickshell.shellPath(root.isLight ? "icons/f1-retro.svg" : "icons/f1-retro-white.svg")
-        : "file:///home/ferram/.local/share/icons/f1.png"
+        : Paths.icons + "f1.png"
     property string nbaSvgUri: root.isRetro
         ? Quickshell.shellPath("icons/nba-retro.svg")
-        : "file:///home/ferram/.local/share/icons/nba.svg"
+        : Paths.icons + "nba.svg"
     property string instagramSvgUri: root.isRetro
         ? Quickshell.shellPath("icons/instagram-retro.png")
-        : "file:///home/ferram/.local/share/icons/instagram.svg"
+        : Paths.icons + "instagram.svg"
 
     // Official Muse AI (Meta) Avatar PNG, Meta AI Ring SVG and NASA Meatball PNG
-    property string museSvgUri: "file:///home/ferram/.local/share/icons/muse.png"
-    property string metaAiSvgUri: "file:///home/ferram/.local/share/icons/meta-ai.svg"
-    property string nasaSvgUri: "file:///home/ferram/.local/share/icons/nasa.png"
+    property string museSvgUri: Paths.icons + "muse.png"
+    property string metaAiSvgUri: Paths.icons + "meta-ai.svg"
+    property string nasaSvgUri: Paths.icons + "nasa.png"
 
     // Rules to dynamically detect active browser tabs by window title
     property var webTabRules: [
@@ -232,44 +232,44 @@ Item {
         { keywords: ["troyanos", "uaq"], icon: root.troyanosSvgUri },
         { keywords: ["swagger", "swagger-ui", "api-docs", "/docs", "openapi"], icon: root.swaggerSvgUri },
         { keywords: ["youtube", "youtu.be", "music.youtube"], icon: root.isRetro ? Quickshell.shellPath("icons/youtube-retro.svg") : Quickshell.shellPath("icons/youtube-glass.svg") },
-        { keywords: ["whatsapp", "web.whatsapp"], icon: "file:///home/ferram/.local/share/icons/whatsapp.svg" },
+        { keywords: ["whatsapp", "web.whatsapp"], icon: Paths.icons + "whatsapp.svg" },
         { keywords: ["instagram"], icon: root.instagramSvgUri },
-        { keywords: ["chatgpt", "openai"], icon: "file:///home/ferram/.local/share/icons/chatgpt.svg" },
-        { keywords: ["codex", "codex.openai"], icon: "file:///home/ferram/.local/share/icons/chatgpt.svg" },
-        { keywords: ["claude", "anthropic"], icon: "file:///home/ferram/.local/share/icons/claude.png" },
-        { keywords: ["gemini", "bard.google"], icon: "file:///home/ferram/.local/share/icons/gemini.svg" },
+        { keywords: ["chatgpt", "openai"], icon: Paths.icons + "chatgpt.svg" },
+        { keywords: ["codex", "codex.openai"], icon: Paths.icons + "chatgpt.svg" },
+        { keywords: ["claude", "anthropic"], icon: Paths.icons + "claude.png" },
+        { keywords: ["gemini", "bard.google"], icon: Paths.icons + "gemini.svg" },
         { keywords: ["muse.ai", "agent.meta.ai"], pattern: /(?:^|[^a-z0-9])muse(?:$|[^a-z0-9])/, icon: root.museSvgUri },
         { keywords: ["meta ai", "meta.ai"], icon: root.metaAiSvgUri },
         { keywords: ["spotify"], icon: root.spotifySvgUri },
-        { keywords: ["pgadmin", "postgresql", "postgres", "psql", "5050", "localhost:5050", "localhost:5432", "5432", "dbeaver", "datagrip", "postico", "tableplus"], icon: "file:///home/ferram/.local/share/icons/postgresql.svg" },
-        { keywords: ["docker", "lazydocker", "portainer", "hub.docker"], icon: "file:///home/ferram/.local/share/icons/docker.svg" },
-        { keywords: ["linkedin", "linked in"], icon: "file:///home/ferram/.local/share/icons/linkedin.svg" },
-        { keywords: ["leetcode"], icon: "file:///home/ferram/.local/share/icons/leetcode.svg" },
-        { keywords: ["stack overflow", "stackoverflow"], icon: "file:///home/ferram/.local/share/icons/stackoverflow.svg" },
-        { keywords: ["reddit"], icon: "file:///home/ferram/.local/share/icons/reddit.svg" },
-        { keywords: ["twitter", "x.com", " x - "], icon: "file:///home/ferram/.local/share/icons/x.svg" },
-        { keywords: ["twitch"], icon: "file:///home/ferram/.local/share/icons/twitch.svg" },
-        { keywords: ["netflix"], icon: "file:///home/ferram/.local/share/icons/netflix.svg" },
-        { keywords: ["hbo max", "hbomax", "max.com"], icon: "file:///home/ferram/.local/share/icons/hbo.svg" },
-        { keywords: ["disney+", "disneyplus", "disney plus", "disney video"], icon: "file:///home/ferram/.local/share/icons/disney.svg" },
-        { keywords: ["prime video", "amazon prime", "primevideo"], icon: "file:///home/ferram/.local/share/icons/prime.svg" },
-        { keywords: ["notion"], icon: "file:///home/ferram/.local/share/icons/notion.svg" },
-        { keywords: ["discord"], icon: "file:///home/ferram/.local/share/icons/discord.svg" },
-        { keywords: ["telegram", "web.telegram"], icon: "file:///home/ferram/.local/share/icons/telegram.svg" },
-        { keywords: ["soundcloud"], icon: "file:///home/ferram/.local/share/icons/soundcloud.svg" },
+        { keywords: ["pgadmin", "postgresql", "postgres", "psql", "5050", "localhost:5050", "localhost:5432", "5432", "dbeaver", "datagrip", "postico", "tableplus"], icon: Paths.icons + "postgresql.svg" },
+        { keywords: ["docker", "lazydocker", "portainer", "hub.docker"], icon: Paths.icons + "docker.svg" },
+        { keywords: ["linkedin", "linked in"], icon: Paths.icons + "linkedin.svg" },
+        { keywords: ["leetcode"], icon: Paths.icons + "leetcode.svg" },
+        { keywords: ["stack overflow", "stackoverflow"], icon: Paths.icons + "stackoverflow.svg" },
+        { keywords: ["reddit"], icon: Paths.icons + "reddit.svg" },
+        { keywords: ["twitter", "x.com", " x - "], icon: Paths.icons + "x.svg" },
+        { keywords: ["twitch"], icon: Paths.icons + "twitch.svg" },
+        { keywords: ["netflix"], icon: Paths.icons + "netflix.svg" },
+        { keywords: ["hbo max", "hbomax", "max.com"], icon: Paths.icons + "hbo.svg" },
+        { keywords: ["disney+", "disneyplus", "disney plus", "disney video"], icon: Paths.icons + "disney.svg" },
+        { keywords: ["prime video", "amazon prime", "primevideo"], icon: Paths.icons + "prime.svg" },
+        { keywords: ["notion"], icon: Paths.icons + "notion.svg" },
+        { keywords: ["discord"], icon: Paths.icons + "discord.svg" },
+        { keywords: ["telegram", "web.telegram"], icon: Paths.icons + "telegram.svg" },
+        { keywords: ["soundcloud"], icon: Paths.icons + "soundcloud.svg" },
         { keywords: ["google cloud", "cloud.google", "console.cloud", "gcp", "qwiklabs", "cloud shell", "cloudshell", "cloud skills boost", "cloudskillsboost", "vertex ai", "bigquery"], icon: root.gcpUri },
         { keywords: ["amazon web services", "aws.amazon", "console.aws", "aws academy", "awsacademy", "aws console", "aws summit", "aws training", "skillbuilder", "aws certification", "aws cloud"], pattern: /\baws\b/i, icon: root.awsUri },
         { keywords: ["azure", "microsoft azure", "portal.azure", "azure.microsoft", "azure devops", "dev.azure", "az-900", "dp-203", "data factory", "synapse"], icon: root.azureUri },
-        { keywords: ["gmail", "mail.google"], icon: "file:///home/ferram/.local/share/icons/gmail.svg" },
-        { keywords: ["classroom", "google classroom"], icon: "file:///home/ferram/.local/share/icons/classroom.svg" },
-        { keywords: ["google docs", "docs.google", "documentos de google", "documento de google"], icon: "file:///home/ferram/.local/share/icons/docs.svg" },
-        { keywords: ["google sheets", "sheets.google", "hojas de cálculo de google", "hoja de cálculo de google", "hojas de calculo"], icon: "file:///home/ferram/.local/share/icons/sheets.svg" },
-        { keywords: ["google slides", "slides.google", "presentaciones de google", "presentación de google", "presentacion de google"], icon: "file:///home/ferram/.local/share/icons/slides.svg" },
-        { keywords: ["google drive", "drive.google", "mi unidad", "my drive"], icon: "file:///home/ferram/.local/share/icons/drive.svg" },
-        { keywords: ["google meet", "meet.google", "meet - "], icon: "file:///home/ferram/.local/share/icons/meet.svg" },
-        { keywords: ["google calendar", "calendar.google", "calendario de google"], icon: "file:///home/ferram/.local/share/icons/calendar.svg" },
-        { keywords: ["google forms", "forms.google", "formularios de google", "formulario de google"], icon: "file:///home/ferram/.local/share/icons/forms.svg" },
-        { keywords: ["google keep", "keep.google"], icon: "file:///home/ferram/.local/share/icons/keep.svg" },
+        { keywords: ["gmail", "mail.google"], icon: Paths.icons + "gmail.svg" },
+        { keywords: ["classroom", "google classroom"], icon: Paths.icons + "classroom.svg" },
+        { keywords: ["google docs", "docs.google", "documentos de google", "documento de google"], icon: Paths.icons + "docs.svg" },
+        { keywords: ["google sheets", "sheets.google", "hojas de cálculo de google", "hoja de cálculo de google", "hojas de calculo"], icon: Paths.icons + "sheets.svg" },
+        { keywords: ["google slides", "slides.google", "presentaciones de google", "presentación de google", "presentacion de google"], icon: Paths.icons + "slides.svg" },
+        { keywords: ["google drive", "drive.google", "mi unidad", "my drive"], icon: Paths.icons + "drive.svg" },
+        { keywords: ["google meet", "meet.google", "meet - "], icon: Paths.icons + "meet.svg" },
+        { keywords: ["google calendar", "calendar.google", "calendario de google"], icon: Paths.icons + "calendar.svg" },
+        { keywords: ["google forms", "forms.google", "formularios de google", "formulario de google"], icon: Paths.icons + "forms.svg" },
+        { keywords: ["google keep", "keep.google"], icon: Paths.icons + "keep.svg" },
         { keywords: ["google search", "búsqueda de google", "busqueda de google", "google"], icon: root.googleSvgUri },
         { keywords: ["chrome://", "about:blank", "new tab - chromium", "nueva pestaña"], icon: root.chromiumSvgUri }
     ]
@@ -336,7 +336,7 @@ Item {
             return root.nasaSvgUri;
         }
         if (h === "stackoverflow.com" || h.endsWith(".stackoverflow.com")) {
-            return "file:///home/ferram/.local/share/icons/stackoverflow.svg";
+            return Paths.icons + "stackoverflow.svg";
         }
         if (h === "cloud.google.com" || h.endsWith(".cloud.google.com") ||
             h === "qwiklabs.com" || h.endsWith(".qwiklabs.com") ||
@@ -395,7 +395,7 @@ Item {
             if (proc === "devin" || proc === "devin-cli" ||
                 (!proc && /^devin(?:\s|$)/.test(titleLower))) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/devin-desktop.png",
+                    icon: Paths.icons + "devin-desktop.png",
                     isTerminal: true,
                     isAi: true
                 };
@@ -403,7 +403,7 @@ Item {
             // OpenAI Codex CLI -> ChatGPT logo (must be checked before agy: it was being swallowed by it)
             if (proc.indexOf("codex") !== -1 || /(^|[\s\-_/])codex($|[\s\-_/])/.test(titleLower)) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/chatgpt.svg",
+                    icon: Paths.icons + "chatgpt.svg",
                     isTerminal: true,
                     isAi: true
                 };
@@ -412,7 +412,7 @@ Item {
             if (proc.indexOf("agy") !== -1 || proc.indexOf("antigravity") !== -1 ||
                 titleLower === "agy" || titleLower.startsWith("agy ") || titleLower.indexOf(" agy") !== -1 || titleLower.indexOf("antigravity") !== -1) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/antigravity.png",
+                    icon: Paths.icons + "antigravity.png",
                     isTerminal: true,
                     isAi: true
                 };
@@ -421,7 +421,7 @@ Item {
             if (proc.indexOf("gemini") !== -1 || proc.indexOf("bard") !== -1 ||
                 titleLower.indexOf("gemini") !== -1 || titleLower.indexOf("bard") !== -1) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/gemini.svg",
+                    icon: Paths.icons + "gemini.svg",
                     isTerminal: true,
                     isAi: true
                 };
@@ -430,7 +430,7 @@ Item {
             if (proc.indexOf("claude") !== -1 || proc.indexOf("anthropic") !== -1 ||
                 titleLower.indexOf("claude") !== -1 || titleLower.indexOf("anthropic") !== -1) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/claude.png",
+                    icon: Paths.icons + "claude.png",
                     isTerminal: true,
                     isAi: true
                 };
@@ -440,7 +440,7 @@ Item {
                 titleLower.indexOf("chatgpt") !== -1 || titleLower.indexOf("openai") !== -1 || 
                 titleLower.indexOf("sgpt") !== -1 || titleLower === "gpt" || titleLower.startsWith("gpt ")) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/chatgpt.svg",
+                    icon: Paths.icons + "chatgpt.svg",
                     isTerminal: true,
                     isAi: true
                 };
@@ -448,7 +448,7 @@ Item {
             // OpenAI Codex CLI
             if (proc.indexOf("openai-codex") !== -1 || titleLower.indexOf("openai-codex") !== -1) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/chatgpt.svg",
+                    icon: Paths.icons + "chatgpt.svg",
                     isTerminal: true,
                     isAi: true
                 };
@@ -456,7 +456,7 @@ Item {
             // Ollama
             if (proc.indexOf("ollama") !== -1 || titleLower.indexOf("ollama") !== -1) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/ollama.svg",
+                    icon: Paths.icons + "ollama.svg",
                     isTerminal: true,
                     isAi: true
                 };
@@ -464,7 +464,7 @@ Item {
             // GitHub Copilot CLI
             if (proc.indexOf("copilot") !== -1 || titleLower.indexOf("copilot") !== -1 || titleLower.indexOf("gh copilot") !== -1) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/copilot.svg",
+                    icon: Paths.icons + "copilot.svg",
                     isTerminal: true,
                     isAi: true
                 };
@@ -472,7 +472,7 @@ Item {
             // DeepSeek CLI
             if (proc.indexOf("deepseek") !== -1 || titleLower.indexOf("deepseek") !== -1) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/deepseek.svg",
+                    icon: Paths.icons + "deepseek.svg",
                     isTerminal: true,
                     isAi: true
                 };
@@ -480,7 +480,7 @@ Item {
             // OpenCode CLI
             if (proc.indexOf("opencode") !== -1 || titleLower.indexOf("opencode") !== -1) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/opencode.png",
+                    icon: Paths.icons + "opencode.png",
                     isTerminal: true,
                     isAi: true
                 };
@@ -492,7 +492,7 @@ Item {
                 titleLower.indexOf("agent messaging") !== -1 ||
                 /(?:^|[\s])deck(?:\s|$)/.test(titleLower)) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/deck.png",
+                    icon: Paths.icons + "deck.png",
                     isTerminal: true,
                     isAi: true
                 };
@@ -502,7 +502,7 @@ Item {
                 titleLower.indexOf("aider") !== -1 || titleLower.indexOf("interpreter") !== -1 || 
                 titleLower.indexOf("llm") !== -1 || titleLower.indexOf("fabric") !== -1 || titleLower.indexOf("mods") !== -1) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/gemini.svg",
+                    icon: Paths.icons + "gemini.svg",
                     isTerminal: true,
                     isAi: true
                 };
@@ -541,7 +541,7 @@ Item {
                 titleLower.indexOf("docker") !== -1 || titleLower.indexOf("lazydocker") !== -1 || 
                 titleLower.indexOf("podman") !== -1 || titleLower.indexOf("container") !== -1) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/docker.svg",
+                    icon: Paths.icons + "docker.svg",
                     isTerminal: true,
                     isAi: false
                 };
@@ -592,7 +592,7 @@ Item {
             // Audio visualizer: cava
             if (proc.indexOf("cava") !== -1 || titleLower.indexOf("cava") !== -1) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/soundcloud.svg",
+                    icon: Paths.icons + "soundcloud.svg",
                     isTerminal: true,
                     isAi: false
                 };
@@ -601,7 +601,7 @@ Item {
             if (proc.indexOf("psql") !== -1 || proc.indexOf("postgres") !== -1 ||
                 titleLower.indexOf("psql") !== -1 || titleLower.indexOf("postgres") !== -1) {
                 return {
-                    icon: "file:///home/ferram/.local/share/icons/postgresql.svg",
+                    icon: Paths.icons + "postgresql.svg",
                     isTerminal: true,
                     isAi: false
                 };
@@ -680,7 +680,7 @@ Item {
         }
         // Antigravity IDE (GUI)
         if (lower.indexOf("antigravity") !== -1) {
-            let agIcon = "file:///home/ferram/.local/share/icons/antigravity.png";
+            let agIcon = Paths.icons + "antigravity.png";
             return { icon: agIcon, isTerminal: false, isAi: true };
         }
 
@@ -694,26 +694,26 @@ Item {
 
         // OpenAI Codex
         if (lower.indexOf("openai-codex") !== -1 || titleLower.indexOf("openai-codex") !== -1) {
-            return { icon: "file:///home/ferram/.local/share/icons/chatgpt.svg", isTerminal: false, isAi: true };
+            return { icon: Paths.icons + "chatgpt.svg", isTerminal: false, isAi: true };
         }
 
         // Docker Desktop / GUI
         if (lower.indexOf("docker") !== -1 || lower.indexOf("lazydocker") !== -1 || lower.indexOf("podman") !== -1 ||
             titleLower.indexOf("docker") !== -1 || titleLower.indexOf("lazydocker") !== -1 || titleLower.indexOf("podman") !== -1 ||
             titleLower.indexOf("container") !== -1) {
-            return { icon: "file:///home/ferram/.local/share/icons/docker.svg", isTerminal: false, isAi: false };
+            return { icon: Paths.icons + "docker.svg", isTerminal: false, isAi: false };
         }
 
         // PostgreSQL & pgAdmin
         if (lower.indexOf("pgadmin") !== -1 || lower.indexOf("postgres") !== -1 || lower.indexOf("psql") !== -1 ||
             lower.indexOf("dbeaver") !== -1 || lower.indexOf("datagrip") !== -1 ||
             titleLower.indexOf("pgadmin") !== -1 || titleLower.indexOf("postgres") !== -1 || titleLower.indexOf("psql") !== -1) {
-            return { icon: "file:///home/ferram/.local/share/icons/postgresql.svg", isTerminal: false, isAi: false };
+            return { icon: Paths.icons + "postgresql.svg", isTerminal: false, isAi: false };
         }
 
         // LinkedIn
         if (lower.indexOf("linkedin") !== -1 || titleLower.indexOf("linkedin") !== -1) {
-            return { icon: "file:///home/ferram/.local/share/icons/linkedin.svg", isTerminal: false, isAi: false };
+            return { icon: Paths.icons + "linkedin.svg", isTerminal: false, isAi: false };
         }
 
         // Spotify
@@ -723,7 +723,7 @@ Item {
 
         // Stremio
         if (lower.indexOf("stremio") !== -1 || titleLower.indexOf("stremio") !== -1) {
-            return { icon: "file:///home/ferram/.local/share/icons/stremio.svg", isTerminal: false, isAi: false };
+            return { icon: Paths.icons + "stremio.svg", isTerminal: false, isAi: false };
         }
 
         // GitHub (fallback for non-browser windows or PWAs)
@@ -772,13 +772,13 @@ Item {
             return { icon: "file:///usr/share/icons/hicolor/scalable/apps/filezilla.svg", isTerminal: false, isAi: false };
         }
         if (lower.indexOf("whatsapp") !== -1 || titleLower.indexOf("whatsapp") !== -1) {
-            return { icon: "file:///home/ferram/.local/share/icons/whatsapp.svg", isTerminal: false, isAi: false };
+            return { icon: Paths.icons + "whatsapp.svg", isTerminal: false, isAi: false };
         }
         if (lower.indexOf("instagram") !== -1 || titleLower.indexOf("instagram") !== -1) {
             return { icon: root.instagramSvgUri, isTerminal: false, isAi: false };
         }
         if (lower.indexOf("hypr") !== -1 || lower.indexOf("arch") !== -1) {
-            return { icon: "file:///home/ferram/.local/share/icons/arch.svg", isTerminal: false, isAi: false };
+            return { icon: Paths.icons + "arch.svg", isTerminal: false, isAi: false };
         }
         if (lower.indexOf("dolphin") !== -1) {
             return { icon: Quickshell.iconPath("org.kde.dolphin", true) || Quickshell.iconPath("system-file-manager", true), isTerminal: false, isAi: false };
@@ -800,7 +800,7 @@ Item {
         let icon = Quickshell.iconPath(cls, true) || Quickshell.iconPath(lower, true);
         if (icon) return { icon: icon, isTerminal: false, isAi: false };
 
-        return { icon: "file:///home/ferram/.local/share/icons/arch.svg", isTerminal: false, isAi: false };
+        return { icon: Paths.icons + "arch.svg", isTerminal: false, isAi: false };
     }
 
     function resolveAppIcon(client) {
@@ -881,7 +881,7 @@ Item {
 
     Process {
         id: clientsProc
-        command: ["/home/ferram/.local/bin/hypr-clients"]
+        command: [Paths.bin + "hypr-clients"]
         running: true
         stdout: StdioCollector {
             function handleOutput(raw) {

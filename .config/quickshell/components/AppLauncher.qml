@@ -130,15 +130,15 @@ PanelWindow {
 
         const engines = {
             "yt":   { name: "YouTube",          color: "#ef4444", icon: retro ? Quickshell.shellPath("icons/youtube-retro.svg") : Quickshell.shellPath("icons/youtube-glass.svg"), home: "https://www.youtube.com", url: "https://www.youtube.com/results?search_query=" },
-            "g":    { name: "Google",           color: "#3b82f6", icon: retro ? retroGoogle : "file:///home/ferram/.local/share/icons/google.svg", home: "https://www.google.com", url: "https://www.google.com/search?q=" },
-            "gh":   { name: "GitHub",           color: "#a855f7", icon: retro ? retroGithub : "file:///home/ferram/.local/share/icons/github.svg", home: "https://github.com", url: "https://github.com/search?q=" },
-            "arch": { name: "ArchWiki",         color: "#1793d1", icon: retro ? retroArch : "file:///home/ferram/.local/share/icons/arch.svg", home: "https://wiki.archlinux.org", url: "https://wiki.archlinux.org/index.php?search=" },
-            "aur":  { name: "AUR",              color: "#0ea5e9", icon: retro ? retroArch : "file:///home/ferram/.local/share/icons/arch.svg", home: "https://aur.archlinux.org", url: "https://aur.archlinux.org/packages?K=" },
-            "so":   { name: "Stack Overflow",   color: "#f48024", icon: retro ? retroSo : "file:///home/ferram/.local/share/icons/stackoverflow.svg", home: "https://stackoverflow.com", url: "https://stackoverflow.com/search?q=" },
-            "npm":  { name: "npm",              color: "#cb3837", icon: retro ? retroNpm : "file:///home/ferram/.local/share/icons/github.svg", home: "https://www.npmjs.com", url: "https://www.npmjs.com/search?q=" },
-            "py":   { name: "PyPI",             color: "#3776ab", icon: retro ? retroPypi : "file:///home/ferram/.local/share/icons/github.svg", home: "https://pypi.org", url: "https://pypi.org/search/?q=" },
-            "tr":   { name: "Google Translate", color: "#2563eb", icon: retro ? retroTranslate : "file:///home/ferram/.local/share/icons/google.svg", home: "https://translate.google.com", url: "https://translate.google.com/?sl=auto&tl=es&text=" },
-            "maps": { name: "Google Maps",      color: "#22c55e", icon: retro ? retroMaps : "file:///home/ferram/.local/share/icons/google.svg", home: "https://www.google.com/maps", url: "https://www.google.com/maps/search/" }
+            "g":    { name: "Google",           color: "#3b82f6", icon: retro ? retroGoogle : Paths.icons + "google.svg", home: "https://www.google.com", url: "https://www.google.com/search?q=" },
+            "gh":   { name: "GitHub",           color: "#a855f7", icon: retro ? retroGithub : Paths.icons + "github.svg", home: "https://github.com", url: "https://github.com/search?q=" },
+            "arch": { name: "ArchWiki",         color: "#1793d1", icon: retro ? retroArch : Paths.icons + "arch.svg", home: "https://wiki.archlinux.org", url: "https://wiki.archlinux.org/index.php?search=" },
+            "aur":  { name: "AUR",              color: "#0ea5e9", icon: retro ? retroArch : Paths.icons + "arch.svg", home: "https://aur.archlinux.org", url: "https://aur.archlinux.org/packages?K=" },
+            "so":   { name: "Stack Overflow",   color: "#f48024", icon: retro ? retroSo : Paths.icons + "stackoverflow.svg", home: "https://stackoverflow.com", url: "https://stackoverflow.com/search?q=" },
+            "npm":  { name: "npm",              color: "#cb3837", icon: retro ? retroNpm : Paths.icons + "github.svg", home: "https://www.npmjs.com", url: "https://www.npmjs.com/search?q=" },
+            "py":   { name: "PyPI",             color: "#3776ab", icon: retro ? retroPypi : Paths.icons + "github.svg", home: "https://pypi.org", url: "https://pypi.org/search/?q=" },
+            "tr":   { name: "Google Translate", color: "#2563eb", icon: retro ? retroTranslate : Paths.icons + "google.svg", home: "https://translate.google.com", url: "https://translate.google.com/?sl=auto&tl=es&text=" },
+            "maps": { name: "Google Maps",      color: "#22c55e", icon: retro ? retroMaps : Paths.icons + "google.svg", home: "https://www.google.com/maps", url: "https://www.google.com/maps/search/" }
         };
         return engines[key] || null;
     }
@@ -314,21 +314,21 @@ PanelWindow {
 
     // Icon resolver
     function resolveIcon(raw) {
-        if (!raw) return "file:///home/ferram/.local/share/icons/arch.svg";
+        if (!raw) return Paths.icons + "arch.svg";
         let lower = raw.toLowerCase();
 
         // Custom high quality icons in ~/.local/share/icons
         if (lower.indexOf("spotify") !== -1) {
             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><circle cx='12' cy='12' r='11.2' fill='%23ffffff'/><path fill-rule='evenodd' clip-rule='evenodd' d='M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z' fill='%231db954'/></svg>";
         }
-        if (lower.indexOf("chrome") !== -1 || lower.indexOf("chromium") !== -1) return "file:///home/ferram/.local/share/icons/chromium.svg";
-        if (lower.indexOf("discord") !== -1 || lower.indexOf("vesktop") !== -1) return "file:///home/ferram/.local/share/icons/discord.svg";
-        if (lower.indexOf("kitty") !== -1) return "file:///home/ferram/.local/share/icons/kitty.svg";
-        if (lower.indexOf("arch") !== -1) return "file:///home/ferram/.local/share/icons/arch.svg";
-        if (lower.indexOf("whatsapp") !== -1) return "file:///home/ferram/.local/share/icons/whatsapp.svg";
-        if (lower.indexOf("instagram") !== -1) return "file:///home/ferram/.local/share/icons/instagram.svg";
-        if (lower.indexOf("antigravity") !== -1) return "file:///home/ferram/.local/share/icons/antigravity.png";
-        if (lower.indexOf("stremio") !== -1) return "file:///home/ferram/.local/share/icons/stremio.svg";
+        if (lower.indexOf("chrome") !== -1 || lower.indexOf("chromium") !== -1) return Paths.icons + "chromium.svg";
+        if (lower.indexOf("discord") !== -1 || lower.indexOf("vesktop") !== -1) return Paths.icons + "discord.svg";
+        if (lower.indexOf("kitty") !== -1) return Paths.icons + "kitty.svg";
+        if (lower.indexOf("arch") !== -1) return Paths.icons + "arch.svg";
+        if (lower.indexOf("whatsapp") !== -1) return Paths.icons + "whatsapp.svg";
+        if (lower.indexOf("instagram") !== -1) return Paths.icons + "instagram.svg";
+        if (lower.indexOf("antigravity") !== -1) return Paths.icons + "antigravity.png";
+        if (lower.indexOf("stremio") !== -1) return Paths.icons + "stremio.svg";
 
         if (raw.startsWith("/") || raw.startsWith("file://")) return raw;
 
@@ -336,7 +336,7 @@ PanelWindow {
         let qPath = Quickshell.iconPath(raw, true);
         if (qPath) return qPath;
 
-        return "file:///home/ferram/.local/share/icons/arch.svg";
+        return Paths.icons + "arch.svg";
     }
 
     function resolveAppAccent(app) {

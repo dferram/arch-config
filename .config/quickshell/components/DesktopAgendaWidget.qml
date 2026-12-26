@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 import "../theme"
@@ -19,11 +18,11 @@ Rectangle {
     // Glass | Dynamic (Wallpaper Color) | Retro
     color: widgetTheme === "dynamic"
         ? Qt.rgba(Math.min(1, theme.blue.r * 0.50 + 0.10), Math.min(1, theme.blue.g * 0.50 + 0.10), Math.min(1, theme.blue.b * 0.50 + 0.10), 0.58)
-        : (widgetTheme === "retro" ? (isLight ? "#cfd8e4" : "#1a2636") : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass))
+        : (widgetTheme === "retro" ? "transparent" : (isLight ? Qt.rgba(0.95, 0.97, 1.0, 0.56) : theme.widgetGlass))
     border.color: widgetTheme === "dynamic"
         ? Qt.rgba(theme.blueLight.r, theme.blueLight.g, theme.blueLight.b, 0.50)
-        : (widgetTheme === "retro" ? (isLight ? "#94a3b8" : "#64748b") : (isLight ? Qt.rgba(1, 1, 1, 0.72) : (hoverArea.containsMouse ? theme.border : theme.borderSubtle)))
-    border.width: widgetTheme === "retro" ? 1.5 : 1
+        : (isLight ? Qt.rgba(1, 1, 1, 0.72) : (hoverArea.containsMouse ? theme.border : theme.borderSubtle))
+    border.width: widgetTheme === "retro" ? 0 : 1
     clip: true
 
     Behavior on border.color { ColorAnimation { duration: 180 } }
@@ -128,7 +127,7 @@ Rectangle {
     function fetchToday() {
         if (agendaProc.running) return;
         let dStr = Qt.formatDate(new Date(), "yyyy-MM-dd");
-        agendaProc.command = ["/home/ferram/.local/bin/hypr-reminders", "list", "--date", dStr];
+        agendaProc.command = [Paths.bin + "hypr-reminders", "list", "--date", dStr];
         agendaProc.running = true;
     }
 
@@ -496,20 +495,14 @@ Rectangle {
     }
 
     // =========================================================================
-    // RETRO MODE: Classic Mac OS X Tiger iCal Dashboard Card (Masked Corners)
+    // RETRO MODE: Classic Mac OS X Tiger iCal Dashboard Card
     // =========================================================================
-    Item {
+    RetroWidgetChrome {
         id: retroAgendaRoot
         visible: root.widgetTheme === "retro"
-        anchors.fill: parent
-        layer.enabled: true
-        layer.effect: OpacityMask {
-            maskSource: Rectangle {
-                width: retroAgendaRoot.width
-                height: retroAgendaRoot.height
-                radius: 20
-            }
-        }
+        isLight: root.isLight
+        topSheen: false
+        rivets: "bottom"
 
         // Glossy Crimson iCal Header Bar
         Rectangle {
@@ -549,16 +542,12 @@ Rectangle {
             }
         }
 
-        // Classic Ivory Paper Sheet (Light) or Dark Slate (Dark)
-        Rectangle {
+        // Event list below the header
+        Item {
             anchors.top: retroAgendaHdr.bottom
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: root.isLight ? "#e2e8f0" : "#1a2636" }
-                GradientStop { position: 1.0; color: root.isLight ? "#c6d0de" : "#0e151f" }
-            }
 
             Text {
                 anchors.centerIn: parent

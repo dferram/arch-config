@@ -76,7 +76,7 @@ Rectangle {
     // Read reminders from backend hypr-reminders
     Process {
         id: readRemindersProc
-        command: ["/home/ferram/Personal/dotfiles/.local/bin/hypr-reminders", "list"]
+        command: [Paths.bin + "hypr-reminders", "list"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -408,18 +408,18 @@ Rectangle {
 
                                 readonly property string iconSource: {
                                     switch (remKey) {
-                                    case "sara": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/holiday-heart.svg";
-                                    case "marvel": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/marvel.svg";
+                                    case "sara": return Paths.shellIcons + "holiday-heart.svg";
+                                    case "marvel": return Paths.shellIcons + "marvel.svg";
                                     case "aws": return "file://" + Quickshell.shellPath("icons/aws.svg");
                                     case "leetcode": return "file://" + Quickshell.shellPath("icons/leetcode.svg");
-                                    case "f1": return "file:///home/ferram/.local/share/icons/f1.svg";
-                                    case "colgate": return "file:///home/ferram/.local/share/icons/cp.svg";
-                                    case "school": return "file:///home/ferram/.local/share/icons/troyanos.svg";
-                                    case "bean": return "file:///home/ferram/Personal/dotfiles/.config/quickshell/icons/bean.svg";
-                                    case "nba-finals": return "file:///home/ferram/.local/share/icons/nba-finals.svg";
-                                    case "nba-playin": return "file:///home/ferram/.local/share/icons/nba-playin.svg";
-                                    case "nba-playoffs": return "file:///home/ferram/.local/share/icons/nba-playoffs.svg";
-                                    case "nba": return "file:///home/ferram/.local/share/icons/nba.svg";
+                                    case "f1": return Paths.icons + "f1.svg";
+                                    case "colgate": return Paths.icons + "cp.svg";
+                                    case "school": return Paths.icons + "troyanos.svg";
+                                    case "bean": return Paths.shellIcons + "bean.svg";
+                                    case "nba-finals": return Paths.icons + "nba-finals.svg";
+                                    case "nba-playin": return Paths.icons + "nba-playin.svg";
+                                    case "nba-playoffs": return Paths.icons + "nba-playoffs.svg";
+                                    case "nba": return Paths.icons + "nba.svg";
                                     case "personal": return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23f97316' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
                                     case "workshops": return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%238b5cf6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3h20'/><path d='M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3'/><path d='m7 21 5-5 5 5'/></svg>";
                                     case "projects": return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2314b8a6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m18 16 4-4-4-4'/><path d='m6 8-4 4 4 4'/><path d='m14.5 4-5 16'/></svg>";
@@ -427,7 +427,7 @@ Rectangle {
                                     case "sport": return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2384cc16' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9v6'/><path d='M6.5 6.5v11'/><path d='M6.5 12h11'/><path d='M17.5 6.5v11'/><path d='M20 9v6'/></svg>";
                                     case "community-fof-qro": return "file://" + Quickshell.shellPath("icons/community-fof-qro.svg");
                                     case "community-claude": return "file://" + Quickshell.shellPath("icons/claude.png");
-                                    case "community-devin": return "file:///home/ferram/.local/share/icons/devin-desktop.png";
+                                    case "community-devin": return Paths.icons + "devin-desktop.png";
                                     case "community-gdg": return "file://" + Quickshell.shellPath("icons/community-gdg.svg");
                                     case "community": return "file://" + Quickshell.shellPath("icons/community-default.svg");
                                     }
