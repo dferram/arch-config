@@ -1363,17 +1363,27 @@ Item {
                                             radius: 12
                                             property color acc: root.homeTileAccent(root.homeIdx)
                                             readonly property bool retro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
-                                            border.width: 1
+                                            // The gradient child draws the border when visible; its stops are translucent, so drawing it twice would show
+                                            border.width: retro ? 1 : 0
                                             border.color: retro ? theme.borderSubtle : Qt.rgba(acc.r, acc.g, acc.b, homeTileMa.containsMouse ? 0.42 : 0.22)
                                             Behavior on border.color { ColorAnimation { duration: 160 } }
                                             color: retro ? (homeTileMa.containsMouse ? theme.surfaceHover : theme.surface) : "transparent"
-                                            gradient: retro ? null : homePlateGrad
                                             Gradient {
                                                 id: homePlateGrad
                                                 orientation: Gradient.Horizontal
                                                 GradientStop { position: 0.0; color: Qt.rgba(homePlate.acc.r, homePlate.acc.g, homePlate.acc.b, homeTileMa.containsMouse ? 0.24 : 0.17) }
                                                 GradientStop { position: 0.55; color: Qt.rgba(homePlate.acc.r, homePlate.acc.g, homePlate.acc.b, 0.05) }
                                                 GradientStop { position: 1.0; color: Qt.rgba(homePlate.acc.r, homePlate.acc.g, homePlate.acc.b, 0.02) }
+                                            }
+
+                                            // Gradient in its own item: clearing a gradient on a translucent Rectangle leaves a hole after a live theme switch
+                                            Rectangle {
+                                                visible: !homePlate.retro
+                                                anchors.fill: parent
+                                                radius: parent.radius
+                                                gradient: homePlateGrad
+                                                border.width: 1
+                                                border.color: parent.border.color
                                             }
                                         }
 
@@ -1853,10 +1863,9 @@ Item {
                                                 anchors.fill: parent
                                                 radius: 7
                                                 visible: !dayCell.isSelected
-                                                gradient: dayCell.isChristmasDay ? clockDec25Grad : null
                                                 color: {
-                                                    if (dayCellMa.containsMouse) return theme.surfaceHover;
                                                     if (dayCell.isChristmasDay) return "transparent";
+                                                    if (dayCellMa.containsMouse) return theme.surfaceHover;
                                                     if (dayCell.isChristmasEve) return Qt.rgba(245/255, 158/255, 11/255, 0.15);
                                                     if (dayCell.mexicanHoliday && dayCell.isCurrentMonth) return Qt.rgba(245/255, 158/255, 11/255, 0.15);
                                                     if (dayCell.isToday) return Qt.rgba(76/255, 112/255, 161/255, 0.16);
@@ -1877,6 +1886,16 @@ Item {
                                                     GradientStop { position: 0.49; color: Qt.rgba(230/255, 68/255, 58/255, 0.85) }
                                                     GradientStop { position: 0.50; color: Qt.rgba(200/255, 50/255, 40/255, 0.88) }
                                                     GradientStop { position: 1.0;  color: Qt.rgba(143/255, 30/255, 24/255, 0.92) }
+                                                }
+
+                                                // Gradient in its own item: clearing a gradient on a translucent Rectangle leaves a hole after a live theme switch
+                                                Rectangle {
+                                                    visible: dayCell.isChristmasDay
+                                                    anchors.fill: parent
+                                                    radius: parent.radius
+                                                    gradient: clockDec25Grad
+                                                    border.width: parent.border.width
+                                                    border.color: parent.border.color
                                                 }
 
                                                 Behavior on color { ColorAnimation { duration: 150 } }
@@ -2081,7 +2100,6 @@ Item {
                                     color: root.showAddForm
                                         ? (addBtnMa.containsMouse ? Qt.rgba(255, 69, 58, 0.25) : Qt.rgba(255, 69, 58, 0.15))
                                         : ((root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? "#4c70a1" : "#3f6599") : (addBtnMa.containsMouse ? Qt.rgba(255, 255, 255, 0.2) : Qt.rgba(255, 255, 255, 0.1)))
-                                    gradient: (!root.showAddForm && root.parentWindow && root.parentWindow.isRetro) ? (theme.isLight ? addBtnGrad : addBtnDarkGrad) : null
                                     border.color: root.showAddForm
                                         ? theme.red
                                         : ((root.parentWindow && root.parentWindow.isRetro) ? "#32527e" : (addBtnMa.containsMouse ? theme.borderGlow : theme.borderSubtle))
@@ -2103,6 +2121,15 @@ Item {
                                         GradientStop { position: 0.49; color: addBtnMa.containsMouse ? "#6e93c2" : "#5b83b6" }
                                         GradientStop { position: 0.50; color: addBtnMa.containsMouse ? "#527db0" : "#4870a6" }
                                         GradientStop { position: 1.0; color: addBtnMa.containsMouse ? "#4a73a8" : "#3f6599" }
+                                    }
+
+                                    Rectangle {
+                                        visible: !root.showAddForm && root.parentWindow && root.parentWindow.isRetro
+                                        anchors.fill: parent
+                                        radius: parent.radius
+                                        gradient: theme.isLight ? addBtnGrad : addBtnDarkGrad
+                                        border.width: parent.border.width
+                                        border.color: parent.border.color
                                     }
 
                                     Row {

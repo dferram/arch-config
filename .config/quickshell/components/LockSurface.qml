@@ -785,11 +785,18 @@ Item {
             anchors.right: parent.right
             height: root.isRetro ? parent.height * 0.48 : 1
             color: root.isRetro ? "transparent" : Qt.rgba(1, 1, 1, 0.28)
-            gradient: root.isRetro ? miniRetroGloss : null
             Gradient {
                 id: miniRetroGloss
                 GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.36 : 0.22) }
                 GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.02) }
+            }
+
+            // Gradient in its own item: clearing a gradient on a translucent Rectangle leaves a hole after a live theme switch
+            Rectangle {
+                visible: root.isRetro
+                anchors.fill: parent
+                radius: parent.radius
+                gradient: miniRetroGloss
             }
         }
 
@@ -849,7 +856,6 @@ Item {
         radius: root.isRetro ? 9 : 19
         clip: true
         color: root.isRetro ? "transparent" : (root.isLight ? Qt.rgba(0.93, 0.96, 1.0, 0.48) : Qt.rgba(0.05, 0.06, 0.10, 0.50))
-        gradient: root.isRetro ? powerTrayGrad : null
         border.width: 1
         border.color: (rebootConfirmTimer.running || shutdownConfirmTimer.running)
             ? Qt.rgba(shutdownConfirmTimer.running ? theme.red.r : theme.peach.r,
@@ -865,6 +871,15 @@ Item {
             GradientStop { position: 0.49; color: root.isLight ? "#6e93c2" : "#242c38" }
             GradientStop { position: 0.50; color: root.isLight ? "#5b81b3" : "#0e131b" }
             GradientStop { position: 1.0; color: root.isLight ? "#4c70a1" : "#1c232e" }
+        }
+
+        Rectangle {
+            visible: root.isRetro
+            anchors.fill: parent
+            radius: parent.radius
+            gradient: powerTrayGrad
+            border.width: parent.border.width
+            border.color: parent.border.color
         }
 
         Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -924,7 +939,6 @@ Item {
                 color: root.isRetro ? "transparent" : (rebootConfirmTimer.running
                     ? Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.20)
                     : (rebootMa.containsMouse ? Qt.rgba(255, 255, 255, 0.09) : Qt.rgba(255, 255, 255, 0.045)))
-                gradient: root.isRetro ? rebootChipGrad : null
                 border.width: 1
                 border.color: root.isRetro
                     ? (rebootConfirmTimer.running ? "#8c2b21" : "#32527e")
@@ -938,6 +952,15 @@ Item {
                     GradientStop { position: 0.49; color: rebootConfirmTimer.running ? "#f17364" : (rebootMa.containsMouse ? "#6e93c2" : "#5b83b6") }
                     GradientStop { position: 0.50; color: rebootConfirmTimer.running ? "#e15343" : (rebootMa.containsMouse ? "#527db0" : "#4870a6") }
                     GradientStop { position: 1.0; color: rebootConfirmTimer.running ? "#c23b2d" : (rebootMa.containsMouse ? "#4a73a8" : "#3f6599") }
+                }
+
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.fill: parent
+                    radius: parent.radius
+                    gradient: rebootChipGrad
+                    border.width: parent.border.width
+                    border.color: parent.border.color
                 }
 
                 // iOS 6 gloss cap
@@ -1012,7 +1035,6 @@ Item {
                 color: root.isRetro ? "transparent" : (shutdownConfirmTimer.running
                     ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.22)
                     : (shutdownMa.containsMouse ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.14) : Qt.rgba(255, 255, 255, 0.045)))
-                gradient: root.isRetro ? shutdownChipGrad : null
                 border.width: 1
                 border.color: root.isRetro
                     ? "#8c2b21"
@@ -1026,6 +1048,15 @@ Item {
                     GradientStop { position: 0.49; color: (shutdownConfirmTimer.running || shutdownMa.containsMouse) ? "#f17364" : "#db564a" }
                     GradientStop { position: 0.50; color: (shutdownConfirmTimer.running || shutdownMa.containsMouse) ? "#e15343" : "#c94536" }
                     GradientStop { position: 1.0; color: (shutdownConfirmTimer.running || shutdownMa.containsMouse) ? "#c23b2d" : "#a93227" }
+                }
+
+                Rectangle {
+                    visible: root.isRetro
+                    anchors.fill: parent
+                    radius: parent.radius
+                    gradient: shutdownChipGrad
+                    border.width: parent.border.width
+                    border.color: parent.border.color
                 }
 
                 // iOS 6 gloss cap
@@ -1110,7 +1141,6 @@ Item {
             : (modeMa.containsMouse
                 ? (root.isLight ? Qt.rgba(0.93, 0.96, 1.0, 0.62) : Qt.rgba(0.07, 0.08, 0.12, 0.62))
                 : (root.isLight ? Qt.rgba(0.93, 0.96, 1.0, 0.48) : Qt.rgba(0.05, 0.06, 0.10, 0.50)))
-        gradient: root.isRetro ? modeGrad : null
         border.width: 1
         border.color: root.isRetro ? "#32527e" : (modeMa.containsMouse ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.45) : Qt.rgba(255, 255, 255, 0.10))
         z: 30
@@ -1121,6 +1151,15 @@ Item {
             GradientStop { position: 0.49; color: modeMa.containsMouse ? "#6e93c2" : "#5b83b6" }
             GradientStop { position: 0.50; color: modeMa.containsMouse ? "#527db0" : "#4870a6" }
             GradientStop { position: 1.0; color: modeMa.containsMouse ? "#4a73a8" : "#3f6599" }
+        }
+
+        Rectangle {
+            visible: root.isRetro
+            anchors.fill: parent
+            radius: parent.radius
+            gradient: modeGrad
+            border.width: parent.border.width
+            border.color: parent.border.color
         }
 
         // iOS 6 gloss cap
@@ -1554,7 +1593,6 @@ Item {
                         color: root.panelRetro ? "transparent" : (submitMa.containsMouse
                             ? Qt.rgba(root.panelAccent.r, root.panelAccent.g, root.panelAccent.b, 0.90)
                             : Qt.rgba(root.panelAccent.r, root.panelAccent.g, root.panelAccent.b, 0.24))
-                        gradient: root.panelRetro ? submitGrad : null
                         border.width: 1
                         border.color: root.panelRetro
                             ? (root.panelLight ? "#32527e" : "#1e3759")
@@ -1570,6 +1608,15 @@ Item {
                             GradientStop { position: 0.49; color: "#5b83b6" }
                             GradientStop { position: 0.50; color: "#4870a6" }
                             GradientStop { position: 1.0; color: "#3f6599" }
+                        }
+
+                        Rectangle {
+                            visible: root.panelRetro
+                            anchors.fill: parent
+                            radius: parent.radius
+                            gradient: submitGrad
+                            border.width: parent.border.width
+                            border.color: parent.border.color
                         }
 
                         // iOS 6 top gloss

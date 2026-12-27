@@ -680,7 +680,6 @@ Rectangle {
                             Layout.alignment: Qt.AlignHCenter
                         radius: 6
                         color: root.isRetro ? "transparent" : Qt.rgba(agentRow.stColor.r, agentRow.stColor.g, agentRow.stColor.b, 0.14)
-                        gradient: root.isRetro ? stTagGrad : null
                         border.width: 1
                         border.color: root.isRetro ? Qt.darker(agentRow.stColor, 1.4) : Qt.rgba(agentRow.stColor.r, agentRow.stColor.g, agentRow.stColor.b, 0.30)
 
@@ -690,6 +689,16 @@ Rectangle {
                             GradientStop { position: 0.49; color: agentRow.stColor }
                             GradientStop { position: 0.50; color: Qt.darker(agentRow.stColor, 1.1) }
                             GradientStop { position: 1.0; color: Qt.darker(agentRow.stColor, 1.28) }
+                        }
+
+                        // Gradient in its own item: clearing a gradient on a translucent Rectangle leaves a hole after a live theme switch
+                        Rectangle {
+                            visible: root.isRetro
+                            anchors.fill: parent
+                            radius: parent.radius
+                            gradient: stTagGrad
+                            border.width: parent.border.width
+                            border.color: parent.border.color
                         }
 
                         Rectangle {

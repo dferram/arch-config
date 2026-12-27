@@ -32,7 +32,16 @@ Item {
         border.width: 1
         border.color: Qt.rgba(0, 0, 0, 0.45)
         color: tile.bakedTile ? "transparent" : "#1a2332"
-        gradient: tile.bakedTile ? null : faceGrad
+
+        // Gradient in its own item: clearing a gradient on a translucent Rectangle leaves a hole after a live theme switch
+        Rectangle {
+            visible: !tile.bakedTile
+            anchors.fill: parent
+            radius: parent.radius
+            gradient: faceGrad
+            border.width: parent.border.width
+            border.color: parent.border.color
+        }
 
         Image {
             id: img

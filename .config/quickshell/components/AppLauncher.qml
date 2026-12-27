@@ -882,7 +882,6 @@ PanelWindow {
                                 color: itemDelegate.isSelected
                                     ? Qt.rgba(itemDelegate.appAccent.r, itemDelegate.appAccent.g, itemDelegate.appAccent.b, 0.22)
                                     : (launcherWindow.isRetro ? (launcherWindow.isLight ? "#cbd5e1" : "#1a2434") : Qt.rgba(1, 1, 1, 0.06))
-                                gradient: launcherWindow.isRetro ? appIconGrad : null
                                 border.color: itemDelegate.isSelected
                                     ? Qt.rgba(itemDelegate.appAccent.r, itemDelegate.appAccent.g, itemDelegate.appAccent.b, 0.65)
                                     : (launcherWindow.isRetro ? Qt.rgba(255, 255, 255, launcherWindow.isLight ? 0.55 : 0.25) : "transparent")
@@ -902,6 +901,16 @@ PanelWindow {
                                             ? Qt.darker(itemDelegate.appAccent, 3.60)
                                             : (launcherWindow.isLight ? "#94a3b8" : "#0e141e")
                                     }
+                                }
+
+                                // Gradient in its own item: clearing a gradient on a translucent Rectangle leaves a hole after a live theme switch
+                                Rectangle {
+                                    visible: launcherWindow.isRetro
+                                    anchors.fill: parent
+                                    radius: parent.radius
+                                    gradient: appIconGrad
+                                    border.width: parent.border.width
+                                    border.color: parent.border.color
                                 }
 
                                 Image {

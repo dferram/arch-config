@@ -25,7 +25,6 @@ Rectangle {
                   ? (accentEdge.a > 0 ? accentEdge : (isLight ? "#94a3b8" : "#32527e"))
                   : flatBorder
     border.width: isRetro ? 1.2 : flatBorderWidth
-    gradient: isRetro ? faceGrad : null
 
     // iOS 6 blue face in Dark; brushed light metal in Light; red when danger.
     Gradient {
@@ -34,6 +33,16 @@ Rectangle {
         GradientStop { position: 0.49; color: face.danger ? (face.hovered ? "#f17364" : "#db564a") : (face.hovered ? (face.isLight ? "#e2e9f2" : "#6e93c2") : (face.isLight ? "#d4dde9" : "#5b83b6")) }
         GradientStop { position: 0.50; color: face.danger ? (face.hovered ? "#e15343" : "#c94536") : (face.hovered ? (face.isLight ? "#cfd9e6" : "#527db0") : (face.isLight ? "#b9c6d7" : "#4870a6")) }
         GradientStop { position: 1.0; color: face.danger ? (face.hovered ? "#c23b2d" : "#a93227") : (face.hovered ? (face.isLight ? "#dde5ef" : "#4a73a8") : (face.isLight ? "#cfd9e6" : "#3f6599")) }
+    }
+
+    // Gradient in its own item: clearing a gradient on a translucent Rectangle leaves a hole after a live theme switch
+    Rectangle {
+        visible: face.isRetro
+        anchors.fill: parent
+        radius: parent.radius
+        gradient: faceGrad
+        border.width: parent.border.width
+        border.color: parent.border.color
     }
 
     // Curved specular gloss cap

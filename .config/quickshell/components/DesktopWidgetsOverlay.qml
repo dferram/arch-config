@@ -1478,7 +1478,6 @@ PanelWindow {
                                                 height: 16
                                                 radius: 8
                                                 color: addGallery.isRetro ? "#3b6db3" : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.22)
-                                                gradient: addGallery.isRetro ? onScreenGloss : null
                                                 border.width: 1
                                                 border.color: addGallery.isRetro ? "#284c80" : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.55)
 
@@ -1486,6 +1485,16 @@ PanelWindow {
                                                     id: onScreenGloss
                                                     GradientStop { position: 0.0; color: "#6f9bd6" }
                                                     GradientStop { position: 1.0; color: "#3b6db3" }
+                                                }
+
+                                                // Gradient in its own item: clearing a gradient on a translucent Rectangle leaves a hole after a live theme switch
+                                                Rectangle {
+                                                    visible: addGallery.isRetro
+                                                    anchors.fill: parent
+                                                    radius: parent.radius
+                                                    gradient: onScreenGloss
+                                                    border.width: parent.border.width
+                                                    border.color: parent.border.color
                                                 }
 
                                                 Text {

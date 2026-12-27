@@ -1039,12 +1039,25 @@ Item {
                     }
 
                     // iOS 6 app tile background: muted dark accent gradient — the pill itself is the tile
-                    gradient: (wsPill.hasClients && wsPill.iconSource !== "" && !wsPill.imageError && !wsPill.iconIsRetroTile) ? wsIconGrad : null
                     Gradient {
                         id: wsIconGrad
                         GradientStop { position: 0.0; color: Qt.darker(wsPill.wsAccent, 1.9) }
                         GradientStop { position: 0.5; color: Qt.darker(wsPill.wsAccent, 2.4) }
                         GradientStop { position: 1.0; color: Qt.darker(wsPill.wsAccent, 3.0) }
+                    }
+
+                    // Gradient in its own item: clearing a gradient on a translucent Rectangle leaves a hole after a live theme switch
+                    Rectangle {
+                        visible: wsPill.hasClients && wsPill.iconSource !== "" && !wsPill.imageError && !wsPill.iconIsRetroTile
+                        anchors.fill: parent
+                        radius: parent.radius
+                        topLeftRadius: (root.isRetro && index === 0) ? dockFrame.radius : undefined
+                        bottomLeftRadius: (root.isRetro && index === 0) ? dockFrame.radius : undefined
+                        topRightRadius: (root.isRetro && index === root.workspacesModel.length - 1) ? dockFrame.radius : undefined
+                        bottomRightRadius: (root.isRetro && index === root.workspacesModel.length - 1) ? dockFrame.radius : undefined
+                        gradient: wsIconGrad
+                        border.width: parent.border.width
+                        border.color: parent.border.color
                     }
 
                     color: {

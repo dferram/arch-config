@@ -281,7 +281,6 @@ Rectangle {
                     width: cellItem.d; height: cellItem.d
                     radius: Math.max(5, Math.round(cellItem.d * 0.25))
                     visible: !cellItem.isToday && (cellItem.isChristmasEve || cellItem.isChristmasDay)
-                    gradient: cellItem.isChristmasDay ? lockDec25Grad : null
                     color: cellItem.isChristmasDay ? "transparent" : Qt.rgba(245/255, 158/255, 11/255, 0.14)
                     border.width: 1
                     border.color: cellItem.isChristmasDay ? "#fbbf24" : Qt.rgba(245/255, 158/255, 11/255, 0.65)
@@ -290,6 +289,16 @@ Rectangle {
                         id: lockDec25Grad
                         GradientStop { position: 0.0; color: Qt.rgba(239/255, 68/255, 68/255, 0.72) }
                         GradientStop { position: 1.0; color: Qt.rgba(153/255, 27/255, 27/255, 0.85) }
+                    }
+
+                    // Gradient in its own item: clearing a gradient on a translucent Rectangle leaves a hole after a live theme switch
+                    Rectangle {
+                        visible: cellItem.isChristmasDay
+                        anchors.fill: parent
+                        radius: parent.radius
+                        gradient: lockDec25Grad
+                        border.width: parent.border.width
+                        border.color: parent.border.color
                     }
                 }
 
