@@ -62,10 +62,14 @@
   freeze "after 20 minutes on the lock clock".
 - **Hibernation works** (resumes from the 18 GB swap partition `nvme0n1p9`,
   no `resume=` parameter needed with the systemd initramfs). Idle and lid
-  close use `suspend-then-hibernate`, `HibernateDelaySec=2h`
+  close use `suspend-then-hibernate`, `HibernateDelaySec=40min`
   (`system/etc/systemd/sleep.conf.d/`). Hibernate through systemd
   (`systemctl hibernate`), never `rtcwake -m disk`: only systemd records
   where the image is. Waking from hibernation needs the power button.
+- **Idle chain (owner's choice):** lock at 5 min, the lock clock stays lit
+  for 30 min (no DPMS off), suspend at 35 min, hibernate 40 min later.
+- **Never auto-switch the panel to HDR** (`render.cm_auto_hdr = 0`): any
+  fullscreen window flipped the eDP panel to HDR and it went black.
 - No `kbd_backlight` in `/sys/class/leds` — keyboard backlight is
   firmware-controlled (EC ~15s auto-off, no OS knob; check BIOS).
 - Mic OSD icons fixed white(on)/red(off) — user asked for non-dynamic
