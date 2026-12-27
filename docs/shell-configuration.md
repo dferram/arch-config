@@ -1,232 +1,144 @@
-# Shell Configuration (bashrc) — Documentation
+# Shell configuration
 
-This file documents every alias, function, and configuration block present in `~/.bashrc`
-as managed by this dotfiles repository. It is intended to serve as a permanent reference
-for the user (and any future maintainer) to understand the terminal workflow without having
-to read the raw script.
+The terminal side of the setup: Bash, the Starship prompt, fzf and kitty.
 
-The baseline file is `~/.bashrc` (symlinked from `~/Personal/dotfiles/.bashrc`).
+| File | Linked to | Purpose |
+|---|---|---|
+| [`.bashrc`](../.bashrc) | `~/.bashrc` | Interactive Bash setup. |
+| [`.config/starship.toml`](../.config/starship.toml) | `~/.config/starship.toml` | Prompt. |
+| [`.config/kitty/kitty.conf`](../.config/kitty/kitty.conf) | `~/.config/kitty/` | Terminal. |
+| `.config/kitty/theme-mode.conf` | `~/.config/kitty/` | Colour override, rewritten by `system-theme`. |
+| [`.config/fastfetch/config.jsonc`](../.config/fastfetch/config.jsonc) | `~/.config/fastfetch/` | fastfetch layout. |
+| [`.gitconfig`](../.gitconfig) | `~/.gitconfig` | Git defaults; includes `~/.gitconfig-local`, which is not tracked. |
 
-## 1. Global Bash Settings
+## `.bashrc`
 
-| Setting | Purpose |
+The file returns at once in a non-interactive shell. Every tool integration is
+guarded with `command -v`, so a missing tool is skipped.
+
+### Shell behaviour
+
+| Setting | Value |
 |---|---|
-| `[[ $- != *i* ]] && return` | Returns early if the shell is not interactive. Prevents errors when the file is sourced non‑interactively. |
-| `export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/run/user/$UID}/ssh-agent.socket"` | Exposes the systemd/user or manually started SSH agent socket so that `ssh`/`git` can find it automatically. |
-| `[ -f ~/.local/share/blesh/ble.sh ] && source ~/.local/share/blesh/ble.sh` | Enables **ble.sh**, an interactive bash line‑editor enhancement (syntax highlighting, suggestions). |
-| `export PATH="/home/ferram/.local/bin:$PATH"` (via "Added by Antigravity CLI installer") | Prepends `~/.local/bin` to `$PATH` so custom scripts take priority over system binaries. |
+| History | `HISTSIZE=50000`, `HISTFILESIZE=100000`, `HISTCONTROL=ignoreboth:erasedups`, `histappend`; `history -a` in `PROMPT_COMMAND` shares history between open shells. |
+| `shopt` | `checkwinsize`, `cdspell`, `dirspell`, `globstar` |
+| Readline | Case-insensitive completion, show all matches when ambiguous, coloured completion stats |
+| `SSH_AUTH_SOCK` | `$XDG_RUNTIME_DIR/ssh-agent.socket` |
+| ble.sh | Sourced from `~/.local/share/blesh/ble.sh` when present |
+| zoxide | `eval "$(zoxide init bash)"` |
+| pkgfile | "command not found" hints from `/usr/share/doc/pkgfile/command-not-found.bash` |
+| Completion | `bash-completion` when installed |
+| `PATH` | `~/.local/bin` is put first |
 
-## 2. Command Aliases
+### Aliases
 
-All aliases are defined only if the corresponding binary is present (`command -v … &>/dev/null`),
-unless noted otherwise. They are grouped by functional area.
-
-### 2.1 Core Utilities (always active if binaries exist)
-
-| Alias | Command | Description |
-|---|---|---|
-| `ls` | `eza --icons --group-directories-first` | Modern `ls` with icons and directory grouping. Falls back to `ls --color=auto` if `eza` is absent. |
-| `ll` | `eza -la --icons --group-directories-first --git` | Long listing with icons, hidden files, and Git status. |
-| `tree` | `eza --tree --icons --level=2` | Depth‑2 file tree with icons. |
-| `grep` | `grep --color=auto` | Enables colored grep output. |
-| `diff` | `diff --color=auto` | Colored diff output. |
-| `ip` | `ip -color=auto` | Colored IP address output. |
-
-### 2.2 Modern Replacements
-
-| Alias | Command | Description |
-|---|---|---|
-| `cat` | `bat --paging=never` | Uses `bat` as a `cat` replacement with syntax highlighting; disables pager. |
-| `top` / `htop` | `btop` | Replaces `top`/`htop` with the `btop` resource monitor. |
-
-### 2.3 Directory Navigation
-
-| Alias | Target | Description |
-|---|---|---|
-| `..` | `cd ..` | Go up one level. |
-| `...` | `cd ../..` | Go up two levels. |
-| `....` | `cd ../../..` | Go up three levels. |
-| `.....` | `cd ../../../..` | Go up four levels. |
-| `p` | `cd "$(fd -t d -d 1 . ~/Personal ~/Projects ~/Colgate-Palmolive 2>/dev/null | fzf --height 40% --reverse --prompt="Project > ")"` **[with condition]** | Fuzzy‑select a project directory and `cd` into it. |
-| `mkcd` | `mkdir -p "$1" && cd "$1"` | Create directory and immediately enter it. |
-
-### 2.4 File Operations & Viewing
-
-| Alias | Command | Description |
-|---|---|---|
-| `v` | `${EDITOR:-nvim} "$@"` or `fzf + nvim` | Opens a file (or fzf‑selected file) in `nvim`. If no argument, presents an fzf preview with `bat`. |
-| `vc` | `code "$@"` or `fzf + code` | Opens a file or fzf‑selected file in **Antigravity IDE** (`code`). Preview uses `bat`. |
-| `rgf` | Complex function: `rg … | fzf … --preview 'bat …'` | Searches ripgrep results with fzf and opens the selected match at the exact line in `nvim`. |
-| `extract` | `bsdtar -xf "$1"` | Extracts any archive (`bsdtar` handles many formats). |
-| `clip` | `wl-copy` | Copies stdin to the Wayland clipboard. |
-| `paste` | `wl-paste` | Pastes from the Wayland clipboard. |
-
-### 2.5 Process Management
-
-| Alias | Command | Description |
-|---|---|---|
-| `fkill` | `ps -f -u "$USER" | sed 1d | fzf -m … | awk '{print $2}' | xargs kill -${1:-9}` | Interactively select one or more processes (TAB multi‑select) and kill them. |
-| `kp` | `killport` | (Alias for the `killport` script.) Kills a process listening on a given port. |
-| `ld` | `lazydocker` | launches the `lazydocker` TUI for Docker management. |
-| `lr` | `laptop-report` | Generates a system diagnostics report (see `laptop-report` script). |
-
-### 2.6 Quick Access to Development Tools
-
-| Alias | Command | Description |
-|---|---|---|
-| `d` | `dust` | Disk‑usage utility (modern `du` replacement). |
-
-### 2.7 Web & Localhost
-
-| Alias | Command | Description |
-|---|---|---|
-| `loc` | `chromium "http://localhost:$port" &>/dev/null &` | Opens `localhost` at a given port (default 3000). |
-| `web` | Various: opens Chromium to a URL, a Google search, or `localhost`. | If no argument → open Chromium default. If argument looks like `http://` or `localhost` → open that. Otherwise → Google search. |
-
-### 2.8 Colgate‑Palmolive / Workspace Hooks
-
-| Alias / Function | Description |
+| Alias | Runs |
 |---|---|
-| `_check_colgate_workspace` | Internal function that detects when the PWD matches `/Colgate-Palmolive(/.*)?` and, if the directory changed, runs `colpal-banner`. |
-| `_check_troyanos_workspace` | Detects `/UAQ`, `/Troyanos`, or `/troyanos` and runs `troyanos-banner`. |
-| `_check_honatu_workspace` | Detects `/Honatu` or `/Honatu-Hidroponia` and runs `honatu-banner`. |
+| `ls` | `eza --icons --group-directories-first` (plain `ls --color=auto` without eza) |
+| `ll` | `eza -la --icons --group-directories-first --git` |
+| `tree` | `eza --tree --icons --level=2` (only with eza) |
+| `cat` | `bat --paging=never` (only with bat) |
+| `grep`, `diff`, `ip` | The same commands with colour |
+| `top`, `htop` | `btop` (only with btop) |
+| `..`, `...`, `....`, `.....` | `cd` up one to four levels |
+| `clip`, `paste` | `wl-copy`, `wl-paste` |
+| `lr` | `laptop-report` |
+| `ld` | `lazydocker` |
+| `d` | `dust` |
+| `kp` | `killport` |
+| `reload` | `source ~/.bashrc` |
 
-These workspace hooks are driven by `PROMPT_COMMAND`; they execute a banner command every time the prompt is displayed when the shell is inside one of the tracked project directories.
+`ld` shadows the system linker in interactive shells.
 
-## 3. Functions (Full Signatures)
+### Functions
 
-### 3.1 `p()` – Project Jump
-
-```bash
-p() {
-    local target
-    target=$(fd -t d -d 1 . ~/Personal ~/Projects ~/Colgate-Palmolive 2>/dev/null | fzf --height 40% --reverse --prompt="Project > ")
-    [ -n "$target" ] && cd "$target"
-}
-```
-- Uses `fd` to list immediate subdirectories inside `~/Personal`, `~/Projects`, `~/Colgate-Palmolive`.
-- Pipes through `fzf` for interactive selection.
-- `cd`s into the chosen directory.
-
-### 3.2 `v()` – Interactive File Editor
-
-```bash
-v() {
-    local target
-    if [ $# -gt 0 ]; then
-        ${EDITOR:-nvim} "$@"
-    else
-        target=$(fzf --preview 'bat --color=always --style=numbers,changes --line-range :300 {} 2>/dev/null || cat {} 2>/dev/null')
-        [ -n "$target" ] && ${EDITOR:-nvim} "$target"
-    fi
-}
-```
-- If arguments are given, opens them directly with `${EDITOR}` (default `nvim`).
-- If no arguments, presents an fzf preview window showing file content (via `bat`) and opens the selected file.
-
-### 3.3 `vc()` – Antigravity IDE Open
-
-```bash
-vc() {
-    local target
-    if [ $# -gt 0 ]; then
-        code "$@"
-    else
-        target=$(fzf --preview 'bat --color=always --style=numbers,changes --line-range :300 {} 2>/dev/null || cat {} 2>/dev/null')
-        [ -n "$target" ] && code "$target"
-    fi
-}
-```
-- Analogous to `v()` but opens in `code` (VS Code / Antigravity IDE).
-
-### 3.4 `rgf()` – Ripgrep + Fzf Jump‑to‑Line
-
-```bash
-rgf() {
-    local match
-    match=$(rg --column --line-number --no-heading --color=always --smart-case "${*:-}" 2>/dev/null | \
-        fzf --ansi \
-            --delimiter : \
-            --preview 'bat --color=always --style=numbers,changes --highlight-line {2} {1} 2>/dev/null' \
-            --preview-window 'right:60%:+{2}-5' \
-            --prompt="Code search > ")
-
-    if [ -n "$match" ]; then
-        local file=$(echo "$match" | cut -d: -f1)
-        local line=$(echo "$match" | cut -d: -f2)
-        ${EDITOR:-nvim} "+$line" "$file"
-    fi
-}
-```
-- Runs `rg` (ripgrep) with column and line numbers.
-- Presents results in `fzf` with a `bat` preview that highlights the selected line.
-- Extracts the filename and line number, then opens the file in `nvim` at that line.
-
-### 3.5 `fkill()` – Interactive Process Kill
-
-```bash
-fkill() {
-    local pid
-    pid=$(ps -f -u "$USER" | sed 1d | fzf -m --height 45% --reverse --prompt="Kill process > " --header='[fkill] TAB: multi-select | ENTER: kill process' | awk '{print $2}')
-    if [ -n "$pid" ]; then
-        echo "$pid" | xargs kill -${1:-9} 2>/dev/null && echo "Process(es) $pid terminated."
-    fi
-}
-```
-- Lists all user processes via `ps -f`.
-- Uses `fzf -m` for multi‑selection (TAB).
-- Sends `kill` (default SIGKILL, or the signal number passed as `$1`) to selected PIDs.
-
-### 3.6 `loc()` – Localhost Launcher
-
-```bash
-loc() {
-    local port="${1:-3000}"
-    chromium "http://localhost:$port" &>/dev/null &
-}
-```
-- Opens Chromium (or whatever `chromium` resolves to) pointing to `localhost:<port>`.
-- Defaults to port 3000.
-
-### 3.7 `web()` – Universal Web Opener
-
-```bash
-web() {
-    if [ -z "$1" ]; then
-        chromium &>/dev/null &
-    elif [[ "$1" =~ ^https?:// ]] || [[ "$1" =~ ^localhost ]]; then
-        chromium "$1" &>/dev/null &
-    else
-        chromium "https://www.google.com/search?q=$*" &>/dev/null &
-    fi
-}
-```
-- No argument → open Chromium home/new tab.
-- Argument starts with `http://` or `https://` or `localhost` → open that URL.
-- Otherwise → perform a Google search for the argument.
-
-### 3.8 Colgate‑Palmolive / Troyanos / Honatu Workspace Checks (internal)
-
-These are not standalone functions the user calls; they are invoked via `PROMPT_COMMAND` (see `.bashrc` lines 180‑230). Their purpose is to display a project‑specific banner the first time the shell prompt appears after changing into a tracked directory.
-
-## 4. Environment & Path
-
-- `export SSH_AUTH_SOCK=...` (see section 1).
-- `export PATH="/home/ferram/.local/bin:$PATH"` ensures custom scripts take priority.
-- Bash completion is loaded if available (lines 171‑177).
-- `PROMPT_COMMAND` is appended with workspace‑check functions (lines 193‑230).
-
-## 5. Quick Reference Summary
-
-| Category | Key Items |
+| Function | What it does |
 |---|---|
-| **Navigation** | `..`, `...`, `....`, `.....`, `p`, `mkcd` |
-| **File viewing** | `v`, `vc`, `rgf`, `extract`, `clip`, `paste` |
-| **Process** | `fkill`, `kp`, `ld`, `lr` |
-| **Web** | `loc`, `web` |
-| **Workspace banners** | `_check_*_workspace` (triggered by PROMPT_COMMAND) |
-| **CLI tools shortcuts** | `d` (dust), `ld` (lazydocker), `kp` (killport), `lr` (laptop-report) |
+| `p` | Picks a directory one level under `~/Personal`, `~/Projects` or `~/Colgate-Palmolive` with `fd` and `fzf`, and changes to it. |
+| `v [file…]` | Opens the files in `$EDITOR` (default `nvim`); with no argument, picks one with `fzf` and a `bat` preview. |
+| `vc [file…]` | The same with `code`. |
+| `rgf [pattern]` | `rg` results through `fzf` with a preview; opens the match at its line in `$EDITOR`. |
+| `fkill [signal]` | Picks processes with `fzf` (Tab selects several) and kills them; signal 9 by default. |
+| `mkcd <dir>` | `mkdir -p` and `cd`. |
+| `extract <archive>` | `bsdtar -xf`. |
+| `loc [port]` | Opens `http://localhost:<port>` in Chromium; port 3000 by default. |
+| `web [url or words]` | Opens Chromium; a URL or `localhost…` directly, anything else as a Google search. |
 
----
-*This document was generated from `~/.bashrc` (symlinked from `~/Personal/dotfiles/.bashrc`) on 2026-12-07.*
-*For the raw file, see `~/Personal/dotfiles/.bashrc`.*
+### Workspace banners
+
+Three `PROMPT_COMMAND` hooks print a banner each time the working directory
+changes to a path inside a matching tree.
+
+| Hook | Directory pattern | Command |
+|---|---|---|
+| `_check_colgate_workspace` | `…/Colgate-Palmolive` and below | `colpal-banner` |
+| `_check_troyanos_workspace` | `…/UAQ`, `…/Troyanos`, `…/troyanos` and below | `troyanos-banner` |
+| `_check_honatu_workspace` | `…/Honatu`, `…/Honatu-Hidroponia` and below | `honatu-banner` |
+
+## Starship
+
+`.config/starship.toml` defines a one-line prompt with no blank line before it:
+Python virtualenv, conda environment, `user@host:`, directory, git branch, git
+status, command duration (from 2 s), background jobs, and `$` as the prompt
+character.
+
+The accent follows the wallpaper without touching the tracked file.
+`hypr-wallpaper` writes `~/.cache/starship-accent.toml`, a copy of
+`starship.toml` with the accent colours replaced. `.bashrc` exports
+`STARSHIP_CONFIG` to that copy when it exists, then runs `starship init bash`.
+Without the copy, the tracked file is used as it is.
+
+## fzf
+
+`.bashrc` loads the fzf key bindings (`fzf --bash`: Ctrl + R for history,
+Ctrl + T for files) and sets `FZF_DEFAULT_OPTS`: 45 % height, reverse layout,
+border, and a dark colour scheme.
+
+Two colours in that scheme come from variables. `.bashrc` sets defaults
+(`FZF_ACCENT`, `FZF_ACCENT_LIGHT`) and then sources `~/.cache/fzf-accent.sh` when
+it exists. `hypr-wallpaper` writes that file with the wallpaper accent.
+
+With `bat` installed, Ctrl + T shows a file preview (`FZF_CTRL_T_OPTS`).
+
+A new accent reaches the prompt and fzf in shells opened after the wallpaper
+change, or after `reload`.
+
+## kitty
+
+| Area | Setting |
+|---|---|
+| Font | JetBrainsMono Nerd Font, 11 pt |
+| Window | Padding 12 16, `background_opacity 0.75`, `dynamic_background_opacity yes`, no close confirmation, no audio bell |
+| Remote control | `allow_remote_control yes`, `listen_on unix:/tmp/kitty-rc` |
+| Cursor | Beam with a cursor trail |
+| Tabs | Powerline, slanted |
+| Colours | A dark scheme in `kitty.conf`, then `include theme-mode.conf` |
+
+`theme-mode.conf` is managed by `system-theme light|dark`, which the shell runs
+when the colour mode changes. Light mode gives a slate grey background
+(`#2e3440`), not white. kitty does not read the wallpaper accent files.
+
+Key maps:
+
+| Keys | Action |
+|---|---|
+| Ctrl + Shift + T | New tab in the current directory |
+| Ctrl + Shift + Enter | New window in the current directory |
+| Ctrl + Shift + W | Close window |
+| Ctrl + Shift + ] / [ | Next / previous tab |
+| Ctrl + Shift + arrows | Move to the neighbouring window |
+| Ctrl + Shift + K / J | Scroll one line up / down |
+| Ctrl + Shift + U / D | Scroll one page up / down |
+| Ctrl + Shift + Home / End | Scroll to top / bottom |
+| Ctrl + Shift + E | Hints kitten |
+| Ctrl + Shift + P, then F / L / W / H | Hints for a path, line, word or hash, inserted at the prompt |
+
+The terminal opacity mode (`Super + Shift + O`) is a Hyprland submap; see
+[hyprland-configuration.md](hyprland-configuration.md#submaps).
+
+## Git
+
+`.gitconfig` sets `nvim` as editor, `autocrlf = input`, `main` as default branch,
+`pull.rebase = true`, `push.autoSetupRemote = true`, and `gh auth git-credential`
+as the credential helper for GitHub. It includes `~/.gitconfig-local`, which is
+not tracked.

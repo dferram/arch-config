@@ -1,175 +1,477 @@
-# QuickShell Widget & QML Component Catalog
+# Quickshell: functions and component catalog
 
-This file provides an exhaustive inventory of every QML file (`*.qml`) that belongs to the
-**Quickshell** user‑interface, as well as the supporting JavaScript/JSON assets. The purpose is
-to serve as a permanent reference for anyone (including a future you) who needs to locate,
-modify, or extend a specific widget without having to memorise the whole codebase.
+Everything visible on the desktop except application windows and the wallpaper is
+drawn by Quickshell from [`.config/quickshell/`](../.config/quickshell). This page
+describes what the shell does and lists every component. The look is covered in
+[design.md](design.md) and in the design authority,
+[`.config/quickshell/DESIGN.md`](../.config/quickshell/DESIGN.md).
 
-The catalog is grouped by **directory** inside `~/.config/quickshell/` and ordered
-alphabetically within each group. For each entry we give:
+Component paths below are relative to `.config/quickshell/`.
 
-* **Relative path** from the repo root (`~/Personal/dotfiles/`).
-* **Brief purpose** (derived from the filename and, when needed, a quick scan of the first
-  few lines).
-* **Primary dependencies** (other QML files, scripts, or data sources).
-* **Design‑rule notes** (referencing `docs/design.md`).
+## Contents
 
-> **How to use this catalog**
-> 1. Find the widget you want to modify by name or function.
-> 2. Open the corresponding `.qml` file located at `~/Personal/dotfiles/.config/quickshell/<path>`.
-> 3. Observe the `root.isRetro` / `root.widgetTheme` guards required by `design.md`.
-> 4. Run `qmllint <file>` after changes and restart QuickShell:
->    ```bash
->    systemctl --user restart quickshell.service
->    journalctl --user -u quickshell.service -n 8
->    # → INFO: Configuration Loaded
->    ```
+- [Layout of the shell](#layout-of-the-shell)
+- [Theme singletons](#theme-singletons)
+- [Bar](#bar)
+- [Clock popup](#clock-popup)
+- [Desktop widgets](#desktop-widgets)
+- [Lock screen](#lock-screen)
+- [Standby clock](#standby-clock)
+- [Notifications](#notifications)
+- [OSD](#osd)
+- [App launcher](#app-launcher)
+- [Settings hub and sound picker](#settings-hub-and-sound-picker)
+- [Freeze overlay](#freeze-overlay)
+- [IPC targets](#ipc-targets)
+- [Component index](#component-index)
+- [State files](#state-files)
+- [Working on QML](#working-on-qml)
 
----
+## Layout of the shell
 
-## 1. Root Directory & Top‑Level Files
+`shell.qml` is the root (`ShellRoot`). It holds:
 
-| File | Purpose | Design‑rule notes |
-|------|---------|-------------------|
-| `DESIGN.md` | Defines the overall visual language (colour tokens, themes, “don’ts”). | — |
-| ` shell.qml` | The main QuickShell QML component; instantiates the top‑level layout, loads theme, and includes all sub‑components. | Must respect `root.widgetTheme` and `root.isRetro` guards (see design.md). |
-| ` countdowns_preview.qml` | Preview widget for countdown timers (used in the “Setup” section). | — |
-| ` battery_sounds_picker.qml` | UI for selecting which sound samples play for battery events. | — |
+- Shared services: the OSD broker (`osdService`), `WeatherService`, and the timer
+  service (`sharedTimerService`), which keeps timers through
+  `hypr-reminders timers-save` and `timers-list`.
+- One instance each of `NotificationOverlay`, `OsdOverlay`, `LockScreen`,
+  `StandbyClockOverlay` and `AppLauncher`.
+- Per screen (`Variants` over `Quickshell.screens`): the bar window, a
+  `FreezeOverlay` and a `DesktopWidgetsOverlay`.
+- The theme state (`widgetTheme`, `widgetColorMode`) and the IPC handlers.
+- A background poll of `scripts/ai-quota.py --force --notify` every 5 minutes.
 
----
+Two more windows run as separate Quickshell processes: `settings_hub.qml`
+(`settings`) and `battery_sounds_picker.qml` (`notif-sounds`).
 
-## 2. Assets
+## Theme singletons
 
-| Directory | Contents | Purpose |
-|-----------|----------|---------|
-| ` assets/` | Fonts, logos, background images, sound files (`.wav`, `.oga`). | Logos (`arch.svg`, `instagram-retro.png`, etc.) are **brand colours** and must **not** be recoloured per design.md. |
-| ` assets/fonts/` | `Syncopate-Bold.ttf` | Used for widget text; keep the font file path unchanged. |
-| ` sounds/` | `f1.oga`, `f1.wav`, `nba.oga` | Short audio cues for media widgets and notifications. |
+`theme/qmldir` registers one component and three singletons.
 
----
+| Name | File | What it provides |
+|---|---|---|
+| `Theme` | `theme/Theme.qml` | Not a singleton: each window creates `Theme { isLight: … }`. Neutral colours for Dark and Light, text colours, the accent aliases (`blue`, `blueLight`, `blueDeep`, `blueMuted`, read from `Palette` in Dark), status colours, radii (`radiusSmall` 9.5, `barRadius` 10, `radius` and `radiusLarge` 12), `fontFamily`, and `urlColor()` for SVG data URIs. |
+| `Palette` | `theme/Palette.qml` | The wallpaper accent: `acc`, `light`, `deep`, `muted`. Watches `~/.cache/quickshell-palette.json`, which `hypr-wallpaper` writes; fallback `#c8b234`. |
+| `Paths` | `theme/Paths.qml` | `home`, `icons` (`~/.local/share/icons/`), `shellIcons` (the shell's `icons/` directory), `bin` (`~/.local/bin/`), `sounds` (`~/.local/share/sounds/`). QML never hardcodes the home directory. |
+| `Season` | `theme/Season.qml` | `isChristmas` (December 1–25), `isNewYear` (December 26–January 6), `isFestive`, the gold palette (`gold`, `goldBright`, `goldDeep`, `goldDim`) and `claudeIcon`. Re-evaluated every 10 minutes. |
 
-## 3. Components (the building blocks that appear inside the bar or popups)
+## Bar
 
-| File | Purpose | Design‑rule notes |
-|------|---------|-------------------|
-| ` AppLauncher.qml` | The large “app launcher” grid that appears when pressing the bar button; shows icons for apps, files, and terminals. | Uses `WidgetThemeBackdrop`; retro header is iOS‑6 blue in light mode; set `retroHeaderHeight: 0` if no header needed. |
-| ` BarPill.qml` | Small pill‑shaped button inside the top bar (shows time, network status, etc.). | Colours defined by `theme.isLight` / `root.isRetro`. |
-| ` BatteryWidget.qml` | Displays battery percentage, charging status, and clicks to detailed info. | Colours: retired palette uses `#9ebae0 → #4c70a1` for headers; OSD always dark (`isLight: false`). |
-| ` BluetoothWidget.qml` | Shows Bluetooth connection status and device list. | Same colour rules as other widgets. |
-| ` BrightnessWidget.qml` | Displays current screen brightness with a slider. | — |
-| ` CalendarDayTile.qml` | Day‑cell in a calendar grid (month view). | — |
-| ` CalendarWidget.qml` | Full‑month calendar popup. | — |
-| ` ClockWidget.qml` | Digital/analog clock shown in the bar. | Must obey `root.isRetro` colour overrides. |
-| ` DesktopAgentWidget.qml` | Mini “agent” widget (shows status of background tasks). | — |
-| ` DesktopAgendaWidget.qml` | Agenda list (upcoming events). | — |
-| ` DesktopBatteryWidget.qml` | Alternative battery display (often secondary). | — |
-| ` DesktopClockWidget.qml` | Clock widget for the desktop area (different from the bar clock). | — |
-| ` DesktopDevPortsWidget.qml` | Shows development‑related port usage (e.g., Docker, local services). | — |
-| ` DesktopDoomsdayWidget.qml` | Widget with Doom‑style aesthetics (often for fun). | Keep brand colours (Doom logo untouched). |
-| ` DesktopFriendlySpideyWidget.qml` | Spider‑Man themed widget (logo must keep original colours). | |
-| ` DesktopGitWorkspaceWidget.qml` | Git workspace summary (current branch, status). | — |
-| ` DesktopCiWidget.qml` | Latest GitHub Actions run per local repo (backed by `scripts/ci-status.py`). | — |
-| ` DesktopGithubPrWidget.qml` | Pull‑request overview (GitHub). | |
-| ` DesktopGithubWidget.qml` | General GitHub stats. | |
-| ` DesktopLeetcodeWidget.qml` | LeetCode progress / recent problems. | |
-| ` DesktopMediaWidget.qml` | Media player controls (prev/pause/next, album art). | Album‑art may use dynamic colour; keep within accent palette. |
-| ` DesktopNsqkWidget.qml` | Nsqk widget. | — |
-| ` DesktopNotesWidget.qml` | Sticky notes / quick‑type notes. | — |
-| ` DesktopPhotoWidget.qml` | Shows a random photo (unsplash‑style). | — |
-| ` DesktopRemindersWidget.qml` | Reminder list (integrates with `hypr-reminders` daemon). | — |
-| ` DesktopRivalsDoomWidget.qml` | Marvel Rivals Doctor Doom release countdown (Season 12); recycled green-power border, rotating Rivals key-art pool. | Keep brand colours (MARVEL badge untouched). |
-| ` DesktopScreenTimeWidget.qml` | Screen‑time tracker (daily/weekly totals). | Fed by `hypr-screentime.service`. |
-| ` DesktopSetupWidget.qml` | Gear‑icon widget that opens the “setup” popup. | — |
-| ` DesktopSpiderVerseWidget.qml` | Spider‑Verse themed widget (logos must keep original colours). | |
-| ` DesktopStocksWidget.qml` | Stock ticker / market summary. | |
-| ` DesktopTechQroWidget.qml` | Tech‑QRO feed widget (backed by `scripts/tech-qro-feed.py`). | |
-| ` DesktopWeatherWidget.qml` | Weather forecast (current conditions + forecast). | |
-| ` DesktopWidgetsOverlay.qml` | Transparent overlay that sits on top of all widgets (often for animations). | |
-| ` DndWidget.qml` | Do‑not‑distress toggle (quick DND on/off). | — |
-| ` GridWidgetWrapper.qml` | Wrapper that arranges child widgets in a grid layout. | — |
-| ` HostBadge.qml` | Small badge showing the hostname or machine name. | — |
-| ` LockAgentCard.qml` | Card shown on the lock screen for agent info. | — |
-| ` LockCalendarCard.qml` | Calendar on lock screen. | — |
-| ` LockContext.qml` | Base context for lock‑screen widgets. | — |
-| ` LockDoomsdayCountdownCard.qml` | Doomsday countdown (often decorative). | |
-| ` LockRivalsDoomCountdownCard.qml` | Marvel Rivals Doom release countdown card (lock panel + focused stage). | |
-| ` LockEventCountdownCard.qml` | Event countdown (e.g., birthdays). | |
-| ` LockFriendlySpideyCountdownCard.qml` | Spider‑Man countdown (colours unchanged). | |
-| ` LockIconButton.qml` | Button‑style icon on the lock screen. | |
-| ` LockScreen.qml` | Full lock‑screen QML composition. | Must respect `isLight` / `isRetro` guards. |
-| ` LockStatusTile.qml` | Status tile on lock screen (network, battery). | |
-| ` LockSurface.qml` | Underlying surface behind lock‑screen cards. | |
-| ` MediaWidget.qml` | Central media widget showing playback status, album art, seek bar. | Album‑art dynamic colour must stay within the defined accent palette. |
-| ` NightModeWidget.qml` | Toggle for night‑mode (blue‑light filter). | — |
-| ` OsdOverlay.qml` | On‑screen‑display overlay used by volume/brightness notifications. | **Design note**: always `isLight: false` (dark OSD). |
-| ` NotificationOverlay.qml` | The notification server replacement (replaces mako). | Colours and behaviour defined in `design.md`; must work in all four theme combos. |
-| ` PopupThemeBackdrop.qml` | Common backdrop for popups; handles the 44‑px nav bar and opacity mask. | Must export `retroHeaderHeight: 44` for retro theme; `0` for glass widgets. |
-| ` PowerMenuWidget.qml` | Power menu (logout, restart, suspend). | — |
-| ` ReminderCategoryIcon.qml` | Icon for a reminder category. | |
-| ` ReminderUtils.js` | Utility functions for reminders (JS module). | |
-| ` RetroMetalButton.qml` | Metal‑style button (used in retro theme). **No coloured borders** (`accentEdge` off). | Primary actions use blue gradient with white text. |
-| ` RetroSwitch.qml` | iOS‑6 style ON/OFF switch. | Used inside grouped rows; label left, switch right. |
-| ` RoundedWell.qml` | Decorative rounded well (used as backdrop). | |
+One bar per screen. Its shape depends on the skin:
 
-*(The table above is deliberately abbreviated; the full list contains **over 200** QML files. The essential pattern is: each file’s name tells its function, and all of them must honour the `root.isRetro` / `root.widgetTheme` / `theme.isLight` guards documented in `docs/design.md`.)*
+| | Retro | Glass |
+|---|---|---|
+| Shape | One full-width iOS 6 navigation bar on the top edge | Three floating islands |
+| Height | 36 px | 34 px |
+| Margins | none | 6 px top, 12 px left and right |
 
----
+The contents are the same in both skins.
 
-## 4. Scripts (backend JavaScript that feed data to QML)
+| Position | Component | Shows |
+|---|---|---|
+| Left | `components/HostBadge.qml` | Arch logo; the text "Arch" appears on hover. |
+| Left | `components/WorkspacesWidget.qml` | Workspaces of this monitor, each with an emblem. |
+| Left | `components/MediaWidget.qml` | Media pill, only while a player has a track. |
+| Centre | `components/ClockWidget.qml` | Clock pill, with a timer badge when a timer runs or has finished. |
+| Right | `components/SysResourceWidget.qml` | CPU and RAM. |
+| Right | `components/StorageWidget.qml` | Disk use. |
+| Right | `components/BluetoothWidget.qml` | Bluetooth state and connected device. |
+| Right | `components/WifiWidget.qml` | Wi-Fi state and SSID. |
+| Right | `components/BatteryWidget.qml` | Battery level. |
 
-| Directory | File | Purpose |
-|-----------|------|---------|
-| ` scripts/` | ` agent-status.py` | Returns per‑PID status of AI coding agents (Devin, Claude Code, OpenCode, …): name, state, cwd/project, pids. |
-| | ` agy-state-hook.py` | Hook for agent state changes. |
-| | ` app-launcher-scanner.py` | Scans for available apps to populate the launcher. |
-| | ` battery-details.py` | Retrieves detailed battery info (percentage, time‑to‑empty, health). |
-| | ` dev-env-status.py` | Reports development‑environment status (tools versions, git branch). |
-| | ` disk-partitions.py` | Lists partition usage. |
-| | ` f1_tracks.json` | JSON with Formula‑1 track data (used by F1 widgets). |
-| | ` github-activity.py` | Fetches recent GitHub activity. |
-| | ` github-contributions.py` | Counts contribution streaks. |
-| | ` leetcode-stats.py` | Shows LeetCode solved problems, etc. |
-| | ` peripherals-status.py` | Reports status of external peripherals (mouse, keyboard). |
-| | ` spectrum.py` | Generates a colour‑spectrum visualization (used by some media widgets). |
-| | ` stocks-feed.py` | Fetches stock‑market data. |
-| | ` tech-qro-feed.py` | Supplies tech‑QRO metrics. |
-| | ` weather-fetch.py` | Pulls weather API data (current + forecast). |
-| | ` wifi-connect.py` | UI/helper for Wi‑Fi connection. |
-| | ` wifi-details.py` | Shows detailed Wi‑Fi info (SSID, signal, IP). |
-| | ` __pycache__/` | Compiled Python byte‑code (auto‑generated). |
+Every item is built on `components/BarPill.qml`. A popup opens when the pointer
+enters its pill and closes 400 ms after the pointer leaves both; a click pins it
+open. Only one popup is open per bar (`currentPopup`). A click on the bar
+background closes it.
 
-All scripts are **stand‑alone**; they typically print JSON to stdout, which the QML widgets read via `include` or `runCommand`.
+### Workspaces
 
----
+Workspaces 1–5 belong to the laptop panel and 6–10 to the external monitor; each
+bar shows only the workspaces that live on its monitor. When the laptop panel is
+disabled (lid shut), the remaining monitor takes over 1–5. A click focuses the
+workspace through `hyprctl dispatch` with Lua syntax.
 
-## 5. Icons
+`hypr-clients` supplies the windows of each workspace. The emblem of a workspace
+is chosen from the window class and title. The rules cover these kinds:
 
-| Directory | Contents | Notes |
-|-----------|----------|-------|
-| ` icons/` | > 200 SVG/PNG icons (e.g., `arch.svg`, `spotify.svg`, `github.svg`, `weather‑*.svg`). | Brand logos (Spotify, F1, Stremio, etc.) **must not be recoloured**. Use `preserveIconColor: true` when referencing them in QML. |
-| ` icons/f1-teams/` | Team‑specific F1 icons. | Keep original colours. |
-| ` icons/nba-teams/` / `nba-teams-retro/` | NBA team icons (both modern and retro palette). | Retro set uses the iOS‑6 blue palette. |
-| ` icons/nba-teams-retro/` | Retro‑style SVG versions. | Colours mapped per `design.md`. |
+| Kind | Examples in the code |
+|---|---|
+| Content emblems | F1, NBA, Spider-Man, Miles Morales (Spider-Verse), Doctor Doom, and the heroes in `components/HeroIcons.js`: Marvel Zombies, Iron Man, Thor, Venom, Deadpool, Black Panther, Loki, Daredevil, Star Wars, Porsche, the Infinity Gauntlet, X-Men, Captain America, Fantastic Four, Avengers |
+| Brand emblems for browser tabs and apps | GitHub, Git, Node.js, Swagger, Colgate-Palmolive, Troyanos UAQ, Google, Chromium, Google Cloud, AWS, Azure, VS Code, kitty, Spotify, Meta AI, NASA |
+| CLI tools in a terminal | Devin, Codex, Antigravity, Gemini, Claude, ChatGPT, Ollama, Copilot, DeepSeek, OpenCode, deck, Aider, then GitHub CLI and other developer tools |
+| App icon | The window's own icon |
 
----
+`HeroIcons.js` is the single list of hero rules. `MediaWidget`,
+`DesktopMediaWidget` and `WorkspacesWidget` all read it, so a new hero is added in
+one place. Titles are normalised first because YouTube titles can arrive with
+combining accents.
 
-## 6. Theme Configuration
+### Popups
 
-| File | Purpose |
-|------|---------|
-| ` theme/Theme.qml` | Global theme object defining colours, radii, and font sizes for the four theme combinations (`retro/light`, `retro/dark`, `glass/light`, `glass/dark`). | **Do not** edit colour tokens directly; follow the hex values in `design.md`. |
-| ` components/BarPill.qml` etc. | Consume the theme variables (`theme.primary`, `theme.background`, etc.). | Any custom colour must map through the tokens defined in `design.md`. |
+| Popup id | Opened from | Contents |
+|---|---|---|
+| `host` | Host badge | Kernel, uptime, package count, compositor (from `hypr-telemetry`), pending updates (`checkupdates`), Night Light switch with a warmth slider (`hypr-night-mode`), Standby Clock, Settings, Full Reload. |
+| `media` | Media pill | Cover art backdrop, track, platform chip, transport controls, seek bar, audio visualiser (`scripts/spectrum.py`). Colours come from the cover (`hypr-media-palette`). |
+| `clock` | Clock pill | Six pages; see [Clock popup](#clock-popup). |
+| `resources` | CPU/RAM pill | Processor and memory meters, the top processes with a Close button each, Open btop. Data from `hypr-resources`. |
+| `storage` | Storage pill | Total capacity, SSD temperature, mounted volumes (click to open), unmounted partitions, File Manager and Disk Usage buttons. Data from `scripts/disk-partitions.py`. |
+| `bluetooth` | Bluetooth pill | Power switch, scan, device list with type, battery and address, connect, pair and unpair, Manage BT. Backend: `hypr-bluetooth`. |
+| `wifi` | Wi-Fi pill | Power switch, scan, network list, password prompt, IPv4, gateway and security of the current link, Manage Wi-Fi (`nmtui` in a `kitty` window). Backend: `scripts/wifi-details.py` and `scripts/wifi-connect.py`. |
+| `battery` | Battery pill | Level, time remaining, power rate, health, charge limit, and the power profile buttons Saver, Balanced and Perf. Data from `scripts/battery-details.py`. |
 
----
+## Clock popup
 
-## 7. Hard “Don’ts” (from `design.md`)
+`components/ClockWidget.qml` holds the popup. In Retro its navigation bar shows the
+title of the current page.
 
-- No pointy/square corners leaking from rounded cards.
-- No coloured borders on buttons, no green status dots.
-- No red/orange festive text unless asked.
-- No `theme.blue`/`theme.blueLight` for text in Retro – they map to orange (`#4c70a1`).
-- No re‑adding removed items: Channel/Freq, Adapter, “Turn Wi‑Fi/BT Off”, clock date, swap/load/uptime, lap report.
-- Utility apps (Display, Sounds) must open as small centered floating windows (Hyprland rules).
+| Index | Page | Contents | Source |
+|---|---|---|---|
+| 0 | Today | Tiles for Calendar, Weather, Timers, GitHub and AI Agents, each with a one-line summary; a tile opens its page. | the other pages' data |
+| 1 | Calendar | Month grid, Today / previous / next, Mexican holidays, reminders of the selected day; add, edit, complete and delete reminders, with category, repeat, notes and photo. | `hypr-reminders` (`list`, `add`, `edit`, `toggle`, `delete`, `categories`, `add-category`) |
+| 2 | Timers | Several timers at once, recents, add minutes, a sound per timer. A finished timer sends a critical notification and plays its sound. | `sharedTimerService` in `shell.qml`, saved with `hypr-reminders timers-save` |
+| 3 | Weather | Current conditions and the next hours. | `components/ClockWeatherPage.qml`, fed by `WeatherService` (`scripts/weather-fetch.py`, every 30 minutes) |
+| 4 | GitHub | Profile, contributions today, streak, month heat map, open pull requests. | `components/ClockGithubPage.qml`, fed by `scripts/github-contributions.py` |
+| 5 | AI Agents | Running agent sessions, or "No agents running". | `components/ClockAgentsPage.qml`, fed by `scripts/agent-status.py` |
 
----
-*Catalog generated on 2026-12-07. For the raw source files, see `~/Personal/dotfiles/.config/quickshell/`.*
+## Desktop widgets
+
+`components/DesktopWidgetsOverlay.qml` draws the widgets on the bottom layer,
+above the wallpaper and behind windows, once per screen.
+
+- The grid is 6 columns by 4 rows with a 16 px gap; margins are 12 px at the
+  sides and bottom and 56 px at the top.
+- Each widget belongs to one workspace and is shown only there.
+- The layout is stored in `~/.local/share/desktop-widgets/grid_positions.json`
+  through `scripts/desktop-widgets-helper.py` (`grid-get`, `grid-save`,
+  `grid-reset`). Entries of widget types that no longer exist are dropped on load.
+- A widget is created only while it is mounted and visible (`Loader`), and its
+  timers pause when a tiled or fullscreen window other than a terminal covers the
+  workspace (`isLive`).
+- Two widgets cannot overlap; a move or resize onto an occupied cell is refused.
+
+### Registered widgets
+
+These are the `widgetKey` values registered in `DesktopWidgetsOverlay.qml`. Size is
+the default span in the gallery (columns × rows).
+
+| `widgetKey` | Gallery name | Component | Size | Data source |
+|---|---|---|---|---|
+| `clock` | Clock | `DesktopClockWidget.qml` | 1×1 | System time. Seven styles, cycled by click, stored in `~/.cache/quickshell-clock-style`. |
+| `battery` | Battery | `DesktopBatteryWidget.qml` | 1×1 | UPower and `scripts/battery-details.py`. Three views. |
+| `calendar` | Calendar | `DesktopCalendarWidget.qml` | 1×1 | System date. |
+| `weather` | Weather | `DesktopWeatherWidget.qml` | 1×1 | `scripts/weather-fetch.py`, every 20 minutes. Three views. |
+| `screentime` | Screen Time | `DesktopScreenTimeWidget.qml` | 1×1 | `hypr-screentime stats --json`, every 15 s; opens `hypr-screentime-gui`. |
+| `media` | Now Playing | `DesktopMediaWidget.qml` | 2×1 | MPRIS, `hypr-media-palette`, `hypr-media-art`, `scripts/spectrum.py`. |
+| `reminders` | Reminders | `DesktopRemindersWidget.qml` | 1×1 | `hypr-reminders list`, every 30 s. Two views. |
+| `notes` | Quick Notes | `DesktopNotesWidget.qml` | 2×1 | `desktop-widgets-helper.py notes-get` / `notes-save`. |
+| `photo1`, `photo2`, … | Photos | `DesktopPhotoWidget.qml` | 2×2 | `desktop-widgets-helper.py photos-*`. Any number of instances; the gallery key is `photo`. |
+| `f1` | Formula 1 | `DesktopF1Widget.qml` | 2×1 | `desktop-widgets-helper.py f1-data`. |
+| `nba` | NBA Hub | `DesktopNbaWidget.qml` | 2×1 | `desktop-widgets-helper.py nba-data`, every minute. |
+| `github` | GitHub Wall | `DesktopGithubWidget.qml` | 2×1 | `scripts/github-contributions.py`, every 30 minutes. |
+| `github_prs` | GitHub Inbox | `DesktopGithubPrWidget.qml` | 2×1 | `scripts/github-activity.py`, every 5 minutes. |
+| `gitrepos` | Git Repos | `DesktopGitWorkspaceWidget.qml` | 1×1 | `scripts/dev-env-status.py git`, every 30 s. A row opens `kitty` in that repo. |
+| `ci` | CI | `DesktopCiWidget.qml` | 1×1 | `scripts/ci-status.py get`, every 5 minutes. Notifies once when a repo turns to failure (`CiStateStore.js`). |
+| `devports` | Dev Ports | `DesktopDevPortsWidget.qml` | 1×1 | `scripts/dev-env-status.py ports`, every 10 s; can kill a port or stop a container. |
+| `leetcode` | LeetCode | `DesktopLeetcodeWidget.qml` | 1×1 | `scripts/leetcode-stats.py`, every 30 minutes. |
+| `agenda` | Today Agenda | `DesktopAgendaWidget.qml` | 1×1 | `hypr-reminders list --date <day>`, every minute. |
+| `agents` | AI Agents | `DesktopAgentWidget.qml` | 1×1 | `scripts/agent-status.py`, every 10 s. |
+| `deck_quota` | AI Usage | `DesktopDeckQuotaWidget.qml` | 1×1 | `scripts/ai-quota.py`, every minute. |
+| `doomsday` | Doomsday | `DesktopDoomsdayWidget.qml` | 2×1 | Countdown; date from `hypr-reminders list`, with a fallback date in the file. |
+| `nsqk` | NSQK Tour | `DesktopNsqkWidget.qml` | 2×1 | Countdown; same source. |
+| `spiderverse` | Spider-Verse | `DesktopSpiderVerseWidget.qml` | 2×1 | Countdown; same source. Goes into a glitch mode while a player is playing Spider-Verse content. |
+| `friendly_spidey` | Spidey S2 | `DesktopFriendlySpideyWidget.qml` | 2×1 | Countdown; same source. |
+| `secretwars` | Secret Wars | `DesktopSecretWarsWidget.qml` | 2×1 | Countdown; same source. |
+| `rivalsdoom` | Rivals Doom | `DesktopRivalsDoomWidget.qml` | 2×1 | Countdown; same source. |
+| `setup` | Desk Setup | `DesktopSetupWidget.qml` | 2×1 | `scripts/peripherals-status.py`, every 2.5 s. Draws the keyboard with `TerportTR69N3D.qml`. |
+| `stocks` | Markets | `DesktopStocksWidget.qml` | 2×1 | `scripts/stocks-feed.py`, every 5 minutes. |
+| `technews` | Tech & QRO | `DesktopTechQroWidget.qml` | 2×1 | `scripts/tech-qro-feed.py`, every 15 minutes. |
+
+
+### Editing the grid
+
+`Super + Shift + W` (`desktop-widgets customize`) toggles edit mode
+(`widgets toggleGrid`). In edit mode:
+
+- The grid cells and their coordinates are drawn, and every widget can be dragged
+  and snaps to a free cell.
+- Each widget has a resize handle in its bottom-right corner and a delete badge
+  (`components/GridWidgetWrapper.qml`).
+- A control bar at the bottom has the skin switch (Glass, Retro), the colour mode
+  switch, Add Widget, and Done. `Escape` also leaves edit mode.
+
+### Gallery
+
+Add Widget opens the gallery. It lists the widgets that are on the desktop, in one
+section per workspace ("Workspace 1", "Workspace 6", …), and then the ones that
+are not placed under "Available". A click on an available widget adds it to the
+current workspace in the first free slot; a click on a placed one removes it.
+"Photos" always adds a new photo widget.
+
+### Photo widget menu
+
+A right click on a photo widget opens a menu with three entries:
+
+| Entry | Effect |
+|---|---|
+| Don't show again | `photos-hide`: the current photo is left out of the rotation. |
+| Restore last hidden | `photos-unhide-last`. Shown when at least one photo is hidden. |
+| Restore all hidden (n) | `photos-unhide-all`. Shown when more than one is hidden. |
+
+Hidden photos are recorded in
+`~/.local/share/desktop-widgets/photos_hidden.json`. Image files are never
+deleted; the unit tests check this.
+
+## Lock screen
+
+Files: `components/LockScreen.qml` (session lock and IPC),
+`components/LockContext.qml` (state shared by all monitors),
+`components/LockSurface.qml` (the UI, one per monitor). The lock uses the
+`ext-session-lock` protocol (`WlSessionLock`). `hyprlock` is only the fallback
+that `lock-screen` runs when Quickshell does not answer.
+
+| Function | Behaviour |
+|---|---|
+| Idle view | The clock alone on a blurred wallpaper. A bottom-left toggle switches to a wallpaper-only view; the choice is kept in `~/.cache/quickshell-lock-wallpaper`. |
+| Reveal | A click or a key shows the auth panel, on the laptop screen only. `Escape`, or 20 s without input, goes back to the clock. |
+| Clock skin | `auto` follows the desktop skin, or `glass` / `retro` forces one (`~/.cache/quickshell-lock-clock-mode`). Retro is a flip clock (`FlipClockCard.qml`); Glass is `GlassClock.qml`. |
+| Clock styles | 24 glass styles: `tahoe`, `ios_bold`, `rounded`, `baloo`, `liberation`, `noto`, `quicksand`, `syncopate`, `plex`, `cascadia`, `geist`, `iosevka`, `zed`, `martian`, `ios_thin`, `tall`, `freesans`, `serif`, `serif_italic`, `serif_light`, `outline`, `rails`, `mono`, `fira`. Chosen by clicking the clock or in Settings → System; stored in `~/.cache/quickshell-lock-clock-style`. |
+| Auth panel | Avatar (`~/.face`, or the first letter of the user name), password field with a Caps Lock badge, submit button. The panel follows the lock clock skin, not the desktop skin. |
+| Authentication | PAM, service `hyprlock`. Fingerprint support through `fprintd` exists in `LockContext.qml` and is switched off (`fingerprintEnabled: false`). |
+| Quick unlock | Two presses of Enter within one minute of locking unlock without a password, as long as nothing was typed. |
+| Now-playing line | While a player has a track, the title and artist are shown under the password field. |
+| Cover art backdrop | The cover of the playing track replaces the wallpaper behind the lock for Spotify and Stremio only. Stremio art is fitted, not cropped. |
+| Blur option | `~/.cache/quickshell-lock-clock-blur` (`on` / `off`), set in Settings → Displays → Clock Background Blur. With blur off the wallpaper is shown exactly as on the desktop. |
+| Power | Restart and Shutdown at the bottom right, each with a confirmation step. |
+| Idle inhibit | The wallpaper-only view and a focused countdown keep the screen awake for at most 15 minutes, then the normal idle chain applies. |
+
+Countdown cards: `LockContext.qml` still tracks a focused countdown (`doomsday`,
+`nsqk`, `spiderverse`, `friendly_spidey`, `secretwars`, `rivalsdoom`) and picks the
+closest one from the reminders. The card components
+(`LockCinematicCountdownCard.qml` for Doomsday, Secret Wars and Rivals Doom,
+`LockEventCountdownCard.qml`, `LockSpiderVerseCountdownCard.qml`,
+`LockFriendlySpideyCountdownCard.qml`) are in the tree, but `LockSurface.qml` does
+not create any of them at the moment. The same holds for `LockAgentCard.qml`,
+`LockCalendarCard.qml`, `LockRemindersCard.qml`, `LockStatusTile.qml` and
+`LockIconButton.qml`.
+
+## Standby clock
+
+`components/StandbyClockOverlay.qml` covers the laptop screen with the same clock
+as the lock screen while the external monitor stays usable. It never takes the
+keyboard; a click on it dismisses it. It is started from the host badge popup,
+from Settings → Displays, or with `qs ipc call standby activate`.
+
+## Notifications
+
+`components/NotificationOverlay.qml` is the notification server; mako is masked
+and its config in `.config/mako/` is unused.
+
+- Cards appear at the top right, at most four at a time. Body text, markup and
+  actions are supported.
+- The border beam, tint and icon of a card depend on the sender (AI agents,
+  messaging apps, Google apps, Spotify, YouTube, GitHub, calendar categories,
+  battery, system).
+- Sound per category comes from `~/.config/hypr/notification-sounds.json`. An
+  empty or missing key inherits: `cal_*` → `cal_general` → `default`. The value
+  `none` mutes a category. Battery alerts play their own sound in
+  `hypr-battery-alert`.
+- With Do Not Disturb on (`hypr-dnd`), non-essential notifications such as social
+  media, media and browsers are dropped.
+- Notifications from the OSD scripts (volume, brightness, microphone, night light,
+  Caps Lock, DND) are not shown as cards; they are passed to the OSD.
+
+## OSD
+
+`components/OsdOverlay.qml` shows a 184 × 184 square bezel near the bottom of the
+screen, in the classic Mac OS X style with a 16-block meter. It is always dark, in
+both skins, and hides after 1.5 s.
+
+Types: `volume`, `volumemute`, `brightness`, `kbdbrightness`, `opacity`, `mic`,
+`nightmode`, `capslock`, `dnd`. Scripts reach it either with a synchronous
+`notify-send` (see [conventions.md](conventions.md)) or with
+`qs ipc call osd trigger <type> <level> <muted> <text>`.
+
+## App launcher
+
+`components/AppLauncher.qml`, opened with `Super + R`.
+
+- Lists `.desktop` applications ranked by frecency
+  (`scripts/app-launcher-scanner.py`).
+- Evaluates arithmetic; Enter copies the result with `wl-copy`.
+- Web search prefixes: `yt:`, `g:`, `gh:`, `arch:`, `aur:`, `so:`, `npm:`, `py:`,
+  `tr:`, `maps:`.
+- Keys: Down, Tab, Ctrl + J or Ctrl + N move down; Up, Shift + Tab, Ctrl + K or
+  Ctrl + P move up; Ctrl + U clears; Enter launches; Escape closes.
+
+## Settings hub and sound picker
+
+`settings_hub.qml` opens with `Super + comma` or `settings`. It remembers the last
+page in `~/.cache/quickshell-settings-page`.
+
+| Page | Functions |
+|---|---|
+| Wallpaper | Apply a wallpaper (`hypr-wallpaper <path>`), Random, wallpapers grouped by folder under `~/Pictures/Wallpapers`, slideshow on/off with an interval of 10 m, 15 m, 30 m, 1 h or 3 h and a per-folder selection (written to `~/.local/state/wallpaper-rotation.json`). |
+| Displays | External monitor position: Left, Right, Above, Below, Mirror (`hypr-display-manager --set`); Laptop Standby Clock; Clock Background Blur. |
+| Sound & Alerts | Opens the sound picker; Do Not Disturb; Night Light with warmth. |
+| System | Host, kernel, model and uptime; CPU, memory and disk meters; Power Profile (`powerprofilesctl`); System Updates (`checkupdates`); lock screen clock mode and style; User Avatar (`~/.face`); Auto-Lock on Idle (starts or stops `hypridle`); restart Quickshell. |
+
+`battery_sounds_picker.qml` (`notif-sounds`, window title "Sound & Alert
+Preferences") assigns a sound to each battery event (`battery-sounds.json`:
+10 %, 5 %, charger connected, charger disconnected) and to each notification
+category (`notification-sounds.json`: login, timers, the calendar categories,
+messages, AI agents, browsers and media, system, F1, critical, fallback). It can
+test one category or all of them.
+
+The skin and colour mode are switched from the widget edit bar or over IPC
+(`theme setTheme`, `theme setColorMode`).
+
+## Freeze overlay
+
+`components/FreezeOverlay.qml` shows a still frame on each monitor. `hypr-screenshot`
+uses it during area selection (`freeze open <token>`, frames in
+`/tmp/.shot_freeze_<token>_<monitor>.ppm`), with a 10 s watchdog. `hypr-freeze`
+uses it to block input (`freeze lock`).
+
+## IPC targets
+
+Call with `qs ipc call <target> <function> [arguments]`. The list comes from
+`qs ipc show`.
+
+| Target | Functions | Defined in |
+|---|---|---|
+| `bar` | `toggle()`, `open()`, `close()`, `setVisible(v: bool)`, `isVisible(): bool` | `shell.qml` |
+| `widgets` | `toggle()`, `open()`, `close()`, `setVisible(v: bool)`, `isVisible(): bool`, `toggleGrid()`, `setGrid(v: bool)`, `isGridVisible(): bool`, `reloadGrid()` | `shell.qml` |
+| `theme` | `setTheme(mode: string)` (`glass` or `retro`), `getTheme(): string`, `setColorMode(mode: string)` (`dark` or `light`), `getColorMode(): string` | `shell.qml` |
+| `osd` | `trigger(type: string, level: int, muted: bool, text: string)` | `shell.qml` |
+| `freeze` | `open(tok: string)`, `lock()`, `close()` | `shell.qml` |
+| `standby` | `activate()`, `deactivate()`, `toggle()`, `isActive(): bool` | `shell.qml` |
+| `opacityLock` | `open()`, `close()`: the red "Blocked" badge of the terminal opacity mode | `shell.qml` |
+| `lock` | `lock()`, `isLocked(): bool`, `isDoomsdayActive(): bool`, `agentStatus(): string` | `components/LockScreen.qml` |
+| `launcher` | `toggle()`, `open()`, `close()`, `isOpen(): bool` | `components/AppLauncher.qml` |
+
+Glass has no Light mode: `setColorMode("light")` is ignored unless the skin is
+Retro, and switching to Glass resets the mode to Dark. A colour mode change also
+runs `system-theme`.
+
+## Component index
+
+Every file in `components/`. "Not created" means no other file instantiates the
+component.
+
+### Bar
+
+| File | Role |
+|---|---|
+| `BarPill.qml` | Base pill for every bar item: icon, optional text, hover and active states for both skins. |
+| `HostBadge.qml` | Arch badge and the `host` popup. |
+| `WorkspacesWidget.qml` | Workspace strip with emblems. |
+| `HeroIcons.js` | Shared hero and franchise emblem rules. |
+| `MediaWidget.qml` | Media pill and the `media` popup; also the data model that the lock screen loads for cover art. |
+| `ClockWidget.qml` | Clock pill and the six-page popup. |
+| `ClockWeatherPage.qml` | Weather page of the clock popup. |
+| `ClockGithubPage.qml` | GitHub page of the clock popup. |
+| `ClockAgentsPage.qml` | AI Agents page of the clock popup. |
+| `CalendarDayTile.qml` | Small flip-calendar tile tinted with the accent; used by the clock popup. |
+| `SysResourceWidget.qml` | CPU/RAM pill and the `resources` popup. |
+| `StorageWidget.qml` | Storage pill and the `storage` popup. |
+| `BluetoothWidget.qml` | Bluetooth pill and the `bluetooth` popup. |
+| `WifiWidget.qml` | Wi-Fi pill and the `wifi` popup. |
+| `BatteryWidget.qml` | Battery pill and the `battery` popup. |
+| `WeatherService.qml` | Shared weather data, created once in `shell.qml`. |
+| `BluetoothActionButton.qml` | Small action button. Not created. |
+| `BrightnessWidget.qml` | Brightness pill and popup. Not created. |
+| `DisplayWidget.qml` | Display pill and popup. Not created. |
+| `DndWidget.qml` | Do Not Disturb pill and popup. Not created. |
+| `NightModeWidget.qml` | Night light pill. Not created; the host badge popup has the switch. |
+| `PowerMenuWidget.qml` | Power menu pill and popup. Not created. |
+| `VolumeWidget.qml` | Volume pill and popup. Not created. |
+| `WeatherWidget.qml` | Weather pill and popup. Not created; the clock popup has the weather page. |
+
+### Desktop widgets
+
+| File | Role |
+|---|---|
+| `DesktopWidgetsOverlay.qml` | Widget layer: grid, registration, edit bar, gallery. |
+| `GridWidgetWrapper.qml` | Places one widget on the grid; drag, resize, delete, the Glass finish. |
+| `DesktopAgendaWidget.qml`, `DesktopAgentWidget.qml`, `DesktopBatteryWidget.qml`, `DesktopCalendarWidget.qml`, `DesktopCiWidget.qml`, `DesktopClockWidget.qml`, `DesktopDeckQuotaWidget.qml`, `DesktopDevPortsWidget.qml`, `DesktopDoomsdayWidget.qml`, `DesktopF1Widget.qml`, `DesktopFriendlySpideyWidget.qml`, `DesktopGithubPrWidget.qml`, `DesktopGithubWidget.qml`, `DesktopGitWorkspaceWidget.qml`, `DesktopLeetcodeWidget.qml`, `DesktopMediaWidget.qml`, `DesktopNbaWidget.qml`, `DesktopNotesWidget.qml`, `DesktopNsqkWidget.qml`, `DesktopPhotoWidget.qml`, `DesktopRemindersWidget.qml`, `DesktopRivalsDoomWidget.qml`, `DesktopScreenTimeWidget.qml`, `DesktopSecretWarsWidget.qml`, `DesktopSetupWidget.qml`, `DesktopSpiderVerseWidget.qml`, `DesktopStocksWidget.qml`, `DesktopTechQroWidget.qml`, `DesktopWeatherWidget.qml` | The widgets; see [Registered widgets](#registered-widgets). |
+| `CiStateStore.js` | Last CI state per repo, shared by all screens so a failure notifies once. |
+| `ReminderUtils.js` | Reminder helpers: `occursOnDate`, `toDate`, `categoryKey`, `categoryColor`, `contrastTextColor`. |
+| `ReminderCategoryIcon.qml` | Icon and colour of a reminder category. |
+| `NotePaperDecor.qml` | Ruled lines and header band of the notes widget in Retro. |
+| `TerportTR69N3D.qml` | Drawing of the Terport TR69N keyboard for the Desk Setup widget. |
+| `VinylDisc.qml` | Vinyl record with the cover as label, for the Now Playing widget. |
+| `DoomKrackleAura.qml` | Energy aura effect in the Now Playing widget. |
+| `SpiderVerseGlitchFx.qml` | Glitch and comic overlay for Spider-Verse content. |
+| `FallingDigits.qml` | Countdown digits that drop when they change. |
+| `GoldGlitter.qml` | Gold glitter behind widget content in the New Year season. |
+
+### Shared chrome
+
+| File | Role |
+|---|---|
+| `RetroWidgetChrome.qml` | The Retro card of every desktop widget: pinstripes, rim, screws, optional header. |
+| `WidgetThemeBackdrop.qml` | Widget background for both skins; uses `RetroWidgetChrome` in Retro. |
+| `PopupThemeBackdrop.qml` | Background of bar popups in Retro, with the 44 px header. |
+| `RetroMetalButton.qml` | Raised button for Retro; flat in Glass. |
+| `RetroSwitch.qml` | iOS 6 ON/OFF switch. |
+| `RetroWell.qml` | Inset panel for lists inside Retro popups. |
+| `RetroProgressBar.qml` | Segmented glossy progress bar; flat in Glass. |
+| `RetroBatteryMeter.qml` | Segmented battery meter; flat in Glass. |
+| `RetroIconTile.qml` | iOS 6 app-icon tile with a gloss cap. Not created. |
+
+### Lock, standby and overlays
+
+| File | Role |
+|---|---|
+| `LockScreen.qml` | Session lock, idle inhibitor, `lock` IPC target. |
+| `LockContext.qml` | Lock state: authentication, reveal, clock, agents, reminders, wallpaper. |
+| `LockSurface.qml` | Lock UI per monitor. |
+| `GlassClock.qml` | Glass clock numerals shared by the lock screen and the standby clock. |
+| `FlipClockCard.qml` | Split-flap card for the Retro clock. |
+| `CrossfadeImage.qml` | Image that crossfades when its source changes. |
+| `WallpaperSource.qml` | Watches `hyprpaper.conf` and exposes the current wallpaper. |
+| `StandbyClockOverlay.qml` | Standby clock on the laptop screen. |
+| `FreezeOverlay.qml` | Frozen frame per monitor. |
+| `NotificationOverlay.qml` | Notification server and cards. |
+| `OsdOverlay.qml` | OSD bezel. |
+| `AppLauncher.qml` | App launcher and the `launcher` IPC target. |
+| `LockAgentCard.qml`, `LockCalendarCard.qml`, `LockRemindersCard.qml`, `LockStatusTile.qml`, `LockIconButton.qml` | Lock screen cards and controls. Not created. |
+| `LockCinematicCountdownCard.qml`, `LockEventCountdownCard.qml`, `LockFriendlySpideyCountdownCard.qml`, `LockSpiderVerseCountdownCard.qml` | Lock screen countdown cards. Not created. |
+
+### Other directories
+
+| Path | Contents |
+|---|---|
+| `scripts/` | Python helpers and tests; see [scripts-reference.md](scripts-reference.md#configquickshellscripts). |
+| `icons/` | Icons used by the shell (`Paths.shellIcons`). `install.sh` also links them into `~/.local/share/icons/`. |
+| `assets/` | Artwork for the countdown and media widgets, and fonts. |
+| `sounds/` | `f1.oga`, `f1.wav`, `nba.oga`. |
+
+## State files
+
+| File | Holds |
+|---|---|
+| `~/.cache/quickshell-widget-theme` | `glass` or `retro` |
+| `~/.cache/quickshell-widget-color-mode` | `dark` or `light` |
+| `~/.cache/quickshell-palette.json` | Wallpaper accent |
+| `~/.cache/quickshell-bar-visible`, `~/.cache/quickshell-widgets-visible` | `true` or `false` |
+| `~/.cache/quickshell-clock-style` | Desktop clock style, 0–6 |
+| `~/.cache/quickshell-lock-clock-mode`, `-style`, `-frost`, `-blur` | Lock clock options |
+| `~/.cache/quickshell-lock-wallpaper`, `~/.cache/quickshell-lock-focus` | Lock idle view and focused countdown |
+| `~/.cache/quickshell-ai-quota.json`, `~/.cache/quickshell-ci-status.json` | Script caches |
+| `~/.cache/quickshell-settings-page` | Last settings page |
+| `~/.local/share/desktop-widgets/` | Grid, photo config, hidden photos, notes, feed caches |
+| `~/.local/share/hypr-reminders/` | Reminders, categories, timers |
+| `~/.config/hypr/notification-sounds.json`, `battery-sounds.json` | Sounds |
+
+## Working on QML
+
+Read [`DESIGN.md`](../.config/quickshell/DESIGN.md) first. Then:
+
+1. Build both skins of anything new and check Retro Light, Retro Dark and Glass
+   Dark.
+2. Use `Paths` for locations.
+3. Do not use inline `component X: …` declarations in the shell; they do not load
+   in this Quickshell build. Put the component in its own file.
+4. `qmllint` passing is not enough. After a change, look for
+   `Configuration Loaded` in `journalctl --user -u quickshell -n 8`.

@@ -1,176 +1,162 @@
-# Design Documentation
+# Design
 
-This document defines the visual and interaction design rules for the QuickShell user interface
-and associated components. All modifications to QML files must respect the constraints described
-herein to preserve visual consistency across theme variants.
+The design authority for the shell is
+[`.config/quickshell/DESIGN.md`](../.config/quickshell/DESIGN.md). This page is a
+summary for orientation. When the two differ, `DESIGN.md` is right; change it
+there first.
 
-## 1. Theme Axes
+## One desktop, two skins
 
-The interface supports two independent theme axes. Every visual change must be verified to work
-in all four combinations listed below.
+Retro and Glass are two skins of the same shell and they matter equally.
 
-| `widgetTheme` | `widgetColorMode` | Description |
-|---------------|-------------------|-------------|
-| `retro`       | `light`           | iOS 6 (iPhone 4 era): glossy blue navigation bars, white grouped cards, white text on blue. This is the primary target. |
-| `retro`       | `dark`            | Same iOS 6 structure with slate/charcoal surfaces instead of white. |
-| `glass` / `dynamic` | `light`/`dark` | Modern frosted "liquid glass" style. Do not break the retro theme when editing glass‑related widgets. |
+| Skin | `widgetTheme` | `widgetColorMode` | Look |
+|---|---|---|---|
+| Retro Light | `retro` | `light` | iOS 6 / Mac OS X: glossy blue navigation bars, white grouped cards, white text on blue. |
+| Retro Dark | `retro` | `dark` | The same structure on slate and charcoal surfaces. |
+| Glass | `glass` | `dark` | Smoked, translucent dark panels over a blurred wallpaper, white text, accent taken from the wallpaper. |
 
-### Guarding Retro‑Only Visuals
+Glass has no Light mode. `shell.qml` forces the colour mode to Dark whenever the
+skin is Glass, so there are three combinations, and every visual change must work
+in all three.
 
-- In widgets: use `root.isRetro` or `root.widgetTheme === "retro"`.
-- In bar popups: use `root.parentWindow.isRetro` or `theme.isLight`.
-- Always express Retro‑only conditions with `visible: root.isRetro` or a ternary operator.
+The rule that follows: every feature gets a Retro version and a Glass version.
+Guard Retro-only visuals with `root.isRetro` (in bar popups,
+`root.parentWindow.isRetro`) and Glass-only visuals with `!root.isRetro`.
 
-## 2. Overall Visual Language
+The skin is switched from the widget edit bar or with
+`qs ipc call theme setTheme glass|retro` and
+`qs ipc call theme setColorMode dark|light`. The choice is stored in
+`~/.cache/quickshell-widget-theme` and `~/.cache/quickshell-widget-color-mode`.
 
-- **Minimalist aesthetic**. Few colors; body text is `#0f172a` in Light and white in Dark.
-- **One accent color: iOS 6 blue**. Use it for headers, the top bar, and active states.
-- **Brand colors for logos only**. Spotify green, F1 red, Stremio purple, and similar must appear
-  in their original form. The media pill may retain its dynamic album‑art color logic.
-- **Avoid pure white for large backgrounds**. Terminal light mode uses slate grey `#2e3440`;
-  IDEs and GTK interfaces should respect the `prefer-dark` setting.
-- **Never use rainbow fonts or colored badges** outside the defined accent.
+## Tokens
 
-## 3. Color Tokens (Retro Theme)
+The token tables are in `DESIGN.md` and are not repeated here:
 
-### iOS 6 Blue (headers, top bar, navigation bars)
+| Topic | Where |
+|---|---|
+| Retro iOS 6 blue, bar pills, dark header, grouped cards | [Colors](../.config/quickshell/DESIGN.md#colors) |
+| Neutrals from `theme/Theme.qml` (`theme.bg`, `theme.surface`, `theme.text`, …) | [Colors](../.config/quickshell/DESIGN.md#colors) |
+| Status colours | [Colors](../.config/quickshell/DESIGN.md#colors) |
+| Font sizes and weights | [Typography](../.config/quickshell/DESIGN.md#typography) |
+| Radii | [Shapes](../.config/quickshell/DESIGN.md#shapes) |
+| Spacing and sizes | [Layout](../.config/quickshell/DESIGN.md#layout) |
 
+Points worth remembering:
+
+- One accent per skin. Retro uses iOS 6 blue for headers, the bar and active
+  states. Glass uses the wallpaper accent.
+- The Retro blue gradient has a hard stop at 0.49 / 0.50. That stop makes the
+  glossy split highlight; keep it.
+- Brand colours are for logos only, and logos are never recoloured. The media
+  pill keeps its album-art colour logic.
+- `theme.blue`, `theme.blueLight`, `theme.blueDeep` and `theme.blueMuted` are not
+  blue; see the Not-Blue Rule in `DESIGN.md` before using them for text in Retro.
+- The UI font is `theme.fontFamily` (`sans-serif`). `GeistMono Nerd Font Propo` is
+  for glyph icons only.
+
+## Dynamic wallpaper palette
+
+`hypr-wallpaper` derives four colours from the wallpaper (accent, light, deep,
+muted) and writes them to `~/.cache/quickshell-palette.json`. The `Palette`
+singleton (`theme/Palette.qml`) watches that file, and `Theme.qml` reads it for
+`blue`, `blueLight`, `blueDeep` and `blueMuted` in Dark. The shell recolours
+without a restart.
+
+The same accent goes to the Hyprland window borders, the Starship prompt and fzf
+through generated, untracked files; see
+[scripts-reference.md](scripts-reference.md#hypr-wallpaper).
+
+## The bar
+
+| | Retro | Glass |
+|---|---|---|
+| Shape | One full-width iOS 6 navigation bar attached to the top edge, square corners | Three floating islands with radius 10 |
+| Height | 36 px | 34 px |
+| Margins | none | 6 px from the top, 12 px from each side |
+| Clock | The centred title | The centre island |
+| Workspaces | A segmented control with engraved dividers, square segments | A frame with radius 9.5 |
+| Other items | Bordered bar buttons | Pills inside the side islands |
+
+Do not bring the islands back in Retro. The island radius equals Hyprland's window
+`rounding`.
+
+## Depth
+
+- Glass gets depth from translucency over a blurred background. Hyprland blurs
+  the `quickshell` layer and its popups (`blur`, `blur_popups`,
+  `ignore_alpha = 0.2` in `hyprland.lua`). A translucent panel on a layer that is
+  not blurred lets the text behind it show through, so do not add one.
+- Retro gets depth from gloss: gradients with a hard highlight stop, 1 px borders
+  and a top sheen.
+- Put a gradient in its own item. Clearing a gradient on a translucent
+  `Rectangle` during a live skin switch leaves a see-through hole.
+
+## Shared Retro chrome
+
+Retro surfaces are drawn by three shared components, so a widget does not paint
+its own Retro background.
+
+| Component | Used for | Main options |
+|---|---|---|
+| `RetroWidgetChrome` | Every Retro desktop widget card: pinstriped body, 2 px rim with an inner bevel, slotted screws, optional glossy header. | `headerHeight` (0 = no header), `headerTop` / `headerBot`, `rivets` (`"bottom"`, `"corners"`, `"none"`), `cardRadius` (20) |
+| `WidgetThemeBackdrop` | The background of a desktop widget in either skin. In Retro it draws `RetroWidgetChrome`. | `widgetTheme`, `widgetColorMode`, `retroHeaderHeight` (0 for no header), `retroHeaderTop` / `retroHeaderBot`, `retroRivets` |
+| `PopupThemeBackdrop` | The Retro background of bar popups, masked to rounded corners, with the navigation bar header. | `isRetro`, `isLight`, `cardRadius`, `retroHeaderHeight` (44 in popups) |
+
+Rules that go with them, from `DESIGN.md`:
+
+- In Retro, make the widget root transparent and put the chrome behind the
+  content. Keep content 3 px in from the edges so the rim stays visible.
+- All text inside the blue header is white.
+- A Retro popup has a 44 px navigation bar with a centred white bold 16 px title.
+  If the content scrolls, the bar sits outside the `Flickable`.
+- Toggles use `RetroSwitch`. `RetroMetalButton` has no coloured border.
+
+The other Retro parts (`RetroMetalButton`, `RetroSwitch`, `RetroWell`,
+`RetroProgressBar`, `RetroBatteryMeter`) fall back to flat styling in Glass. They
+are listed in
+[quickshell-widget-catalog.md](quickshell-widget-catalog.md#shared-chrome).
+
+## Seasons
+
+`theme/Season.qml` holds the dates. Seasonal code is gated by date and never
+deleted.
+
+| Season | Dates | Look |
+|---|---|---|
+| Christmas | December 1 to 25 (`Season.isChristmas`) | Red and green, snow, Santa hats. |
+| New Year | December 26 to January 6 (`Season.isNewYear`) | Gold lights and gold glitter (`GoldGlitter.qml`). No snow and no hats. |
+
+`Season` also exposes the gold palette (`gold`, `goldBright`, `goldDeep`,
+`goldDim`), `isFestive`, and `claudeIcon`. `hypr-reminders` repeats the Christmas
+window in Python for its notification icon.
+
+## Things that stay dark
+
+The OSD always uses Dark styling. IDEs and GTK apps stay dark (`prefer-dark`), and
+the terminal's light mode is slate grey, not white.
+
+## Do and don't
+
+The full list is in
+[Do's and Don'ts](../.config/quickshell/DESIGN.md#dos-and-donts). In short:
+
+- Check every change in Retro Light, Retro Dark and Glass.
+- No square corners sticking out of rounded cards: mask, or clip with matching
+  radii.
+- No coloured borders on buttons and no green status dots.
+- No festive red or orange text or pills outside the seasonal code.
+- Do not bring back removed items: Channel/Freq, Adapter, "Turn Wi-Fi/BT Off",
+  the clock date, swap/load/uptime, the lap report.
+- Utility windows open as centred floating windows through Hyprland window rules
+  (`float-sound-prefs`, `float-settings-hub`).
+
+## Workflow
+
+```bash
+qmllint <changed files>
+systemctl --user restart quickshell.service
+journalctl --user -u quickshell.service -n 8   # expect "Configuration Loaded"
 ```
-#9ebae0 → #6e93c2 (0.49) → #5b81b3 (0.50) → #4c70a1
-border / separator: #43648f (Light) · #32527e (pills)
-```
 
-The hard stop at opacity 0.49/0.50 creates the classic glossy "split" highlight. Retain this
-behavior in all implementations.
-
-### Bar Pills (inside the blue bar)
-
-```
-idle:   #84a6d1 → #5b83b6 → #4870a6 → #3f6599   border #32527e
-active: #4a73a8 → #355a8c → #294975 → #325585   border #1e3759
-text + monochrome icons: #ffffff
-```
-
-### Dark Retro Header
-
-```
-#334357 → #222f40 → #1a2533 → #131c27
-```
-
-### Grouped Cards (iOS 6 "table" cells)
-
-|                | Light          | Dark           |
-|----------------|----------------|----------------|
-| card background| `#ffffff`      | `#151e2b`      |
-| card border (1px)| `#b9c2ce`    | `#243244`      |
-| row divider (1px)| `#e2e6ec`    | `#233042`      |
-| row hover      | `#eef2f8`      | `#1d293a`      |
-| section label  | `#4c566c`      | `#8fa1b5`      |
-| chevron `>`    | `#9aa5b4`      | `#64748b`      |
-| active/checked text | `#324f85` | `#60a5fa`      |
-
-- Card radius: **10**.
-- Row height: 32–42 px with no inner radius.
-- Dividers are drawn between rows, not above the first one.
-
-## 4. Component Patterns
-
-### Popup (bar dropdowns)
-
-1. `PopupThemeBackdrop { retroHeaderHeight: 44 }`. Mask with `OpacityMask` so no square
-   corners protrude.
-2. A **44 px navigation bar** with a centered white bold title (16 px), e.g. `"Wi-Fi"`,
-   `"Calendar"`, `"Storage"`.
-3. An optional compact `RetroMetalButton` on the right (`Scan`, `Refresh`, `Open`), with
-   white text and radius 6.
-4. Grouped cards below, with 14 px side margins and 10 px spacing.
-5. If content scrolls (`Flickable`), the nav bar must sit **outside** the `Flickable` so it
-   stays pinned.
-
-### Toggles
-
-Use `RetroSwitch.qml` (the iOS 6 ON/OFF pill) inside a grouped row: label on the left,
-switch on the right. Do not add separate "Turn X off" buttons.
-
-### Desktop Widgets
-
-- Use `WidgetThemeBackdrop`. The Retro header is always iOS 6 blue in Light. Set
-  `retroHeaderHeight: 0` for widgets that do not need a header.
-- All text inside the blue header is white: titles, subtitles, and counters. Use
-  `Qt.rgba(1,1,1,0.85–0.9)` for secondary text.
-- Place logos in the header inside an **iOS 6 squircle**: radius 6–8, 1px light border,
-  and a top gloss (`rgba(1,1,1,0.35–0.48)` → transparent over ~46% of the height).
-- Logo backgrounds that were previously black should become header blue `#4c70a1` in Light.
-- Polaroid photo frames: beige paper in Light (`#faf7f0 → #f2ede2 → #e8e1d3`, caption `#1e293b`),
-  dark in Dark.
-
-### Buttons
-
-`RetroMetalButton` has **no colored borders** (`accentEdge` stays off). Primary actions (e.g.
-"New Event") use the blue gradient with white text.
-
-### Notifications
-
-iOS 6 banner: glossy gradient with a sharp highlight at 48%.
-- Dark: `#2d3138 → #181b20 → #0b0d11 → #14171c`
-- Light: `#ffffff → #eef4fa → #d4e0ed → #e4ecf5`
-
-Keep the animated colored border beam (`borderBeamLayer`, `z: 10`, radius 10 in Retro). No
-extra color strips.
-
-### Bar Icons
-
-When a widget's popup is open, its SVG icon turns `#ffffff`. Monochrome icons in Retro Light
-pills are white (`ColorOverlay`). Set `preserveIconColor: true` for brand logos.
-
-### Workspaces
-
-Retro Light uses a blue capsule with white numbers. Workspaces with an app icon get a
-darkened app‑tinted backdrop (`Qt.darker(accent, 2.35 → 3.60)`), the same as the AppLauncher,
-so dark icons stay visible.
-
-### Things That Stay Dark
-
-The OSD (volume/brightness) always uses Dark styling (`isLight: false`).
-
-## 5. Hard "Don'ts" (Derived from User Feedback)
-
-- No pointy or square corners sticking out of rounded cards. Mask with `OpacityMask`,
-  use `clip: true` plus matching radii, and hide unmasked overlays (`RadialGradient`) in Retro.
-- No colored borders on buttons, and no green status dots.
-- No red/orange "festive" text or pills (Christmas colors) unless the user explicitly requests them.
-- No `theme.blue`/`theme.blueLight` for text in Retro. In Retro they map to **orange**. Use the
-  explicit hex values defined above.
-- Do not re‑introduce removed items: Channel/Freq, Adapter, "Turn Wi‑Fi/BT Off", clock date,
-  swap/load/uptime, lap report.
-- Utility apps (Display, Sounds) open as **small centered floating windows** (Hyprland rules in
-  `hypr/hyprland.lua`).
-
-## 6. Workflow Checklist
-
-Before committing changes to the QuickShell repository:
-
-1. Run the linter to validate syntax:
-
-   ```bash
-   qmllint <changed files>
-   ```
-
-   The command must exit with code 0.
-
-2. Restart the QuickShell service to load the updated configuration:
-
-   ```bash
-   systemctl --user restart quickshell.service
-   ```
-
-3. Confirm the service is active and the configuration loaded:
-
-   ```bash
-   systemctl --user is-active quickshell.service
-   # → active
-   journalctl --user -u quickshell.service -n 8
-   # → INFO: Configuration Loaded
-   ```
-
-4. Watch for `id is not unique` errors when copying and pasting blocks of QML code.
+`qmllint` passing is not enough; the journal line is the check. Watch for
+`id is not unique` after copying blocks.

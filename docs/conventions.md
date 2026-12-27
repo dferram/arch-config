@@ -1,92 +1,100 @@
 # Conventions
 
-This file summarises the coding and system conventions enforced across the dotfiles repository.
-All contributors must adhere to these guidelines when adding or modifying scripts, QML, or Lua configuration.
+Rules for changing this repo. The working copy for agents is
+[`AGENTS.md`](../AGENTS.md); this page restates it with pointers into the docs.
 
-## 1. System / UI Text
+## Language
 
-- **All system‑displayed text, notifications, OSD titles/bodies, and script output must be in English**.
-  The user may chat in Spanish, but the operating system uses English exclusively.
+Everything the system shows is in English: notifications, OSD titles and bodies,
+script output, labels and prompts.
 
-## 2. Script Location
+## Where things go
 
-- Scripts that live in `~/.local/bin/` follow the `hypr-*` naming convention (e.g. `hypr-volume`,
-  `hypr-mic`, `hypr-brightness`).
-- Each script is individually symlinked to `~/.local/bin/` by `install.sh`.
+| Kind | Location | Installed by |
+|---|---|---|
+| User scripts | `.local/bin/`, named `hypr-*` when they belong to the desktop | `install.sh`, one symlink per script |
+| Icons | `.local/share/icons/` | `install.sh`, one symlink per file |
+| Shell QML | `.config/quickshell/` | `install.sh`, directory symlink |
+| Shell helpers | `.config/quickshell/scripts/` | with the directory above |
+| Hyprland | `.config/hypr/` | `install.sh`, directory symlink |
+| User services | `.config/systemd/user/` | `install.sh`, one symlink per unit |
+| Root-owned config | `system/etc/` | `system/install-system.sh` (sudo) |
+| hwdb rules | `hwdb/` | by hand (sudo); see [hardware.md](hardware.md#keyboard) |
 
-## 3. Icon Placement
+Generated files are not tracked: `.config/hypr/accent.lua`,
+`.config/hypr/hyprpaper.conf`, and everything under `~/.cache`. A script that
+needs to change a colour or a setting at runtime writes a generated file that a
+tracked config includes; it does not rewrite the tracked config.
 
-- Icons reside in `~/.local/share/icons/` and are symlinked from the repository by the same
-  mechanism as scripts.
+## OSD notifications
 
-## 4. Notification Format
+OSD feedback goes through `notify-send` with a fixed app name and these hints:
 
-- Notifications use `notify-send` with a fixed app name and hints:
-  - `-a <app_name>` (e.g. `Volume`, `Microphone`)
-  - `-i <icon>` (symbolic icon name)
-  - `-t 1200` (timeout in milliseconds)
-  - `-h "string:x-canonical-private-synchronous:<key>"`
-  - `-h "string:synchronous:<key>"`
-  - Optional `-h "int:value:<pct>"` for volume/brightness percentages.
-- mako is masked; QuickShell's `NotificationOverlay` serves as the notification server.
+```
+-t 1200
+-h string:x-canonical-private-synchronous:<key>
+-h string:synchronous:<key>
+-h int:value:<pct>        # optional, for levels
+```
 
-## 5. Hyprland Configuration (Lua)
+`hypr-volume`, `hypr-brightness` and `hypr-kbd-brightness` are the reference
+implementations. Quickshell's `NotificationOverlay` is the notification server and
+turns these into the OSD. mako is masked.
 
-- Hyprland config is written in Lua: `hypr/hyprland.lua`.
-- Bindings are created via `hl.bind("KEY", hl.dsp.exec_cmd("..."))`.
-- **Important**: `hl.bind` via `hyprctl eval` **appends** — duplicates accumulate. After editing
-  the config, always run `hyprctl reload` to rebuild binds cleanly from the file.
-- `exec_raw` does not split arguments or use a shell; prefer `exec_cmd` when passing multiple args.
-- Do not rely on `exec_raw` for commands that require argument parsing.
+The microphone OSD icon is white when the microphone is on and red when it is
+muted, in both skins; these colours are fixed on purpose.
 
-## 6. Hardware Notes (MateBook D16 FLMH‑XX)
+## Quickshell QML
 
-- Dedicated voice key (above numpad) and F7 both toggle microphone mute (stock firmware behaviour).
-- The voice key is routed by the firmware over **either** the AT keyboard (scancode `0x74`) **or**
-  the WMI device — it alternates per press; the WMI leg can surface as `0x287` and/or `0x02b5`.
-  `hwdb` maps `0x74` and `0x287` to `micmute`.
-- `0x02b5` **cannot** be mapped via `hwdb` (see hardware.md for details).
-- F7 emits **both** AT scancode `0xf7` **and** WMI `0x287` on the same press; mapping both to
-  `micmute` results in a double‑toggle that cancels out (net effect: key does nothing).
-- Firmware also toggles the codec/LED itself (`platform::micmute` LED uses the `audio-micmute`
-  trigger). If a key ever double‑flips the real PipeWire mute (bind + firmware flip cancel out),
-  bind it to `hypr-mic status` (read‑only) instead of `toggle`.
-- Keyboard backlight is firmware‑controlled (EC ~15 s auto‑off); no OS knob exists. Check BIOS for
-  any available settings.
-
-## 7. QML / QuickShell Guidelines
-
-- Read `docs/design.md` before touching any QML file. All visual changes must work in the four
-  theme/widget‑mode combinations described there.
-- Enforce the design tokens (colours, radii, spacing) exactly as defined; do not introduce
-  arbitrary colours or fonts.
-- Run `qmllint <changed files>` before restarting the service; the command must exit with code 0.
-- After saving QML changes, restart QuickShell:
+- Read [`DESIGN.md`](../.config/quickshell/DESIGN.md) before touching QML. A
+  summary is in [design.md](design.md).
+- Every feature needs a Retro version and a Glass version, checked in Retro
+  Light, Retro Dark and Glass.
+- Never hardcode the home directory. Use the `Paths` singleton from `theme/`:
+  `Paths.icons`, `Paths.shellIcons`, `Paths.bin`, `Paths.sounds`, `Paths.home`.
+- Inline `component X: …` declarations do not load in this Quickshell build. Use
+  a separate file.
+- `qmllint` passing is not enough. After a change, check the journal for
+  `Configuration Loaded`:
 
   ```bash
-  systemctl --user restart quickshell.service
+  journalctl --user -u quickshell -n 8
   ```
 
-- Verify the configuration loaded:
+## Hyprland
 
-  ```bash
-  journalctl --user -u quickshell.service -n 8
-  # → INFO: Configuration Loaded
-  ```
+- The config is Lua: `.config/hypr/hyprland.lua`. Binds are
+  `hl.bind("KEY", hl.dsp.exec_cmd("..."))`.
+- `hl.bind` through `hyprctl eval` appends, so duplicates pile up and `exec_cmd`
+  arguments can get cross-wired. `hyprctl reload` rebuilds the binds from the
+  file.
+- `exec_raw` does not split arguments and does not use a shell.
+- Keep `render.cm_auto_hdr = 0`.
 
-## 8. Installation Script Conventions
+More in [hyprland-configuration.md](hyprland-configuration.md#pitfalls).
 
-- `install.sh` uses a `create_symlink()` function that backs up existing files to
-  `~/.dotfiles_backup/<timestamp>/` before overwriting.
-- The script is idempotent: running it multiple times produces the same result, provided no
-  manual changes conflict.
-- All configuration directories under `~/.config/` that exist in the repo are symlinked
-  automatically (currently: `hypr`, `quickshell`, `mako`, `kitty`, `fastfetch`, `pipewire`,
-  `cava`).
-- Systemd user services under `~/.config/systemd/user/` are linked if present.
+## Power
 
-## 9. Documentation Maintenance
+Suspend stays on s2idle. Hibernate through systemd only. See
+[systemd-services-reference.md](systemd-services-reference.md#power-and-idle).
 
-- Whenever a new script, binding, or configuration option is added, update the relevant
-  documentation file in `docs/` (installation, design, hardware, or conventions).
-- Keep README, AGENTS.md, and DESIGN.md in sync with the current state of the repository.
+## Tests
+
+The Python helpers of the shell have unit tests:
+
+```bash
+python3 -m unittest discover -s .config/quickshell/scripts/tests -t .config/quickshell/scripts/tests
+```
+
+## Documentation
+
+When a script, bind, widget or setting changes, update the page that lists it:
+
+| Change | Page |
+|---|---|
+| Keybind, window rule, Hyprland setting | [hyprland-configuration.md](hyprland-configuration.md), and the list inside `cmds` |
+| Script or its arguments | [scripts-reference.md](scripts-reference.md) |
+| Widget, popup, IPC function, QML component | [quickshell-widget-catalog.md](quickshell-widget-catalog.md) |
+| Look | `DESIGN.md` first, then [design.md](design.md) |
+| Service, system file, idle or sleep | [systemd-services-reference.md](systemd-services-reference.md) |
+| Directory layout | [SYSTEM-MAP.md](../SYSTEM-MAP.md) |

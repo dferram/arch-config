@@ -1,32 +1,30 @@
-# Documentation Index
+# Documentation index
 
-This directory contains the complete technical documentation for the Arch Linux dotfiles
-repository (`~/Personal/dotfiles`). Each file is intended to serve as a permanent reference,
-so that in 10 years (or after a fresh start) you can quickly locate any setting, script, or
-widget without having to hunt through the raw source.
+Reference for the dotfiles in this repo: Arch Linux, Hyprland with a Lua config,
+and a Quickshell QML shell, on a HUAWEI MateBook D16. Start with the
+[overview](../README.md) and the [system map](../SYSTEM-MAP.md).
 
-## Available Documentation
+| Page | Covers |
+|---|---|
+| [installation.md](installation.md) | `install.sh`, `system/install-system.sh`, the hwdb file, first login. |
+| [design.md](design.md) | The two skins, tokens, the bar, shared Retro chrome, the wallpaper palette, seasons. Summary of [`DESIGN.md`](../.config/quickshell/DESIGN.md). |
+| [quickshell-widget-catalog.md](quickshell-widget-catalog.md) | What the shell does: bar and popups, clock popup pages, desktop widgets, lock screen, notifications, OSD, launcher, settings, IPC targets, and every component file. |
+| [scripts-reference.md](scripts-reference.md) | Every script in `.local/bin` and `.config/quickshell/scripts`, with arguments, and the unit tests. |
+| [hyprland-configuration.md](hyprland-configuration.md) | `hyprland.lua`: every keybind and submap, window and layer rules, render settings, pitfalls. |
+| [systemd-services-reference.md](systemd-services-reference.md) | User services, the system files installed by `install-system.sh`, suspend, hibernation, the idle chain, lid close. |
+| [hardware.md](hardware.md) | MateBook D16 quirks: microphone keys and hwdb, keyboard backlight, HDR, audio, battery. |
+| [shell-configuration.md](shell-configuration.md) | `.bashrc`, Starship, fzf, kitty, git. |
+| [conventions.md](conventions.md) | Rules for changing the repo. |
 
-| File | Purpose |
-|------|---------|
-| `installation.md` | Step‑by‑step guide to clone, install, and post‑configure the dotfiles. |
-| `design.md` | Visual design tokens, colour palettes, component patterns, and “hard don’ts”. |
-| `hardware.md` | Huawei MateBook D16 FLMH‑XX specific notes (hwdb, key mappings, battery, audio). |
-| `conventions.md` | System‑wide conventions: English UI, script locations, notification format, Hyprland binds. |
-| `shell-configuration.md` | Full documentation of `~/.bashrc` aliases, functions, and workspace hooks. |
-| `hyprland-configuration.md` | Exhaustive description of `hyprland.lua` sections (monitors, autostart, env, look, keybinds, window rules). |
-| `quickshell-widget-catalog.md` | Inventory of every QML widget and component used by QuickShell, with purpose and design‑rule notes. |
-| `scripts-reference.md` | Catalog of all scripts in `~/.local/bin/`, their arguments, output format, and conventions. |
-| `systemd-services-reference.md` | Reference for all user systemd services, their commands, restart policies, and enablement status. |
+## Finding something
 
-## How to Use This Index
+| Question | Page |
+|---|---|
+| Which key does what? | [hyprland-configuration.md](hyprland-configuration.md#keybinds), or press `Super + H` |
+| What does this script take as arguments? | [scripts-reference.md](scripts-reference.md) |
+| Which file draws this part of the screen? | [quickshell-widget-catalog.md](quickshell-widget-catalog.md#component-index) |
+| How do I talk to the running shell? | [quickshell-widget-catalog.md](quickshell-widget-catalog.md#ipc-targets) |
+| Why did the laptop not wake up? | [systemd-services-reference.md](systemd-services-reference.md#power-and-idle) |
+| Where is a setting stored? | [SYSTEM-MAP.md](../SYSTEM-MAP.md#state-and-generated-files) |
 
-1. **Identify the area you want to modify or understand** (e.g., “change the volume OSD colour”, “add a new widget”, “debug a keybind”).
-2. **Consult the relevant documentation file** from the table above.
-3. **Follow the design‑rule guards** mentioned in `design.md` and `conventions.md` to keep visual consistency.
-4. **Run the recommended validation commands** (usually `qmllint` + `systemctl --user restart quickshell.service`).
-5. **Restart the affected service** and verify with `journalctl --user -u <service>.service -n 8`.
-
----
-
-*Generated on 2026-12-07. For the raw repository, see `~/Personal/dotfiles/`.*
+The code is the source of truth. When a page and the code disagree, fix the page.

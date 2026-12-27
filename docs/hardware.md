@@ -1,91 +1,112 @@
-# Hardware Integration Notes
+# Hardware notes: HUAWEI MateBook D16 (FLMH-XX)
 
-This document records hardware‑specific configurations and known quirks for the Huawei MateBook
-D16 model FLMH‑XX. It is intended for the maintainer and contributors who customise key mappings,
-daemon behaviour, and system integration.
+Quirks of this laptop and how the configuration deals with them. The keyboard
+scancode rules live in [`hwdb/99-huawei-tts.hwdb`](../hwdb/99-huawei-tts.hwdb).
 
-## 1. Keyboard Mappings (hwdb)
+## Keyboard
 
-The kernel hardware database file `hwdb/99-huawei-tts.hwdb` must be installed with root privileges:
+### Microphone keys
+
+The dedicated voice key (above the numpad) and F7 both toggle microphone mute, as
+in the stock firmware.
+
+| Key | What the firmware sends | hwdb mapping |
+|---|---|---|
+| Voice key | Either AT keyboard scancode `0x74` or the WMI device, alternating per press. The WMI leg can appear as `0x287` and/or `0x02b5`. | `0x74` → `micmute`, `0x287` → `micmute` |
+| F7 | Both atkbd `0xf7` and WMI `0x287` on the same press. | `0xf7` → `reserved`, so the press toggles once |
+
+- `0x02b5` cannot be mapped. The huawei-wmi sparse keymap has a fixed size and
+  `EVIOCSKEYCODE` returns `ENOSPC` for a new scancode. A press that only emits
+  `0x02b5` does nothing, and the journal logs
+  `Unknown key pressed, code: 0x02b5`. Harmless.
+- Mapping both `0xf7` and `0x287` to `micmute` would toggle twice, so the key
+  would seem dead.
+- The firmware also toggles the codec and the LED itself (`platform::micmute`
+  uses the `audio-micmute` trigger). If a key ever flips the real PipeWire mute
+  twice, bind it to `hypr-mic status` (read-only) instead of `toggle`.
+- The F-keys report through huawei-wmi codes `0x0380`–`0x0385`, which are
+  unknown codes.
+
+### Installing the hwdb file
+
+Root is needed. From the header of the file:
 
 ```bash
-sudo cp hwdb/99-huawei-tts.hwdb /usr/share/hwdb/
-sudo hwdb --update
+sudo cp hwdb/99-huawei-tts.hwdb /etc/udev/hwdb.d/
+sudo systemd-hwdb update
+sudo udevadm trigger --sysname-match="event*"
 ```
 
-### Known Mappings
+Deleting a hwdb rule does not clear a keycode already written to the kernel
+keymap. A stale mapping must be overwritten with a new rule, or it lasts until a
+reboot. An old `0xf7 → f21` mapping survived that way.
 
-- Scancode `0x74` and `0x287` are mapped to `micmute` via the `hwdb` rule.
-- Scancode `0x02b5` **cannot** be mapped through `hwdb`: the Huawei WMI sparse keymap has a
-  fixed size, and `EVIOCSKEYCODE` returns `ENOSPC` for new scancodes. Presses that only emit
-  `0x02b5` are effectively dead; the journal logs `Unknown key pressed, code: 0x02b5` but this is
-  harmless.
-- The F7 key emits **both** AT keyboard scancode `0xf7` **and** WMI scancode `0x287` on the same
-  press. Mapping both to `micmute` results in a double‑toggle that cancels out (net effect: key does
-  nothing).
-- The firmware itself toggles the codec/LED (`platform::micmute` LED uses the `audio-micmute`
-  trigger). If a key ever double‑flips the real PipeWire mute (bind + firmware flip cancel out),
-  bind it to `hypr-mic status` (read‑only) instead of `toggle`.
+### Keyboard backlight
 
-### Recommendations
+There is no `kbd_backlight` entry in `/sys/class/leds`. The backlight is
+controlled by the firmware (the EC switches it off after about 15 s) and the OS
+has no control over it. `hypr-kbd-brightness` only shows the OSD and keeps its own
+0 / 50 / 100 state.
 
-- Do **not** delete a hwdb rule expecting the kernel map to clear; stale mappings persist until a
-  new rule overwrites them or a reboot occurs. For example, an old `0xf7 → f21` mapping survived
-  until it was explicitly overwritten.
-- If the voice key (above numpad) or F7 must toggle microphone mute, use the `hypr-mic toggle`
-  command and rely on the perceptual volume/mic scripts to handle the state.
+### Media keys
 
-## 2. Multimedia Keys
+The volume, microphone, brightness, keyboard backlight and playback keys are bound
+in `hyprland.lua`; see
+[hyprland-configuration.md](hyprland-configuration.md#audio-brightness-and-media).
 
-All F‑key and media‑key bindings are handled by scripts in `~/.local/bin/`. The following table
-summarises the correspondence:
+## Display
 
-| Key | Script | Notes |
-|-----|--------|-------|
-| `XF86AudioRaiseVolume` | `hypr-volume up` | Perceptual volume curve; OSD feedback via `notify-send`. |
-| `XF86AudioLowerVolume` | `hypr-volume down` | Same as above. |
-| `XF86AudioMute` | `hypr-volume mute` | Toggles sink mute; OSD updates muted/unmuted state. |
-| `XF86AudioMicMute` | `hypr-mic toggle` | Toggles microphone mute; OSD shows `Microphone Muted` / `Microphone Active`. |
-| `XF86MonBrightnessUp` | `hypr-brightness up` | Adjusts display brightness; OSD with liquid‑glass styling. |
-| `XF86MonBrightnessDown` | `hypr-brightness down` | Same as above. |
-| `XF86KbdBrightnessUp` | `hypr-kbd-brightness up` | Keyboard backlight (firmware‑controlled; no OS knobs). |
-| `XF86KbdBrightnessDown` | `hypr-kbd-brightness down` | Same as above. |
-| `XF86KbdLightOnOff` | `hypr-kbd-brightness cycle` | Cycles through available states (if supported). |
+- Never let Hyprland switch the panel to HDR automatically
+  (`render.cm_auto_hdr = 0`). Any fullscreen window flipped the eDP panel to HDR
+  and it went black.
+- The laptop panel is `eDP-1` with workspaces 1–5; the external monitor is
+  `HDMI-A-1` with workspaces 6–10. `hypr-display-manager` places the external
+  monitor.
+- With the lid shut and the external monitor connected, `lid-workspace` hands
+  workspaces over to the external monitor. If that monitor is unplugged while the
+  lid is shut, `hyprland.lua` re-enables `eDP-1`.
+- `hypr-brightness` sets the panel backlight through systemd-logind, without
+  root.
 
-## 3. Lid‑Workspace Switching
+## Suspend and hibernation
 
-Scripts `lid-workspace close` and `lid-workspace open` manage the behaviour when the lid is
-closed or opened while an external HDMI monitor is connected.
+- Suspend must stay on s2idle. `mem_sleep_default=deep` (S3) suspends and never
+  resumes on this machine.
+- Hibernation to the swap partition works; waking needs the power button.
 
-- **Clamshell + HDMI**: external monitor takes workspace 1.
-- **Lid open**: return to the default workspace (usually 6).
+The details, the idle chain and the lid behaviour are in
+[systemd-services-reference.md](systemd-services-reference.md#power-and-idle).
 
-Ensure the associated systemd services are enabled if you want these actions to occur automatically
-at login.
+## Audio
 
-## 4. Battery and Thermal Monitoring
+| Piece | Purpose |
+|---|---|
+| `.config/pipewire/pipewire.conf.d/10-rates.conf` | Default clock rate 48000 Hz; allowed 44100, 48000, 88200, 96000, 192000. |
+| `.config/pipewire/filter-chain.conf.d/99-matebook-speaker-boost.conf` | "MateBook Speakers (Boosted)" sink: removes sub-bass under 105 Hz, adds +9 dB make-up gain, and limits at −0.8 dB. |
+| `sound-fix.service` | Disables Auto-Mute Mode and unmutes the outputs at login. |
+| `intel-sof-drc.service` | Switches on the hardware DRC control of the Intel SOF codec. |
+| `headphone-jack-autoswitch` | Switches between headphones and speakers on jack, Bluetooth and USB events; `Super + F8` toggles by hand. |
+| `hypr-volume` | Volume on a perceptual curve. |
 
-- The `hypr-battery-alert` daemon (`systemd --user service`) monitors battery level and issues
-  notifications at 10 % and 5 %.
-- Battery sounds are configured via `battery_sounds_picker.qml`; the set of available WAV/OGA
-  files lives in `~/.config/quickshell/assets/sounds/`.
-- Scripts such as `battery-details.py` and `peripherals-status.py` provide programmatic access
-  to battery health, charge rate, and temperature readings.
+## Battery and power
 
-## 5. Audio Jack Auto‑Switching
+- `hypr-battery-alert` warns at 10 % and 5 % and plays a sound when the charger
+  is plugged or unplugged. It reads `/sys/class/power_supply/BAT0` and `AC0`.
+- The battery popup shows health, power rate and the charge limit
+  (`scripts/battery-details.py`).
+- A udev rule sets the power profile to balanced on the charger and power-saver
+  on battery.
+- `powertop --auto-tune` runs at boot, and Wi-Fi power save is enabled.
 
-The `headphone-jack-autoswitch` systemd user service watches for jack‑plug events and routes audio
-between the internal speakers, headphones, and Bluetooth sinks. It is deployed via `install.sh`
-and linked to `~/.config/systemd/user/headphone-jack-autoswitch.service`.
+These system pieces are installed by `system/install-system.sh`.
 
-## 6. Telemetry (Optional)
+## Wi-Fi
 
-A script named `hypr-telemetry` is present in `~/.local/bin/`. Its current purpose and data
-collection scope should be reviewed before enabling it on privacy‑sensitive installations. If not
-required, the script may be left unused or removed.
+`wifi-guard.service` watches the gateway round-trip time and, when the link is
+bad, moves to a 5 GHz access point of the same network with a clearly stronger
+signal.
 
----
+## Dual boot
 
-**Maintainer**: `dferram`
-
-**Last reviewed**: 2026-12-07
+`reboot-windows` reboots straight into Windows once, by setting `BootNext` with
+`efibootmgr`. `install-system.sh` sets the GRUB menu timeout to 1 s.

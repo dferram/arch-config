@@ -1,109 +1,89 @@
-# Arch Linux System Configuration
+# dotfiles: Arch Linux + Hyprland + Quickshell
 
-This repository contains personal system configuration files (dotfiles) for Arch Linux. The configurations are designed to optimize terminal workflow, improve visibility, and integrate modern command-line utilities.
+A personal desktop for a HUAWEI MateBook D16 (FLMH-XX), kept as dotfiles. Arch
+Linux is the base, Hyprland is the compositor and is configured in Lua, and a
+Quickshell shell written in QML draws everything else: the bar, desktop
+widgets, lock screen, notifications, OSD, launcher and settings.
 
-## Core Components
+## Two skins
 
-The repository tracks the full desktop environment, system daemons, and developer workflow:
+The shell has two skins, Retro and Glass. Every feature exists in both.
 
-- **Shell Configuration (`~/.bashrc`)**: Aliases, modern CLI tools (`eza`, `bat`, `zoxide`, `fzf`), and a custom prompt with Git status tracking.
-- **Window Management (`~/.config/hypr/`)**: Complete Hyprland setup including display configurations, workspace bindings, and floating rules for utilities such as `wifi-manager` and `blueman-manager`.
-- **Desktop Status Bar (`~/.config/quickshell/`)**: Custom status bar featuring liquid glass styling, dynamic workspaces, media controls, and reactive widgets for battery, audio, and network.
-- **Notification Engine (`~/.config/quickshell/`)**: QuickShell's `NotificationOverlay` is the notification server (mako is masked). Legacy mako styling remains under `~/.config/mako/`.
-- **System Daemons (`~/.config/systemd/user/`)**: Background services for battery alerts, calendar reminders, and audio jack auto-switching.
-- **Developer CLI Tools (`~/.local/bin/`)**: Custom utilities for battery monitoring, cheatsheets, development databases, port management, and system diagnostics.
+| Skin | Modes | Look |
+|---|---|---|
+| Retro | Light and Dark | iOS 6 and Mac OS X: a full-width glossy navigation bar, grouped cards, pinstripes, metal buttons, ON/OFF switches. |
+| Glass | Dark only | Smoked glass: floating bar islands and translucent panels over a blurred wallpaper, with an accent taken from the wallpaper. |
 
-## System Requirements
+Switch with the widget edit bar (`Super + Shift + W`) or
+`qs ipc call theme setTheme retro|glass`. The rules are in
+[`.config/quickshell/DESIGN.md`](.config/quickshell/DESIGN.md), summarised in
+[docs/design.md](docs/design.md).
 
-To utilize these configurations optimally, the following packages must be installed on your Arch Linux system:
+## Features
 
-- `git` (Version control and prompt integration)
-- `eza` (Modern `ls` replacement)
-- `bat` (Modern `cat` replacement)
-- `zoxide` (Intelligent `cd` command)
-- `fzf` (Command-line fuzzy finder)
-- `hyprland`, `quickshell`, `mako` (Desktop environment & notification daemon)
+| Area | What there is |
+|---|---|
+| Bar | Arch host badge, workspaces with app, brand and hero emblems, media pill, clock, CPU/RAM, storage, Bluetooth, Wi-Fi, battery. Each opens a popup on hover. |
+| Clock popup | Six pages: Today, Calendar with reminders, Timers, Weather, GitHub, AI Agents. |
+| Desktop widgets | A 6 × 4 grid per workspace with 28 widget types plus any number of photo widgets: clock, weather, now playing, notes, reminders, agenda, GitHub, CI, git repos, dev ports, AI agents and usage, markets, F1, NBA, countdowns and more. An edit mode moves, resizes, adds and removes them. |
+| Lock screen | Quickshell session lock with a glass or flip clock in 24 styles, password panel, now-playing line, cover art backdrop for Spotify and Stremio, optional blur. `hyprlock` is the fallback. |
+| Notifications and OSD | Quickshell is the notification server, with per-category sounds and Do Not Disturb. Volume, brightness, microphone, Caps Lock and night light show a Mac OS X style bezel. |
+| Launcher | `Super + R`: applications, arithmetic, and web search prefixes. |
+| Settings | `Super + comma`: wallpaper and slideshow, displays, sounds, night light, power profile, lock clock. |
+| Wallpaper accent | `hypr-wallpaper` takes an accent from the wallpaper and applies it to the shell, window borders, the Starship prompt and fzf through generated, untracked files. |
+| Seasons | Christmas decoration from December 1 to 25 and a gold New Year look from December 26 to January 6. |
+| Command palette | `Super + H` opens `cmds`, a searchable list of keybinds and commands. |
+| Power | Lock at 5 minutes idle, lock clock lit for 30 minutes, suspend at 35 minutes, hibernate 40 minutes later. Suspend stays on s2idle. |
+| Terminal | Bash with Starship, fzf, zoxide, eza and bat; kitty. |
 
-### Installation of Dependencies
+The complete inventories are in
+[docs/quickshell-widget-catalog.md](docs/quickshell-widget-catalog.md),
+[docs/hyprland-configuration.md](docs/hyprland-configuration.md) and
+[docs/scripts-reference.md](docs/scripts-reference.md).
 
-You can install the required dependencies using `pacman`:
+## Where things live
 
-```bash
-sudo pacman -S git eza bat zoxide fzf mako kitty
-```
+| Path | Contents |
+|---|---|
+| `.config/hypr/` | Hyprland (`hyprland.lua`), `hypridle.conf`, `hyprlock.conf`, sound maps. |
+| `.config/quickshell/` | The shell: `shell.qml`, `components/`, `theme/`, `scripts/`, `icons/`, `assets/`, and `DESIGN.md`. |
+| `.local/bin/` | User scripts (`hypr-*`, `cmds`, `settings`, `lock-screen`, …). |
+| `.config/systemd/user/` | User services. |
+| `system/` | Root-owned configuration and `install-system.sh`. |
+| `hwdb/` | Keyboard mapping for the MateBook. |
+| `.bashrc`, `.config/starship.toml`, `.config/kitty/` | Terminal setup. |
+| `docs/` | Documentation. |
 
-If you are using AUR helpers for specific developer tools (such as `quickshell`, `lazydocker` or `dust`), ensure they are installed via your preferred AUR helper (e.g., `yay` or `paru`).
+[SYSTEM-MAP.md](SYSTEM-MAP.md) is the full map, with state files and a
+troubleshooting table.
 
-## Installation Instructions
-
-The provided `install.sh` script automates the deployment of these configurations by creating symbolic links from this repository to your home directory. Existing files are backed up automatically to `~/.dotfiles_backup/`.
-
-1. Clone this repository into your personal directory:
+## Install
 
 ```bash
 git clone https://github.com/dferram/arch-config.git ~/Personal/dotfiles
-```
-
-2. Navigate into the repository:
-
-```bash
 cd ~/Personal/dotfiles
+./install.sh                    # symlinks into $HOME, backs up what it replaces
+./system/install-system.sh      # optional, sudo: zram, sysctl, sleep, lid, power
 ```
 
-3. Make the installation script executable:
-
-```bash
-chmod +x install.sh
-```
-
-4. Execute the installation script:
-
-```bash
-./install.sh
-```
-
-5. Apply the changes to your current session:
-
-```bash
-source ~/.bashrc
-```
-
-## Repository Structure
-
-```
-.
-├── .bashrc                # Shell configuration, aliases, and custom prompt
-├── .gitignore             # Git tracking exclusions
-├── install.sh             # Deployment and symlink generation script
-├── README.md              # Technical documentation
-├── assets/                # README images and logos
-├── .config/
-│   ├── fastfetch/         # System info configuration
-│   ├── hypr/              # Hyprland window manager & display configuration
-│   ├── kitty/             # Terminal emulator settings
-│   ├── mako/              # Legacy notification daemon styling (masked)
-│   ├── quickshell/        # Modern top bar widgets and liquid glass theme
-│   └── systemd/user/      # Background services (battery alert, reminders)
-└── .local/
-    └── bin/               # Custom developer scripts and monitoring daemons
-```
+`install.sh` links the config directories, scripts, icons and user services and
+moves anything it replaces to `~/.dotfiles_backup/<timestamp>/`. The system script
+edits `/etc`; read [docs/installation.md](docs/installation.md) before running it.
+The repo is expected at `~/Personal/dotfiles`.
 
 ## Documentation
 
-For in‑depth information on design guidelines, hardware specifics, and API conventions, please refer to the `docs/` directory:
-
-- `docs/installation.md` – Step‑by‑step installation and dependency setup.
-- `docs/design.md` – Visual design tokens, theme rules, and component patterns.
-- `docs/hardware.md` – Hardware integration notes for Huawei MateBook D16 FLMH‑XX.
-- `docs/conventions.md` – AGENTS.md conventions, script locations, and notification formats.
-- `docs/hyprland-configuration.md` – Full `hyprland.lua` reference (monitors, binds, rules).
-- `docs/shell-configuration.md` – `.bashrc` aliases, functions, and workspace hooks.
-- `docs/quickshell-widget-catalog.md` – Inventory of every QML widget/component.
-- `docs/scripts-reference.md` – Catalog of `~/.local/bin` scripts.
-- `docs/systemd-services-reference.md` – User systemd services reference.
-
-To view the documentation, navigate to the `docs/` folder or open the individual markdown files.
-
----
-
-**Generated on**: 2026-12-07
+| Page | Covers |
+|---|---|
+| [docs/README.md](docs/README.md) | Index of the documentation. |
+| [docs/installation.md](docs/installation.md) | Both install scripts, step by step. |
+| [docs/design.md](docs/design.md) | Skins, tokens, shared chrome, palette, seasons. |
+| [docs/quickshell-widget-catalog.md](docs/quickshell-widget-catalog.md) | Shell functions, widgets, lock screen, IPC, every component. |
+| [docs/scripts-reference.md](docs/scripts-reference.md) | Every script with its arguments; tests. |
+| [docs/hyprland-configuration.md](docs/hyprland-configuration.md) | Keybinds, rules, render settings, pitfalls. |
+| [docs/systemd-services-reference.md](docs/systemd-services-reference.md) | Services, system files, power and idle. |
+| [docs/hardware.md](docs/hardware.md) | MateBook D16 quirks. |
+| [docs/shell-configuration.md](docs/shell-configuration.md) | Bash, Starship, fzf, kitty. |
+| [docs/conventions.md](docs/conventions.md) | Rules for changes. |
+| [SYSTEM-MAP.md](SYSTEM-MAP.md) | Directory map, state files, troubleshooting. |
+| [AGENTS.md](AGENTS.md) | Conventions and hardware notes for coding agents. |

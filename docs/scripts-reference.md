@@ -1,96 +1,173 @@
-# Scripts Reference (`.local/bin/`)
+# Scripts reference
 
-This document catalogs every executable script and symlink residing in
-`~/.local/bin/` (symlinked from `~/Personal/dotfiles/.local/bin/`). Each entry includes:
+Two sets of scripts live in the repo:
 
-* **File name** (and whether it is a real script or a symlink).
-* **One‑line purpose**.
-* **Typical command‑line arguments** (if any).
-* **Output format** (what it prints to stdout, if anything).
-* **Design / convention notes** (referencing `docs/conventions.md` and `docs/design.md` where applicable).
+- [`.local/bin/`](../.local/bin): user commands. `install.sh` links every
+  executable file to `~/.local/bin/`.
+- [`.config/quickshell/scripts/`](../.config/quickshell/scripts): Python helpers
+  that the shell runs as processes and that print JSON.
 
-The list is ordered alphabetically for easy lookup.
+The arguments below come from each script's source or `--help`. A command with no
+argument listed takes none.
 
----
+## `.local/bin`
 
-## Alphabetical Script Catalog
+### Session, lock and power
 
-| File | Type | Purpose & Arguments | Typical Output | Conventions |
-|------|------|-------------------|----------------|-------------|
-| `ai-notify` | Python script | Sends a custom notification (used by the AI assistant integration). | `notify-send` with app name `AI`. | Follows `conventions.md` notification format (`-a AI`, `-t 1200`, synchronous hints). |
-| `bar` | Symlink → `hypr-bar` | Toggles the QuickShell top bar visibility. | Toggles `quickshell` service on/off. | Uses `systemctl --user restart quickshell.service`. |
-| `bluetuith` | Binary (Curses) | Terminal UI for Bluetooth audio devices (not directly invoked by hotkeys). | N/A (run interactively). | — |
-| `cava` | Binary | Audio visualizer for terminal (often started by `hypr-volume` or key). | Draws ASCII bars synced to audio. | — |
-| `cmds` | Script | Cheatsheet / quick command reference. `cmds` alone prints a list; `cmds <topic>` filters. | Text list of commands. | Useful cheatsheet for frequently used keybinds. |
-| `colpal-banner` | Script | Displays a Colgate‑Palmolive themed banner when entering that workspace. | ASCII art + brand colours. | Triggered by `PROMPT_COMMAND` in `.bashrc`. |
-| `desktop-widgets` | Script | Entry point for the desktop‑widgets customization UI. `desktop-widgets customize` launches it. | Starts a Qt/QML customization panel. | Controlled by Hyprbind `Super+Shift+W`. |
-| `freeze` | Symlink → `hypr-freeze` | Toggles “freeze” mode (blocks window moves/resizes). | Toggles internal flag; no stdout. | Bound to `Super+Shift+L`. |
-| `headphone-jack-autoswitch` | Script | Watches ALSA/JACK events and routes audio (internal speakers, headphones, Bluetooth). | No stdout; runs as systemd user service. | Service: `headphone-jack-autoswitch.service`. |
-| `honatu-banner` | Script | Shows a banner for the Honatu/Hidroponia workspace. | ASCII art. | Triggered by workspace PROMPT_COMMAND. |
-| `hypr-battery-alert` | Python script | Daemon that monitors battery level and sends notifications at 10 % and 5 %. | Prints status line to stderr (optional). | Runs as `hypr-battery-alert.service`; restarts automatically. |
-| `hypr-bluetooth` | Script | Handles Bluetooth pairing/toggling UI (often called by hotkey). | Outputs device info or toggles power. | Uses `bluetoothctl` under the hood. |
-| `hypr-brightness` | Python script | Adjusts display brightness (via `wpctl` or `xbacklight`). `up`, `down`, or `cycle` args. | New brightness percentage (optionally). | Colours obey `design.md` OSD rules (always dark). |
-| `hypr-capslock` | Script | Custom Caps‑Lock behaviour (e.g., disable, or make it an additional Ctrl). | May print current state. | launched on Hyprland start. |
-| `hypr-clients` | Script | Emits per‑workspace client info (class, title, resolved app/tool name) as JSON for the bar's `WorkspacesWidget`. | JSON array. | Polls `hyprctl clients`; injects MPRIS now‑playing titles for Stremio. |
-| `hypr-clipboard` | Script (daemon) | Clipboard manager daemon; syncs between Wayland and XWayland. | No stdout in normal operation; logs to `~/.local/share/hypr-clipboard`. | Started by `hl.on("hyprland.start")`. |
-| `hypr-display-manager` | Script | Handles external display detection and `hyprctl monitor` reconfiguration. | May output current monitor layout. | Called on lid events. |
-| `hypr-dnd` | Script | Toggles Do‑Not‑Disturb mode (blocks notifications). | Prints `DND ON` / `DND OFF`. | Bound to `Super+F9` / `Super+D`. |
-| `hypr-freeze` | Script | See `freeze` symlink; this is the actual implementation. | Toggles freeze state. | See `freeze`. |
-| `hypr-kbd-brightness` | Python script | Adjusts keyboard backlight (firmware‑controlled). `up`, `down`, `cycle` args. | May print current level or `unsupported`. | Note: no OS knobs; behaviour depends on EC (see `hardware.md`). |
-| `hypr-mic` | Python script | Toggles microphone mute and shows OSD. `toggle`, `on`, `off`, `status` args. | Prints `MUTED` / `ACTIVE` to stdout. | Follows `conventions.md` notification format. |
-| `hypr-media-palette` | Script | Generates/refreshes the media palette used by `MediaWidget.qml`. | Outputs JSON colour palette. | Referenced by media widgets. |
-| `hyprlock-date` / `hyprlock-header` / `hyprlock-prompt` | Bash scripts | Emit formatted text blocks for the `hyprlock` screen (date, header, prompt). | Single formatted line each. | Referenced by `~/.config/hypr/hyprlock.conf`. |
-| `hypr-night-mode` | Script | Toggles night‑mode (blue‑light filter) for the whole session. | Prints `NIGHT ON` / `NIGHT OFF`. | Bound to `Super+F10` / `Super+Pause`. |
-| `hypr-pip` | Script | Picture‑in‑PiP window management (grow/shrink). `grow`, `shrink` args. | Moves/resizes the PiP window. | Bound to `Super+Ctrl++`/`-`. |
-| `hypr-reminders` | Python script | Daemon that shows reminder notifications (integrated with `hypr-reminders.service`). | No stdout; runs in background. | Service `hypr-reminders.service`. |
-| `hypr-resources` | Script | Displays system resource usage (CPU, RAM, GPU) in a compact format. | Text line like `CPU: 45% RAM: 3.2G`. | Often used in widget footers. |
-| `hypr-screenshot` | Script | Takes screenshots (area, full, edit). `area`, `full`, `edit` args. | Saves file to `~/Pictures/Screenshots/`, prints path. | Bound to `Print`, `Shift+Print`, etc. |
-| `hypr-screentime` | Script (daemon) | Zero‑overhead screen‑time tracker; shows day/week totals. | Prints `Day: 2h 15m Week: 15h 30m`. | Runs as `hypr-screentime.service`. |
-| `hypr-screentime-gui` | Script | Graphical UI for screen‑time stats (Qt window). | Launches a small window. | Related to `hypr-screentime`. |
-| `hypr-telemetry` | Script | (Optional) Collects anonymous usage statistics. | Prints minimal aggregated data. | **Privacy note**: review before enabling; see `hardware.md`. |
-| `hypr-volume` | Python script | Controls volume with perceptual curve + OSD. `up`, `down`, `mute`, `set <pct>`, `get`. | Prints `MUTED 0%` or `67%` to stdout; shows OSD. | Follows `conventions.md` notification format (`int:value`). |
-| `hypr-wallpaper` | Script | `random` – sets a random wallpaper; `menu` – shows wallpaper picker. | Changes `wpctl`/`swaybg` config. | Bound to `Super+Alt+W` / `Super+Ctrl+W`. |
-| `ia-usage` | Script | Shows Intel (or AMD) iGPU usage (if applicable). | Prints `%` usage. | Optional; depends on hardware. |
-| `killport` | Script | Kills the process listening on a given TCP port. `port` argument. | `Killed process on port 8080`. | Alias `kp`. |
-| `laptop-report` | Script | Generates a full diagnostic report (hostname, kernel, packages, battery, etc.). `> laptop-report.txt`. | Writes a long text file; may also print summary. | Used by alias `lr`. |
-| `lid-workspace` | Script | `close` / `open` – reassigns workspaces when lid is closed/open with HDMI. | No stdout; changes Hyprland workspace rules. | Triggered by lid‑switch udev rules. |
-| `lock` | Bash script | Locks the session via the Quickshell lock screen, falling back to `hyprlock`. | `qs ipc call lock lock` (or `hyprlock`). | No stdout. |
-| `net-speed.sh` | Shell script | Prints current network transfer rates (KB/s). | `↓ 1.2 MB/s ↑ 3.4 MB/s`. | Often used in widget footers. |
-| `ports` | Script | Lists open listening ports with associated PIDs. | `port/proto PID/Program name`. | Useful for debugging. |
-| `system-theme` | Script | Applies the user’s chosen GTK/Qt theme (dark/light). | May run `gtk-theme-switch` or `qconf`. | Called on login. |
-| `test-all-notifications` | Script | Sends a suite of test notifications to verify OSD styling. | Prints `OK` if all sent. | Useful after design changes. |
-| `troyanos-banner` | Script | Shows a banner for the Troyanos/UAQ workspace. | ASCII art. | Triggered by PROMPT_COMMAND. |
-| `uaq-banner` | Symlink → `troyanos-banner` | Same as above, shorter name. | — | — |
-| `wifi-guard.sh` | Shell script (daemon) | Guards the Wi‑Fi link; reconnects on drop. | No stdout; runs as `wifi-guard.service`. | Service: `wifi-guard.service`. |
-| `widgets-done` / `widgets-edit` / `widgets-off` / `widgets-on` | Small control scripts | Toggle the “widgets” layer (enable/disable the QuickShell bar). | Simple yes/no output. | Used during development/iteration. |
+| Script | Purpose | Arguments |
+|---|---|---|
+| `lock-screen` | The one lock entry point (Super + L, `hypridle` `lock_cmd`). Calls `qs ipc call lock lock`, retrying 12 times at 0.25 s; if Quickshell does not answer it links the current wallpaper to `~/.cache/hyprlock-bg` and runs `hyprlock`. | `is-locked` exits 0 when the Quickshell lock or `hyprlock` is active |
+| `lock` | Back-compat alias for `lock-screen`. | passed through |
+| `hypr-freeze` | Freezes the screen behind a full-screen frame on every monitor (`qs ipc call freeze lock`) and enters the `frozen` submap. | `toggle` (default), `on`, `off`, `status` |
+| `freeze` | Symlink to `hypr-freeze`. | |
+| `lid-workspace` | Clamshell handoff. `close`: with `HDMI-A-1` connected and the session unlocked, disables `eDP-1` and focuses workspace 1. `open`: re-enables `eDP-1` and focuses workspace 6 when the external monitor is connected. | `close`, `open` |
+| `reboot-windows` | Sets a one-shot `BootNext` to "Windows Boot Manager" with `efibootmgr` (uses `sudo`) and reboots. | |
+| `hypr-battery-alert` | Battery daemon: alerts with sound at 10 % and 5 %, and on charger plug/unplug. Sounds come from `~/.config/hypr/battery-sounds.json`. | `daemon`, `status` (default), `test [10\|5]`, `help` |
+| `hypr-login-sound` | Waits 1.5 s and plays the `login` entry of `~/.config/hypr/notification-sounds.json` with `pw-play` (`none` plays nothing). | |
 
----
+### Shell control
 
-## Symlink Quick‑Reference
+| Script | Purpose | Arguments |
+|---|---|---|
+| `settings` | Opens the settings hub (`quickshell -p settings_hub.qml`) after killing any earlier instance. | passed to `quickshell` |
+| `notif-sounds` | Opens the Sound & Alert Preferences picker (`quickshell -p battery_sounds_picker.qml`), single instance. | passed to `quickshell` |
+| `hypr-bar` | Shows or hides the bar and the desktop widgets together through the `bar` and `widgets` IPC targets, and sends a notification. | `status`, `show`, `hide`, `toggle` (default) |
+| `bar`, `toggle-bar` | Symlinks to `hypr-bar`. | |
+| `desktop-widgets` | CLI for the desktop widget grid, on top of `desktop-widgets-helper.py` and the `widgets` IPC target. Its own `AVAILABLE_WIDGETS` table (clock, battery, calendar, reminders, weather, media, notes, photo1–photo5) only supplies default sizes; `add` gives any other key 1 × 1 unless a size is passed. | `customize`, `list`, `add <key> [col] [row] [w] [h]`, `remove <key>`, `move <key> <col> <row>`, `resize <key> <w> <h>`, `reset`, `toggle`, `set-albums <id> <dirs…>`, `recursive <id>`, `shuffle <id>`, `fit <id> <crop\|fit>`, `interval <id> <secs>` |
+| `widgets-edit`, `widgets-done`, `widgets-on`, `widgets-off` | One-line wrappers that run `desktop-widgets edit`, `done`, `on` and `off`. `desktop-widgets` has no such subcommands today and answers "Unknown command"; use `desktop-widgets customize` and `desktop-widgets toggle`. | |
+| `cmds` | Command reference for the whole desktop (keybinds, scripts, shell functions). Super + H opens it as a palette. Its entries are a hand-kept list inside the script. | `[query…]` filters; `--popup` opens the browsable guide with search |
+| `system-theme` | Writes the colour mode to `~/.cache/quickshell-widget-color-mode`, keeps GTK on `prefer-dark`, and rewrites `~/.config/kitty/theme-mode.conf`. The shell calls it when the colour mode changes. | `light` or `dark` |
+| `test-all-notifications` | Sends one sample notification per category to check the notification styling. | |
 
-| Symlink Target | Real File | Purpose |
-|----------------|-----------|---------|
-| `bar` → `hypr-bar` | `hypr-bar` | Toggles the top bar. |
-| `freeze` → `hypr-freeze` | `hypr-freeze` | Toggles freeze mode. |
-| `uaq-banner` → `troyanos-banner` | `troyanos-banner` | Workspace banner (shorter name). |
-| `toggle-bar` → `hypr-bar` | `hypr-bar` | Alternative name for bar toggle. |
+### Wallpaper and display
 
----
+| Script | Purpose | Arguments |
+|---|---|---|
+| `hypr-wallpaper` | Sets the wallpaper on every monitor through hyprpaper IPC and derives an accent from the image. See [below](#hypr-wallpaper). | `<image path>`, `random`, `list`; with no argument it applies `~/Pictures/spiderman.jpg` or `~/Pictures/wallpaper.png` |
+| `hypr-wallpaper-slideshow` | Rotation loop started at login. Reads `~/.local/state/wallpaper-rotation.json` (`enabled`, `interval_min`, `list`, `index`), which the settings hub writes, and calls `hypr-wallpaper <path>`. One instance, enforced with `flock`. | |
+| `hypr-display-manager` | Places the external monitor and saves the choice to `~/.config/hypr/monitors.lua`. | `--json` / `--status`, `--set <left\|right\|top\|bottom\|mirror>` (or the position alone), `--gui` (Zenity; also the default) |
+| `hypr-night-mode` | Night light through hyprsunset. State in `~/.local/state/hypr-night-mode` and `hypr-night-mode-temp`. | `on`, `off`, `toggle` (default), `status`, `temp [2500–6500]` |
+| `hypr-pip` | Picture-in-picture: floats and pins the active window at 16:9 in the bottom-right corner, or puts it back. | `toggle` (default), `grow`, `shrink`, `reset` |
+| `hypr-screenshot` | Screenshots with `grim`, `slurp` and `swappy`. Saves to `~/Pictures/Screenshots/Screenshot_<timestamp>.png`, copies to the clipboard and notifies. `area` and `edit` freeze the screen first through the `freeze` IPC target. PNG compression level 1 keeps full-screen shots fast. | `area` (default), `full`, `window`, `edit` |
 
-## How to Inspect or Modify a Script
+### Audio, brightness and input
 
-1. **Locate the file**: `~/Personal/dotfiles/.local/bin/<name>` (real) or the symlink in `~/.local/bin/`.
-2. **Read the first lines** (`head -n 20`) to see the shebang (`#!/usr/bin/env python3` or `bash`) and docstring.
-3. **Run manually** to verify output, e.g.:
-   ```bash
-   ~/Personal/dotfiles/.local/bin/hypr-volume up
-   ```
-4. **After editing**, remember to:
-   * Make it executable: `chmod +x <file>`.
-   * Restart the related service (if a daemon): `systemctl --user restart <service-name>.service`.
-   * Run `qmllint` if QML is involved: `qmllint ~/Personal/dotfiles/.config/quickshell/*.qml`.
-   * Restart QuickShell: `systemctl --user restart quickshell.service`.
+| Script | Purpose | Arguments |
+|---|---|---|
+| `hypr-volume` | Volume on a perceptual curve, with OSD. | `up [step]`, `down [step]`, `mute`, `set <pct>`, `get` |
+| `hypr-mic` | Microphone mute with OSD. `status` only reports, for keys the firmware already toggles (see [hardware.md](hardware.md#keyboard)). | `toggle` (default), `on`, `off`, `status` |
+| `hypr-brightness` | Screen backlight through systemd-logind, with OSD; also drives an external monitor over DDC. | `up [step]`, `down [step]`, `set <pct>`, `get` |
+| `hypr-kbd-brightness` | OSD for the keyboard backlight keys. Uses a `kbd_backlight` sysfs entry when one exists, otherwise cycles 0 → 50 → 100 in `~/.local/state/hypr-kbd-brightness`. | `up`, `down`, `cycle` (default) |
+| `hypr-capslock` | Watches the Caps Lock LED in sysfs and sends an OSD notification on change. Started at login. | |
+| `headphone-jack-autoswitch` | Watches jack, Bluetooth and USB audio devices and switches between headphones and speakers. Runs as a user service. | no argument (daemon), `headphones`, `speaker`, `toggle`, `status` |
+| `hypr-dnd` | Do Not Disturb. State in `~/.local/state/hypr-dnd`; the notification overlay reads it. | `status`, `on`, `off`, `toggle` (default) |
+| `hypr-clipboard` | Clipboard history with `cliphist`, `wl-clipboard` and `rofi`. | `menu`, `clear`, `daemon` |
+| `spotify-fav` | Favourite list for the playing track, kept in `~/.local/share/quickshell/favorites.json`. | `check`, `toggle`, `list` |
 
----
-*Reference generated from `~/Personal/dotfiles/.local/bin/` on 2026-12-07.*
-*For the raw files, see `~/Personal/dotfiles/.local/bin/`.*
+### Data for the shell
+
+| Script | Purpose | Arguments |
+|---|---|---|
+| `hypr-clients` | Prints the windows of each workspace as JSON (class, title, detected app or CLI tool) for the workspace bar. | |
+| `hypr-resources` | Prints CPU, memory and process data as JSON for the resources pill; caches for 0.85 s in `/tmp/hypr_resources_cache.json`. | |
+| `hypr-telemetry` | Prints kernel, uptime, package count, CPU and RAM as JSON for the host badge popup. | |
+| `hypr-bluetooth` | Bluetooth backend for the Bluetooth pill, plus a Rofi menu. | `status-json`, `scan-json`, `scan`, `connect <mac>`, `disconnect <mac>`, `pair <mac>`, `remove <mac>`, `toggle`, `menu` |
+| `hypr-media-palette` | Prints a colour palette taken from cover art for the media widgets. | `<art url> [title] [album]`; flags `--with-art`, `--check-art`, `--resolve-poster` |
+| `hypr-media-art` | Finds a larger YouTube thumbnail for a track and prints its URL only when it matches the MPRIS thumbnail. | `<current art file> <search query>` |
+| `hypr-reminders` | Reminders and calendar backend and daemon. Data in `~/.local/share/hypr-reminders/`. Also stores the clock popup timers. | `list [--date] [--category] [--all]`, `add <title> [--date --time --category --notes --photo --repeat --repeat-days --repeat-until --logo]`, `edit <id> …`, `toggle <id>`, `delete <id>`, `categories`, `add-category <name> [--color --icon]`, `timers-list`, `timers-save --data <json>`, `sync [--dry-run]`, `gcal-status`, `sync-nba [--days N]`, `sync-f1`, `check`, `daemon` |
+| `hypr-screentime` | Screen time tracker. Listens on the Hyprland event socket; data in `~/.local/share/hypr-screentime/` (`screentime.db`, `stats.json`), rules in `~/.config/hypr-screentime/rules.json`. | no argument or `daemon` runs the tracker; `stats [--json]`; `gui` |
+| `hypr-screentime-gui` | Screen time dashboard, a GTK 3 + WebKit2 window (Super + T). | |
+| `ai-notify` | Notification hook for AI coding CLIs; drops repeats inside 10 s. | `claude [event]`, `devin [event]`, `codex <json>`, `deck\|antigravity\|agy [event]`; the payload is read from stdin |
+
+### Terminal tools
+
+| Script | Purpose | Arguments |
+|---|---|---|
+| `ia-usage` | Dashboard of local AI CLI usage and provider quotas. Does not send prompts to models. | `--days N` (0 = today), `--offline`, `--json`, `--color auto\|always\|never`, `--watch SECONDS` (60 or more) |
+| `ports` | Lists listening ports with their process. | none (TCP), `-a` (TCP and UDP), `<query>` |
+| `killport` | Stops the process that holds a port. | `<port> [port…]`, `-f <port>` (SIGKILL) |
+| `laptop-report` | Prints a health report: machine, battery (charge, health, cycles, draw, charge cap), memory, disk. | |
+| `colpal-banner`, `honatu-banner`, `troyanos-banner` | Print a workspace banner. `.bashrc` runs them when the shell enters a matching directory. | |
+| `uaq-banner` | Symlink to `troyanos-banner`. | |
+| `wifi-guard.sh` | Every 30 s checks the gateway round-trip time; after four bad checks it rescans and moves to a 5 GHz access point of the same SSID that is at least 10 points stronger. Runs as `wifi-guard.service`. | |
+
+### hypr-wallpaper
+
+For the image it is given, `hypr-wallpaper`:
+
+1. Samples the image with `ffmpeg` and derives four colours: accent, light, deep
+   and muted.
+2. Copies the image to `~/Pictures/Wallpapers/` unless it is already inside that
+   tree, then writes `~/.config/hypr/hyprpaper.conf` and applies the wallpaper per
+   monitor with `hyprctl hyprpaper wallpaper`. If that fails it restarts
+   `hyprpaper.service`.
+3. Writes the four colours to `~/.cache/quickshell-palette.json`. The `Palette`
+   singleton watches that file, so the shell recolours without a restart.
+4. Applies the border gradient with `hyprctl eval` and writes it to
+   `~/.config/hypr/accent.lua`, which `hyprland.lua` loads at start.
+5. Writes `~/.cache/starship-accent.toml`, a copy of `~/.config/starship.toml`
+   with the accent swapped in.
+6. Writes `~/.cache/fzf-accent.sh` with `FZF_ACCENT` and `FZF_ACCENT_LIGHT`.
+
+All of these outputs are generated and untracked. The tracked configs only include
+them, so changing the wallpaper does not dirty the repo or reload Hyprland.
+`random` picks from `~/Pictures/Wallpapers` (recursive) and loose images in
+`~/Pictures`, never the current one. `list` prints the same candidates.
+
+### Referenced but not in the repo
+
+`hyprland.lua` binds call `~/.local/bin/kitty-opacity` and `deck`. Neither file is
+tracked here. `.gitignore` also excludes `.local/bin/bluetuith` and
+`.local/bin/cava` (installed from packages).
+
+## `.config/quickshell/scripts`
+
+The shell runs these with `python3` and reads JSON from stdout.
+
+| Script | Purpose | Arguments | Used by |
+|---|---|---|---|
+| `agent-status.py` | Lists running AI agent sessions by executable, without reading their arguments or prompts. | none (status), `focus <pid>`, `kill <pid>`, `focus-browser <target>`, `focus-deck <id>`, `close-deck-pane <pane[:port]>` | `DesktopAgentWidget`, clock popup AI Agents page, `LockContext` |
+| `agy-state-hook.py` | Hook for Antigravity state changes; reads the payload from stdin and keeps state in `/tmp/agy_state`. | `running` or `idle` | external hook |
+| `ai-quota.py` | Quota left per AI provider (Devin, Claude, Codex, Antigravity), read from the credentials and logs the CLIs already keep. Caches a summary only, in `~/.cache/quickshell-ai-quota.json`. | `--force` skips the cache, `--notify` notifies when a low quota resets | `DesktopDeckQuotaWidget`; `shell.qml` polls it every 5 minutes with both flags |
+| `app-launcher-scanner.py` | Indexes `.desktop` applications with launch frecency. | none (list), `launch <desktop id> <exec> <terminal true\|false>` | `AppLauncher` |
+| `battery-details.py` | Battery health and telemetry from `/sys/class/power_supply`. | | `BatteryWidget`, `DesktopBatteryWidget` |
+| `ci-status.py` | Latest GitHub Actions run of every local repo with a GitHub remote, through the `gh` CLI session. Looks in `~/Personal`, `~/Colgate-Palmolive` and `~/Projects`, one level deep or two. Cache: `~/.cache/quickshell-ci-status.json`, 300 s. | `get [--force]` | `DesktopCiWidget` |
+| `desktop-widgets-helper.py` | Backend for the widget grid, photo widgets, notes, and the F1 and NBA data. Data in `~/.local/share/desktop-widgets/`. | `grid-get`, `grid-save <json>`, `grid-add`, `grid-remove`, `grid-move`, `grid-resize`, `grid-reset`; `photos-get`, `photos-next`, `photos-prev`, `photos-hide <id> <photo>`, `photos-unhide-last <id>`, `photos-unhide-all <id>`, `photos-pick-album`, `photos-pick-files`, `photos-set-folder`, `photos-set-albums`, `photos-toggle-album`, `photos-open-dolphin`, `photos-toggle-recursive`, `photos-toggle-shuffle`, `photos-set-fit`, `photos-set-interval`, `albums-list`; `notes-get`, `notes-save`; `f1-data`, `f1-calendar`, `nba-data` | `DesktopWidgetsOverlay`, `DesktopPhotoWidget`, `DesktopNotesWidget`, `DesktopF1Widget`, `DesktopNbaWidget`, `ClockWidget`, `desktop-widgets` |
+| `dev-env-status.py` | Listening dev ports and Docker containers, or the state of local git repos. | `ports` (default), `git`, `kill-port <port>`, `stop-container <id>` | `DesktopDevPortsWidget`, `DesktopGitWorkspaceWidget` |
+| `disk-partitions.py` | Disks, partitions, swap and drive hardware. | | `StorageWidget` |
+| `github-activity.py` | Pull requests, notifications (with an optional token in `~/.local/share/desktop-widgets/github_token`) and public activity. | `get` or `fetch` (forces a refresh), `[username]` | `DesktopGithubPrWidget` |
+| `github-contributions.py` | Contribution calendar for a year, cached. | `get` or `fetch`, `[username] [year]` | `DesktopGithubWidget`, clock popup GitHub page |
+| `leetcode-stats.py` | Public LeetCode profile and the daily challenge; 30-minute cache. | `get` or `fetch`, `[username]` | `DesktopLeetcodeWidget` |
+| `peripherals-status.py` | Detects the external monitor, mouse and the Terport TR69N keyboard, and reads the keyboard's LED configuration (read-only). | | `DesktopSetupWidget` |
+| `spectrum.py` | 24-band stereo spectrum from `pw-record` for the media visualiser. Needs `numpy`. | | `MediaWidget`, `DesktopMediaWidget` |
+| `stocks-feed.py` | Stocks (Yahoo Finance chart API), crypto (Coinbase Exchange) and FX (frankfurter.app), no API key. | | `DesktopStocksWidget` |
+| `tech-qro-feed.py` | Upcoming tech events in Querétaro and Mexico City plus top Hacker News stories. | | `DesktopTechQroWidget` |
+| `weather-fetch.py` | Weather in wttr.in `j1` format, falling back to Open-Meteo. | | `WeatherService`, `DesktopWeatherWidget` |
+| `wifi-connect.py` | Connects or disconnects Wi-Fi through NetworkManager. | `connect <ssid> [password]`, `disconnect <interface>` | `WifiWidget` |
+| `wifi-details.py` | Wi-Fi link details and nearby networks. | | `WifiWidget` |
+| `f1_tracks.json` | Track data for the F1 widget. | | data file |
+
+## Tests
+
+The unit tests cover `agent-status.py`, `ai-quota.py`, `ci-status.py` and the photo
+hiding in `desktop-widgets-helper.py`. `tests/_load.py` loads a hyphenated script as
+a module. Run them from the repo root:
+
+```bash
+python3 -m unittest discover -s .config/quickshell/scripts/tests -t .config/quickshell/scripts/tests
+```
+
+| File | Covers |
+|---|---|
+| `tests/test_agent_status.py` | Matching processes to sessions, uptime formatting. |
+| `tests/test_ai_quota.py` | Time parsing, pool building, provider rows, reset notifications, cache privacy. |
+| `tests/test_ci_status.py` | Remote URL parsing, run states, sorting, cache and error handling. |
+| `tests/test_photo_hiding.py` | Hide, restore last, restore all; image files are never deleted. |
+
+## Conventions
+
+- OSD scripts send `notify-send` with a fixed app name, `-t 1200` and the hints
+  `string:x-canonical-private-synchronous:<key>` and `string:synchronous:<key>`,
+  plus `int:value:<pct>` for levels. The notification overlay turns these into the
+  OSD. See [conventions.md](conventions.md).
+- Everything a script shows to the user is in English.

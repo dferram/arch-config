@@ -1,125 +1,132 @@
-# systemd User Services Reference
+# Services, power and idle
 
-This document lists every **user‑level systemd service** that is installed and enabled by the
-dotfiles `install.sh`. All services are symlinked from
-`~/Personal/dotfiles/.config/systemd/user/` to `~/.config/systemd/user/` and activated with
-`systemctl --user ...`.
+This page covers the user services in
+[`.config/systemd/user/`](../.config/systemd/user), the system configuration in
+[`system/`](../system), and how idle, suspend and hibernation fit together.
 
-The services are categorised by function, and each entry includes:
+## User services
 
-* **Service file name** (as it appears in `~/.config/systemd/user/`).
-* **Description** of what it does.
-* **ExecStart** command (the script or binary launched).
-* **Restart policy** (as defined in the unit file).
-* **Enablement status** (whether `install.sh` enables it via `WantedBy=default.target`).
-* **Convention / notes** (referencing `docs/conventions.md` and `docs/hardware.md` where relevant).
+`install.sh` links every `*.service` file into `~/.config/systemd/user/`. It does
+not enable or start them; do that with `systemctl --user enable --now <unit>`.
 
----
+| Unit | Runs | Restart | Wanted by |
+|---|---|---|---|
+| `quickshell.service` | `/usr/bin/quickshell`: the whole shell, including the notification server. `PartOf` and `Requires` `graphical-session.target`, needs `WAYLAND_DISPLAY`, start limit 8 in 60 s. | `always`, 3 s | `graphical-session.target` |
+| `hypr-battery-alert.service` | `hypr-battery-alert daemon`: alerts at 10 % and 5 %, charger sounds. | `always`, 5 s | `default.target` |
+| `hypr-reminders.service` | `hypr-reminders daemon`: reminder notifications. | `always`, 5 s | `default.target` |
+| `hypr-screentime.service` | `hypr-screentime`: screen time tracker. Needs `WAYLAND_DISPLAY`. | `always`, 3 s | `graphical-session.target` |
+| `headphone-jack-autoswitch.service` | `headphone-jack-autoswitch`: switches between headphones and speakers. Starts after PipeWire, WirePlumber and `filter-chain.service`. | `always`, 3 s | `default.target` |
+| `wifi-guard.service` | `wifi-guard.sh`: roams to a better 5 GHz access point of the same network. | `always` | `default.target` |
+| `sound-fix.service` | One shot: `amixer` disables Auto-Mute Mode, unmutes Headphone, Speaker and Master, and sets Speaker and Master to 100 %. | none | `default.target` |
+| `intel-sof-drc.service` | One shot: `amixer -c 0 cset numid=36 on` (hardware DRC of the Intel SOF codec). | none | `default.target` |
 
-## 1. Battery & Idle Management
+Hyprland also starts four units at login (`hyprland.lua`, `hyprland.start`):
+`hyprpaper`, `quickshell`, `hyprpolkitagent` and `hypridle`. Only the
+`quickshell` unit is in this repo.
 
-| Service file | Description | ExecStart | Restart | Enabled |
-|---|---|---|---|---|
-| `hypr-battery-alert.service` | Monitors battery level and sends OSD notifications at 10 % and 5 % remaining. | `/home/ferram/.local/bin/hypr-battery-alert daemon` | `always` with `RestartSec=5` | Yes (via `WantedBy=default.target`). |
-| `hypr-reminders.service` | Runs the `hypr-reminders` daemon; shows reminder notifications at user‑defined times. | `/home/ferram/.local/bin/hypr-reminders` | `always` with `RestartSec=5` | Yes. |
+The notification server is Quickshell (`NotificationOverlay.qml`). mako is masked;
+`.config/mako/config` is still linked by `install.sh` but nothing uses it.
 
-## 2. Audio & Hardware Handling
-
-| Service file | Description | ExecStart | Restart | Enabled |
-|---|---|---|---|---|
-| `headphone-jack-autoswitch.service` | Watches ALSA/JACK events and automatically routes audio between internal speakers, headphones, and Bluetooth sinks. | `/home/ferram/.local/bin/headphone-jack-autoswitch` | `always` with `RestartSec=5` | Yes. |
-| `intel-sof-drc.service` | Enables Intel Smart Sound Technology (SOF) DRC (dynamic range control) for improved audio quality on the MateBook. | `/usr/bin/amixer -c 0 cset numid=36 on` | none (one‑shot) | Yes – MateBook‑specific; safe to remove on non‑SOF hardware. |
-
-## 3. QuickShell & UI
-
-| Service file | Description | ExecStart | Restart | Enabled |
-|---|---|---|---|---|
-| `quickshell.service` | The main QuickShell status bar compositor. Renders the liquid‑glass top bar, handles widget updates, and acts as the notification server (replacing mako). | `/usr/bin/quickshell` | `always` with `RestartSec=3` | Yes – **essential**; the whole UI depends on it (`WantedBy=graphical-session.target`). |
-
-## 4. Miscellaneous / Utility
-
-| Service file | Description | ExecStart | Restart | Enabled |
-|---|---|---|---|---|
-| `sound-fix.service` | Unmutes ALSA outputs, sets hardware gain to 100 %, and disables Auto‑Mute at session start. | `/usr/bin/amixer -c 0 sset "Auto-Mute Mode" Disabled` + `sset "Headphone"/"Speaker"/"Master" unmute 100%` | none (one‑shot) | Yes (run at session start). |
-| `wifi-guard.service` | Guards the Wi‑Fi connection: if the link drops, it attempts reconnection. | `%h/.local/bin/wifi-guard.sh` (shell script) | `always` | Yes (especially for laptop users). |
-| `hypr-screentime.service` | Zero‑overhead screen‑time tracker; feeds `DesktopScreenTimeWidget` and `hypr-screentime-gui`. | `/home/ferram/.local/bin/hypr-screentime` | `always` with `RestartSec=3` | Yes (`WantedBy=graphical-session.target`). |
-
----
-
-## 5. How to Manage These Services
-
-### 5.1 Enable / Disable a Service
+Useful commands:
 
 ```bash
-# Enable (create symlink + start)
-systemctl --user enable <service-name>.service
-
-# Disable (remove symlink, do not stop)
-systemctl --user disable <service-name>.service
-
-# Start immediately (without enabling)
-systemctl --user start <service-name>.service
-
-# Stop
-systemctl --user stop <service-name>.service
-
-# View status
-systemctl --user status <service-name>.service
+systemctl --user status quickshell
+journalctl --user -u quickshell -n 8      # expect "Configuration Loaded"
+systemctl --user daemon-reload            # after editing a unit file
 ```
 
-### 5.2 View Logs
+## System configuration
 
-```bash
-journalctl --user -u <service-name>.service -n 8
-# Example:
-journalctl --user -u hypr-battery-alert.service -n 8
-# → INFO: Battery at 15%
-```
+`system/install-system.sh` applies the root-owned configuration. It needs `sudo`,
+is written to be re-run safely, and is separate from `install.sh`.
 
-### 5.3 Customising ExecStart
+### Files it installs
 
-If you need to change the command a service runs, edit the corresponding file in
-`~/Personal/dotfiles/.config/systemd/user/` and reload:
+| Source under `system/etc/` | Installed to | Effect |
+|---|---|---|
+| `systemd/zram-generator.conf` | `/etc/systemd/zram-generator.conf` | zram swap, `min(ram / 2, 8192)` MB, zstd, priority 100. |
+| `sysctl.d/99-swappiness.conf` | `/etc/sysctl.d/` | `vm.swappiness=100`, `vm.page-cluster=0`, `vm.watermark_boost_factor=0`, `vm.max_map_count=1048576`. |
+| `systemd/journald.conf.d/99-settings.conf` | `/etc/systemd/journald.conf.d/` | Journal capped at 200M, 50M per file. |
+| `systemd/sleep.conf.d/10-suspend-then-hibernate.conf` | `/etc/systemd/sleep.conf.d/` | `HibernateDelaySec=40min`. |
+| `systemd/logind.conf.d/10-lid.conf` | `/etc/systemd/logind.conf.d/` | Lid close runs `suspend-then-hibernate`, on battery and on external power. |
+| `udev/rules.d/99-power-profile.rules` | `/etc/udev/rules.d/` | Charger plugged in → `powerprofilesctl set balanced`; on battery → `power-saver`. |
+| `xdg/reflector/reflector.conf` | `/etc/xdg/reflector/` | Mirrors from Mexico and the United States, HTTPS, synced in the last 12 h, the 10 fastest of the 20 most recent. |
+| `modules-load.d/ntsync.conf` | `/etc/modules-load.d/` | Loads the `ntsync` module (Wine/Proton). |
+| `systemd/system/powertop-autotune.service` | `/etc/systemd/system/` | `powertop --auto-tune` once at boot. |
+| `NetworkManager/conf.d/90-wifi-powersave.conf` | `/etc/NetworkManager/conf.d/` | `wifi.powersave=3` (enabled). |
 
-```bash
-systemctl --user daemon-reload
-systemctl --user restart <service-name>.service
-```
+### Other steps of the script
 
----
-
-## 6. Known Behaviours & Pitfalls
-
-| Service | Note |
+| Step | What it does |
 |---|---|
-| `hypr-battery-alert` | The daemon respects the `hypr-battery-alert` hwdb scancode mapping; if you change the battery‑threshold percentages, edit the Python script (`hypr-battery-alert`) and restart the service. |
-| `headphone-jack-autoswitch` | On the Huawei MateBook D16, the script also toggles the `platform::micmute` LED (see `hardware.md`). If you experience stale mute state, run `pactl set-default-sink` manually after headphone plug/unplug. |
-| `wifi-guard` | Designed for setups where the Wi‑Fi interface may be disabled by the kernel firmware; if you never experience disconnects, you may safely disable it. |
-| `quickshell.service` | **Do not** run two instances simultaneously. If you must debug, use `systemctl --user stop quickshell.service` first, then `systemctl --user start quickshell.service`. After any QML change, always `systemctl --user restart quickshell.service` and verify `journalctl --user -u quickshell.service -n 8` shows `INFO: Configuration Loaded`. |
-| `intel-sof-drc.service` | Only present on systems with Intel SOF support. On AMD/ARM laptops the unit file does nothing; removing it avoids unnecessary startup overhead. |
+| Packages | Installs `zram-generator`, `man-db`, `man-pages`, `pkgfile`, `powertop` with `pacman -S --needed`. |
+| GRUB | Sets `GRUB_TIMEOUT=1` and regenerates `grub.cfg`. |
+| fstab | Changes `relatime` to `noatime` on the ext4 root and remounts it. |
+| pacman | Enables `VerbosePkgLists`. |
+| makepkg | Sets `MAKEFLAGS="-j$(nproc)"`. |
+| Suspend mode | Removes any `mem_sleep_default=` from the GRUB command line and writes `s2idle` to `/sys/power/mem_sleep`. |
+| Activation | Reloads sysctl and udev, enables `fstrim.timer`, restarts journald and vacuums it to 200M, starts the zram device, enables `powertop-autotune.service` and `pkgfile-update.timer`, loads `ntsync`, reloads NetworkManager, updates the `pkgfile` database. |
 
----
+The script does not configure Timeshift snapshots. A Hyprland window rule
+(`float-timeshift`) floats the Timeshift window.
 
-## 7. Quick Checklist after Adding/Removing a Service
+The keyboard hwdb file is installed by hand; see
+[hardware.md](hardware.md#keyboard).
 
-1. Edit the `.service` file (or the underlying script) in `~/Personal/dotfiles/.config/systemd/user/`.
-2. Run `systemctl --user daemon-reload`.
-3. Enable/disable/restart as needed:
-   ```bash
-   systemctl --user enable --now <service-name>.service
-   ```
-4. Verify:
-   ```bash
-   systemctl --user is-enabled <service-name>.service
-   # → enabled
-   journalctl --user -u <service-name>.service -n 8
-   # → relevant INFO line
-   ```
-5. If the service is a daemon (e.g., `hypr-battery-alert`), send it a SIGHUP to reload config:
-   ```bash
-   kill -SIGHUP $(systemctl --user pid <service-name>.service)
-   ```
+## Power and idle
 
----
-*Reference generated from `~/Personal/dotfiles/.config/systemd/user/` on 2026-12-07.*
-*For the raw unit files, see `~/Personal/dotfiles/.config/systemd/user/`.*
+### Suspend stays on s2idle
+
+Do not set `mem_sleep_default=deep`. On this laptop S3 ("deep") suspends but never
+resumes: the screen stays off, the fans run, and only a hard power-off recovers
+it. `install-system.sh` removes the parameter if it finds it.
+
+### Hibernation
+
+Hibernation works. The image goes to the swap partition (`nvme0n1p9`, 18 GB), and
+no `resume=` kernel parameter is needed with the systemd initramfs. Hibernate
+through systemd (`systemctl hibernate`), never with `rtcwake -m disk`, because
+only systemd records where the image is. Waking from hibernation needs the power
+button.
+
+Suspend drains the battery in s2idle and hibernation does not, so the system
+suspends first and hibernates 40 minutes later (`suspend-then-hibernate`,
+`HibernateDelaySec=40min`).
+
+### Idle chain
+
+Defined in [`.config/hypr/hypridle.conf`](../.config/hypr/hypridle.conf):
+
+| After | Action |
+|---|---|
+| 5 minutes idle | `loginctl lock-session`, which runs `lock_cmd` = `lock-screen`. |
+| 5 to 35 minutes | The lock clock stays lit on purpose. There is no screen-off step. |
+| 35 minutes idle (2100 s) | `systemctl suspend-then-hibernate`. |
+| 40 minutes asleep | systemd hibernates. |
+
+`before_sleep_cmd = loginctl lock-session` locks before any suspend.
+
+What changes the chain:
+
+- A fullscreen window inhibits idle (`fullscreen-inhibits-idle` in
+  `hyprland.lua`), so a film is not locked or suspended.
+- On the lock screen, the wallpaper-only view and a focused countdown hold the
+  screen awake for at most 15 minutes (`LockContext.qml`).
+- Settings → System → Auto-Lock on Idle stops or starts `hypridle`.
+
+### Lid close
+
+`logind` runs `suspend-then-hibernate` on lid close, on battery and on external
+power (`system/etc/systemd/logind.conf.d/10-lid.conf`), the same path as the idle
+timeout.
+
+Hyprland also reacts to the lid switch: with the external monitor connected and
+the session unlocked, `lid-workspace close` disables the laptop panel and moves
+focus to workspace 1, and `lid-workspace open` restores it. See
+[hyprland-configuration.md](hyprland-configuration.md#lid-switch).
+
+### Power profile
+
+The udev rule switches the profile when the charger is plugged or unplugged. A
+manual choice (battery popup, Settings → System, or `powerprofilesctl set`) holds
+until the next plug or unplug.
