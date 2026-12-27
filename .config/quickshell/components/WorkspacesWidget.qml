@@ -237,7 +237,7 @@ Item {
         { keywords: ["instagram"], icon: root.instagramSvgUri },
         { keywords: ["chatgpt", "openai"], icon: Paths.icons + "chatgpt.svg" },
         { keywords: ["codex", "codex.openai"], icon: Paths.icons + "chatgpt.svg" },
-        { keywords: ["claude", "anthropic"], icon: Paths.icons + "claude.png" },
+        { keywords: ["claude", "anthropic"], icon: Paths.icons + Season.claudeIcon },
         { keywords: ["gemini", "bard.google"], icon: Paths.icons + "gemini.svg" },
         { keywords: ["muse.ai", "agent.meta.ai"], pattern: /(?:^|[^a-z0-9])muse(?:$|[^a-z0-9])/, icon: root.museSvgUri },
         { keywords: ["meta ai", "meta.ai"], icon: root.metaAiSvgUri },
@@ -432,7 +432,7 @@ Item {
             if (proc.indexOf("claude") !== -1 || proc.indexOf("anthropic") !== -1 ||
                 titleLower.indexOf("claude") !== -1 || titleLower.indexOf("anthropic") !== -1) {
                 return {
-                    icon: Paths.icons + "claude.png",
+                    icon: Paths.icons + Season.claudeIcon,
                     isTerminal: true,
                     isAi: true
                 };
@@ -1021,7 +1021,7 @@ Item {
                     property color wsAccent: hasClients ? root.wsAccentColor(wsData) : theme.blue
                     // Assets that are already full retro tiles skip the pill-level iOS 6 treatment
                     readonly property bool iconIsRetroTile: ("" + iconSource).indexOf("-retro") !== -1
-                    readonly property bool iconIsWide: /(claude|marvelzombies)\.png/.test("" + iconSource)
+                    readonly property bool iconIsWide: /(claude-christmas|marvelzombies)\.png/.test("" + iconSource)
 
                     // Dynamic width for fluid modern feel
                     width: root.isRetro ? (isFocused ? 40 : (hasClients ? 34 : 30)) : (isFocused ? 38 : (isCurrent ? 34 : (hasClients ? (isTerminalClient ? 32 : 30) : 26)))

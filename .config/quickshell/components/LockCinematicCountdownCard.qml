@@ -68,7 +68,7 @@ Item {
     property int christmasPosterIndex: -1              // index of the snowfall poster; -1 = none
     property int posterIndex: 0
     property bool posterInitialized: false
-    readonly property bool isChristmasPoster: christmasPosterIndex >= 0 && posterIndex === christmasPosterIndex
+    readonly property bool isChristmasPoster: Season.isChristmas && christmasPosterIndex >= 0 && posterIndex === christmasPosterIndex
     readonly property string posterPath: posterImages[posterIndex]
     readonly property string posterCachePath: Quickshell.env("HOME") + "/.cache/quickshell-lock-" + cardKey + "-index"
 
@@ -78,8 +78,26 @@ Item {
     property bool requireKeyword: false                // true → title must contain a keyword (no category-only fallback)
     property var fallbackDate: new Date(2026, 11, 16, 0, 35, 0)
 
+    // The Santa Doom poster only takes part in the rotation during Christmas
+    function posterInSeason(i) {
+        return Season.isChristmas || root.posterImages[i].indexOf("doom-christmas") === -1;
+    }
+
+    function nextPosterIndex(from) {
+        let next = (from + 1) % root.posterImages.length;
+        if (!posterInSeason(next)) next = (next + 1) % root.posterImages.length;
+        return next;
+    }
+
+    Connections {
+        target: Season
+        function onIsChristmasChanged() {
+            if (!root.posterInSeason(root.posterIndex)) root.advancePoster();
+        }
+    }
+
     function advancePoster() {
-        root.posterIndex = (root.posterIndex + 1) % root.posterImages.length;
+        root.posterIndex = root.nextPosterIndex(root.posterIndex);
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + root.posterIndex + "' > '" + root.posterCachePath + "'"]);
     }
 
@@ -91,7 +109,7 @@ Item {
             onStreamFinished: {
                 let v = parseInt(text.trim(), 10);
                 if (!isNaN(v) && v >= 0 && v < root.posterImages.length) {
-                    root.posterIndex = (v + 1) % root.posterImages.length;
+                    root.posterIndex = root.nextPosterIndex(v);
                 } else {
                     root.posterIndex = 0;
                 }

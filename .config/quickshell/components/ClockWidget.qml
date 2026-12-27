@@ -200,7 +200,7 @@ Item {
 
     function agentIconUri(a) {
         if (a && a.name === "Devin") return Paths.icons + "devin-desktop.png";
-        if (a && a.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + a.icon;
+        if (a && a.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + (a.icon === "claude.png" ? Season.claudeIcon : a.icon);
         return Paths.icons + "devin-desktop.png";
     }
 
@@ -439,7 +439,7 @@ Item {
     readonly property var communityLogos: [
         { id: "auto", label: "Auto", icon: "" },
         { id: "fof-qro", label: "FoF Qro", icon: "file://" + Quickshell.shellPath("icons/community-fof-qro.svg") },
-        { id: "claude", label: "Claude", icon: "file://" + Quickshell.shellPath("icons/claude.png") },
+        { id: "claude", label: "Claude", icon: "file://" + Quickshell.shellPath("icons/" + Season.claudeIcon) },
         { id: "devin", label: "Devin", icon: Paths.icons + "devin-desktop.png" },
         { id: "gdg", label: "GDG", icon: "file://" + Quickshell.shellPath("icons/community-gdg.svg") },
         { id: "default", label: "Generic", icon: "file://" + Quickshell.shellPath("icons/community-default.svg") }
@@ -502,7 +502,7 @@ Item {
             return "file://" + Quickshell.shellPath("icons/community-fof-qro.svg");
         }
         if (txt.indexOf("claude") !== -1 || txt.indexOf("anthropic") !== -1) {
-            return "file://" + Quickshell.shellPath("icons/claude.png");
+            return "file://" + Quickshell.shellPath("icons/" + Season.claudeIcon);
         }
         if (txt.indexOf("devin") !== -1 || txt.indexOf("cognition") !== -1) {
             return Paths.icons + "devin-desktop.png";

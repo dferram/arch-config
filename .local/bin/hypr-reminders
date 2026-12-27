@@ -353,10 +353,19 @@ QS_ICONS_DIR = _QS_HOME_ICONS if _QS_HOME_ICONS.exists() else _QS_DOTFILES_ICONS
 ICON_BEAN_CUSTOM = Path.home() / ".local" / "share" / "icons" / "bean.svg"
 ICON_BEAN = str(ICON_BEAN_CUSTOM) if ICON_BEAN_CUSTOM.exists() else (str(QS_ICONS_DIR / "bean.svg") if (QS_ICONS_DIR / "bean.svg").exists() else ICON_REMINDER)
 ICON_COMM_FOF = str(QS_ICONS_DIR / "community-fof-qro.svg") if (QS_ICONS_DIR / "community-fof-qro.svg").exists() else ICON_REMINDER
-ICON_COMM_CLAUDE = str(QS_ICONS_DIR / "claude.png") if (QS_ICONS_DIR / "claude.png").exists() else ICON_REMINDER
 ICON_COMM_DEVIN = str(Path.home() / ".local" / "share" / "icons" / "devin-desktop.png") if (Path.home() / ".local" / "share" / "icons" / "devin-desktop.png").exists() else ICON_REMINDER
 ICON_COMM_GDG = str(QS_ICONS_DIR / "community-gdg.svg") if (QS_ICONS_DIR / "community-gdg.svg").exists() else ICON_REMINDER
 ICON_COMM_DEFAULT = str(QS_ICONS_DIR / "community-default.svg") if (QS_ICONS_DIR / "community-default.svg").exists() else ICON_REMINDER
+def claude_icon():
+    # The Christmas artwork is only used Dec 1-25; checked per notification because the daemon stays up
+    today = datetime.now()
+    xmas = QS_ICONS_DIR / "claude-christmas.png"
+    if today.month == 12 and today.day <= 25 and xmas.exists():
+        return str(xmas)
+    regular = QS_ICONS_DIR / "claude.png"
+    return str(regular) if regular.exists() else ICON_REMINDER
+
+
 ICON_AWS = str(QS_ICONS_DIR / "aws.svg") if (QS_ICONS_DIR / "aws.svg").exists() else ICON_REMINDER
 ICON_LEETCODE = str(QS_ICONS_DIR / "leetcode.svg") if (QS_ICONS_DIR / "leetcode.svg").exists() else ICON_REMINDER
 
@@ -470,7 +479,7 @@ def check_and_notify(reminders=None):
             if logo_low == "fof-qro" or "figma" in title_low or "fof" in title_low:
                 icon_to_use = ICON_COMM_FOF
             elif logo_low == "claude" or "claude" in title_low or "anthropic" in title_low:
-                icon_to_use = ICON_COMM_CLAUDE
+                icon_to_use = claude_icon()
             elif logo_low == "devin" or "devin" in title_low or "cognition" in title_low:
                 icon_to_use = ICON_COMM_DEVIN
             elif logo_low == "gdg" or "gdg" in title_low or "google developer" in title_low or "devfest" in title_low or "google" in title_low:

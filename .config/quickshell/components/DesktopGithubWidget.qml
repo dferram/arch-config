@@ -36,7 +36,8 @@ Rectangle {
     }
     readonly property var wrapper: findWrapper()
     readonly property string githubSvg: Quickshell.shellPath("icons/github.svg")
-    readonly property bool isChristmasSeason: new Date().getMonth() === 11
+    readonly property bool isChristmasSeason: Season.isChristmas
+    readonly property bool isNewYearSeason: Season.isNewYear
 
     // State
     property string username: "dferram"
@@ -118,7 +119,7 @@ Rectangle {
         id: twinkleAnim
         interval: 220
         repeat: true
-        running: root.isLive && root.isChristmasSeason
+        running: root.isLive && (root.isChristmasSeason || root.isNewYearSeason)
         onTriggered: {
             root.twinklePhase = (root.twinklePhase + (Math.PI * 2) * (220 / 4200)) % (Math.PI * 2);
             root._twinkleTicks = (root._twinkleTicks + 1) % 7;
@@ -128,12 +129,12 @@ Rectangle {
 
     // Authentic GitHub Dark Mode Contribution Shades (fresh evergreen pine + ruby red & warm gold ornaments)
     readonly property color colLevel0: Qt.rgba(1, 1, 1, 0.05)
-    readonly property color colLevel1: root.isChristmasSeason ? "#144524" : "#0e4429"
-    readonly property color colLevel2: root.isChristmasSeason ? "#1d6b34" : "#006d32"
-    readonly property color colLevel3: root.isChristmasSeason ? "#2a9147" : "#26a641"
-    readonly property color colLevel4: root.isChristmasSeason ? "#b91c1c" : "#39d353"
+    readonly property color colLevel1: root.isChristmasSeason ? "#144524" : (root.isNewYearSeason ? Season.goldDim : "#0e4429")
+    readonly property color colLevel2: root.isChristmasSeason ? "#1d6b34" : (root.isNewYearSeason ? "#8a6914" : "#006d32")
+    readonly property color colLevel3: root.isChristmasSeason ? "#2a9147" : (root.isNewYearSeason ? "#c9971c" : "#26a641")
+    readonly property color colLevel4: root.isChristmasSeason ? "#b91c1c" : (root.isNewYearSeason ? Season.gold : "#39d353")
     readonly property color colFuture: Qt.rgba(1, 1, 1, 0.02)
-    readonly property color accentMain: root.isChristmasSeason ? "#22c55e" : "#30d158"
+    readonly property color accentMain: root.isChristmasSeason ? "#22c55e" : (root.isNewYearSeason ? Season.gold : "#30d158")
     readonly property color accentFestiveRed: "#b91c1c"
     readonly property color accentFestiveRedSoft: "#dc2626"
 
@@ -208,8 +209,8 @@ Rectangle {
         widgetTheme: root.widgetTheme
         widgetColorMode: root.widgetColorMode
         retroHeaderHeight: 62
-        retroHeaderTop: root.isChristmasSeason ? "#1e3a2f" : "#3b5978"
-        retroHeaderBot: root.isChristmasSeason ? "#10211a" : "#1e324a"
+        retroHeaderTop: root.isChristmasSeason ? "#1e3a2f" : (root.isNewYearSeason ? "#4a3a14" : "#3b5978")
+        retroHeaderBot: root.isChristmasSeason ? "#10211a" : (root.isNewYearSeason ? "#2a200a" : "#1e324a")
     }
 
     // Gentle December snowfall over solid glass background (non-interactive, behind content)
@@ -277,6 +278,14 @@ Rectangle {
                 }
             }
         }
+    }
+
+    // New Year golden glitter, in place of the snow
+    GoldGlitter {
+        anchors.fill: parent
+        visible: root.isNewYearSeason
+        live: root.isLive && root.isNewYearSeason
+        z: 0
     }
 
     // Drag, right-click menu, and click-to-refresh MouseArea
@@ -362,13 +371,13 @@ Rectangle {
                 color: root.isRetro
                     ? "#1e293b"
                     : (root.isLight
-                        ? (root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.12) : Qt.rgba(0, 0, 0, 0.05))
-                        : (root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.10) : Qt.rgba(255, 255, 255, 0.08)))
+                        ? (root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.12) : (root.isNewYearSeason ? Qt.rgba(245/255, 197/255, 66/255, 0.12) : Qt.rgba(0, 0, 0, 0.05)))
+                        : (root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.10) : (root.isNewYearSeason ? Qt.rgba(245/255, 197/255, 66/255, 0.10) : Qt.rgba(255, 255, 255, 0.08))))
                 border.color: root.isRetro
                     ? Qt.rgba(0, 0, 0, 0.55)
                     : (root.isLight
-                        ? (root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.32) : Qt.rgba(0, 0, 0, 0.12))
-                        : (root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.32) : Qt.rgba(255, 255, 255, 0.16)))
+                        ? (root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.32) : (root.isNewYearSeason ? Qt.rgba(245/255, 197/255, 66/255, 0.32) : Qt.rgba(0, 0, 0, 0.12)))
+                        : (root.isChristmasSeason ? Qt.rgba(0.94, 0.27, 0.27, 0.32) : (root.isNewYearSeason ? Qt.rgba(245/255, 197/255, 66/255, 0.32) : Qt.rgba(255, 255, 255, 0.16))))
                 border.width: 1
 
                 Rectangle {
@@ -564,7 +573,7 @@ Rectangle {
                 color: root.isRetro ? (root.isLight ? "#e2e8f0" : "#0b111a") : Qt.rgba(255, 255, 255, 0.05)
                 border.color: root.isRetro
                     ? (root.isLight ? "#94a3b8" : "#475569")
-                    : (root.isChristmasSeason ? Qt.rgba(239, 68, 68, 0.42) : Qt.rgba(255, 255, 255, 0.16))
+                    : (root.isChristmasSeason ? Qt.rgba(239, 68, 68, 0.42) : (root.isNewYearSeason ? Qt.rgba(245/255, 197/255, 66/255, 0.42) : Qt.rgba(255, 255, 255, 0.16)))
                 border.width: root.isRetro ? 1.2 : 1
 
                 Rectangle {
@@ -729,7 +738,7 @@ Rectangle {
                             height: cellMouseArea.containsMouse ? parent.height + 3 : parent.height
                             radius: 1.4
 
-                            readonly property bool isActiveDot: root.isChristmasSeason && !cellItem.isFuture && cellItem.level >= 1
+                            readonly property bool isActiveDot: (root.isChristmasSeason || root.isNewYearSeason) && !cellItem.isFuture && cellItem.level >= 1
                             readonly property int ornamentSeed: (cellItem.col * 7 + cellItem.row * 11 + root.lightStep * 5) % 12
                             readonly property bool isGoldOrnament: isActiveDot && (
                                 (cellItem.level === 4 && (ornamentSeed === 0 || ornamentSeed === 3 || ornamentSeed === 6 || ornamentSeed === 9)) ||
@@ -747,7 +756,12 @@ Rectangle {
                                 ? Math.pow(twinkleWave, 2) * 0.68
                                 : (isActiveDot ? Math.pow(twinkleWave, 6) * 0.55 : 0.0)
 
-                            color: isGoldOrnament ? "#facc15" : (isRedOrnament ? root.colLevel4 : root.getColorForLevel(cellItem.level, cellItem.isFuture))
+                            // New Year reuses both ornament slots with champagne, warm white and gold bulbs
+                            color: isGoldOrnament
+                                ? (root.isNewYearSeason ? Season.goldBright : "#facc15")
+                                : (isRedOrnament
+                                    ? (root.isNewYearSeason ? (ornamentSeed % 2 === 0 ? "#fff4d6" : Season.gold) : root.colLevel4)
+                                    : root.getColorForLevel(cellItem.level, cellItem.isFuture))
                             opacity: isOrnament ? (0.88 + 0.12 * twinkleWave) : 1.0
                             border.width: (cellMouseArea.containsMouse || cellItem.isToday) ? 1.2 : (square.lightIntensity > 0.25 ? 0.7 : (cellItem.isFuture ? 0.6 : (root.isRetro ? 0.5 : 0)))
                             border.color: cellMouseArea.containsMouse
@@ -772,7 +786,9 @@ Rectangle {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: parent.radius
-                                color: square.isGoldOrnament ? "#fef9c3" : (square.isOrnament ? "#fde047" : "#fde68a")
+                                color: root.isNewYearSeason
+                                    ? (square.isGoldOrnament ? "#fffaf0" : (square.isOrnament ? "#fff4d6" : Season.goldBright))
+                                    : (square.isGoldOrnament ? "#fef9c3" : (square.isOrnament ? "#fde047" : "#fde68a"))
                                 visible: square.isActiveDot && square.lightIntensity > 0.05
                                 opacity: square.lightIntensity * (square.isOrnament ? 0.42 : 0.36)
                             }

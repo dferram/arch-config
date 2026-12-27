@@ -27,7 +27,7 @@ Item {
     property string widgetTheme: "glass"
     property string widgetColorMode: "dark"
     readonly property bool isLight: widgetColorMode === "light"
-    readonly property bool isChristmasSeason: new Date().getMonth() === 11
+    readonly property bool isChristmasSeason: Season.isChristmas
 
     property color accent: "#10b981" // Refined Doctor Doom Emerald
     property color goldText: "#f5c518" // Doomsday golden yellow
@@ -46,9 +46,9 @@ Item {
     property string overridePosterPath: ""
     readonly property string posterPath: posterOverrideActive ? overridePosterPath : posterPool[posterIndex]
     // Snow only falls while the Santa Doom poster is actually on screen
-    readonly property bool christmasPosterShown: posterOverrideActive
+    readonly property bool christmasPosterShown: Season.isChristmas && (posterOverrideActive
         ? (overridePosterPath.indexOf("christmas") !== -1)
-        : (posterIndex === 1)
+        : (posterIndex === 1))
 
     // Poster changes only on workspace switch
     property int lastWorkspaceId: -1
@@ -58,6 +58,10 @@ Item {
             root.rotatePoster();
         }
         root.lastWorkspaceId = root.currentWorkspaceId;
+    }
+
+    onIsChristmasSeasonChanged: {
+        if (!root.isChristmasSeason && root.posterIndex === 1 && !root.posterOverrideActive) root.rotatePoster();
     }
 
     property int months: 0
@@ -87,6 +91,8 @@ Item {
     // Crossfade to the next poster in the pool
     function rotatePoster() {
         let next = (root.posterIndex + 1) % root.posterPool.length;
+        // The Santa Doom poster (index 1) only rotates in during Christmas
+        if (next === 1 && !Season.isChristmas) next = (next + 1) % root.posterPool.length;
         let nxt = (root.posterShownOn === "A") ? posterImgB : posterImgA;
         let cur = (root.posterShownOn === "A") ? posterImgA : posterImgB;
         nxt.source = root.posterPool[next];

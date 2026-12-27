@@ -29,8 +29,8 @@ Rectangle {
         widgetTheme: root.widgetTheme
         widgetColorMode: root.widgetColorMode
         retroHeaderHeight: 56
-        retroHeaderTop: root.isChristmasSeason ? "#3d2028" : "#4a3621"
-        retroHeaderBot: root.isChristmasSeason ? "#221116" : "#291d11"
+        retroHeaderTop: root.isChristmasSeason ? "#3d2028" : (root.isNewYearSeason ? "#4a3a14" : "#4a3621")
+        retroHeaderBot: root.isChristmasSeason ? "#221116" : (root.isNewYearSeason ? "#2a200a" : "#291d11")
     }
 
     Behavior on border.color { ColorAnimation { duration: 180 } }
@@ -47,8 +47,9 @@ Rectangle {
     readonly property var wrapper: findWrapper()
 
     readonly property string leetcodeSvg: Quickshell.shellPath("icons/leetcode.svg")
-    readonly property bool isChristmasSeason: new Date().getMonth() === 11
-    readonly property color lcAmber: isChristmasSeason ? "#ef4444" : "#ffa116"
+    readonly property bool isChristmasSeason: Season.isChristmas
+    readonly property bool isNewYearSeason: Season.isNewYear
+    readonly property color lcAmber: isChristmasSeason ? "#ef4444" : (isNewYearSeason ? Season.gold : "#ffa116")
     readonly property color easyCol: "#00b8a3"
     readonly property color medCol: "#ffc01e"
     readonly property color hardCol: "#ff375f"
@@ -272,6 +273,15 @@ Rectangle {
         }
     }
 
+    // New Year golden glitter, in place of the snow
+    GoldGlitter {
+        anchors.fill: parent
+        anchors.topMargin: root.isRetro ? 56 : 0
+        visible: root.isNewYearSeason
+        live: root.isLive && root.isNewYearSeason
+        z: 0
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.topMargin: 13
@@ -296,11 +306,11 @@ Rectangle {
                 color: root.isRetro
                     ? "#78350f"
                     : (iconMa.containsMouse
-                        ? (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.20) : Qt.rgba(255, 161, 22, 0.18))
-                        : (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.10) : Qt.rgba(255, 255, 255, 0.08)))
+                        ? (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.20) : (root.isNewYearSeason ? Qt.rgba(245/255, 197/255, 66/255, 0.20) : Qt.rgba(255, 161, 22, 0.18)))
+                        : (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.10) : (root.isNewYearSeason ? Qt.rgba(245/255, 197/255, 66/255, 0.10) : Qt.rgba(255, 255, 255, 0.08))))
                 border.color: iconMa.containsMouse
                     ? root.lcAmber
-                    : (root.isRetro ? Qt.rgba(0, 0, 0, 0.55) : (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.34) : Qt.rgba(255, 255, 255, 0.16)))
+                    : (root.isRetro ? Qt.rgba(0, 0, 0, 0.55) : (root.isChristmasSeason ? Qt.rgba(239/255, 68/255, 68/255, 0.34) : (root.isNewYearSeason ? Qt.rgba(245/255, 197/255, 66/255, 0.34) : Qt.rgba(255, 255, 255, 0.16))))
                 border.width: 1
 
                 Rectangle {

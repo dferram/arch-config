@@ -13,7 +13,7 @@ Rectangle {
     // Use the exact asset paths used by WorkspacesWidget.
     function iconFor(agent) {
         if (agent.name === "Devin") return Paths.icons + "devin-desktop.png";
-        if (agent.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + agent.icon;
+        if (agent.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + (agent.icon === "claude.png" ? Season.claudeIcon : agent.icon);
         return "";
     }
     radius: root.isRetro ? 12 : 16

@@ -1211,7 +1211,7 @@ PanelWindow {
                         case "sport":
                             return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%2384cc16' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9v6'/><path d='M6.5 6.5v11'/><path d='M6.5 12h11'/><path d='M17.5 6.5v11'/><path d='M20 9v6'/></svg>";
                         case "community-fof-qro": return Paths.shellIcons + "community-fof-qro.svg";
-                        case "community-claude": return Paths.shellIcons + "claude.png";
+                        case "community-claude": return Paths.shellIcons + Season.claudeIcon;
                         case "community-devin": return Paths.icons + "devin-desktop.png";
                         case "community-gdg": return Paths.shellIcons + "community-gdg.svg";
                         case "community": return Paths.shellIcons + "community-default.svg";
@@ -1235,7 +1235,7 @@ PanelWindow {
 
                     // Claude
                     if (lowerApp.includes("claude") || ctx.includes("claude") || ctx.includes("anthropic")) {
-                        return Paths.icons + "claude.png";
+                        return Paths.icons + Season.claudeIcon;
                     }
 
                     // deck agent multiplexer

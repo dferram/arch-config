@@ -58,7 +58,7 @@ Rectangle {
     function iconPathFor(item) {
         if (!item) return "file://" + Quickshell.shellPath("icons/community-default.svg");
         let k = item.icon || "community-default.svg";
-        return "file://" + Quickshell.shellPath("icons/" + k);
+        return "file://" + Quickshell.shellPath("icons/" + (k === "claude.png" ? Season.claudeIcon : k));
     }
 
     function isWhiteMonoIcon(item) {

@@ -231,6 +231,13 @@ Use `RetroSwitch.qml` (the iOS 6 ON/OFF pill) inside a grouped row: label on the
 - Logo backgrounds that used to be black should become header blue `#4c70a1` in Light.
 - Polaroid photo frames: beige paper in Light (`#faf7f0 → #f2ede2 → #e8e1d3`, caption `#1e293b`), dark in Dark.
 
+### Seasons
+- Christmas runs December 1 to 25. New Year runs December 26 to January 6.
+- `Season` in `theme/` is where these dates live (`hypr-reminders` repeats the Christmas window in Python). Widgets read `Season.isChristmas` or `Season.isNewYear`.
+- Christmas: red and green, snow, Santa hats.
+- New Year: gold lights and gold glitter. No snow and no hats.
+- Seasonal code is gated by date, never deleted.
+
 ### Buttons
 `RetroMetalButton` has **no colored borders** (`accentEdge` stays off). Primary actions (e.g. "New Event") use the blue gradient with white text.
 

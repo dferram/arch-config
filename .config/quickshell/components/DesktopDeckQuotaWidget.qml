@@ -52,7 +52,7 @@ Rectangle {
     }
 
     function logoSource(id) {
-        if (id === "claude") return "file://" + Quickshell.shellPath("icons/claude.png");
+        if (id === "claude") return "file://" + Quickshell.shellPath("icons/" + Season.claudeIcon);
         let file = { "devin": "devin-desktop.png", "codex": "codex.svg", "antigravity": "antigravity.png" }[id];
         return file ? Paths.icons + file : "";
     }

@@ -32,7 +32,7 @@ Item {
     property string widgetTheme: "glass"
     property string widgetColorMode: "dark"
     readonly property bool isLight: widgetColorMode === "light"
-    readonly property bool isChristmasSeason: new Date().getMonth() === 11
+    readonly property bool isChristmasSeason: Season.isChristmas
 
     property color accent: "#f5f3ff" // God Emperor white (Secret Wars 2015)
     readonly property var posterPool: [
@@ -46,9 +46,9 @@ Item {
     property string overridePosterPath: ""
     readonly property string posterPath: posterOverrideActive ? overridePosterPath : posterPool[posterIndex]
     // Snow only falls while the Santa Doom poster is actually on screen
-    readonly property bool christmasPosterShown: posterOverrideActive
+    readonly property bool christmasPosterShown: Season.isChristmas && (posterOverrideActive
         ? (overridePosterPath.indexOf("christmas") !== -1)
-        : (posterIndex === 1)
+        : (posterIndex === 1))
 
     // Poster changes only on workspace switch
     property int lastWorkspaceId: -1
