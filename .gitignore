@@ -49,3 +49,6 @@ reminders.json*
 
 # Generated state — hypr-wallpaper rewrites this on every wallpaper change
 .config/hypr/hyprpaper.conf
+
+# Generated wallpaper accent
+.config/hypr/accent.lua
