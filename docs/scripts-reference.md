@@ -44,6 +44,7 @@ argument listed takes none.
 | Script | Purpose | Arguments |
 |---|---|---|
 | `hypr-wallpaper` | Sets the wallpaper on every monitor through hyprpaper IPC and derives an accent from the image. See [below](#hypr-wallpaper). | `<image path>`, `random`, `list`; with no argument it applies `~/Pictures/spiderman.jpg` or `~/Pictures/wallpaper.png` |
+| `kitty-opacity` | Terminal opacity mode (Super + Shift + O). Sets kitty's background opacity live and saves it to `~/.config/kitty/opacity.conf`. | `enter`, `up`, `down`, `exit` |
 | `hypr-wallpaper-slideshow` | Rotation loop started at login. Reads `~/.local/state/wallpaper-rotation.json` (`enabled`, `interval_min`, `list`, `index`), which the settings hub writes, and calls `hypr-wallpaper <path>`. One instance, enforced with `flock`. | |
 | `hypr-display-manager` | Places the external monitor and saves the choice to `~/.config/hypr/monitors.lua`. | `--json` / `--status`, `--set <left\|right\|top\|bottom\|mirror>` (or the position alone), `--gui` (Zenity; also the default) |
 | `hypr-night-mode` | Night light through hyprsunset. State in `~/.local/state/hypr-night-mode` and `hypr-night-mode-temp`. | `on`, `off`, `toggle` (default), `status`, `temp [2500–6500]` |
@@ -116,7 +117,7 @@ them, so changing the wallpaper does not dirty the repo or reload Hyprland.
 
 ### Referenced but not in the repo
 
-`hyprland.lua` binds call `~/.local/bin/kitty-opacity` and `deck`. Neither file is
+`hyprland.lua` binds call `deck`, which lives in its own repository and is not
 tracked here. `.gitignore` also excludes `.local/bin/bluetuith` and
 `.local/bin/cava` (installed from packages).
 

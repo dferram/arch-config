@@ -232,8 +232,9 @@ system does on lid close is in
 | `terminal_opacity` | `Super + Shift + O`, which runs `kitty-opacity enter` | `Up` → `kitty-opacity up` (repeat), `Down` → `kitty-opacity down` (repeat), `Escape`, `Return` and `Super + Shift + O` → `kitty-opacity exit` |
 | `frozen` | `hypr-freeze` (`hyprctl dispatch submap frozen`) | `Super + Shift + L` → `hypr-freeze off` |
 
-`kitty-opacity` is called from `~/.local/bin/kitty-opacity`. That script is not in
-this repo. While the opacity submap is active, the shell can show a red "Blocked"
+`kitty-opacity` (in `.local/bin/`) sets the opacity live through kitty's remote
+control and saves it to `~/.config/kitty/opacity.conf`, an untracked file that
+`kitty.conf` includes last. While the opacity submap is active, the shell can show a red "Blocked"
 badge on the active window through the `opacityLock` IPC target.
 
 ## Window rules

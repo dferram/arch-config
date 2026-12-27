@@ -246,13 +246,8 @@ that `lock-screen` runs when Quickshell does not answer.
 
 Countdown cards: `LockContext.qml` still tracks a focused countdown (`doomsday`,
 `nsqk`, `spiderverse`, `friendly_spidey`, `secretwars`, `rivalsdoom`) and picks the
-closest one from the reminders. The card components
-(`LockCinematicCountdownCard.qml` for Doomsday, Secret Wars and Rivals Doom,
-`LockEventCountdownCard.qml`, `LockSpiderVerseCountdownCard.qml`,
-`LockFriendlySpideyCountdownCard.qml`) are in the tree, but `LockSurface.qml` does
-not create any of them at the moment. The same holds for `LockAgentCard.qml`,
-`LockCalendarCard.qml`, `LockRemindersCard.qml`, `LockStatusTile.qml` and
-`LockIconButton.qml`.
+closest one from the reminders, but the lock surface has no card components for
+them at the moment.
 
 ## Standby clock
 
@@ -355,8 +350,7 @@ runs `system-theme`.
 
 ## Component index
 
-Every file in `components/`. "Not created" means no other file instantiates the
-component.
+Every file in `components/`.
 
 ### Bar
 
@@ -378,14 +372,6 @@ component.
 | `WifiWidget.qml` | Wi-Fi pill and the `wifi` popup. |
 | `BatteryWidget.qml` | Battery pill and the `battery` popup. |
 | `WeatherService.qml` | Shared weather data, created once in `shell.qml`. |
-| `BluetoothActionButton.qml` | Small action button. Not created. |
-| `BrightnessWidget.qml` | Brightness pill and popup. Not created. |
-| `DisplayWidget.qml` | Display pill and popup. Not created. |
-| `DndWidget.qml` | Do Not Disturb pill and popup. Not created. |
-| `NightModeWidget.qml` | Night light pill. Not created; the host badge popup has the switch. |
-| `PowerMenuWidget.qml` | Power menu pill and popup. Not created. |
-| `VolumeWidget.qml` | Volume pill and popup. Not created. |
-| `WeatherWidget.qml` | Weather pill and popup. Not created; the clock popup has the weather page. |
 
 ### Desktop widgets
 
@@ -417,7 +403,7 @@ component.
 | `RetroWell.qml` | Inset panel for lists inside Retro popups. |
 | `RetroProgressBar.qml` | Segmented glossy progress bar; flat in Glass. |
 | `RetroBatteryMeter.qml` | Segmented battery meter; flat in Glass. |
-| `RetroIconTile.qml` | iOS 6 app-icon tile with a gloss cap. Not created. |
+| `RetroIconTile.qml` | iOS 6 app-icon tile with a gloss cap, used by the workspace pills. |
 
 ### Lock, standby and overlays
 
@@ -435,8 +421,6 @@ component.
 | `NotificationOverlay.qml` | Notification server and cards. |
 | `OsdOverlay.qml` | OSD bezel. |
 | `AppLauncher.qml` | App launcher and the `launcher` IPC target. |
-| `LockAgentCard.qml`, `LockCalendarCard.qml`, `LockRemindersCard.qml`, `LockStatusTile.qml`, `LockIconButton.qml` | Lock screen cards and controls. Not created. |
-| `LockCinematicCountdownCard.qml`, `LockEventCountdownCard.qml`, `LockFriendlySpideyCountdownCard.qml`, `LockSpiderVerseCountdownCard.qml` | Lock screen countdown cards. Not created. |
 
 ### Other directories
 
