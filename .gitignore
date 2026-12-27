@@ -52,3 +52,4 @@ reminders.json*
 
 # Generated wallpaper accent
 .config/hypr/accent.lua
+.config/kitty/opacity.conf

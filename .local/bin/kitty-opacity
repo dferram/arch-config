@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+KITTY_DIR="$HOME/.config/kitty"
+# Untracked, included last by kitty.conf. kitty reloads its config whenever a
+# config file changes, so the value has to live where nothing overrides it.
+OPACITY_CONF="$KITTY_DIR/opacity.conf"
+DEFAULT_OPACITY="0.80"
+
+get_opacity() {
+    local f val
+    for f in "$OPACITY_CONF" "$KITTY_DIR/theme-mode.conf" "$KITTY_DIR/kitty.conf"; do
+        val=$(awk '/^background_opacity[[:space:]]+/ { v = $2 } END { print v }' "$f" 2>/dev/null)
+        [[ -n "$val" ]] && { echo "$val"; return; }
+    done
+    echo "$DEFAULT_OPACITY"
+}
+
+set_opacity() {
+    local val="$1"
+    val=$(awk -v v="$val" 'BEGIN {
+        if (v < 0.25) v = 0.25;
+        if (v > 1.00) v = 1.00;
+        printf "%.2f", v;
+    }')
+    local tmp
+    tmp=$(mktemp "$KITTY_DIR/.opacity.XXXXXX")
+    printf '# Written by kitty-opacity (Super + Shift + O). Do not edit.\nbackground_opacity %s\n' "$val" > "$tmp"
+    mv -f "$tmp" "$OPACITY_CONF"
+
+    for sock in /tmp/kitty-rc*; do
+        if [[ -S "$sock" ]]; then
+            kitty @ --to "unix:${sock}" set-background-opacity --all "$val" >/dev/null 2>&1 || true
+        fi
+    done
+    echo "$val"
+}
+
+show_osd() {
+    local pct="$1"
+    qs ipc call osd trigger opacity "$pct" false Terminal >/dev/null 2>&1 || true
+}
+
+cmd="${1:-}"
+cur=$(get_opacity)
+
+case "$cmd" in
+    enter)
+        hyprctl eval 'hl.dispatch(hl.dsp.submap("terminal_opacity"))' >/dev/null 2>&1 || true
+        qs ipc call opacityLock open >/dev/null 2>&1 || true
+        pct=$(awk -v v="$cur" 'BEGIN { printf "%d", v * 100 + 0.5 }')
+        show_osd "$pct"
+        ;;
+    exit)
+        hyprctl eval 'hl.dispatch(hl.dsp.submap("reset"))' >/dev/null 2>&1 || true
+        qs ipc call opacityLock close >/dev/null 2>&1 || true
+        ;;
+    up)
+        nxt=$(awk -v v="$cur" 'BEGIN { printf "%.2f", v + 0.05 }')
+        res=$(set_opacity "$nxt")
+        pct=$(awk -v v="$res" 'BEGIN { printf "%d", v * 100 + 0.5 }')
+        show_osd "$pct"
+        ;;
+    down)
+        nxt=$(awk -v v="$cur" 'BEGIN { printf "%.2f", v - 0.05 }')
+        res=$(set_opacity "$nxt")
+        pct=$(awk -v v="$res" 'BEGIN { printf "%d", v * 100 + 0.5 }')
+        show_osd "$pct"
+        ;;
+    *)
+        echo "Usage: $0 {enter|exit|up|down}" >&2
+        exit 1
+        ;;
+esac
