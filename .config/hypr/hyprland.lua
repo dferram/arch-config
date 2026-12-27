@@ -112,7 +112,7 @@ gaps_out = 8,
 border_size = 2,
 
 col = {
-    active_border   = { colors = {'rgba(296bbfee)', 'rgba(6b9ddbee)'}, angle = 45 },
+    active_border   = { colors = {'rgba(bf8342ee)', 'rgba(dbaf7fee)'}, angle = 45 },
     inactive_border = "rgba(151a2455)",
 },
 
@@ -240,6 +240,9 @@ allow_session_lock_restore = true, -- Quickshell lock screen can re-acquire the 
 hl.config({
 render = {
     direct_scanout = 1, -- Reduces compositor overhead for fullscreen games
+    -- Never switch the panel to HDR for a fullscreen window: the laptop panel
+    -- goes black in that mode (HDR videos in YouTube, Stremio, image viewers).
+    cm_auto_hdr = 0,
 },
 })
 
