@@ -248,7 +248,7 @@ Item {
             anchors.fill: parent
             source: root.ctx.wallpaperUrl
             fillMode: Image.PreserveAspectCrop
-            sourceSize: root.clockBgBlur ? Qt.size(512, 512) : Qt.size(2560, 2560)
+            sourceSize: root.clockBgBlur ? Qt.size(512, 512) : Qt.size(4096, 4096)
             visible: false
         }
         MultiEffect {
@@ -258,9 +258,10 @@ Item {
             blurEnabled: root.clockBgBlur
             blur: 0.72
             blurMax: 48
-            saturation: 0.35
-            brightness: 0.10
-            opacity: (!root.hasArt && wallImg.status === Image.Ready) ? 0.92 : 0.0
+            // With blur off the wallpaper is shown exactly as on the desktop
+            saturation: root.clockBgBlur ? 0.35 : 0.0
+            brightness: root.clockBgBlur ? 0.10 : 0.0
+            opacity: (!root.hasArt && wallImg.status === Image.Ready) ? (root.clockBgBlur ? 0.92 : 1.0) : 0.0
             Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
         }
 
@@ -322,9 +323,10 @@ Item {
             Behavior on opacity { NumberAnimation { duration: 800; easing.type: Easing.InOutQuad } }
         }
 
-        // Accent bloom rising from the bottom
+        // Accent bloom rising from the bottom (not over the plain wallpaper)
         Rectangle {
             anchors.fill: parent
+            visible: root.clockBgBlur || root.hasArt
             gradient: Gradient {
                 GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.28) }
                 GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.46) }
