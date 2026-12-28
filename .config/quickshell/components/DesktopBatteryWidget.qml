@@ -202,7 +202,7 @@ Rectangle {
     RetroWidgetChrome {
         visible: root.widgetTheme === "retro"
         isLight: root.isLight
-        headerHeight: root.batteryViewMode === 0 ? 34 : 0
+        headerHeight: root.batteryViewMode === 0 ? 38 : 0
     }
 
     // =========================================================================
@@ -324,7 +324,7 @@ Rectangle {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round((34 - height) / 2)
+            y: Math.round((38 - height) / 2)
             text: "Battery"
             color: "#ffffff"
             font.family: theme.fontFamily
@@ -336,7 +336,7 @@ Rectangle {
 
         Item {
             anchors.fill: parent
-            anchors.topMargin: 45
+            anchors.topMargin: 49
             anchors.leftMargin: 13
             anchors.rightMargin: 13
             anchors.bottomMargin: 13

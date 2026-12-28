@@ -26,7 +26,7 @@ Rectangle {
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
         widgetColorMode: root.widgetColorMode
-        retroHeaderHeight: 40
+        retroHeaderHeight: 38
         retroHeaderTop: "#334155"
         retroHeaderBot: "#1e293b"
     }
@@ -269,7 +269,7 @@ Rectangle {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.topMargin: 13
+        anchors.topMargin: root.isRetro ? 8 : 13
         anchors.bottomMargin: 12
         anchors.leftMargin: 14
         anchors.rightMargin: 14
@@ -279,6 +279,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 22
+            Layout.bottomMargin: root.isRetro ? 5 : 0
             spacing: 6
 
             // iOS 6 glossy app-icon squircle (Retro)

@@ -25,7 +25,7 @@ Rectangle {
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
         widgetColorMode: root.widgetColorMode
-        retroHeaderHeight: 42
+        retroHeaderHeight: 38
         retroHeaderTop: "#3b82f6"
         retroHeaderBot: "#1d4ed8"
     }
@@ -163,6 +163,7 @@ Rectangle {
             Row {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: root.widgetTheme === "retro" ? -7 : 0
                 spacing: 6
 
                 Text {

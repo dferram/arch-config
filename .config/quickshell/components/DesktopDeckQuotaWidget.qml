@@ -25,7 +25,7 @@ Rectangle {
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
         widgetColorMode: root.widgetColorMode
-        retroHeaderHeight: 40
+        retroHeaderHeight: 38
         retroHeaderTop: "#2a3b57"
         retroHeaderBot: "#16233a"
         retroRivets: "none"
@@ -136,7 +136,7 @@ Rectangle {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.topMargin: 10
+        anchors.topMargin: root.isRetro ? 8 : 10
         anchors.bottomMargin: 3
         anchors.leftMargin: 14
         anchors.rightMargin: 14
@@ -145,6 +145,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 22
+            Layout.bottomMargin: root.isRetro ? 2 : 0
             spacing: 6
 
             Text {

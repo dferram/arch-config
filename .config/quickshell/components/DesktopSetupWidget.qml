@@ -28,7 +28,7 @@ Rectangle {
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
         widgetColorMode: root.widgetColorMode
-        retroHeaderHeight: 34
+        retroHeaderHeight: 38
         retroHeaderTop: "#334155"
         retroHeaderBot: "#1e293b"
     }
@@ -167,7 +167,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.leftMargin: 14
         anchors.rightMargin: 14
-        height: 34
+        height: 38
         z: 2
 
         Text {
@@ -185,7 +185,7 @@ Rectangle {
         id: kb3d
         anchors.fill: parent
         anchors.margins: 6
-        anchors.topMargin: root.isRetro ? 36 : 6
+        anchors.topMargin: root.isRetro ? 40 : 6
         z: 1
         ledOn: root.keyboardConnected && root.ledOn
         ledMode: root.keyboardConnected ? root.ledMode : "off"

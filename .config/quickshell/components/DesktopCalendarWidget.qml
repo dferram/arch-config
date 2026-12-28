@@ -170,7 +170,7 @@ Rectangle {
     RetroWidgetChrome {
         visible: root.widgetTheme === "retro"
         isLight: root.isLight
-        headerHeight: root.calViewMode === 0 ? 34 : 0
+        headerHeight: root.calViewMode === 0 ? 38 : 0
         rivets: "none"
         topSheen: false
 
@@ -181,7 +181,7 @@ Rectangle {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: Math.round((34 - height) / 2)
+                y: Math.round((38 - height) / 2)
                 text: root.monthNamesTitle[root.currentMonth] + " " + root.currentYear
                 color: "#ffffff"
                 font.family: theme.fontFamily
@@ -194,7 +194,7 @@ Rectangle {
             // Weekday strip
             Rectangle {
                 x: 3
-                y: 35
+                y: 39
                 width: parent.width - 6
                 height: 17
                 gradient: Gradient {
@@ -233,9 +233,9 @@ Rectangle {
             Item {
                 id: retroGrid
                 x: 3
-                y: 52
+                y: 56
                 width: parent.width - 6
-                height: parent.height - 55
+                height: parent.height - 59
 
                 function colX(i) { return Math.round(i * width / 7); }
                 function rowY(i) { return Math.round(i * height / root.numRows); }

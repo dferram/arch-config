@@ -43,7 +43,7 @@ Rectangle {
     WidgetThemeBackdrop {
         widgetTheme: root.widgetTheme
         widgetColorMode: root.widgetColorMode
-        retroHeaderHeight: 32
+        retroHeaderHeight: 38
         retroHeaderTop: {
             if (!root.hasActiveMedia) return "#141821";
             if (root.isDoomsday) return "#065f46";
@@ -906,7 +906,7 @@ Rectangle {
         Canvas {
             id: mediaSnowCanvas
             anchors.fill: parent
-            anchors.topMargin: root.isRetro ? 32 : 0
+            anchors.topMargin: root.isRetro ? 38 : 0
             property var flakes: []
 
             function initFlakes() {
@@ -1009,7 +1009,7 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: root.isRetro ? 13 : 16
         anchors.rightMargin: root.isRetro ? 13 : 16
-        anchors.topMargin: root.isRetro ? 4 : 14
+        anchors.topMargin: root.isRetro ? 5 : 14
         anchors.bottomMargin: root.isRetro ? 11 : 14
         spacing: root.isRetro ? 8 : 10
         z: 1
