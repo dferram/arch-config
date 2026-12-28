@@ -305,6 +305,7 @@ page in `~/.cache/quickshell-settings-page`.
 
 | Page | Functions |
 |---|---|
+| Appearance | Skin (Retro or Glass) and Mode (Light or Dark; Glass is dark only). |
 | Wallpaper | Apply a wallpaper (`hypr-wallpaper <path>`), Random, wallpapers grouped by folder under `~/Pictures/Wallpapers`, slideshow on/off with an interval of 10 m, 15 m, 30 m, 1 h or 3 h and a per-folder selection (written to `~/.local/state/wallpaper-rotation.json`). |
 | Displays | External monitor position: Left, Right, Above, Below, Mirror (`hypr-display-manager --set`); Laptop Standby Clock; Clock Background Blur. |
 | Sound & Alerts | Opens the sound picker; Do Not Disturb; Night Light with warmth. |
@@ -317,7 +318,7 @@ category (`notification-sounds.json`: login, timers, the calendar categories,
 messages, AI agents, browsers and media, system, F1, critical, fallback). It can
 test one category or all of them.
 
-The skin and colour mode are switched from the widget edit bar or over IPC
+The skin and colour mode are switched on the Appearance page, from the widget edit bar or over IPC
 (`theme setTheme`, `theme setColorMode`).
 
 ## Freeze overlay

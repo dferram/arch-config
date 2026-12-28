@@ -230,7 +230,7 @@ system does on lid close is in
 | Submap | Entered by | Binds inside |
 |---|---|---|
 | `terminal_opacity` | `Super + Shift + O`, which runs `kitty-opacity enter` | `Up` → `kitty-opacity up` (repeat), `Down` → `kitty-opacity down` (repeat), `Escape`, `Return` and `Super + Shift + O` → `kitty-opacity exit` |
-| `frozen` | `hypr-freeze` (`hyprctl dispatch submap frozen`) | `Super + Shift + L` → `hypr-freeze off` |
+| `frozen` | `hypr-freeze` (`hyprctl dispatch 'hl.dsp.submap("frozen")'`) | `Super + Shift + L` → `hypr-freeze off` |
 
 `kitty-opacity` (in `.local/bin/`) sets the opacity live through kitty's remote
 control and saves it to `~/.config/kitty/opacity.conf`, an untracked file that

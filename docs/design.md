@@ -23,7 +23,7 @@ The rule that follows: every feature gets a Retro version and a Glass version.
 Guard Retro-only visuals with `root.isRetro` (in bar popups,
 `root.parentWindow.isRetro`) and Glass-only visuals with `!root.isRetro`.
 
-The skin is switched from the widget edit bar or with
+The skin is switched in Settings → Appearance, from the widget edit bar or with
 `qs ipc call theme setTheme glass|retro` and
 `qs ipc call theme setColorMode dark|light`. The choice is stored in
 `~/.cache/quickshell-widget-theme` and `~/.cache/quickshell-widget-color-mode`.

@@ -14,7 +14,8 @@ The shell has two skins, Retro and Glass. Every feature exists in both.
 | Retro | Light and Dark | iOS 6 and Mac OS X: a full-width glossy navigation bar, grouped cards, pinstripes, metal buttons, ON/OFF switches. |
 | Glass | Dark only | Smoked glass: floating bar islands and translucent panels over a blurred wallpaper, with an accent taken from the wallpaper. |
 
-Switch with the widget edit bar (`Super + Shift + W`) or
+Switch in Settings → Appearance (`Super + comma`), with the widget edit bar
+(`Super + Shift + W`) or
 `qs ipc call theme setTheme retro|glass`. The rules are in
 [`.config/quickshell/DESIGN.md`](.config/quickshell/DESIGN.md), summarised in
 [docs/design.md](docs/design.md).
