@@ -363,6 +363,8 @@ Every file in `components/`.
 | `HeroIcons.js` | Shared hero and franchise emblem rules. |
 | `MediaWidget.qml` | Media pill and the `media` popup; also the data model that the lock screen loads for cover art. |
 | `ClockWidget.qml` | Clock pill and the six-page popup. |
+| `ClockCalendarPage.qml` | Calendar page of the clock popup: month grid, agenda and event form. |
+| `ClockTimersPage.qml` | Timers page of the clock popup. |
 | `ClockWeatherPage.qml` | Weather page of the clock popup. |
 | `ClockGithubPage.qml` | GitHub page of the clock popup. |
 | `ClockAgentsPage.qml` | AI Agents page of the clock popup. |
