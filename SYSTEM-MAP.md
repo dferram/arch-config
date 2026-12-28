@@ -146,8 +146,8 @@ Generated and runtime-written files used by the desktop. Most are untracked; tra
 | `~/.cache/starship-accent.toml` | Starship config with the accent | `hypr-wallpaper` |
 | `~/.cache/fzf-accent.sh` | fzf accent variables | `hypr-wallpaper` |
 | `~/.config/hypr/hyprpaper.conf` | Current wallpaper | `hypr-wallpaper` |
-| `~/.config/hypr/monitors.lua` | External monitor layout (tracked) | `hypr-display-manager` |
-| `~/.config/kitty/theme-mode.conf` | kitty colour mode (tracked) | `system-theme` |
+| `~/.config/hypr/monitors.lua` | External monitor layout | `hypr-display-manager` |
+| `~/.config/kitty/theme-mode.conf` | kitty colour mode | `system-theme` |
 | `~/.local/state/wallpaper-rotation.json` | Slideshow list and interval | Settings |
 | `~/.local/state/hypr-dnd`, `hypr-night-mode`, `hypr-night-mode-temp`, `hypr-bar`, `hypr-kbd-brightness` | Switch states | the script of the same name |
 | `~/.cache/quickshell-bar-visible`, `quickshell-widgets-visible` | Bar and widget visibility | shell |

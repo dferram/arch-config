@@ -11,7 +11,7 @@ here.
 | File | Tracked | Purpose |
 |---|---|---|
 | `hyprland.lua` | yes | Main config: monitors, autostart, look, input, binds, rules. |
-| `monitors.lua` | yes | External monitor layout, written by `hypr-display-manager`. Loaded with `pcall(require, "monitors")`. |
+| `monitors.lua` | no | External monitor layout, written by `hypr-display-manager`. Loaded with `pcall(require, "monitors")`. |
 | `accent.lua` | no (`.gitignore`) | Window border colours taken from the wallpaper, written by `hypr-wallpaper`. Loaded with `pcall(require, "accent")` on the last line. |
 | `kitty-opacity.lua` | yes | A `hl.window_rule` named `kitty-opacity` that sets the opacity of `kitty` windows. `hyprland.lua` does not `require` it. |
 | `hypridle.conf` | yes | Idle chain. See [systemd-services-reference.md](systemd-services-reference.md#power-and-idle). |
