@@ -88,11 +88,12 @@ ShellRoot {
         ]
 
         function surfColor(a) {
-            if (isLight && !isRetro) return Qt.rgba(0, 0, 0, a * 0.85);
+            if (isLight) return Qt.rgba(0, 0, 0, a * 0.85);
             return isRetro ? Qt.rgba(1, 1, 1, a + 0.015) : Qt.rgba(1, 1, 1, a);
         }
-        function textMain() { return (isLight && !isRetro) ? "#0f172a" : "#f8fafc"; }
-        function textMuted() { return (isLight && !isRetro) ? "#475569" : "#9aa4b3"; }
+        // isLight only happens in Retro (Glass is dark only)
+        function textMain() { return isLight ? "#0f172a" : "#f8fafc"; }
+        function textMuted() { return isLight ? "#475569" : "#9aa4b3"; }
         function cardBg() {
             if (isRetro) return isLight ? "#f4f6fa" : Qt.rgba(1, 1, 1, 0.055);
             return isLight ? Qt.rgba(1, 1, 1, 0.62) : Qt.rgba(1, 1, 1, 0.048);
@@ -547,8 +548,8 @@ ShellRoot {
             width: 54; height: 32; radius: 16
             color: checked
                 ? (win.isRetro ? "#2d6cb5" : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.88))
-                : (win.isLight && !win.isRetro ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.14))
-            border.color: checked ? Qt.rgba(1, 1, 1, 0.42) : (win.isLight && !win.isRetro ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.18))
+                : (win.isLight ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.14))
+            border.color: checked ? Qt.rgba(1, 1, 1, 0.42) : (win.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.18))
             border.width: 1
             Behavior on color { ColorAnimation { duration: 160 } }
             Rectangle {
@@ -632,7 +633,7 @@ ShellRoot {
                     width: parent.width
                     Text { text: label; color: theme.textDim; font.family: theme.fontFamily; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.1 }
                     Item { Layout.fillWidth: true }
-                    Text { Layout.alignment: Qt.AlignRight; text: valueText; color: "#e2e8f0"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.weight: Font.Bold }
+                    Text { Layout.alignment: Qt.AlignRight; text: valueText; color: win.isLight ? "#334155" : "#e2e8f0"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.weight: Font.Bold }
                 }
                 Rectangle {
                     width: parent.width
@@ -847,7 +848,7 @@ ShellRoot {
                         ColumnLayout {
                             spacing: 14
 
-                            PageHeader { title: "Appearance"; sub: "Skin and color mode of the desktop"; titleColor: (win.isRetro && win.isLight) ? "#0f172a" : win.textMain() }
+                            PageHeader { title: "Appearance"; sub: "Skin and color mode of the desktop" }
 
                             Repeater {
                                 model: ["skin", "mode"]
@@ -1288,7 +1289,7 @@ ShellRoot {
                                     Column {
                                         Layout.fillWidth: true
                                         spacing: 3
-                                        Text { text: win.hasExternal ? win.externalDesc : "Built-in Display Only"; color: "#f8fafc"; font.family: theme.fontFamily; font.pixelSize: 14; font.weight: Font.Bold }
+                                        Text { text: win.hasExternal ? win.externalDesc : "Built-in Display Only"; color: win.textMain(); font.family: theme.fontFamily; font.pixelSize: 14; font.weight: Font.Bold }
                                         Text {
                                             text: win.hasExternal ? (win.primaryName + "  +  " + win.externalName + "  (" + win.currentPosition.toUpperCase() + ")") : (win.primaryName + " active • connect HDMI/USB-C")
                                             color: theme.textDim; font.family: theme.fontFamily; font.pixelSize: 11
