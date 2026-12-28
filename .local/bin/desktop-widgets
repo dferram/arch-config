@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 
 HOME = Path.home()
-HELPER = HOME / "Personal" / "dotfiles" / ".config" / "quickshell" / "scripts" / "desktop-widgets-helper.py"
+HELPER = HOME / ".config" / "quickshell" / "scripts" / "desktop-widgets-helper.py"
 DATA_DIR = HOME / ".local" / "share" / "desktop-widgets"
 GRID_FILE = DATA_DIR / "grid_positions.json"
 PHOTOS_FILE = DATA_DIR / "photos_config.json"
@@ -52,10 +52,17 @@ def cmd_customize():
     if st == "true":
         print("  Widgets can now be repositioned and the coordinate guide is visible.")
 
-def cmd_toggle():
-    call_ipc("toggle")
+def cmd_visible(on=None):
+    if on is None:
+        on = call_ipc("isVisible") != "true"
+    call_ipc("setVisible", "true" if on else "false")
     st = call_ipc("isVisible")
     print(f"Desktop Widgets Visibility: {'ON' if st == 'true' else 'OFF'}")
+
+def cmd_grid(on):
+    call_ipc("setGrid", "true" if on else "false")
+    st = call_ipc("isGridVisible")
+    print(f"Grid Customize Mode: {'ENABLED' if st == 'true' else 'DISABLED'}")
 
 def cmd_list():
     raw = call_helper(["grid-get"])
@@ -204,6 +211,8 @@ Usage:
   desktop-widgets resize <key> <w> <h>   Change size of widget
   desktop-widgets reset                  Reset to golden Apple layout
   desktop-widgets toggle                 Toggle widgets on/off
+  desktop-widgets on | off               Show or hide the widgets
+  desktop-widgets edit | done            Enter or leave grid customize mode
   desktop-widgets set-albums <id> <dirs> Set multiple albums for photo widget
   desktop-widgets recursive <id>         Toggle recursive subfolders on/off
   desktop-widgets shuffle <id>           Toggle random shuffle vs sequence
@@ -233,7 +242,11 @@ Widgets:
     elif cmd == "reset":
         cmd_reset()
     elif cmd == "toggle":
-        cmd_toggle()
+        cmd_visible()
+    elif cmd in ("on", "off"):
+        cmd_visible(cmd == "on")
+    elif cmd in ("edit", "done"):
+        cmd_grid(cmd == "edit")
     elif cmd in ("set-albums", "albums"):
         cmd_set_albums(sub_args)
     elif cmd in ("recursive", "subfolders"):
