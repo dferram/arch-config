@@ -22,6 +22,9 @@
 ------------------
 
 -- See https://wiki.hypr.land/Configuring/Basics/Monitors/
+-- User scripts live in ~/.local/bin; never spell out the home directory
+local bin = os.getenv("HOME") .. "/.local/bin/"
+
 hl.monitor({
     output   = "",
     mode     = "preferred",
@@ -58,11 +61,11 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("systemctl --user start quickshell")
   hl.exec_cmd("systemctl --user start hyprpolkitagent")
   hl.exec_cmd("systemctl --user start hypridle")
-  hl.exec_cmd("/home/ferram/.local/bin/hypr-wallpaper-slideshow")
-  hl.exec_cmd("/home/ferram/.local/bin/hypr-clipboard daemon")
+  hl.exec_cmd(bin .. "hypr-wallpaper-slideshow")
+  hl.exec_cmd(bin .. "hypr-clipboard daemon")
   hl.exec_cmd("wl-clip-persist --clipboard regular")
-  hl.exec_cmd("/home/ferram/.local/bin/hypr-capslock")
-  hl.exec_cmd("/home/ferram/.local/bin/hypr-login-sound")
+  hl.exec_cmd(bin .. "hypr-capslock")
+  hl.exec_cmd(bin .. "hypr-login-sound")
 end)
 
 
@@ -295,51 +298,51 @@ local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 -- Example binds, see https://wiki.hypr.land/Configuring/Basics/Binds/ for more
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + W",        hl.dsp.exec_cmd("chromium"))
-hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("/home/ferram/.local/bin/desktop-widgets customize"))
-hl.bind(mainMod .. " + ALT + W",  hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-wallpaper random"))
-hl.bind(mainMod .. " + comma",    hl.dsp.exec_cmd("/home/ferram/.local/bin/settings"))
+hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd(bin .. "desktop-widgets customize"))
+hl.bind(mainMod .. " + ALT + W",  hl.dsp.exec_cmd(bin .. "hypr-wallpaper random"))
+hl.bind(mainMod .. " + comma",    hl.dsp.exec_cmd(bin .. "settings"))
 -- GitHub opens as a regular Chromium tab.  Workspaces still recognize its title
 -- and render the GitHub Octocat instead of the browser icon.
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd('/usr/bin/chromium "--profile-directory=Profile 1" "https://github.com/"'))
 hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("deck open --tab"))
-hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("/home/ferram/.local/bin/lock-screen"))
-hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-freeze toggle"))
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd(bin .. "lock-screen"))
+hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd(bin .. "hypr-freeze toggle"))
 hl.define_submap("frozen", function()
-  hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-freeze off"))
+  hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd(bin .. "hypr-freeze off"))
 end)
 
 
 -- Terminal opacity interactive submap (Super + Shift + O)
-hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("/home/ferram/.local/bin/kitty-opacity enter"))
+hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd(bin .. "kitty-opacity enter"))
 hl.define_submap("terminal_opacity", function()
-  hl.bind("Up",     hl.dsp.exec_cmd("/home/ferram/.local/bin/kitty-opacity up"),   { repeating = true })
-  hl.bind("Down",   hl.dsp.exec_cmd("/home/ferram/.local/bin/kitty-opacity down"), { repeating = true })
-  hl.bind("Escape", hl.dsp.exec_cmd("/home/ferram/.local/bin/kitty-opacity exit"))
-  hl.bind("Return", hl.dsp.exec_cmd("/home/ferram/.local/bin/kitty-opacity exit"))
-  hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("/home/ferram/.local/bin/kitty-opacity exit"))
+  hl.bind("Up",     hl.dsp.exec_cmd(bin .. "kitty-opacity up"),   { repeating = true })
+  hl.bind("Down",   hl.dsp.exec_cmd(bin .. "kitty-opacity down"), { repeating = true })
+  hl.bind("Escape", hl.dsp.exec_cmd(bin .. "kitty-opacity exit"))
+  hl.bind("Return", hl.dsp.exec_cmd(bin .. "kitty-opacity exit"))
+  hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd(bin .. "kitty-opacity exit"))
 end)
 local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
 -- (Super + M poweroff/exit removed as requested)
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
-hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-clipboard menu"))
+hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(bin .. "hypr-clipboard menu"))
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + Space", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
-hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-pip"))
-hl.bind(mainMod .. " + Y",         hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-pip"))
+hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd(bin .. "hypr-pip"))
+hl.bind(mainMod .. " + Y",         hl.dsp.exec_cmd(bin .. "hypr-pip"))
 
 -- Picture-in-Picture dynamic resize (Super + Ctrl + +/-)
-hl.bind(mainMod .. " + CTRL + equal",       hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-pip grow"),   { repeating = true })
-hl.bind(mainMod .. " + CTRL + plus",        hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-pip grow"),   { repeating = true })
-hl.bind(mainMod .. " + CTRL + KP_Add",      hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-pip grow"),   { repeating = true })
-hl.bind(mainMod .. " + CTRL + minus",       hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-pip shrink"), { repeating = true })
-hl.bind(mainMod .. " + CTRL + KP_Subtract", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-pip shrink"), { repeating = true })
+hl.bind(mainMod .. " + CTRL + equal",       hl.dsp.exec_cmd(bin .. "hypr-pip grow"),   { repeating = true })
+hl.bind(mainMod .. " + CTRL + plus",        hl.dsp.exec_cmd(bin .. "hypr-pip grow"),   { repeating = true })
+hl.bind(mainMod .. " + CTRL + KP_Add",      hl.dsp.exec_cmd(bin .. "hypr-pip grow"),   { repeating = true })
+hl.bind(mainMod .. " + CTRL + minus",       hl.dsp.exec_cmd(bin .. "hypr-pip shrink"), { repeating = true })
+hl.bind(mainMod .. " + CTRL + KP_Subtract", hl.dsp.exec_cmd(bin .. "hypr-pip shrink"), { repeating = true })
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
-hl.bind(mainMod .. " + H", hl.dsp.exec_cmd("kitty --class cheatsheet-popup -e /home/ferram/.local/bin/cmds --popup"))
-hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-screentime-gui"))
+hl.bind(mainMod .. " + H", hl.dsp.exec_cmd("kitty --class cheatsheet-popup -e " .. bin .. "cmds --popup"))
+hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(bin .. "hypr-screentime-gui"))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("kitty --class btop-popup -e btop"))
-hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-bar toggle"))
+hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd(bin .. "hypr-bar toggle"))
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 
 -- Move focus with mainMod + arrow keys
@@ -479,30 +482,30 @@ hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Laptop multimedia keys for volume and LCD brightness with OSD notifications
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume up"),      { repeating = true, locked = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume down"),    { repeating = true, locked = true })
-hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume mute"), { locked = true })
-hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-mic toggle"),       { locked = true })
-hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-brightness up"),   { repeating = true, locked = true })
-hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-brightness down"), { repeating = true, locked = true })
-hl.bind("XF86KbdBrightnessUp",  hl.dsp.exec_cmd("/home/ferram/Personal/dotfiles/.local/bin/hypr-kbd-brightness up"), { locked = true })
-hl.bind("XF86KbdBrightnessDown",hl.dsp.exec_cmd("/home/ferram/Personal/dotfiles/.local/bin/hypr-kbd-brightness down"), { locked = true })
-hl.bind("XF86KbdLightOnOff",    hl.dsp.exec_cmd("/home/ferram/Personal/dotfiles/.local/bin/hypr-kbd-brightness cycle"), { locked = true })
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(bin .. "hypr-volume up"),      { repeating = true, locked = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(bin .. "hypr-volume down"),    { repeating = true, locked = true })
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd(bin .. "hypr-volume mute"), { locked = true })
+hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd(bin .. "hypr-mic toggle"),       { locked = true })
+hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd(bin .. "hypr-brightness up"),   { repeating = true, locked = true })
+hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd(bin .. "hypr-brightness down"), { repeating = true, locked = true })
+hl.bind("XF86KbdBrightnessUp",  hl.dsp.exec_cmd(bin .. "hypr-kbd-brightness up"), { locked = true })
+hl.bind("XF86KbdBrightnessDown",hl.dsp.exec_cmd(bin .. "hypr-kbd-brightness down"), { locked = true })
+hl.bind("XF86KbdLightOnOff",    hl.dsp.exec_cmd(bin .. "hypr-kbd-brightness cycle"), { locked = true })
 -- Additional keyboard convenience shortcuts for Volume and Brightness
-hl.bind(mainMod .. " + equal",         hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume up"),      { repeating = true })
-hl.bind(mainMod .. " + minus",         hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume down"),    { repeating = true })
-hl.bind(mainMod .. " + m",             hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-volume mute"),    { repeating = true })
-hl.bind(mainMod .. " + F8",            hl.dsp.exec_cmd("/home/ferram/.local/bin/headphone-jack-autoswitch toggle"))
-hl.bind(mainMod .. " + SHIFT + equal", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-brightness up"),   { repeating = true })
-hl.bind(mainMod .. " + SHIFT + minus", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-brightness down"), { repeating = true })
+hl.bind(mainMod .. " + equal",         hl.dsp.exec_cmd(bin .. "hypr-volume up"),      { repeating = true })
+hl.bind(mainMod .. " + minus",         hl.dsp.exec_cmd(bin .. "hypr-volume down"),    { repeating = true })
+hl.bind(mainMod .. " + m",             hl.dsp.exec_cmd(bin .. "hypr-volume mute"),    { repeating = true })
+hl.bind(mainMod .. " + F8",            hl.dsp.exec_cmd(bin .. "headphone-jack-autoswitch toggle"))
+hl.bind(mainMod .. " + SHIFT + equal", hl.dsp.exec_cmd(bin .. "hypr-brightness up"),   { repeating = true })
+hl.bind(mainMod .. " + SHIFT + minus", hl.dsp.exec_cmd(bin .. "hypr-brightness down"), { repeating = true })
 
 -- Toggle Night Mode (warm blue light filter) - bound to uncommon keys (SUPER + F10 and SUPER + Pause)
-hl.bind(mainMod .. " + F10",   hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-night-mode toggle"))
-hl.bind(mainMod .. " + Pause", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-night-mode toggle"))
+hl.bind(mainMod .. " + F10",   hl.dsp.exec_cmd(bin .. "hypr-night-mode toggle"))
+hl.bind(mainMod .. " + Pause", hl.dsp.exec_cmd(bin .. "hypr-night-mode toggle"))
 
 -- Clamshell: lid shut + HDMI -> external monitor takes workspace 1; lid open -> back to 6
-hl.bind("switch:on:Lid Switch",  hl.dsp.exec_cmd("/home/ferram/.local/bin/lid-workspace close"))
-hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("/home/ferram/.local/bin/lid-workspace open"))
+hl.bind("switch:on:Lid Switch",  hl.dsp.exec_cmd(bin .. "lid-workspace close"))
+hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd(bin .. "lid-workspace open"))
 
 -- Safety net: if the external monitor is unplugged while the lid is shut,
 -- never leave the session with zero active outputs. Run asynchronously so
@@ -512,8 +515,8 @@ pcall(hl.on, "monitor.removed", function()
 end)
 
 -- Toggle Do Not Disturb (DND focus mode) - bound to SUPER + F9 and SUPER + D
-hl.bind(mainMod .. " + F9", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-dnd toggle"))
-hl.bind(mainMod .. " + D",  hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-dnd toggle"))
+hl.bind(mainMod .. " + F9", hl.dsp.exec_cmd(bin .. "hypr-dnd toggle"))
+hl.bind(mainMod .. " + D",  hl.dsp.exec_cmd(bin .. "hypr-dnd toggle"))
 
 -- Media player controls (requires playerctl)
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"), { locked = true })
@@ -521,15 +524,15 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 -- Screenshot controls (Print Screen and F11 laptop key)
-hl.bind("Print",         hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-screenshot area"))
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-screenshot full"))
-hl.bind("CTRL + Print",  hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-screenshot edit"))
-hl.bind(mainMod .. " + Print", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-screenshot edit"))
+hl.bind("Print",         hl.dsp.exec_cmd(bin .. "hypr-screenshot area"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd(bin .. "hypr-screenshot full"))
+hl.bind("CTRL + Print",  hl.dsp.exec_cmd(bin .. "hypr-screenshot edit"))
+hl.bind(mainMod .. " + Print", hl.dsp.exec_cmd(bin .. "hypr-screenshot edit"))
 
-hl.bind("F11",           hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-screenshot area"))
-hl.bind("SHIFT + F11",   hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-screenshot full"))
-hl.bind("CTRL + F11",    hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-screenshot edit"))
-hl.bind(mainMod .. " + F11", hl.dsp.exec_cmd("/home/ferram/.local/bin/hypr-screenshot area"))
+hl.bind("F11",           hl.dsp.exec_cmd(bin .. "hypr-screenshot area"))
+hl.bind("SHIFT + F11",   hl.dsp.exec_cmd(bin .. "hypr-screenshot full"))
+hl.bind("CTRL + F11",    hl.dsp.exec_cmd(bin .. "hypr-screenshot edit"))
+hl.bind(mainMod .. " + F11", hl.dsp.exec_cmd(bin .. "hypr-screenshot area"))
 
 
 --------------------------------

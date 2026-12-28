@@ -3,4 +3,4 @@
 # qs -p processes left behind by theme hot-reloads) before opening a fresh one.
 pkill -f "quickshell -p.*settings_hub.qml" 2>/dev/null || true
 sleep 0.2
-exec quickshell -p /home/ferram/Personal/dotfiles/.config/quickshell/settings_hub.qml "$@"
+exec quickshell -p "$HOME/.config/quickshell/settings_hub.qml" "$@"

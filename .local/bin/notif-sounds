@@ -2,4 +2,4 @@
 # Sound & Alert Preferences picker (singleton — kills stale qs -p instances).
 pkill -f "quickshell -p.*battery_sounds_picker.qml" 2>/dev/null || true
 sleep 0.2
-exec quickshell -p /home/ferram/Personal/dotfiles/.config/quickshell/battery_sounds_picker.qml "$@"
+exec quickshell -p "$HOME/.config/quickshell/battery_sounds_picker.qml" "$@"

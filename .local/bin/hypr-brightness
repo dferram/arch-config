@@ -121,7 +121,7 @@ def get_brightness_info():
 
 def get_brightness_color():
     try:
-        res = subprocess.check_output(["/home/ferram/.local/bin/hypr-night-mode", "status"], stderr=subprocess.DEVNULL).decode().strip()
+        res = subprocess.check_output([os.path.expanduser("~/.local/bin/hypr-night-mode"), "status"], stderr=subprocess.DEVNULL).decode().strip()
         if res == "on":
             return "#f59e0b"
     except Exception:

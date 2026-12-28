@@ -6,12 +6,13 @@ Communicates via Quickshell IPC (`qs ipc call bar ...`) and sends
 a visual feedback notification.
 """
 
+import os
 import sys
 import subprocess
 from pathlib import Path
 
 STATE_FILE = Path.home() / ".local" / "state" / "hypr-bar"
-ICON_PATH = "/home/ferram/.local/share/icons/arch.svg"
+ICON_PATH = os.path.expanduser("~/.local/share/icons/arch.svg")
 
 def query_ipc_visible() -> bool | None:
     try:

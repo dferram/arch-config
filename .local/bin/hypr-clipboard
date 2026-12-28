@@ -7,7 +7,6 @@ CLEAR_LABEL="󰃢  Clear History"
 EMPTY_LABEL="󰅗  Clipboard history is empty"
 
 THEME_QML="$HOME/.config/quickshell/theme/Theme.qml"
-[ -f "$THEME_QML" ] || THEME_QML="/home/ferram/Personal/dotfiles/.config/quickshell/theme/Theme.qml"
 ACC_COLOR=$(sed -n 's/.*readonly property color blue:[[:space:]]*"\(#[0-9a-fA-F]\{6\}\)".*/\1/p' "$THEME_QML" 2>/dev/null | head -n1)
 LIGHT_COLOR=$(sed -n 's/.*readonly property color blueLight:[[:space:]]*"\(#[0-9a-fA-F]\{6\}\)".*/\1/p' "$THEME_QML" 2>/dev/null | head -n1)
 DEEP_COLOR=$(sed -n 's/.*readonly property color blueDeep:[[:space:]]*"\(#[0-9a-fA-F]\{6\}\)".*/\1/p' "$THEME_QML" 2>/dev/null | head -n1)

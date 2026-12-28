@@ -18,8 +18,8 @@ from pathlib import Path
 CONFIG_SOUNDS_FILE = Path.home() / ".config" / "hypr" / "battery-sounds.json"
 SOUND_WARNING = "/usr/share/sounds/freedesktop/stereo/message.oga"
 SOUND_CRITICAL = "/usr/share/sounds/freedesktop/stereo/complete.oga"
-SOUND_AC_CONNECTED = "/home/ferram/.local/share/sounds/macos/macos-power-plug.oga"
-SOUND_AC_DISCONNECTED = "/home/ferram/.local/share/sounds/macos/macos-power-unplug.oga"
+SOUND_AC_CONNECTED = os.path.expanduser("~/.local/share/sounds/macos/macos-power-plug.oga")
+SOUND_AC_DISCONNECTED = os.path.expanduser("~/.local/share/sounds/macos/macos-power-unplug.oga")
 
 
 def get_configured_sounds():

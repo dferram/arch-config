@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-exec /home/ferram/.local/bin/desktop-widgets off
+exec "$HOME/.local/bin/desktop-widgets" off

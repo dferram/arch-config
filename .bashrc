@@ -73,7 +73,7 @@ fi
 PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND; }history -a"
 
 # Added by Antigravity CLI installer
-export PATH="/home/ferram/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
 
 # Fullstack Developer & Diagnostic Shortcuts
 alias lr="laptop-report"

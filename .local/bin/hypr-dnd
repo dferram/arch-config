@@ -6,6 +6,7 @@ Filters out social media and non-essential notifications while allowing
 system alerts and Antigravity notifications through.
 """
 
+import os
 import sys
 import subprocess
 from pathlib import Path
@@ -26,7 +27,7 @@ def set_dnd(enabled: bool):
 
     title = "Do Not Disturb: Enabled" if enabled else "Do Not Disturb: Disabled"
     msg = "System alerts only" if enabled else "All notifications active"
-    icon = "/home/ferram/.local/share/icons/dnd-on.svg" if enabled else "/home/ferram/.local/share/icons/dnd-off.svg"
+    icon = os.path.expanduser("~/.local/share/icons/dnd-on.svg") if enabled else os.path.expanduser("~/.local/share/icons/dnd-off.svg")
 
     try:
         subprocess.run([
