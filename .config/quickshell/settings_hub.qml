@@ -72,6 +72,7 @@ ShellRoot {
         property bool idleLockOn: true
 
         readonly property var navItems: [
+            { id: "appearance",    label: "Appearance",      icon: "󰏘", color: "#a78bfa" },
             { id: "wallpaper",     label: "Wallpaper",       icon: "󰸉", color: "#38bdf8" },
             { id: "displays",      label: "Displays",        icon: "󰍹", color: "#22d3ee" },
             { id: "sound",         label: "Sound & Alerts",  icon: "󰂞", color: "#f59e0b" },
@@ -132,6 +133,7 @@ ShellRoot {
         }
         function applyTheme(mode) {
             win.widgetTheme = mode;
+            if (mode === "glass") win.widgetColorMode = "dark";
             Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + mode + "' > ~/.cache/quickshell-widget-theme && qs ipc call theme setTheme " + mode + " 2>/dev/null || true"]);
             flash("Theme applied");
         }
@@ -301,6 +303,24 @@ ShellRoot {
             command: ["cat", Quickshell.env("HOME") + "/.cache/quickshell-widget-color-mode"]
             running: true
             stdout: StdioCollector { onStreamFinished: { let v = text.trim(); if (v === "dark" || v === "light") win.widgetColorMode = v; } }
+        }
+        Process {
+            id: themeStateProc
+            command: ["sh", "-c", "qs ipc call theme getTheme; qs ipc call theme getColorMode"]
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    let l = text.trim().split("\n");
+                    if (l[0] === "glass" || l[0] === "retro") win.widgetTheme = l[0];
+                    if (l[1] === "dark" || l[1] === "light") win.widgetColorMode = l[1];
+                }
+            }
+        }
+        Timer {
+            interval: 1500
+            repeat: true
+            running: win.currentPage === "appearance"
+            triggeredOnStart: true
+            onTriggered: themeStateProc.running = true
         }
         Process {
             id: wallListProc
@@ -592,8 +612,9 @@ ShellRoot {
         component PageHeader: Column {
             property string title: ""
             property string sub: ""
+            property color titleColor: win.textMain()
             spacing: 3
-            Text { text: title; color: win.textMain(); font.family: theme.fontFamily; font.pixelSize: 23; font.weight: Font.Bold }
+            Text { text: title; color: titleColor; font.family: theme.fontFamily; font.pixelSize: 23; font.weight: Font.Bold }
             Text { visible: sub !== ""; text: sub; color: win.textMuted(); font.family: theme.fontFamily; font.pixelSize: 12 }
         }
 
@@ -820,6 +841,100 @@ ShellRoot {
                             for (let i = 0; i < win.navItems.length; i++)
                                 if (win.navItems[i].id === win.currentPage) return i;
                             return 0;
+                        }
+
+                        // ================= Appearance =================
+                        ColumnLayout {
+                            spacing: 14
+
+                            PageHeader { title: "Appearance"; sub: "Skin and color mode of the desktop"; titleColor: (win.isRetro && win.isLight) ? "#0f172a" : win.textMain() }
+
+                            Repeater {
+                                model: ["skin", "mode"]
+                                delegate: SettingRow {
+                                    id: appRow
+                                    required property string modelData
+                                    readonly property bool isSkin: modelData === "skin"
+                                    readonly property bool usable: isSkin || win.isRetro
+                                    readonly property string current: isSkin ? win.widgetTheme : (win.isRetro ? win.widgetColorMode : "dark")
+                                    title: isSkin ? "Skin" : "Mode"
+                                    sub: isSkin ? "Look of the whole desktop" : (win.isRetro ? "Light or dark surfaces" : "Glass is dark only")
+
+                                    // Segmented control
+                                    Rectangle {
+                                        implicitWidth: segments.width
+                                        implicitHeight: 28
+                                        radius: win.isRetro ? 6 : 9.5
+                                        color: win.isRetro ? "transparent" : win.surfColor(0.08)
+                                        opacity: appRow.usable ? 1.0 : 0.45
+
+                                        Row {
+                                            id: segments
+                                            Repeater {
+                                                model: appRow.isSkin
+                                                    ? [{ id: "retro", label: "Retro" }, { id: "glass", label: "Glass" }]
+                                                    : [{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }]
+                                                delegate: Rectangle {
+                                                    id: seg
+                                                    required property var modelData
+                                                    required property int index
+                                                    readonly property bool isSel: appRow.current === modelData.id
+                                                    readonly property real endRadius: win.isRetro ? 6 : 9.5
+                                                    width: 76; height: 28
+                                                    topLeftRadius: index === 0 ? endRadius : 0
+                                                    bottomLeftRadius: index === 0 ? endRadius : 0
+                                                    topRightRadius: index === 1 ? endRadius : 0
+                                                    bottomRightRadius: index === 1 ? endRadius : 0
+                                                    color: isSel ? Qt.rgba(1, 1, 1, 0.22) : "transparent"
+                                                    gradient: win.isRetro ? retroGloss : null
+
+                                                    Gradient {
+                                                        id: retroGloss
+                                                        GradientStop { position: 0.0; color: seg.isSel ? "#4a73a8" : (win.isLight ? "#ffffff" : "#3a4657") }
+                                                        GradientStop { position: 0.49; color: seg.isSel ? "#355a8c" : (win.isLight ? "#eef1f6" : "#2a3546") }
+                                                        GradientStop { position: 0.5; color: seg.isSel ? "#294975" : (win.isLight ? "#e2e6ec" : "#212b3a") }
+                                                        GradientStop { position: 1.0; color: seg.isSel ? "#325585" : (win.isLight ? "#d6dde8" : "#1b2432") }
+                                                    }
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: seg.modelData.label
+                                                        color: seg.isSel ? "#ffffff" : (win.isRetro ? (win.isLight ? "#0f172a" : "#cbd5e1") : win.textMuted())
+                                                        font.family: theme.fontFamily
+                                                        font.pixelSize: 11
+                                                        font.weight: Font.Bold
+                                                    }
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        enabled: appRow.usable
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            if (appRow.isSkin) win.applyTheme(seg.modelData.id);
+                                                            else win.applyColorMode(seg.modelData.id);
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // Frame and divider
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: parent.radius
+                                            color: "transparent"
+                                            border.width: 1
+                                            border.color: win.isRetro ? (win.isLight ? "#8d9bb0" : "#0f1722") : win.cardBorder()
+                                        }
+                                        Rectangle {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: 1
+                                            height: parent.height
+                                            color: win.isRetro ? (win.isLight ? "#8d9bb0" : "#0f1722") : win.cardBorder()
+                                        }
+                                    }
+                                }
+                            }
+
+                            Item { Layout.fillHeight: true }
                         }
 
                         // ================= Wallpaper =================
