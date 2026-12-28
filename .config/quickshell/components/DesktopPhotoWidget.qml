@@ -826,6 +826,17 @@ Item {
         }
     }
 
+    // The desktop never sees clicks made outside the photo, so leaving it closes the menu
+    HoverHandler {
+        id: photoHover
+        onHoveredChanged: hovered ? menuLeaveTimer.stop() : menuLeaveTimer.restart()
+    }
+    Timer {
+        id: menuLeaveTimer
+        interval: 350
+        onTriggered: root.menuOpen = false
+    }
+
     Rectangle {
         id: photoMenu
         z: 6
