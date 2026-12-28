@@ -1524,14 +1524,14 @@ Item {
                         id: dotsRow
                         anchors.verticalCenter: parent.verticalCenter
                         x: implicitWidth > parent.width ? (parent.width - implicitWidth) : ((parent.width - implicitWidth) / 2)
-                        spacing: 9
+                        spacing: 7
                         visible: input.text.length > 0
                         Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                         Repeater {
                             model: input.text.length
                             delegate: Rectangle {
-                                width: 9; height: 9; radius: 4.5
+                                width: 6; height: 6; radius: 3
                                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                                 color: index === input.text.length - 1 ? (root.panelRetro ? (root.panelLight ? "#4c70a1" : "#60a5fa") : Qt.lighter(root.panelAccent, 1.35)) : "#ffffff"
                                 scale: 0
