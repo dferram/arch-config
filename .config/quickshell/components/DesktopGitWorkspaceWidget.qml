@@ -206,6 +206,7 @@ Rectangle {
 
         // Repos List (1 card per repo, 2 boxes inside: Pull & Push)
         ListView {
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true

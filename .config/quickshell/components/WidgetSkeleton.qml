@@ -29,7 +29,7 @@ Item {
     property real phase: 0
 
     readonly property real rowsTop: heroHeight > 0 ? heroHeight + heroGap : 0
-    readonly property int rowCount: rows > 0 ? rows : Math.max(1, Math.floor((height - rowsTop + rowSpacing) / (rowHeight + rowSpacing)))
+    readonly property int rowCount: rows > 0 || rowHeight <= 0 ? Math.max(1, rows) : Math.max(1, Math.floor((height - rowsTop + rowSpacing) / (rowHeight + rowSpacing)))
     readonly property real rowSize: rowHeight > 0 ? rowHeight : (height - rowsTop - (rowCount - 1) * rowSpacing) / rowCount
     readonly property real columnWidth: (width - (columns - 1) * columnSpacing) / columns
     readonly property color lineColor: isRetro ? (isLight ? "#e2e6ec" : "#233042")
@@ -51,7 +51,7 @@ Item {
     }
 
     SequentialAnimation on phase {
-        running: sk.active && sk.isLive
+        running: sk.visible && sk.active && sk.isLive
         loops: Animation.Infinite
         NumberAnimation { from: 0; to: 1; duration: 1400 }
         PauseAnimation { duration: 400 }

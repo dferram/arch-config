@@ -355,6 +355,7 @@ Rectangle {
             // GP Title + Compact Track Telemetry Line
             ColumnLayout {
                 id: titleColumn
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 Layout.fillWidth: true
@@ -407,6 +408,7 @@ Rectangle {
             // Official GPS Circuit Track Outline Vector + Animated Racing Car Telemetry Dot
             Canvas {
                 id: trackCanvas
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 Layout.preferredWidth: 36
@@ -543,6 +545,7 @@ Rectangle {
 
             // Top-Right Session Timing HUD Badge (shows LIVE + lap count when race is underway)
             Rectangle {
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 Layout.preferredHeight: 23
@@ -579,6 +582,7 @@ Rectangle {
         // 2. Standings Header Bar (4 Modes: Drivers, Constructors, Race Positions, Qualifying)
         RowLayout {
             id: modeBar
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
@@ -662,6 +666,7 @@ Rectangle {
         // 3. F1 Broadcast Timing Tower (3 Rows per page, Left/Right Click Slide)
         Rectangle {
             id: towerBox
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
@@ -965,6 +970,7 @@ Rectangle {
         idleCursor: Qt.PointingHandCursor
 
         onTapped: (mouse) => {
+            if (!root.loaded) return;
             Quickshell.execDetached(["xdg-open", "https://www.formula1.com/en/racing/2026.html"]);
         }
     }

@@ -246,6 +246,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: root.upcomingEvents.length === 0
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
 
@@ -275,6 +276,7 @@ Rectangle {
             // Next Up Spotlight Card (Larger, high-contrast aesthetic highlight)
             Rectangle {
                 id: nextSpotlight
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 Layout.fillWidth: true
@@ -371,6 +373,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: root.laterEvents.length > 0
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 spacing: 0
@@ -493,6 +496,7 @@ Rectangle {
                 }
 
                 Text {
+                    enabled: root.loaded
                     opacity: root.loaded ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 180 } }
                     text: String(root.upcomingCount)
@@ -506,6 +510,7 @@ Rectangle {
 
         // Event list below the header
         Item {
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             anchors.top: retroAgendaHdr.bottom

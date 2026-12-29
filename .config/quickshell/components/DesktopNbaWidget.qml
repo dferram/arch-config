@@ -279,6 +279,7 @@ Rectangle {
                 }
 
                 Text {
+                    enabled: root.loaded
                     opacity: root.loaded ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 180 } }
                     text: root.activeGame ? (root.activeGame.name || "Matchup") : "No games scheduled"
@@ -293,6 +294,7 @@ Rectangle {
             // Status Pill (LIVE / FINAL / SCHEDULED)
             Rectangle {
                 id: statusPill
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 Layout.preferredHeight: 22
@@ -350,6 +352,7 @@ Rectangle {
         // 2. Hero Matchup Card (Deep Smoked Glass + Smooth Lateral Slide Transition)
         Rectangle {
             id: matchupBox
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
@@ -633,6 +636,7 @@ Rectangle {
         // 3. Conference Top Seeds (Clean Obsidian Glass Strips)
         RowLayout {
             id: seedRow
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
@@ -789,6 +793,7 @@ Rectangle {
         idleCursor: Qt.PointingHandCursor
 
         onTapped: (mouse) => {
+            if (!root.loaded) return;
             Quickshell.execDetached(["xdg-open", "https://www.nba.com/games"]);
         }
     }

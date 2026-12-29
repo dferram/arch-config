@@ -200,6 +200,7 @@ Rectangle {
         Item {
             width: parent.width
             height: parent.height - 42
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
 

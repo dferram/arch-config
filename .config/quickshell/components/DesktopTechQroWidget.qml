@@ -253,6 +253,7 @@ Rectangle {
         Rectangle {
             id: heroBox
             visible: !!root.heroItem
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
@@ -466,6 +467,7 @@ Rectangle {
 
         // Recessed Metallic / Frosted List Container
         Rectangle {
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true

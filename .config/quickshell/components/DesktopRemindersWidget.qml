@@ -191,6 +191,7 @@ Rectangle {
 
     RowLayout {
         visible: root.remViewMode === 0
+        enabled: root.loaded
         opacity: root.loaded ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 180 } }
         anchors.fill: parent
@@ -426,6 +427,7 @@ Rectangle {
     Item {
         id: spotlightView
         visible: root.remViewMode === 1
+        enabled: root.loaded
         opacity: root.loaded ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 180 } }
         anchors.fill: parent

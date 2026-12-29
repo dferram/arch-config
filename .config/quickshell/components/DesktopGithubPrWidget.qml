@@ -283,6 +283,7 @@ Rectangle {
 
             // PRs List
             ListView {
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 anchors.fill: parent
@@ -381,6 +382,7 @@ Rectangle {
                 anchors.centerIn: parent
                 spacing: 3
                 visible: root.activeTab === 0 && root.prsList.length === 0
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
 
@@ -404,6 +406,7 @@ Rectangle {
 
             // Notifications / Activity List
             ListView {
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 anchors.fill: parent
@@ -488,6 +491,7 @@ Rectangle {
                 anchors.centerIn: parent
                 spacing: 3
                 visible: root.activeTab === 1 && root.notifsList.length === 0
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
 

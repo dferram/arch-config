@@ -215,6 +215,7 @@ Rectangle {
                         delegate: Rectangle {
                             id: sRow
                             required property var modelData
+                            enabled: root.loaded
                             opacity: root.loaded ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 180 } }
                             width: parent.width
@@ -354,6 +355,7 @@ Rectangle {
                         delegate: Rectangle {
                             id: fRow
                             required property var modelData
+                            enabled: root.loaded
                             opacity: root.loaded ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 180 } }
                             width: parent.width

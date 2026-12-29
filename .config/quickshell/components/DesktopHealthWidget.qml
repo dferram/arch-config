@@ -168,6 +168,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.checksList.length === 0
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
 
@@ -185,6 +186,7 @@ Rectangle {
             Layout.fillHeight: true
             Layout.topMargin: root.isRetro ? 3 : 0
             visible: root.checksList.length > 0
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             spacing: 0

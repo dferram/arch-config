@@ -221,6 +221,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.reposList.length === 0
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
 
@@ -238,6 +239,7 @@ Rectangle {
 
         // Latest run per repo
         ListView {
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true

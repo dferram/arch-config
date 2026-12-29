@@ -495,6 +495,7 @@ Rectangle {
                 }
 
                 Text {
+                    enabled: root.loaded
                     opacity: root.loaded ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 180 } }
                     text: root.totalContributions.toLocaleString() + " contributions"
@@ -513,6 +514,7 @@ Rectangle {
             // Current Month Contributions pill
             Rectangle {
                 id: monthPill
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 Layout.preferredWidth: 74
@@ -603,6 +605,7 @@ Rectangle {
             // Month Labels Header
             Item {
                 id: monthHeadersContainer
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 x: matrixArea.startX
@@ -628,6 +631,7 @@ Rectangle {
             // Weekday Labels ("M", "W", "F")
             Item {
                 id: dayLabelsContainer
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 x: 0
@@ -657,6 +661,7 @@ Rectangle {
             // 53x7 Grid of Contributions (1:1 SQUARES)
             Item {
                 id: daysContainer
+                enabled: root.loaded
                 opacity: root.loaded ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 x: matrixArea.startX
@@ -796,6 +801,7 @@ Rectangle {
         // FOOTER: Live Hover Details (only when hovering) & Green Color Scale
         // =====================================================================
         RowLayout {
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true

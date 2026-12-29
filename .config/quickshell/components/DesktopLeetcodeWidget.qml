@@ -413,6 +413,7 @@ Rectangle {
                 }
 
                 Text {
+                    enabled: root.loaded
                     opacity: root.loaded ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 180 } }
                     text: root.streak > 0 ? (root.streak + "d streak") : (root.bestStreak > 0 ? ("0d · best " + root.bestStreak + "d") : "0d streak")
@@ -436,6 +437,7 @@ Rectangle {
         // =====================================================================
         RowLayout {
             id: solvedRow
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
@@ -478,6 +480,7 @@ Rectangle {
         // =====================================================================
         RowLayout {
             id: levelRow
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
@@ -556,6 +559,7 @@ Rectangle {
         // =====================================================================
         Rectangle {
             id: dailyCard
+            enabled: root.loaded
             opacity: root.loaded ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
