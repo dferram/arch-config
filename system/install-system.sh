@@ -97,6 +97,13 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+say "earlyoom: end one process before the RAM runs out"
+sudo pacman -S --needed earlyoom
+install_cfg etc/default/earlyoom                           /etc/default/earlyoom
+sudo systemctl enable earlyoom.service
+sudo systemctl restart earlyoom.service
+
+# ---------------------------------------------------------------------------
 say "Activating round 2"
 sudo systemctl daemon-reload
 sudo systemctl enable --now powertop-autotune.service

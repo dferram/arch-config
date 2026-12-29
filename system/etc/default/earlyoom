@@ -1,0 +1,4 @@
+# Ends one process, the largest, when available RAM drops below 5% and free swap below 60%.
+# 60% is where zram (8 GB) is full and the slow 18 GB disk swap starts to fill.
+# systemd-oomd is not used: it ends whole cgroups, and Hyprland shares one with every app.
+EARLYOOM_ARGS="-r 3600 -m 5,2 -s 60,50 --prefer '^(chromium|chrome|node|java|electron|python3?)$' --avoid '^(Hyprland|quickshell|qs|kitty|pipewire|wireplumber|dbus-broker|systemd|hyprpolkitagent|Xwayland)$'"
