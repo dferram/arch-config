@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """CI feed for DesktopCiWidget: ci-status.py get [--force].
 
-Lists the latest GitHub Actions run of every local repo with a GitHub remote, using the
+Lists one GitHub Actions run per local repo with a GitHub remote: of the latest run of each
+workflow, a failed one first, then a running one, then the newest. Uses the
 session the `gh` CLI already has. Tokens and `gh` output never reach the JSON or the cache.
 """
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -16,62 +16,21 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
+from git_repos import find_git_repos, repo_slug
+
 HOME = Path.home()
 CACHE = HOME / ".cache" / "quickshell-ci-status.json"
 CACHE_TTL = 300
-ROOTS = ("Personal", "Colgate-Palmolive", "Projects")
-SLUG_RE = re.compile(r"^(?:git@github\.com:|ssh://git@github\.com/|https://github\.com/)([\w.-]+)/([\w.-]+?)(?:\.git)?/?$")
-RUN_FIELDS = "status,conclusion,workflowName,headBranch,createdAt,url"
+RUN_FIELDS = "status,conclusion,workflowName,headBranch,createdAt,url,workflowDatabaseId"
+STATE_RANK = {"failure": 0, "running": 1}
 NOT_INSTALLED = "GitHub CLI is not installed"
 NOT_SIGNED_IN = "GitHub CLI is not signed in"
 UNREACHABLE = "Could not reach GitHub"
 
 
-def find_repos(roots=None):
-    """Repos directly inside each root, or one folder further down."""
-    dirs = []
-    for root in roots or [HOME / name for name in ROOTS]:
-        try:
-            entries = sorted(Path(root).iterdir())
-        except OSError:
-            continue
-        for entry in entries:
-            if not entry.is_dir():
-                continue
-            if (entry / ".git").exists():
-                dirs.append(entry)
-                continue
-            try:
-                dirs.extend(sub for sub in sorted(entry.iterdir()) if sub.is_dir() and (sub / ".git").exists())
-            except OSError:
-                pass
-    return dirs
-
-
-def parse_slug(url):
-    match = SLUG_RE.match((url or "").strip())
-    return f"{match[1]}/{match[2]}" if match else None
-
-
-def git_output(directory, *args):
-    try:
-        result = subprocess.run(["git", "-C", str(directory), *args], capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError):
-        return ""
-    return result.stdout.strip() if result.returncode == 0 else ""
-
-
-def repo_slug(directory):
-    url = git_output(directory, "remote", "get-url", "origin")
-    if not url:
-        remotes = git_output(directory, "remote").split()
-        url = git_output(directory, "remote", "get-url", remotes[0]) if remotes else ""
-    return parse_slug(url)
-
-
 def local_slugs():
     slugs = {}
-    for directory in find_repos():
+    for directory in find_git_repos():
         slug = repo_slug(directory)
         if slug:
             slugs.setdefault(slug, directory.name)
@@ -107,14 +66,23 @@ def fmt_ago(seconds):
 
 
 def sort_runs(runs):
-    rank = {"failure": 0, "running": 1}
-    return sorted(runs, key=lambda r: (rank.get(r["state"], 2), -r["ts"]))
+    return sorted(runs, key=lambda r: (STATE_RANK.get(r["state"], 2), -r["ts"]))
+
+
+def worst_run(runs):
+    """Pick from the latest run of each workflow; runs come newest first."""
+    latest = {}
+    for run in runs:
+        if isinstance(run, dict):
+            latest.setdefault(run.get("workflowDatabaseId") or run.get("workflowName"), run)
+    return min(latest.values(), default=None,
+               key=lambda r: STATE_RANK.get(run_state(r.get("status"), r.get("conclusion")), 2))
 
 
 def fetch_run(slug):
-    """Return (latest run or None, error string or "")."""
+    """Return (run to show or None, error string or "")."""
     try:
-        result = subprocess.run(["gh", "run", "list", "-R", slug, "-L", "1", "--json", RUN_FIELDS],
+        result = subprocess.run(["gh", "run", "list", "-R", slug, "-L", "20", "--json", RUN_FIELDS],
                                 capture_output=True, text=True, timeout=15)
         if result.returncode != 0:
             auth = result.returncode == 4 or "gh auth login" in result.stderr or "HTTP 401" in result.stderr
@@ -122,7 +90,7 @@ def fetch_run(slug):
         runs = json.loads(result.stdout)
         if not isinstance(runs, list):
             return None, UNREACHABLE
-        return (runs[0] if runs else None), ""
+        return worst_run(runs), ""
     except FileNotFoundError:
         return None, NOT_INSTALLED
     except (OSError, ValueError, subprocess.SubprocessError):

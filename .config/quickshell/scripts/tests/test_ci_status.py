@@ -16,23 +16,6 @@ def entry(state="success", ts=1, name="a"):
             "url": "u", "ts": ts, "ago": ""}
 
 
-class ParseSlugTest(unittest.TestCase):
-    def test_ssh_and_https_forms(self):
-        for url in ("git@github.com:o/r.git", "git@github.com:o/r",
-                    "https://github.com/o/r.git", "https://github.com/o/r",
-                    "ssh://git@github.com/o/r.git", "ssh://git@github.com/o/r"):
-            with self.subTest(url=url):
-                self.assertEqual(ci.parse_slug(url), "o/r")
-
-    def test_dotted_name_is_kept(self):
-        self.assertEqual(ci.parse_slug("https://github.com/o/o.github.io"), "o/o.github.io")
-
-    def test_non_github_is_none(self):
-        for url in ("https://gitlab.com/o/r.git", "git@bitbucket.org:o/r", "", None):
-            with self.subTest(url=url):
-                self.assertIsNone(ci.parse_slug(url))
-
-
 class RunStateTest(unittest.TestCase):
     def test_mapping(self):
         for status in ("queued", "in_progress", "waiting", "requested", "pending"):
@@ -74,6 +57,33 @@ class FetchAllTest(unittest.TestCase):
             data, ok = ci.fetch_all()
         self.assertTrue(ok)
         self.assertEqual([r["repo"] for r in data["repos"]], ["o/good"])
+
+
+class LatestPerWorkflowTest(unittest.TestCase):
+    def pick(self, *runs):
+        payload = [{"workflowDatabaseId": wid, "workflowName": f"w{wid}", "status": status,
+                    "conclusion": conclusion, "createdAt": f"2026-01-{day:02d}T00:00:00Z"}
+                   for wid, status, conclusion, day in runs]
+        result = mock.Mock(returncode=0, stdout=json.dumps(payload), stderr="")
+        with mock.patch.object(ci.subprocess, "run", return_value=result):
+            run, error = ci.fetch_run("o/r")
+        self.assertEqual(error, "")
+        return run and (run["workflowName"], run["conclusion"] or run["status"])
+
+    def test_failure_is_not_hidden_by_newer_success_of_another_workflow(self):
+        self.assertEqual(self.pick((1, "completed", "success", 3), (2, "completed", "failure", 2)),
+                         ("w2", "failure"))
+
+    def test_newer_success_supersedes_old_failure_of_same_workflow(self):
+        self.assertEqual(self.pick((1, "completed", "success", 3), (1, "completed", "failure", 2)),
+                         ("w1", "success"))
+
+    def test_running_outranks_success(self):
+        self.assertEqual(self.pick((1, "completed", "success", 3), (2, "in_progress", "", 2)),
+                         ("w2", "in_progress"))
+
+    def test_empty_list_gives_no_entry(self):
+        self.assertIsNone(self.pick())
 
 
 class CacheTest(unittest.TestCase):

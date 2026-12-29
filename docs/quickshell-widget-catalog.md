@@ -169,7 +169,7 @@ the default span in the gallery (columns × rows).
 | `nba` | NBA Hub | `DesktopNbaWidget.qml` | 2×1 | `desktop-widgets-helper.py nba-data`, every minute. |
 | `github` | GitHub Wall | `DesktopGithubWidget.qml` | 2×1 | `scripts/github-contributions.py`, every 30 minutes. |
 | `github_prs` | GitHub Inbox | `DesktopGithubPrWidget.qml` | 2×1 | `scripts/github-activity.py`, every 5 minutes. |
-| `gitrepos` | Git Repos | `DesktopGitWorkspaceWidget.qml` | 1×1 | `scripts/dev-env-status.py git`, every 30 s. A row opens `kitty` in that repo. |
+| `gitrepos` | Git Repos | `DesktopGitWorkspaceWidget.qml` | 1×1 | `scripts/dev-env-status.py git`, every 30 s. A row opens `kitty` in that repo; on hover it shows buttons for Devin Desktop and, if the repo has a GitHub remote, GitHub. A click on a pending Pull count pulls, fast-forward only. |
 | `ci` | CI | `DesktopCiWidget.qml` | 1×1 | `scripts/ci-status.py get`, every 5 minutes. Notifies once when a repo turns to failure (`CiStateStore.js`). |
 | `devports` | Dev Ports | `DesktopDevPortsWidget.qml` | 1×1 | `scripts/dev-env-status.py ports`, every 10 s; can kill a port or stop a container. |
 | `leetcode` | LeetCode | `DesktopLeetcodeWidget.qml` | 1×1 | `scripts/leetcode-stats.py`, every 30 minutes. |

@@ -76,6 +76,24 @@ Rectangle {
         if (!gitProc.running) gitProc.running = true;
     }
 
+    property string pullingPath: ""
+
+    Process {
+        id: pullProc
+        onExited: {
+            root.pullingPath = "";
+            root.refreshNow();
+        }
+    }
+
+    function pullRepo(path) {
+        if (root.pullingPath !== "") return;
+        root.pullingPath = path;
+        // Own session: the widget is destroyed on workspace switch and the pull has to outlive it.
+        pullProc.command = ["setsid", "--fork", "--wait", "python3", Quickshell.shellPath("scripts/dev-env-status.py"), "pull", path];
+        pullProc.running = true;
+    }
+
     Component.onCompleted: refreshNow()
 
     Timer {
@@ -265,20 +283,33 @@ Rectangle {
                 readonly property bool isDirty: dirtyVal > 0
                 readonly property bool isBehind: behindVal > 0
                 readonly property bool isAhead: aheadVal > 0
+                readonly property bool isPulling: root.pullingPath === modelData.path
+                readonly property bool hasWeb: (modelData.web || "").startsWith("https://github.com/")
+                readonly property bool rowHovered: repoRowMa.containsMouse || pullMa.containsMouse
+                    || editorButton.hovered || githubButton.hovered
+                readonly property int actionsSpace: rowHovered ? rowActions.width + 4 : 0
 
-                color: repoRowMa.containsMouse
+                color: repoRow.rowHovered
                     ? (root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.09))
                     : (isBehind ? Qt.rgba(163/255, 113/255, 247/255, 0.08)
                     : (isDirty ? Qt.rgba(210/255, 153/255, 34/255, 0.09)
                     : (isAhead ? Qt.rgba(88/255, 166/255, 255/255, 0.08)
                     : (root.isRetro ? (root.isLight ? "#e2e8f0" : "#0a1019") : (root.isLight ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(1, 1, 1, 0.045))))))
                 border.width: root.isRetro ? 1.2 : 1
-                border.color: repoRowMa.containsMouse
+                border.color: repoRow.rowHovered
                     ? Qt.rgba(88/255, 166/255, 255/255, 0.45)
                     : (isBehind ? Qt.rgba(163/255, 113/255, 247/255, 0.35)
                     : (isDirty ? Qt.rgba(210/255, 153/255, 34/255, 0.38)
                     : (isAhead ? Qt.rgba(88/255, 166/255, 255/255, 0.32)
                     : (root.isRetro ? (root.isLight ? "#94a3b8" : "#334155") : (root.isLight ? Qt.rgba(0, 0, 0, 0.09) : Qt.rgba(1, 1, 1, 0.07))))))
+
+                MouseArea {
+                    id: repoRowMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Quickshell.execDetached(["kitty", "--directory", repoRow.modelData.path])
+                }
 
                 RowLayout {
                     anchors.fill: parent
@@ -292,6 +323,7 @@ Rectangle {
 
                         Text {
                             Layout.fillWidth: true
+                            Layout.rightMargin: repoRow.actionsSpace
                             text: repoRow.modelData.name || "repo"
                             elide: Text.ElideRight
                             color: root.isLight ? "#0f172a" : theme.text
@@ -302,6 +334,7 @@ Rectangle {
 
                         Text {
                             Layout.fillWidth: true
+                            Layout.rightMargin: repoRow.actionsSpace
                             text: repoRow.modelData.branch || "main"
                             elide: Text.ElideRight
                             color: root.isLight ? "#475569" : theme.textDim
@@ -312,6 +345,7 @@ Rectangle {
 
                     // Three uniform boxes: Pull (Purple), Push (Blue), Dirty (Amber); Green ✓ when 0
                     Row {
+                        id: statusBoxes
                         spacing: 4
                         Layout.alignment: Qt.AlignVCenter
 
@@ -321,7 +355,7 @@ Rectangle {
                             height: 20
                             radius: 6
                             color: repoRow.isBehind
-                                ? Qt.rgba(163/255, 113/255, 247/255, 0.20)
+                                ? Qt.rgba(163/255, 113/255, 247/255, pullMa.containsMouse && !repoRow.isPulling ? 0.40 : 0.20)
                                 : Qt.rgba(63/255, 185/255, 80/255, 0.14)
                             border.width: 1
                             border.color: repoRow.isBehind
@@ -330,11 +364,22 @@ Rectangle {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: repoRow.isBehind ? repoRow.behindVal : "✓"
-                                color: repoRow.isBehind ? "#a371f7" : "#3fb950"
+                                text: repoRow.isPulling ? "…" : (repoRow.isBehind ? (pullMa.containsMouse ? "↓" : repoRow.behindVal) : "✓")
+                                color: repoRow.isBehind || repoRow.isPulling ? "#a371f7" : "#3fb950"
                                 font.family: theme.fontFamily
                                 font.pixelSize: 9
                                 font.weight: Font.Bold
+                            }
+
+                            MouseArea {
+                                id: pullMa
+                                anchors.fill: parent
+                                enabled: repoRow.isPulling || (repoRow.isBehind && root.pullingPath === "")
+                                hoverEnabled: true
+                                cursorShape: repoRow.isPulling ? Qt.ArrowCursor : Qt.PointingHandCursor
+                                onClicked: {
+                                    if (!repoRow.isPulling) root.pullRepo(repoRow.modelData.path);
+                                }
                             }
                         }
 
@@ -386,12 +431,29 @@ Rectangle {
                     }
                 }
 
-                MouseArea {
-                    id: repoRowMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Quickshell.execDetached(["kitty", "--directory", repoRow.modelData.path])
+                Row {
+                    id: rowActions
+                    anchors.right: parent.right
+                    anchors.rightMargin: statusBoxes.width + 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+                    opacity: repoRow.rowHovered ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
+
+                    GitRowButton {
+                        id: editorButton
+                        isLight: root.isLight
+                        glyph: "󰨞"
+                        onClicked: Quickshell.execDetached(["devin-desktop", repoRow.modelData.path])
+                    }
+
+                    GitRowButton {
+                        id: githubButton
+                        isLight: root.isLight
+                        glyph: "󰊤"
+                        visible: repoRow.hasWeb
+                        onClicked: Quickshell.execDetached(["xdg-open", repoRow.modelData.web])
+                    }
                 }
             }
         }

@@ -4,18 +4,24 @@ dev-env-status.py
 Fast local developer environment scanner for Quickshell desktop widgets:
   - ports: listening local dev TCP ports (ss -tlnpH) + running Docker containers
   - git:   local repositories status (branch, dirty counts, ahead/behind, last commit)
+  - pull <path>: fast-forward one of those repositories and notify the result
 """
 
 import sys
 import os
 import json
+import fcntl
 import re
 import signal
 import time
 import subprocess
+import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
+
+from git_repos import find_git_repos, git_output, repo_slug
 
 FETCH_CACHE_PATH = Path("/tmp/quickshell-git-fetch-cache.json")
 FETCH_INTERVAL_SECS = 300  # 5 minutes
@@ -375,31 +381,19 @@ def scan_ports():
     }
 
 
-def scan_git_repos(roots=None):
-    if not roots:
-        roots = [
-            Path.home() / "Personal",
-            Path.home() / "Colgate-Palmolive",
-            Path.home() / "Projects",
-        ]
+@contextmanager
+def repo_lock(path, flags=fcntl.LOCK_EX):
+    """Keep fetches and pulls of one repo from overlapping, across processes."""
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, flags)
+        yield
+    finally:
+        os.close(fd)
 
-    repo_dirs = []
-    for root in roots:
-        root_path = Path(root)
-        if not root_path.exists():
-            continue
-        for entry in root_path.iterdir():
-            if not entry.is_dir():
-                continue
-            if (entry / ".git").exists():
-                repo_dirs.append(entry)
-            else:
-                try:
-                    for sub in entry.iterdir():
-                        if sub.is_dir() and (sub / ".git").exists():
-                            repo_dirs.append(sub)
-                except Exception:
-                    pass
+
+def scan_git_repos(roots=None):
+    repo_dirs = find_git_repos(roots)
 
     def _load_fetch_cache():
         try:
@@ -428,13 +422,14 @@ def scan_git_repos(roots=None):
         try:
             env = os.environ.copy()
             env["GIT_TERMINAL_PROMPT"] = "0"
-            subprocess.run(
-                ["git", "-C", key, "fetch", "--no-tags", "--quiet"],
-                capture_output=True,
-                text=True,
-                timeout=4.0,
-                env=env,
-            )
+            with repo_lock(key, fcntl.LOCK_EX | fcntl.LOCK_NB):
+                subprocess.run(
+                    ["git", "-C", key, "fetch", "--no-tags", "--quiet"],
+                    capture_output=True,
+                    text=True,
+                    timeout=4.0,
+                    env=env,
+                )
         except Exception:
             pass
 
@@ -484,9 +479,12 @@ def scan_git_repos(roots=None):
             )
             ts = int(lg.stdout.strip()) if lg.returncode == 0 and lg.stdout.strip().isdigit() else 0
 
+            slug = repo_slug(rdir)
+
             return {
                 "name": rdir.name,
                 "path": str(rdir),
+                "web": f"https://github.com/{slug}" if slug else "",
                 "branch": branch,
                 "modified": modified,
                 "untracked": untracked,
@@ -521,6 +519,55 @@ def scan_git_repos(roots=None):
         "totalAhead": total_ahead,
         "totalCount": len(repos)
     }
+
+
+def notify(title, body):
+    try:
+        subprocess.run(["notify-send", "-a", "Git", "-t", "6000", title, body], capture_output=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def _pull_error(stderr):
+    lines = [line.strip() for line in stderr.splitlines() if line.strip()]
+    for line in lines:
+        for prefix in ("fatal:", "error:"):
+            if line.startswith(prefix):
+                return line.removeprefix(prefix).strip()
+    return lines[-1] if lines else "git pull failed"
+
+
+def pull_repo(path):
+    """Fast-forward a known repository and send one notification with the outcome."""
+    known = {repo.resolve() for repo in find_git_repos()}
+    if not path or Path(path).resolve() not in known:
+        return {"ok": False, "error": "Not a known repository"}
+    name = Path(path).name
+    env = dict(os.environ, LC_ALL="C", GIT_TERMINAL_PROMPT="0", GIT_SSH_COMMAND="ssh -oBatchMode=yes")
+    before = error = ""
+    commits = 0
+    try:
+        # A file rather than a pipe: a leftover ssh child must not outlast the timeout.
+        with repo_lock(path), tempfile.TemporaryFile("w+", errors="replace") as stderr:
+            before = git_output(path, "rev-parse", "HEAD")
+            res = subprocess.run(["git", "-C", path, "pull", "--ff-only", "--quiet"],
+                                 stdout=subprocess.DEVNULL, stderr=stderr, timeout=60, env=env)
+            if res.returncode != 0:
+                stderr.seek(0)
+                error = _pull_error(stderr.read())
+    except subprocess.TimeoutExpired:
+        error = "Timed out"
+    except OSError as e:
+        error = str(e)
+
+    if error:
+        notify(f"Could not pull {name}", error)
+    else:
+        count = git_output(path, "rev-list", "--count", f"{before}..HEAD" if before else "HEAD")
+        commits = int(count) if count.isdigit() else 0
+        body = f"{commits} new commit{'' if commits == 1 else 's'}" if commits else "Already up to date"
+        notify(f"Pulled {name}", body)
+    return {"ok": not error, "name": name, "commits": commits, "error": error}
 
 
 def _kill_pid_graceful(pid):
@@ -634,6 +681,9 @@ def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "ports"
     if mode == "git":
         print(json.dumps(scan_git_repos()))
+    elif mode == "pull":
+        target = sys.argv[2] if len(sys.argv) > 2 else ""
+        print(json.dumps(pull_repo(target)))
     elif mode == "kill-port":
         target = sys.argv[2] if len(sys.argv) > 2 else ""
         print(json.dumps(kill_port(target)))

@@ -132,10 +132,11 @@ The shell runs these with `python3` and reads JSON from stdout.
 | `ai-quota.py` | Quota left per AI provider (Devin, Claude, Codex, Antigravity), read from the credentials and logs the CLIs already keep. Caches a summary only, in `~/.cache/quickshell-ai-quota.json`. | `--force` skips the cache, `--notify` notifies when a low quota resets | `DesktopDeckQuotaWidget`; `shell.qml` polls it every 5 minutes with both flags |
 | `app-launcher-scanner.py` | Indexes `.desktop` applications with launch frecency. | none (list), `launch <desktop id> <exec> <terminal true\|false>` | `AppLauncher` |
 | `battery-details.py` | Battery health and telemetry from `/sys/class/power_supply`. | | `BatteryWidget`, `DesktopBatteryWidget` |
-| `ci-status.py` | Latest GitHub Actions run of every local repo with a GitHub remote, through the `gh` CLI session. Looks in `~/Personal`, `~/Colgate-Palmolive` and `~/Projects`, one level deep or two. Cache: `~/.cache/quickshell-ci-status.json`, 300 s. | `get [--force]` | `DesktopCiWidget` |
+| `ci-status.py` | GitHub Actions state of every local repo with a GitHub remote, through the `gh` CLI session: the latest run of each workflow, reduced to the worst one. Finds repos with `git_repos.py`. Cache: `~/.cache/quickshell-ci-status.json`, 300 s. | `get [--force]` | `DesktopCiWidget` |
 | `desktop-widgets-helper.py` | Backend for the widget grid, photo widgets, notes, and the F1 and NBA data. Data in `~/.local/share/desktop-widgets/`. | `grid-get`, `grid-save <json>`, `grid-add`, `grid-remove`, `grid-move`, `grid-resize`, `grid-reset`; `photos-get`, `photos-next`, `photos-prev`, `photos-hide <id> <photo>`, `photos-unhide-last <id>`, `photos-unhide-all <id>`, `photos-pick-album`, `photos-pick-files`, `photos-set-folder`, `photos-set-albums`, `photos-toggle-album`, `photos-open-dolphin`, `photos-toggle-recursive`, `photos-toggle-shuffle`, `photos-set-fit`, `photos-set-interval`, `albums-list`; `notes-get`, `notes-save`; `f1-data`, `f1-calendar`, `nba-data` | `DesktopWidgetsOverlay`, `DesktopPhotoWidget`, `DesktopNotesWidget`, `DesktopF1Widget`, `DesktopNbaWidget`, `ClockWidget`, `desktop-widgets` |
-| `dev-env-status.py` | Listening dev ports and Docker containers, or the state of local git repos. | `ports` (default), `git`, `kill-port <port>`, `stop-container <id>` | `DesktopDevPortsWidget`, `DesktopGitWorkspaceWidget` |
+| `dev-env-status.py` | Listening dev ports and Docker containers, or the state of local git repos. | `ports` (default), `git`, `pull <path>` (fast-forward only), `kill-port <port>`, `stop-container <id>` | `DesktopDevPortsWidget`, `DesktopGitWorkspaceWidget` |
 | `disk-partitions.py` | Disks, partitions, swap and drive hardware. | | `StorageWidget` |
+| `git_repos.py` | Finds the local git repos in `~/Personal`, `~/Colgate-Palmolive` and `~/Projects`, up to four levels deep, except the names in `IGNORED_REPOS`; reads their GitHub slug. | module, not run directly | `ci-status.py`, `dev-env-status.py` |
 | `github-activity.py` | Pull requests, notifications (with an optional token in `~/.local/share/desktop-widgets/github_token`) and public activity. | `get` or `fetch` (forces a refresh), `[username]` | `DesktopGithubPrWidget` |
 | `github-contributions.py` | Contribution calendar for a year, cached. | `get` or `fetch`, `[username] [year]` | `DesktopGithubWidget`, clock popup GitHub page |
 | `leetcode-stats.py` | Public LeetCode profile and the daily challenge; 30-minute cache. | `get` or `fetch`, `[username]` | `DesktopLeetcodeWidget` |
@@ -150,8 +151,8 @@ The shell runs these with `python3` and reads JSON from stdout.
 
 ## Tests
 
-The unit tests cover `agent-status.py`, `ai-quota.py`, `ci-status.py` and the photo
-hiding in `desktop-widgets-helper.py`. `tests/_load.py` loads a hyphenated script as
+The unit tests cover `agent-status.py`, `ai-quota.py`, `ci-status.py`, `git_repos.py`,
+the git modes of `dev-env-status.py` and the photo hiding in `desktop-widgets-helper.py`. `tests/_load.py` loads a hyphenated script as
 a module. Run them from the repo root:
 
 ```bash
