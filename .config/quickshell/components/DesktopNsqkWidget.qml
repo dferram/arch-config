@@ -36,16 +36,6 @@ Rectangle {
         z: 1
     }
 
-    function findWrapper() {
-        let p = root.parent;
-        while (p) {
-            if (p.overlay !== undefined && p.startDrag !== undefined) return p;
-            if (p.wrapperRef !== undefined) return p.wrapperRef;
-            p = p.parent;
-        }
-        return null;
-    }
-    readonly property var wrapper: findWrapper()
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
 
     property color accent: "#f5d033" // Canal 600 CRT Gold
@@ -889,78 +879,12 @@ Rectangle {
     }
 
     // Drag Interaction Handler
-    MouseArea {
+    WidgetDragArea {
         id: dragArea
-        anchors.fill: parent
-        acceptedButtons: Qt.LeftButton
-        cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-        property real startScreenX: 0
-        property real startScreenY: 0
-        property bool isDragging: false
+        hoverEnabled: false
+        idleCursor: Qt.PointingHandCursor
 
-        onPressed: (mouse) => {
-            if (mouse.button !== Qt.LeftButton) return;
-            let w = root.wrapper || root.findWrapper();
-            let target = (w && w.parent) ? w.parent : null;
-            if (target) {
-                let pt = dragArea.mapToItem(target, mouse.x, mouse.y);
-                startScreenX = pt.x;
-                startScreenY = pt.y;
-            } else {
-                startScreenX = mouse.x;
-                startScreenY = mouse.y;
-            }
-            isDragging = false;
-        }
-
-        onPositionChanged: (mouse) => {
-            if (!pressed || (mouse.buttons & Qt.LeftButton) === 0) {
-                if (isDragging) {
-                    isDragging = false;
-                    let w = root.wrapper || root.findWrapper();
-                    if (w) w.endDrag();
-                }
-                return;
-            }
-            let w = root.wrapper || root.findWrapper();
-            let target = (w && w.parent) ? w.parent : null;
-            let curX = mouse.x;
-            let curY = mouse.y;
-            if (target) {
-                let pt = dragArea.mapToItem(target, mouse.x, mouse.y);
-                curX = pt.x;
-                curY = pt.y;
-            }
-            let dx = curX - startScreenX;
-            let dy = curY - startScreenY;
-
-            if (!isDragging && Math.hypot(dx, dy) > 5) {
-                isDragging = true;
-                if (w) w.startDrag(mouse.x, mouse.y);
-            }
-            if (isDragging && w) {
-                w.updateDrag(dx, dy);
-            }
-        }
-
-        onReleased: {
-            if (isDragging) {
-                let w = root.wrapper || root.findWrapper();
-                if (w) w.endDrag();
-                isDragging = false;
-            }
-        }
-
-        onCanceled: {
-            if (isDragging) {
-                let w = root.wrapper || root.findWrapper();
-                if (w) w.endDrag();
-                isDragging = false;
-            }
-        }
-
-        onClicked: (mouse) => {
-            if (mouse.button !== Qt.LeftButton || isDragging) return;
+        onTapped: (mouse) => {
             if (!readRemindersProc.running) readRemindersProc.running = true;
         }
     }

@@ -132,60 +132,12 @@ Rectangle {
         }
     }
 
-    function handleDragPress(item, mouse) {
-        if (mouse.button !== Qt.LeftButton) return;
-        let canvasPt = item.mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
-        item.startScreenX = canvasPt.x;
-        item.startScreenY = canvasPt.y;
-        item.isDragging = false;
-    }
-
-    function handleDragMove(item, mouse) {
-        if (!item.pressed || (mouse.buttons & Qt.LeftButton) === 0) {
-            if (item.isDragging) {
-                item.isDragging = false;
-                if (root.wrapper) root.wrapper.endDrag();
-            }
-            return;
-        }
-        let canvasPt = item.mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
-        let dx = canvasPt.x - item.startScreenX;
-        let dy = canvasPt.y - item.startScreenY;
-        if (!item.isDragging && Math.hypot(dx, dy) > 4) {
-            item.isDragging = true;
-            if (root.wrapper) root.wrapper.startDrag(mouse.x, mouse.y);
-        }
-        if (item.isDragging && root.wrapper) {
-            root.wrapper.updateDrag(dx, dy);
-        }
-    }
-
-    function handleDragEnd(item) {
-        if (item.isDragging) {
-            item.isDragging = false;
-            if (root.wrapper) root.wrapper.endDrag();
-        }
-    }
-
     // Drag, right-click menu, and click-to-refresh MouseArea (Sonoma grid integration)
-    MouseArea {
+    WidgetDragArea {
         id: hoverArea
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: isDragging ? Qt.ClosedHandCursor : (containsMouse ? Qt.PointingHandCursor : Qt.ArrowCursor)
-        acceptedButtons: Qt.LeftButton
+        idleCursor: containsMouse ? Qt.PointingHandCursor : Qt.ArrowCursor
 
-        property real startScreenX: 0
-        property real startScreenY: 0
-        property bool isDragging: false
-
-        onPressed: (mouse) => root.handleDragPress(hoverArea, mouse)
-        onPositionChanged: (mouse) => root.handleDragMove(hoverArea, mouse)
-        onReleased: root.handleDragEnd(hoverArea)
-        onCanceled: root.handleDragEnd(hoverArea)
-
-        onClicked: (mouse) => {
-            if (mouse.button !== Qt.LeftButton || isDragging) return;
+        onTapped: (mouse) => {
             if (root.wrapper && root.wrapper.overlay && root.wrapper.overlay.showGridGuide) return;
             root.refreshData(true);
         }
@@ -417,21 +369,10 @@ Rectangle {
                     }
                 }
 
-                MouseArea {
+                WidgetDragArea {
                     id: iconMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton
-                    cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-                    property real startScreenX: 0
-                    property real startScreenY: 0
-                    property bool isDragging: false
-                    onPressed: (mouse) => root.handleDragPress(iconMa, mouse)
-                    onPositionChanged: (mouse) => root.handleDragMove(iconMa, mouse)
-                    onReleased: root.handleDragEnd(iconMa)
-                    onCanceled: root.handleDragEnd(iconMa)
-                    onClicked: (mouse) => {
-                        if (mouse.button !== Qt.LeftButton || isDragging) return;
+                    idleCursor: Qt.PointingHandCursor
+                    onTapped: (mouse) => {
                         Quickshell.execDetached(["xdg-open", "https://leetcode.com/u/" + root.username]);
                     }
                 }
@@ -654,21 +595,10 @@ Rectangle {
                 }
             }
 
-            MouseArea {
+            WidgetDragArea {
                 id: dailyMa
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton
-                cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-                property real startScreenX: 0
-                property real startScreenY: 0
-                property bool isDragging: false
-                onPressed: (mouse) => root.handleDragPress(dailyMa, mouse)
-                onPositionChanged: (mouse) => root.handleDragMove(dailyMa, mouse)
-                onReleased: root.handleDragEnd(dailyMa)
-                onCanceled: root.handleDragEnd(dailyMa)
-                onClicked: (mouse) => {
-                    if (mouse.button !== Qt.LeftButton || isDragging) return;
+                idleCursor: Qt.PointingHandCursor
+                onTapped: (mouse) => {
                     Quickshell.execDetached(["xdg-open", root.dailyUrl]);
                 }
             }

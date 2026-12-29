@@ -44,17 +44,6 @@ Rectangle {
     readonly property var viewNames: ["Month", "Day"]
     readonly property string viewCachePath: Quickshell.env("HOME") + "/.cache/quickshell-calendar-view"
 
-    function findWrapper() {
-        let p = root.parent;
-        while (p) {
-            if (p.overlay !== undefined && p.startDrag !== undefined) return p;
-            if (p.wrapperRef !== undefined) return p.wrapperRef;
-            p = p.parent;
-        }
-        return null;
-    }
-    readonly property var wrapper: findWrapper()
-
     Process {
         id: loadViewProc
         command: ["cat", root.viewCachePath]
@@ -107,60 +96,12 @@ Rectangle {
     readonly property var dayLabels: ["S", "M", "T", "W", "T", "F", "S"]
 
     // Drag & Click-to-Cycle-Style MouseArea
-    MouseArea {
+    WidgetDragArea {
         id: bgMouseArea
-        anchors.fill: parent
         z: 10
-        hoverEnabled: true
-        cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton
+        idleCursor: Qt.PointingHandCursor
 
-        property real startScreenX: 0
-        property real startScreenY: 0
-        property bool isDragging: false
-
-        onPressed: (mouse) => {
-            if (mouse.button !== Qt.LeftButton) return;
-            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
-            startScreenX = canvasPt.x;
-            startScreenY = canvasPt.y;
-            isDragging = false;
-        }
-
-        onPositionChanged: (mouse) => {
-            if (!bgMouseArea.pressed || (mouse.buttons & Qt.LeftButton) === 0) {
-                if (isDragging) {
-                    isDragging = false;
-                    if (root.wrapper) root.wrapper.endDrag();
-                }
-                return;
-            }
-            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
-            let dx = canvasPt.x - startScreenX;
-            let dy = canvasPt.y - startScreenY;
-            if (!isDragging && Math.hypot(dx, dy) > 4) {
-                isDragging = true;
-                if (root.wrapper) root.wrapper.startDrag(mouse.x, mouse.y);
-            }
-            if (isDragging && root.wrapper) root.wrapper.updateDrag(dx, dy);
-        }
-
-        onReleased: {
-            if (isDragging) {
-                isDragging = false;
-                if (root.wrapper) root.wrapper.endDrag();
-            }
-        }
-
-        onCanceled: {
-            if (isDragging) {
-                isDragging = false;
-                if (root.wrapper) root.wrapper.endDrag();
-            }
-        }
-
-        onClicked: (mouse) => {
-            if (mouse.button !== Qt.LeftButton || isDragging) return;
+        onTapped: (mouse) => {
             root.toggleViewMode();
             if (!loadViewProc.running) loadViewProc.running = true;
         }

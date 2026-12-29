@@ -35,16 +35,6 @@ Rectangle {
 
     Behavior on border.color { ColorAnimation { duration: 180 } }
 
-    function findWrapper() {
-        let p = root.parent;
-        while (p) {
-            if (p.overlay !== undefined && p.startDrag !== undefined) return p;
-            if (p.wrapperRef !== undefined) return p.wrapperRef;
-            p = p.parent;
-        }
-        return null;
-    }
-    readonly property var wrapper: findWrapper()
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
 
     // Keyboard state (read-only reflection from keyboard 0xb6 config block)
@@ -101,60 +91,11 @@ Rectangle {
     }
 
     // Background drag & right-click menu MouseArea
-    MouseArea {
+    WidgetDragArea {
         id: hoverArea
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        acceptedButtons: Qt.LeftButton
         z: 0
 
-        property real startScreenX: 0
-        property real startScreenY: 0
-        property bool isDragging: false
-
-        onPressed: (mouse) => {
-            if (mouse.button !== Qt.LeftButton) return;
-            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
-            startScreenX = canvasPt.x;
-            startScreenY = canvasPt.y;
-            isDragging = false;
-        }
-
-        onPositionChanged: (mouse) => {
-            if (!hoverArea.pressed || (mouse.buttons & Qt.LeftButton) === 0) {
-                if (isDragging) {
-                    isDragging = false;
-                    if (root.wrapper) root.wrapper.endDrag();
-                }
-                return;
-            }
-            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
-            let dx = canvasPt.x - startScreenX;
-            let dy = canvasPt.y - startScreenY;
-            if (!isDragging && Math.hypot(dx, dy) > 4) {
-                isDragging = true;
-                if (root.wrapper) root.wrapper.startDrag(mouse.x, mouse.y);
-            }
-            if (isDragging && root.wrapper) root.wrapper.updateDrag(dx, dy);
-        }
-
-        onReleased: {
-            if (isDragging) {
-                isDragging = false;
-                if (root.wrapper) root.wrapper.endDrag();
-            }
-        }
-
-        onCanceled: {
-            if (isDragging) {
-                isDragging = false;
-                if (root.wrapper) root.wrapper.endDrag();
-            }
-        }
-
-        onClicked: (mouse) => {
-            if (mouse.button !== Qt.LeftButton || isDragging) return;
+        onTapped: (mouse) => {
             if (!statusProc.running) statusProc.running = true;
         }
     }

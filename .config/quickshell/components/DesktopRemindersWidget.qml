@@ -23,7 +23,6 @@ Rectangle {
     border.width: widgetTheme === "retro" ? 0 : 1
     clip: true
 
-    readonly property var wrapper: (root.parent && root.parent.parent && root.parent.parent.startDrag) ? root.parent.parent : null
     property var monthReminders: []
     property int currentMonthCount: 0
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
@@ -271,56 +270,8 @@ Rectangle {
             Layout.preferredWidth: Math.max(52, Math.min(82, Math.round(root.width * 0.24)))
             Layout.fillHeight: true
 
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                property real startScreenX: 0
-                property real startScreenY: 0
-                property bool isDragging: false
-
-                onPressed: (mouse) => {
-                    if (mouse.button !== Qt.LeftButton) return;
-                    let targetParent = (root.wrapper && root.wrapper.parent) ? root.wrapper.parent : root.parent;
-                    let pt = mapToItem(targetParent, mouse.x, mouse.y);
-                    startScreenX = pt.x;
-                    startScreenY = pt.y;
-                    isDragging = false;
-                }
-                onPositionChanged: (mouse) => {
-                    if (!pressed || (mouse.buttons & Qt.LeftButton) === 0) {
-                        if (isDragging) {
-                            isDragging = false;
-                            if (root.wrapper) root.wrapper.endDrag();
-                        }
-                        return;
-                    }
-                    let targetParent = (root.wrapper && root.wrapper.parent) ? root.wrapper.parent : root.parent;
-                    let pt = mapToItem(targetParent, mouse.x, mouse.y);
-                    let dx = pt.x - startScreenX;
-                    let dy = pt.y - startScreenY;
-                    if (!isDragging && Math.hypot(dx, dy) > 4) {
-                        isDragging = true;
-                        if (root.wrapper) root.wrapper.startDrag(mouse.x, mouse.y);
-                    }
-                    if (isDragging && root.wrapper) {
-                        root.wrapper.updateDrag(dx, dy);
-                    }
-                }
-                onReleased: {
-                    if (isDragging && root.wrapper) {
-                        isDragging = false;
-                        root.wrapper.endDrag();
-                    }
-                }
-                onCanceled: {
-                    if (isDragging && root.wrapper) {
-                        isDragging = false;
-                        root.wrapper.endDrag();
-                    }
-                }
-                onClicked: (mouse) => {
-                    if (mouse.button !== Qt.LeftButton || isDragging) return;
+            WidgetDragArea {
+                onTapped: (mouse) => {
                     root.cycleViewMode();
                     if (!readRemindersProc.running) readRemindersProc.running = true;
                 }

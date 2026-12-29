@@ -732,17 +732,13 @@ Item {
         }
     }
 
-    MouseArea {
+    WidgetDragArea {
         id: photoMouseArea
-        anchors.fill: parent
         hoverEnabled: false
-        cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.ArrowCursor
+        idleCursor: Qt.ArrowCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         z: 2
 
-        property real startScreenX: 0
-        property real startScreenY: 0
-        property bool isDragging: false
         property bool dismissedMenu: false
 
         onPressed: (mouse) => {
@@ -754,37 +750,6 @@ Item {
                     root.menuOpen = true;
                 }
                 return;
-            }
-            if (mouse.button !== Qt.LeftButton) return;
-            let targetParent = (root.wrapper && root.wrapper.parent) ? root.wrapper.parent : root.parent;
-            let pt = mapToItem(targetParent, mouse.x, mouse.y);
-            startScreenX = pt.x;
-            startScreenY = pt.y;
-            isDragging = false;
-        }
-
-        onPositionChanged: (mouse) => {
-            if (!photoMouseArea.pressed || (mouse.buttons & Qt.LeftButton) === 0) {
-                if (isDragging) {
-                    isDragging = false;
-                    if (root.wrapper) root.wrapper.endDrag();
-                }
-                return;
-            }
-
-            let targetParent = (root.wrapper && root.wrapper.parent) ? root.wrapper.parent : root.parent;
-            let pt = mapToItem(targetParent, mouse.x, mouse.y);
-            let dx = pt.x - startScreenX;
-            let dy = pt.y - startScreenY;
-
-            if (!isDragging && Math.hypot(dx, dy) > 4) {
-                isDragging = true;
-                if (root.wrapper) {
-                    root.wrapper.startDrag(mouse.x, mouse.y);
-                }
-            }
-            if (isDragging && root.wrapper) {
-                root.wrapper.updateDrag(dx, dy);
             }
         }
 
@@ -798,12 +763,8 @@ Item {
         onReleased: (mouse) => {
             if (mouse.button !== Qt.LeftButton) return;
             dismissedMenu = false;
-            if (isDragging) {
-                isDragging = false;
+            if (dragged) {
                 root.menuOpen = false;
-                if (root.wrapper) {
-                    root.wrapper.endDrag();
-                }
             } else if (root.menuOpen) {
                 root.menuOpen = false;
                 dismissedMenu = true;
@@ -813,15 +774,8 @@ Item {
             }
         }
 
-        onCanceled: {
-            if (isDragging) {
-                isDragging = false;
-                if (root.wrapper) root.wrapper.endDrag();
-            }
-        }
-
-        onClicked: (mouse) => {
-            if (mouse.button !== Qt.LeftButton || isDragging || dismissedMenu) return;
+        onTapped: (mouse) => {
+            if (dismissedMenu) return;
             if (!loadAlbumProc.running) loadAlbumProc.running = true;
         }
     }

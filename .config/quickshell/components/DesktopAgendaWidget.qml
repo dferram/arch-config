@@ -151,59 +151,11 @@ Rectangle {
     }
 
     // Drag & right-click menu MouseArea
-    MouseArea {
+    WidgetDragArea {
         id: hoverArea
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: isDragging ? Qt.ClosedHandCursor : (containsMouse ? Qt.PointingHandCursor : Qt.ArrowCursor)
-        acceptedButtons: Qt.LeftButton
+        idleCursor: containsMouse ? Qt.PointingHandCursor : Qt.ArrowCursor
 
-        property real startScreenX: 0
-        property real startScreenY: 0
-        property bool isDragging: false
-
-        onPressed: (mouse) => {
-            if (mouse.button !== Qt.LeftButton) return;
-            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
-            startScreenX = canvasPt.x;
-            startScreenY = canvasPt.y;
-            isDragging = false;
-        }
-
-        onPositionChanged: (mouse) => {
-            if (!hoverArea.pressed || (mouse.buttons & Qt.LeftButton) === 0) {
-                if (isDragging) {
-                    isDragging = false;
-                    if (root.wrapper) root.wrapper.endDrag();
-                }
-                return;
-            }
-            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
-            let dx = canvasPt.x - startScreenX;
-            let dy = canvasPt.y - startScreenY;
-            if (!isDragging && Math.hypot(dx, dy) > 4) {
-                isDragging = true;
-                if (root.wrapper) root.wrapper.startDrag(mouse.x, mouse.y);
-            }
-            if (isDragging && root.wrapper) root.wrapper.updateDrag(dx, dy);
-        }
-
-        onReleased: {
-            if (isDragging) {
-                isDragging = false;
-                if (root.wrapper) root.wrapper.endDrag();
-            }
-        }
-
-        onCanceled: {
-            if (isDragging) {
-                isDragging = false;
-                if (root.wrapper) root.wrapper.endDrag();
-            }
-        }
-
-        onClicked: (mouse) => {
-            if (mouse.button !== Qt.LeftButton || isDragging) return;
+        onTapped: (mouse) => {
             if (root.wrapper && root.wrapper.overlay && root.wrapper.overlay.showGridGuide) return;
             root.fetchToday();
         }

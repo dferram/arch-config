@@ -42,16 +42,6 @@ Rectangle {
         retroHeaderBot: "#152b48"
     }
 
-    function findWrapper() {
-        let p = root.parent;
-        while (p) {
-            if (p.overlay !== undefined && p.startDrag !== undefined) return p;
-            if (p.wrapperRef !== undefined) return p.wrapperRef;
-            p = p.parent;
-        }
-        return null;
-    }
-    readonly property var wrapper: findWrapper()
     readonly property string nbaSvg: Quickshell.shellPath("icons/nba.svg")
     property string payloadStage: "regular"
     readonly property string nbaStage: {
@@ -615,85 +605,15 @@ Rectangle {
             }
 
             // Left/Right half click navigation + drag support
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton
+            WidgetDragArea {
+                idleCursor: Qt.PointingHandCursor
 
-                property real startScreenX: 0
-                property real startScreenY: 0
-                property bool isDragging: false
-
-                onPressed: (mouse) => {
-                    if (mouse.button !== Qt.LeftButton) return;
-                    let w = root.wrapper || root.findWrapper();
-                    let target = (w && w.parent) ? w.parent : null;
-                    if (target) {
-                        let pt = mapToItem(target, mouse.x, mouse.y);
-                        startScreenX = pt.x;
-                        startScreenY = pt.y;
+                onTapped: (mouse) => {
+                    if (mouse.x < matchupBox.width * 0.5) {
+                        root.switchGame(-1);
                     } else {
-                        startScreenX = mouse.x;
-                        startScreenY = mouse.y;
+                        root.switchGame(1);
                     }
-                    isDragging = false;
-                }
-
-                onPositionChanged: (mouse) => {
-                    if (!pressed || (mouse.buttons & Qt.LeftButton) === 0) {
-                        if (isDragging) {
-                            isDragging = false;
-                            let w = root.wrapper || root.findWrapper();
-                            if (w) w.endDrag();
-                        }
-                        return;
-                    }
-                    let w = root.wrapper || root.findWrapper();
-                    let target = (w && w.parent) ? w.parent : null;
-                    let curX = mouse.x;
-                    let curY = mouse.y;
-                    if (target) {
-                        let pt = mapToItem(target, mouse.x, mouse.y);
-                        curX = pt.x;
-                        curY = pt.y;
-                    }
-                    let dx = curX - startScreenX;
-                    let dy = curY - startScreenY;
-
-                    if (!isDragging && Math.hypot(dx, dy) > 5) {
-                        isDragging = true;
-                        if (w) w.startDrag(mouse.x, mouse.y);
-                    }
-                    if (isDragging && w) {
-                        w.updateDrag(dx, dy);
-                    }
-                }
-
-                onReleased: (mouse) => {
-                    let w = root.wrapper || root.findWrapper();
-                    if (isDragging) {
-                        isDragging = false;
-                        if (w) w.endDrag();
-                    } else if (mouse.button === Qt.LeftButton) {
-                        if (mouse.x < matchupBox.width * 0.5) {
-                            root.switchGame(-1);
-                        } else {
-                            root.switchGame(1);
-                        }
-                    }
-                }
-
-                onCanceled: {
-                    if (isDragging) {
-                        isDragging = false;
-                        let w = root.wrapper || root.findWrapper();
-                        if (w) w.endDrag();
-                    }
-                }
-
-                onClicked: (mouse) => {
-                    if (mouse.button !== Qt.LeftButton || isDragging) return;
                     if (!nbaProc.running) nbaProc.running = true;
                 }
             }
@@ -849,79 +769,13 @@ Rectangle {
     }
 
     // Background Drag / Interaction MouseArea
-    MouseArea {
+    WidgetDragArea {
         id: bgDragArea
-        anchors.fill: parent
         z: 1
-        hoverEnabled: true
-        cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton
+        idleCursor: Qt.PointingHandCursor
 
-        property real startScreenX: 0
-        property real startScreenY: 0
-        property bool isDragging: false
-
-        onPressed: (mouse) => {
-            if (mouse.button !== Qt.LeftButton) return;
-            let w = root.wrapper || root.findWrapper();
-            let target = (w && w.parent) ? w.parent : null;
-            if (target) {
-                let pt = bgDragArea.mapToItem(target, mouse.x, mouse.y);
-                startScreenX = pt.x;
-                startScreenY = pt.y;
-            } else {
-                startScreenX = mouse.x;
-                startScreenY = mouse.y;
-            }
-            isDragging = false;
-        }
-
-        onPositionChanged: (mouse) => {
-            if (!bgDragArea.pressed || (mouse.buttons & Qt.LeftButton) === 0) {
-                if (isDragging) {
-                    isDragging = false;
-                    let w = root.wrapper || root.findWrapper();
-                    if (w) w.endDrag();
-                }
-                return;
-            }
-            let w = root.wrapper || root.findWrapper();
-            let target = (w && w.parent) ? w.parent : null;
-            let curX = mouse.x;
-            let curY = mouse.y;
-            if (target) {
-                let pt = bgDragArea.mapToItem(target, mouse.x, mouse.y);
-                curX = pt.x;
-                curY = pt.y;
-            }
-            let dx = curX - startScreenX;
-            let dy = curY - startScreenY;
-
-            if (!isDragging && Math.hypot(dx, dy) > 5) {
-                isDragging = true;
-                if (w) w.startDrag(mouse.x, mouse.y);
-            }
-            if (isDragging && w) {
-                w.updateDrag(dx, dy);
-            }
-        }
-
-        onReleased: (mouse) => {
-            let w = root.wrapper || root.findWrapper();
-            if (isDragging) {
-                isDragging = false;
-                if (w) w.endDrag();
-            } else if (mouse.button === Qt.LeftButton) {
-                Quickshell.execDetached(["xdg-open", "https://www.nba.com/games"]);
-            }
-        }
-
-        onCanceled: {
-            if (isDragging) {
-                isDragging = false;
-                let w = root.wrapper || root.findWrapper();
-                if (w) w.endDrag();
-            }
+        onTapped: (mouse) => {
+            Quickshell.execDetached(["xdg-open", "https://www.nba.com/games"]);
         }
     }
 

@@ -34,17 +34,6 @@ Rectangle {
         retroHeaderBot: "#052e16"
     }
 
-    function findWrapper() {
-        let p = root.parent;
-        while (p) {
-            if (p.overlay !== undefined && p.startDrag !== undefined) return p;
-            if (p.wrapperRef !== undefined) return p.wrapperRef;
-            p = p.parent;
-        }
-        return null;
-    }
-    readonly property var wrapper: findWrapper()
-
     property var stockList: []
     property var fxList: []
     property string updatedAt: ""
@@ -91,50 +80,16 @@ Rectangle {
         return v.toFixed(v >= 10 ? 2 : 4);
     }
 
-    MouseArea {
+    WidgetDragArea {
         id: hoverArea
-        anchors.fill: parent
-        hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-        property real startX: 0
-        property real startY: 0
-        property bool isDragging: false
-        property bool dragged: false
+        idleCursor: Qt.PointingHandCursor
         onPressed: (mouse) => {
-            dragged = false;
-            if (mouse.button === Qt.RightButton) {
-                let w = root.wrapper || root.findWrapper();
-                if (w && w.overlay && w.overlay.openContextMenu) w.overlay.openContextMenu(w);
-                return;
-            }
-            let w = root.wrapper || root.findWrapper();
-            let target = (w && w.parent) ? w.parent : null;
-            if (target) {
-                let pt = hoverArea.mapToItem(target, mouse.x, mouse.y);
-                startX = pt.x; startY = pt.y;
-            } else { startX = mouse.x; startY = mouse.y; }
-            isDragging = false;
-        }
-        onPositionChanged: (mouse) => {
-            if (!pressed || (mouse.buttons & Qt.LeftButton) === 0) {
-                if (isDragging) { isDragging = false; let w = root.wrapper || root.findWrapper(); if (w) w.endDrag(); }
-                return;
-            }
-            let w = root.wrapper || root.findWrapper();
-            let target = (w && w.parent) ? w.parent : null;
-            let cx = mouse.x, cy = mouse.y;
-            if (target) { let pt = hoverArea.mapToItem(target, mouse.x, mouse.y); cx = pt.x; cy = pt.y; }
-            let dx = cx - startX, dy = cy - startY;
-            if (!isDragging && Math.hypot(dx, dy) > 5) { isDragging = true; dragged = true; if (w) w.startDrag(mouse.x, mouse.y); }
-            if (isDragging && w) w.updateDrag(dx, dy);
-        }
-        onReleased: {
-            if (isDragging) { let w = root.wrapper || root.findWrapper(); if (w) w.endDrag(); isDragging = false; }
+            if (mouse.button === Qt.RightButton && wrapper && wrapper.overlay && wrapper.overlay.openContextMenu) wrapper.overlay.openContextMenu(wrapper);
         }
         // A click on the header refreshes the feed
-        onClicked: (mouse) => {
-            if (mouse.button === Qt.LeftButton && !dragged && mouse.y <= 44 && !feedProc.running) feedProc.running = true;
+        onTapped: (mouse) => {
+            if (mouse.y <= 44 && !feedProc.running) feedProc.running = true;
         }
     }
 

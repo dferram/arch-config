@@ -11,16 +11,6 @@ Item {
     implicitWidth: 448
     implicitHeight: 207
 
-    function findWrapper() {
-        let p = root.parent;
-        while (p) {
-            if (p.overlay !== undefined && p.startDrag !== undefined) return p;
-            if (p.wrapperRef !== undefined) return p.wrapperRef;
-            p = p.parent;
-        }
-        return null;
-    }
-    readonly property var wrapper: findWrapper()
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
 
     readonly property string defaultPosterPath: "file://" + Quickshell.shellPath("assets/spiderverse-bg.jpg")
@@ -545,61 +535,13 @@ Item {
         }
 
         // Drag Handler
-        MouseArea {
+        WidgetDragArea {
             id: dragArea
-            anchors.fill: parent
-            acceptedButtons: Qt.LeftButton
-            cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+            hoverEnabled: false
+            idleCursor: Qt.PointingHandCursor
             z: 10
-            property real startScreenX: 0
-            property real startScreenY: 0
-            property bool isDragging: false
 
-            onPressed: (mouse) => {
-                if (mouse.button !== Qt.LeftButton) return;
-                let w = root.wrapper || root.findWrapper();
-                let target = (w && w.parent) ? w.parent : null;
-                if (target) {
-                    let pt = dragArea.mapToItem(target, mouse.x, mouse.y);
-                    startScreenX = pt.x;
-                    startScreenY = pt.y;
-                } else {
-                    startScreenX = mouse.x;
-                    startScreenY = mouse.y;
-                }
-                isDragging = false;
-            }
-            onPositionChanged: (mouse) => {
-                if (!dragArea.pressed) return;
-                let w = root.wrapper || root.findWrapper();
-                let target = (w && w.parent) ? w.parent : null;
-                let dx, dy;
-                if (target) {
-                    let pt = dragArea.mapToItem(target, mouse.x, mouse.y);
-                    dx = pt.x - startScreenX;
-                    dy = pt.y - startScreenY;
-                } else {
-                    dx = mouse.x - startScreenX;
-                    dy = mouse.y - startScreenY;
-                }
-                if (!isDragging && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
-                    isDragging = true;
-                    if (w && w.startDrag) w.startDrag(mouse.x, mouse.y);
-                }
-                if (isDragging && w && w.updateDrag) w.updateDrag(dx, dy);
-            }
-            onReleased: {
-                let w = root.wrapper || root.findWrapper();
-                if (isDragging && w && w.endDrag) w.endDrag();
-                isDragging = false;
-            }
-            onCanceled: {
-                let w = root.wrapper || root.findWrapper();
-                if (isDragging && w && w.endDrag) w.endDrag();
-                isDragging = false;
-            }
-            onClicked: (mouse) => {
-                if (mouse.button !== Qt.LeftButton || isDragging) return;
+            onTapped: (mouse) => {
                 if (!readRemindersProc.running) readRemindersProc.running = true;
             }
         }
