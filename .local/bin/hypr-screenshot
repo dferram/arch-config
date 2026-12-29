@@ -48,7 +48,7 @@ grab_frames() {
     [ -n "$mons" ] || return 1
     while IFS= read -r mon; do
         if [ -n "$mon" ]; then
-            timeout 2 grim -t ppm -o "$mon" "/tmp/.shot_freeze_${FREEZE_TOKEN}_${mon}.ppm" 2>/dev/null || rm -f "/tmp/.shot_freeze_${FREEZE_TOKEN}_${mon}.ppm" &
+            (umask 077; timeout 2 grim -t ppm -o "$mon" "/tmp/.shot_freeze_${FREEZE_TOKEN}_${mon}.ppm" 2>/dev/null || rm -f "/tmp/.shot_freeze_${FREEZE_TOKEN}_${mon}.ppm") &
         fi
     done <<< "$mons"
     wait

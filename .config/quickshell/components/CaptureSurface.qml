@@ -234,7 +234,7 @@ Item {
                         selected: root.kind === "record"
                         isRetro: root.isRetro
                         isLight: root.isLight
-                        iconColor: root.kind === "record" ? theme.red : "#ffffff"
+                        iconColor: root.kind === "record" && !root.isRetro ? theme.red : "#ffffff"
                         onClicked: root.kindChosen("record")
                     }
                 }

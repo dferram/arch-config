@@ -43,10 +43,16 @@ def check(value, detail="", state="ok", keys=()):
 
 
 def check_services():
-    units = []
+    units, errors = [], []
     for scope in ((), ("--user",)):
-        for unit in json.loads(run("systemctl", *scope, "--failed", "--output=json")):
-            units.append(unit["unit"].removesuffix(".service"))
+        try:
+            failed = json.loads(run("systemctl", *scope, "--failed", "--output=json"))
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as e:
+            errors.append(e)
+            continue
+        units += [unit["unit"].removesuffix(".service") for unit in failed]
+    if errors and not units:
+        raise errors[0]
     if not units:
         return check("All running")
     return check(f"{len(units)} failed", ", ".join(units), "bad", units)

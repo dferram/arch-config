@@ -31,8 +31,9 @@ Scope {
         }
     }
 
-    // Clears a state left by a recorder that died with the session, and creates the file to watch
+    // Clears a state left by a recorder that died, and creates the file to watch
     Process {
+        id: statusProc
         command: [Paths.bin + "hypr-record", "status"]
         running: true
         onExited: file.reload()
@@ -43,5 +44,12 @@ Scope {
         repeat: true
         running: state.recording
         onTriggered: state.now = Date.now()
+    }
+
+    Timer {
+        interval: 10000
+        repeat: true
+        running: state.recording
+        onTriggered: statusProc.running = true
     }
 }

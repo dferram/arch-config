@@ -585,7 +585,7 @@ Column {
                             ? (retro ? (theme.isLight ? "#e8eef9" : "#22314a") : Qt.rgba(page.accent.r, page.accent.g, page.accent.b, 0.22))
                             : (sndMa.containsMouse ? (retro ? (theme.isLight ? "#eef2f8" : "#1d293a") : theme.surfaceHover) : (retro ? (theme.isLight ? "#f8fafc" : "#101824") : theme.surface))
                         border.color: isSel ? (retro ? (theme.isLight ? "#8ba3cc" : "#3a5a8c") : page.accent) : (retro ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle)
-                        border.width: 1
+                        border.width: retro ? 1 : 0
 
                         Text {
                             id: sndTxt
@@ -720,7 +720,7 @@ Column {
                 id: chip
                 required property var modelData
                 height: 26
-                width: chipLabel.width + chipTime.implicitWidth + 32
+                width: chipLabel.width + chipTime.implicitWidth + 20
                 radius: page.retro ? 6 : 13
                 color: page.retro && chipHover.hovered ? (theme.isLight ? "#eef2f8" : "#1d293a")
                     : (chipHover.hovered ? theme.surfaceHover : page.cardColor)
@@ -756,6 +756,7 @@ Column {
                     anchors.left: chipLabel.right
                     anchors.verticalCenter: parent.verticalCenter
                     text: " · " + page.formatDuration(chip.modelData.totalSec)
+                    opacity: chipHover.hovered ? 0 : 1
                     color: page.mutedColor
                     font.family: theme.fontFamily
                     font.pixelSize: 11

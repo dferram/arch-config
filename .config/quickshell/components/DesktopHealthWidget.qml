@@ -105,16 +105,8 @@ Rectangle {
                 Layout.preferredHeight: 22
                 radius: 6
                 gradient: Gradient {
-                    GradientStop {
-                        position: 0.0
-                        color: root.hasBad ? "#ff6b5e"
-                            : (root.issueCount > 0 ? "#f7c948" : (root.isLight ? "#6e93c2" : "#5a6b82"))
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: root.hasBad ? "#c9302c"
-                            : (root.issueCount > 0 ? "#c98a12" : (root.isLight ? "#4c70a1" : "#33415a"))
-                    }
+                    GradientStop { position: 0.0; color: root.isLight ? "#6e93c2" : "#5a6b82" }
+                    GradientStop { position: 1.0; color: root.isLight ? "#4c70a1" : "#33415a" }
                 }
                 border.color: Qt.rgba(0, 0, 0, 0.55)
                 border.width: 1

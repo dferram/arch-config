@@ -78,6 +78,7 @@ sudo pacman -S --needed man-db man-pages pkgfile powertop
 
 install_cfg etc/modules-load.d/ntsync.conf                 /etc/modules-load.d/ntsync.conf
 install_cfg etc/systemd/system/powertop-autotune.service   /etc/systemd/system/powertop-autotune.service
+install_cfg etc/systemd/system/pkgfile-update.service.d/10-retry.conf /etc/systemd/system/pkgfile-update.service.d/10-retry.conf
 install_cfg etc/NetworkManager/conf.d/90-wifi-powersave.conf /etc/NetworkManager/conf.d/90-wifi-powersave.conf
 
 # ---------------------------------------------------------------------------

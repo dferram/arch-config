@@ -20,7 +20,7 @@ cleanup_files() {
         fi
         rm -f "$STATE_FILE"
     fi
-    rm -f /tmp/.shot_freeze_*.ppm
+    find /tmp -maxdepth 1 -name '.shot_freeze_*.ppm' -mmin +2 -delete 2>/dev/null
 }
 
 freeze_on() {

@@ -124,16 +124,8 @@ Rectangle {
                 Layout.preferredHeight: 22
                 radius: 6
                 gradient: Gradient {
-                    GradientStop {
-                        position: 0.0
-                        color: root.downCount > 0 ? "#ff6b5e"
-                            : (root.slowCount > 0 ? "#f7c948" : (root.isLight ? "#6e93c2" : "#5a6b82"))
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: root.downCount > 0 ? "#c9302c"
-                            : (root.slowCount > 0 ? "#c98a12" : (root.isLight ? "#4c70a1" : "#33415a"))
-                    }
+                    GradientStop { position: 0.0; color: root.isLight ? "#6e93c2" : "#5a6b82" }
+                    GradientStop { position: 1.0; color: root.isLight ? "#4c70a1" : "#33415a" }
                 }
                 border.color: Qt.rgba(0, 0, 0, 0.55)
                 border.width: 1
@@ -238,7 +230,7 @@ Rectangle {
                 readonly property bool certExpiring: typeof modelData.certDays === "number" && modelData.certDays <= 14
                 width: ListView.view.width
                 // Whole rows only: the rest scroll
-                height: Math.min(40, ListView.view.height / Math.min(root.sitesList.length, Math.floor(ListView.view.height / 34)))
+                height: Math.min(40, ListView.view.height / Math.min(root.sitesList.length, Math.max(1, Math.floor(ListView.view.height / 34))))
 
                 Rectangle {
                     width: parent.width
@@ -299,8 +291,9 @@ Rectangle {
                                 font.weight: Font.DemiBold
                             }
 
-                            // Recent checks, newest on the right; down and slow stand taller
+                            // Recent checks, newest on the right, once one of them was down or slow
                             Row {
+                                visible: (siteRow.modelData.history || []).some(ms => ms < 0 || ms > 2000)
                                 Layout.alignment: Qt.AlignVCenter
                                 spacing: 2
 

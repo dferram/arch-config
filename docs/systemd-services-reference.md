@@ -52,6 +52,7 @@ is written to be re-run safely, and is separate from `install.sh`.
 | `udev/rules.d/99-power-profile.rules` | `/etc/udev/rules.d/` | Charger plugged in → `powerprofilesctl set balanced`; on battery → `power-saver`. |
 | `xdg/reflector/reflector.conf` | `/etc/xdg/reflector/` | Mirrors from Mexico and the United States, HTTPS, synced in the last 12 h, the 10 fastest of the 20 most recent. |
 | `systemd/system/reflector.service.d/10-retry.conf` | `/etc/systemd/system/reflector.service.d/` | Retries every 2 minutes, up to 6 starts in 30 minutes, when the refresh runs before the network is up. |
+| `systemd/system/pkgfile-update.service.d/10-retry.conf` | `/etc/systemd/system/pkgfile-update.service.d/` | The same retries for the `pkgfile` database. |
 | `default/earlyoom` | `/etc/default/` | `earlyoom` ends the largest single process below 5 % available RAM and 60 % free swap (zram full), browsers and Node first; Hyprland, Quickshell, kitty and audio are avoided. |
 | `modules-load.d/ntsync.conf` | `/etc/modules-load.d/` | Loads the `ntsync` module (Wine/Proton). |
 | `systemd/system/powertop-autotune.service` | `/etc/systemd/system/` | `powertop --auto-tune` once at boot. |

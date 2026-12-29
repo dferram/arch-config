@@ -40,7 +40,8 @@ Component paths below are relative to `.config/quickshell/`.
 - Per screen (`Variants` over `Quickshell.screens`): the bar window, a
   `FreezeOverlay`, a `CaptureOverlay` and a `DesktopWidgetsOverlay`.
 - The theme state (`widgetTheme`, `widgetColorMode`) and the IPC handlers.
-- A background poll of `scripts/ai-quota.py --force --notify` every 5 minutes.
+- Background polls every 5 minutes of `scripts/ai-quota.py --force --notify`,
+  `scripts/deploy-status.py get --notify` and `scripts/health-status.py get --notify`.
 
 Two more windows run as separate Quickshell processes: `settings_hub.qml`
 (`settings`) and `battery_sounds_picker.qml` (`notif-sounds`).

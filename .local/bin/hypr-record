@@ -61,13 +61,16 @@ finalise() {
     if [ "$(state_get file)" = "$file" ]; then
         clear_state
     fi
-    if [ ! -s "$THUMB" ]; then
+    # A bare MP4 header is under 1 KB
+    if [ "$(stat -c %s "$file" 2>/dev/null || echo 0)" -lt 1024 ]; then
         rm -f "$file"
         notify "Recording failed" "Nothing was recorded."
         return 1
     fi
     printf 'file://%s\r\n' "${file// /%20}" | wl-copy --type text/uri-list >/dev/null 2>&1
-    notify -i "$THUMB" "Recording saved" "$(printf '%d:%02d' $((secs / 60)) $((secs % 60))) · ~/Videos/Recordings"
+    local icon=()
+    [ -s "$THUMB" ] && icon=(-i "$THUMB")
+    notify "${icon[@]}" "Recording saved" "$(printf '%d:%02d' $((secs / 60)) $((secs % 60))) · ~/Videos/Recordings"
 }
 
 # Runs detached: owns wf-recorder for its whole life, so a crash is reported too.
@@ -184,6 +187,15 @@ start() {
 
 stop() {
     local pid supervisor file since i
+    # start holds the lock until its recorder is up; then the encoder may still be switching
+    exec 9>"$LOCK"
+    flock -w 5 9
+    exec 9>&-
+    : > "$STOP_FLAG"
+    for ((i = 0; i < 40; i++)); do
+        [ "$(state_get recording)" = "true" ] && ! is_recording && kill -0 "$(state_get supervisor)" 2>/dev/null || break
+        sleep 0.05
+    done
     if ! is_recording; then
         status >/dev/null
         return 0
@@ -192,7 +204,6 @@ stop() {
     supervisor=$(state_get supervisor)
     file=$(state_get file)
     since=$(state_get since)
-    : > "$STOP_FLAG"
     kill -INT "$pid" 2>/dev/null
     for ((i = 0; i < 200; i++)); do
         recorder_alive "$pid" || break
@@ -206,7 +217,9 @@ stop() {
         kill -0 "$supervisor" 2>/dev/null || break
         sleep 0.05
     done
-    [ "$(state_get file)" = "$file" ] && finalise "$file" "$since"
+    if [ "$(state_get file)" = "$file" ] && ! kill -0 "$supervisor" 2>/dev/null; then
+        finalise "$file" "$since"
+    fi
 }
 
 usage() {
