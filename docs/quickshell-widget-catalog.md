@@ -171,13 +171,9 @@ the default span in the gallery (columns × rows).
 | `github` | GitHub Wall | `DesktopGithubWidget.qml` | 2×1 | `scripts/github-contributions.py`, every 30 minutes. |
 | `github_prs` | GitHub Inbox | `DesktopGithubPrWidget.qml` | 2×1 | `scripts/github-activity.py`, every 5 minutes. |
 | `gitrepos` | Git Repos | `DesktopGitWorkspaceWidget.qml` | 1×1 | `scripts/dev-env-status.py git`, every 30 s. A row opens `kitty` in that repo; on hover it shows buttons for Devin Desktop and, if the repo has a GitHub remote, GitHub. A click on a pending Pull count pulls, fast-forward only. |
-<<<<<<< HEAD
 | `ci` | CI/CD | `DesktopCiWidget.qml` | 1×1 | `scripts/ci-status.py get`, every 5 minutes. Each row shows the worst workflow and its last 5 runs. Notifies once when a repo turns to failure (`CiStateStore.js`). |
-=======
-| `ci` | CI | `DesktopCiWidget.qml` | 1×1 | `scripts/ci-status.py get`, every 5 minutes. Each row shows the worst workflow and its last 8 runs. Notifies once when a repo turns to failure (`CiStateStore.js`). |
 | `deploys` | Deploys | `DesktopDeploysWidget.qml` | 1×1 | `scripts/deploy-status.py get`, every 5 minutes. Down sites first, then slow ones, each with its last 8 checks. A row opens the site; a click on the header checks again. |
 | `health` | System Health | `DesktopHealthWidget.qml` | 1×1 | `scripts/health-status.py get`, every minute. Failed units, crashes, out-of-memory kills, disk, charge limit and pending restart, issues first. The services, crashes, memory and disk rows open `kitty` with the matching command. |
->>>>>>> 22a224d (deploys and system health widgets, with notifications when something breaks)
 | `devports` | Dev Ports | `DesktopDevPortsWidget.qml` | 1×1 | `scripts/dev-env-status.py ports`, every 10 s; can kill a port or stop a container. |
 | `leetcode` | LeetCode | `DesktopLeetcodeWidget.qml` | 1×1 | `scripts/leetcode-stats.py`, every 30 minutes. |
 | `agenda` | Today Agenda | `DesktopAgendaWidget.qml` | 1×1 | `hypr-reminders list --date <day>`, every minute. |

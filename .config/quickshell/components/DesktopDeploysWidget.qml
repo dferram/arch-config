@@ -41,7 +41,7 @@ Rectangle {
     readonly property string headerGlyph: "󰖟"
 
     function stateGlyph(state) {
-        return { "down": "󰅙", "slow": "󰔟" }[state] || "󰗠";
+        return { "down": "󰅖", "slow": "󰔟" }[state] || "󰄬";
     }
 
     function stateColor(state) {
@@ -261,15 +261,24 @@ Rectangle {
                     anchors.fill: parent
                     anchors.leftMargin: 2
                     anchors.rightMargin: 2
-                    spacing: 8
+                    spacing: 9
 
-                    Text {
-                        Layout.preferredWidth: 14
-                        horizontalAlignment: Text.AlignHCenter
-                        text: root.stateGlyph(siteRow.modelData.state)
-                        color: root.stateColor(siteRow.modelData.state)
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 14
+                    Rectangle {
+                        readonly property color tint: siteRow.modelData.state === "up" ? theme.green : root.stateColor(siteRow.modelData.state)
+                        Layout.preferredWidth: 22
+                        Layout.preferredHeight: 22
+                        radius: 7
+                        color: Qt.alpha(tint, 0.16)
+                        border.width: 1
+                        border.color: Qt.alpha(tint, 0.42)
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.stateGlyph(siteRow.modelData.state)
+                            color: parent.tint
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 12
+                        }
                     }
 
                     ColumnLayout {
