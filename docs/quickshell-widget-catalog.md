@@ -128,7 +128,7 @@ title of the current page.
 |---|---|---|---|
 | 0 | Today | Tiles for Calendar, Weather, Timers, GitHub and AI Agents, each with a one-line summary; a tile opens its page. | the other pages' data |
 | 1 | Calendar | Month grid, Today / previous / next, Mexican holidays, reminders of the selected day; add, edit, complete and delete reminders, with category, repeat, notes and photo. | `hypr-reminders` (`list`, `add`, `edit`, `toggle`, `delete`, `categories`, `add-category`) |
-| 2 | Timers | Several timers at once, recents, add minutes, a sound per timer. A finished timer sends a critical notification and plays its sound. | `sharedTimerService` in `shell.qml`, saved with `hypr-reminders timers-save` |
+| 2 | Timers | Pomodoro dial: Focus (25 min), Short break (5), Long break (15) and Custom; play/pause, reset (again to clear), +1 min, and the next step when a phase ends (long break after 4 focus sessions, never automatic). Today's focus count; extra timers and up to 3 recents below. Custom has a wheel, label and sound. A finished timer sends a critical notification and plays its sound. | `sharedTimerService` in `shell.qml`, saved with `hypr-reminders timers-save` |
 | 3 | Weather | Current conditions and the next hours. | `components/ClockWeatherPage.qml`, fed by `WeatherService` (`scripts/weather-fetch.py`, every 30 minutes) |
 | 4 | GitHub | Profile, contributions today, streak, month heat map, open pull requests. | `components/ClockGithubPage.qml`, fed by `scripts/github-contributions.py` |
 | 5 | AI Agents | Running agent sessions, or "No agents running". | `components/ClockAgentsPage.qml`, fed by `scripts/agent-status.py` |

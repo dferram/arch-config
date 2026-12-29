@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import Qt5Compat.GraphicalEffects
 import "components"
 import "theme"
+import "components/PomodoroLogic.js" as PomodoroLogic
 
 ShellRoot {
     id: shell
@@ -39,6 +40,7 @@ ShellRoot {
         id: sharedTimerService
         property var timers: []
         property var recents: []
+        property var focusLog: ({ date: "", count: 0 })
         property real currentNowMs: Date.now()
 
         readonly property var soundOptions: [
@@ -133,7 +135,7 @@ ShellRoot {
 
         function persist() {
             saveTimersProc.running = false;
-            let payload = { timers: timers, recents: recents };
+            let payload = { timers: timers, recents: recents, focusLog: focusLog };
             saveTimersProc.command = [Paths.bin + "hypr-reminders", "timers-save", "--data", JSON.stringify(payload)];
             saveTimersProc.running = true;
         }
@@ -151,7 +153,7 @@ ShellRoot {
             recents = filtered.slice(0, 6);
         }
 
-        function addTimer(label, totalSeconds, autoStart, soundId) {
+        function addTimer(label, totalSeconds, autoStart, soundId, kind) {
             let sec = Math.max(1, Math.floor(totalSeconds));
             let cleanLabel = (label || "").trim() || "Timer";
             let sId = soundId || "alarm";
@@ -165,9 +167,11 @@ ShellRoot {
                 running: !!autoStart,
                 finished: false,
                 sound: sId,
+                kind: kind || "custom",
                 endEpochMs: autoStart ? (nowMs + sec * 1000) : 0
             };
-            let next = timers.slice();
+            let next = PomodoroLogic.isPhase(item) ? timers.filter(t => !PomodoroLogic.isPhase(t)) : timers.slice();
+            if (!PomodoroLogic.isPhase(item)) recordRecent(cleanLabel, sec, sId);
             next.unshift(item);
             timers = next;
             persist();
@@ -252,14 +256,24 @@ ShellRoot {
         }
 
         function notifyFinished(t) {
+            let title = "Timer Finished: " + t.label;
+            let body = formatDuration(t.totalSec) + " countdown completed";
+            if (t.kind === "focus") {
+                let next = PomodoroLogic.nextKind("focus", PomodoroLogic.focusCount(focusLog, currentNowMs));
+                title = "Focus finished";
+                body = "Take a " + PomodoroLogic.durations[next] / 60 + "-minute break";
+            } else if (PomodoroLogic.isPhase(t)) {
+                title = "Break finished";
+                body = "Ready for the next focus session";
+            }
             timerNotifyProc.running = false;
             timerNotifyProc.command = [
                 "notify-send", "-a", "Timer",
                 "-i", Paths.home + "/.local/share/icons/calendar-3d.svg",
                 "-u", "critical",
                 "-t", "12000",
-                "Timer Finished: " + t.label,
-                formatDuration(t.totalSec) + " countdown completed"
+                title,
+                body
             ];
             timerNotifyProc.running = true;
 
@@ -277,6 +291,7 @@ ShellRoot {
                 if (t.running) {
                     let rem = Math.max(0, Math.ceil((t.endEpochMs - nowMs) / 1000));
                     if (rem <= 0) {
+                        if (t.kind === "focus") focusLog = PomodoroLogic.addFocus(focusLog, t.endEpochMs);
                         t.running = false;
                         t.finished = true;
                         t.remainingSec = 0;
@@ -342,12 +357,18 @@ ShellRoot {
                     let rawTimers = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.timers) ? parsed.timers : []);
                     let nowMs = Date.now();
                     let restored = [];
+                    let log = parsed.focusLog || sharedTimerService.focusLog;
+                    let counted = false;
                     for (let i = 0; i < rawTimers.length; i++) {
                         let t = Object.assign({}, rawTimers[i]);
                         if (t.running && t.endEpochMs > 0) {
                             let rem = Math.max(0, Math.ceil((t.endEpochMs - nowMs) / 1000));
                             t.remainingSec = rem;
                             if (rem <= 0) {
+                                if (t.kind === "focus") {
+                                    log = PomodoroLogic.addFocus(log, t.endEpochMs);
+                                    counted = true;
+                                }
                                 t.running = false;
                                 t.finished = true;
                                 t.endEpochMs = 0;
@@ -357,7 +378,9 @@ ShellRoot {
                     }
                     sharedTimerService.currentNowMs = nowMs;
                     sharedTimerService.timers = restored;
-                    sharedTimerService.recents = [];
+                    sharedTimerService.recents = Array.isArray(parsed.recents) ? parsed.recents.slice(0, 6) : [];
+                    sharedTimerService.focusLog = log;
+                    if (counted) sharedTimerService.persist();
                 } catch(e) {}
             }
         }

@@ -1,7 +1,7 @@
 import QtQuick
-import QtQuick.Layouts
+import "PomodoroLogic.js" as Logic
 
-// Timers page of the clock popup (index 2): wheel picker, running timers and recents.
+// Timers page of the clock popup (index 2): pomodoro dial, custom timers and recents.
 Column {
     id: page
     required property var clock    // ClockWidget root
@@ -13,277 +13,458 @@ Column {
     property int customSecs: 0
     property string selectedSound: "alarm"
     property bool soundPickerOpen: false
-    signal wheelReset()
+    property string segment: "focus"
+
+    readonly property bool retro: !!(clock.parentWindow && clock.parentWindow.isRetro)
+    readonly property color accent: retro ? (theme.isLight ? "#4c70a1" : "#60a5fa") : theme.blueLight
+    readonly property color cardColor: retro ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
+    readonly property color cardBorder: retro ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
+    readonly property color dividerColor: retro ? (theme.isLight ? "#e2e6ec" : "#233042") : theme.borderSubtle
+    readonly property color mutedColor: retro ? (theme.isLight ? "#4c566c" : "#8fa1b5") : theme.textMuted
+    readonly property color activeText: retro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.textSub
+
+    readonly property var service: clock.timerService
+    readonly property var timers: service ? service.timers : []
+    readonly property var phase: Logic.phaseTimer(timers)
+    readonly property string phaseKey: phase ? phase.id : ""
+    readonly property var main: Logic.mainTimer(timers, segment)
+    readonly property var others: timers.filter(t => !main || t.id !== main.id)
+    readonly property var recents: service ? service.recents.slice(0, 3) : []
+
+    readonly property string mainKind: main ? (main.kind || "custom") : segment
+    readonly property bool finished: !!(main && main.finished)
+    readonly property bool running: !!(main && main.running)
+    readonly property int remaining: main && service ? service.getRemainingSec(main) : 0
+    readonly property bool untouched: !!main && !running && !finished && remaining >= main.totalSec
+    readonly property int customTotal: customHours * 3600 + customMins * 60 + customSecs
+    readonly property int idleTotal: segment === "custom" ? customTotal : Logic.durations[segment]
+    readonly property int todayCount: service ? Logic.focusCount(service.focusLog, (clock.now || new Date()).getTime()) : 0
+    readonly property string nextKind: Logic.nextKind(mainKind, todayCount)
+    readonly property color phaseColor: mainKind === "short" || mainKind === "long" ? theme.green : accent
+
+    onPhaseKeyChanged: if (phase) segment = phase.kind
+    Component.onCompleted: if (phase) segment = phase.kind
+
+    function formatDuration(sec) {
+        return service ? service.formatDuration(sec) : "0:00";
+    }
+
+    function selectSegment(kind) {
+        if (kind === segment) return;
+        if (phase) {
+            if (phase.running) return;
+            service.removeTimer(phase.id);
+        }
+        segment = kind;
+        soundPickerOpen = false;
+    }
+
+    function startPhase(kind) {
+        if (!service) return;
+        service.addTimer(Logic.labels[kind], Logic.durations[kind], true, "alarm", kind);
+        segment = kind;
+    }
 
     function startCustomTimer() {
-        if (!clock.timerService) return;
-        let total = (customHours * 3600) + (customMins * 60) + customSecs;
-        if (total <= 0) return;
-        clock.timerService.addTimer(timerLabelInput.text, total, true, selectedSound);
+        if (!service || customTotal <= 0) return;
+        service.addTimer(timerLabelInput.text, customTotal, true, selectedSound, "custom");
         timerLabelInput.text = "";
         soundPickerOpen = false;
     }
 
-    function resetWheel() {
-        customHours = 0;
-        customMins = 0;
-        customSecs = 0;
-        timerLabelInput.text = "";
-        wheelReset();
+    function primaryAction() {
+        if (!service) return;
+        if (finished && mainKind !== "custom") startPhase(nextKind);
+        else if (main) service.toggleTimer(main.id);
+        else if (segment === "custom") startCustomTimer();
+        else startPhase(segment);
     }
 
-    // 1. iOS Top Action Row: Circular Reset (X) | "Timer" | Circular Dynamic Start (▶)
-    Item {
-        width: parent.width
-        height: 36
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            width: 32
-            height: 32
-            radius: 16
-            color: wheelResetMa.containsMouse ? theme.surfaceHover : theme.surface
-            border.color: theme.borderSubtle
-            border.width: 1
-
-            Text {
-                anchors.centerIn: parent
-                text: "✕"
-                color: theme.textSub
-                font.pixelSize: 12
-                font.weight: Font.DemiBold
-            }
-
-            MouseArea {
-                id: wheelResetMa
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: page.resetWheel()
-            }
-        }
-
-        Text {
-            anchors.centerIn: parent
-            text: "Timer"
-            color: theme.text
-            font.family: theme.fontFamily
-            font.pixelSize: 14
-            font.weight: Font.Bold
-        }
-
-        Rectangle {
-            property bool canStart: (page.customHours + page.customMins + page.customSecs) > 0
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            width: 32
-            height: 32
-            radius: 16
-            color: canStart
-                ? (topStartMa.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.34) : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.22))
-                : theme.surface
-            border.color: canStart ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.55) : theme.borderSubtle
-            border.width: 1
-            Behavior on color { ColorAnimation { duration: 180 } }
-            Behavior on border.color { ColorAnimation { duration: 180 } }
-
-            Image {
-                anchors.centerIn: parent
-                anchors.horizontalCenterOffset: 1
-                width: 12
-                height: 12
-                source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='" + theme.urlColor(parent.canStart ? theme.blueLight : theme.textDim) + "'><polygon points='6 4 20 12 6 20 6 4'/></svg>"
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-            }
-
-            MouseArea {
-                id: topStartMa
-                anchors.fill: parent
-                hoverEnabled: true
-                enabled: parent.canStart
-                cursorShape: parent.canStart ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: page.startCustomTimer()
-            }
-        }
+    // Second press on an already rewound timer clears it, which is the only way back to idle
+    function resetAction() {
+        if (!service || !main) return;
+        if (finished || untouched) service.removeTimer(main.id);
+        else service.resetTimer(main.id);
     }
 
-    // 2. iOS 3-Column Scroll Wheel Picker (hours | min | sec)
+    // 1. Segmented control
     Rectangle {
         width: parent.width
-        height: 140
-        clip: true
-        color: (clock.parentWindow && clock.parentWindow.isRetro) ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
-        radius: (clock.parentWindow && clock.parentWindow.isRetro) ? 10 : theme.radiusSmall
-        border.color: (clock.parentWindow && clock.parentWindow.isRetro) ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
-        border.width: 1
-
-        // Center rounded highlight pill bar across all 3 columns
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: 6
-            anchors.rightMargin: 6
-            y: 56
-            height: 28
-            radius: 9
-            color: (clock.parentWindow && clock.parentWindow.isRetro) ? (theme.isLight ? "#eef2f8" : "#1d293a") : theme.surfaceHover
-            border.color: (clock.parentWindow && clock.parentWindow.isRetro) ? (theme.isLight ? "#d0d8e4" : "#334155") : theme.borderSubtle
-            border.width: 1
-        }
+        height: 30
+        radius: page.retro ? 6 : theme.radiusSmall
+        color: page.retro ? (theme.isLight ? "#43648f" : "#32527e") : theme.surface
 
         Row {
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
-            spacing: 4
+            anchors.margins: page.retro ? 1 : 3
+            spacing: page.retro ? 1 : 0
 
             Repeater {
-                model: [
-                    { key: "hours", count: 24, unit: "hours", initVal: 0 },
-                    { key: "mins", count: 60, unit: "min", initVal: 15 },
-                    { key: "secs", count: 60, unit: "sec", initVal: 0 }
-                ]
+                model: ["focus", "short", "long", "custom"]
 
-                Item {
-                    width: (parent.width - 8) / 3
+                Rectangle {
+                    id: seg
+                    required property string modelData
+                    required property int index
+                    readonly property bool current: page.segment === modelData
+                    readonly property bool locked: !current && !!page.phase && page.phase.running
+                    objectName: "segment_" + modelData
+                    width: (parent.width - parent.spacing * 3) / 4
                     height: parent.height
+                    radius: page.retro ? 0 : theme.radiusSmall - 3
+                    topLeftRadius: page.retro ? (index === 0 ? 5 : 0) : radius
+                    bottomLeftRadius: topLeftRadius
+                    topRightRadius: page.retro ? (index === 3 ? 5 : 0) : radius
+                    bottomRightRadius: topRightRadius
+                    color: page.retro ? "transparent" : (current ? theme.surfaceActive : (segMa.containsMouse && !locked ? theme.surfaceHover : "transparent"))
 
-                    Connections {
-                        target: page
-                        function onWheelReset() {
-                            wheelList.positionViewAtIndex(0, ListView.Center);
-                            wheelList.currentIndex = 0;
-                        }
-                    }
-
-                    Connections {
-                        target: page
-                        function onVisibleChanged() {
-                            Qt.callLater(wheelList.initWheelPos);
-                        }
-                    }
-
-                    Connections {
-                        target: clock
-                        function onPopupVisibleChanged() {
-                            Qt.callLater(wheelList.initWheelPos);
-                        }
-                    }
-
-                    ListView {
-                        id: wheelList
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        width: parent.width * 0.52
-                        model: modelData.count
-                        clip: true
-                        property bool wheelPositioned: false
-                        snapMode: ListView.SnapToItem
-                        highlightRangeMode: ListView.StrictlyEnforceRange
-                        preferredHighlightBegin: 56
-                        preferredHighlightEnd: 84
-                        highlightMoveDuration: 150
-                        boundsBehavior: Flickable.StopAtBounds
-                        currentIndex: modelData.initVal
-
-                        function initWheelPos() {
-                            if (wheelPositioned || !page.visible || !clock.popupVisible || height <= 0 || width <= 0) return;
-                            wheelPositioned = true;
-                            currentIndex = modelData.initVal;
-                            positionViewAtIndex(modelData.initVal, ListView.Center);
-                        }
-
-                        onCurrentIndexChanged: {
-                            if (currentIndex < 0) return;
-                            if (modelData.key === "hours") page.customHours = currentIndex;
-                            else if (modelData.key === "mins") page.customMins = currentIndex;
-                            else page.customSecs = currentIndex;
-                        }
-
-                        onWidthChanged: Qt.callLater(initWheelPos)
-                        onHeightChanged: Qt.callLater(initWheelPos)
-                        Component.onCompleted: Qt.callLater(initWheelPos)
-
-                        delegate: Item {
-                            width: wheelList.width
-                            height: 28
-                            property int dist: Math.abs(index - wheelList.currentIndex)
-
-                            Text {
-                                anchors.right: parent.right
-                                anchors.rightMargin: 4
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: index
-                                color: theme.text
-                                opacity: dist === 0 ? 1.0 : (dist === 1 ? 0.50 : (dist === 2 ? 0.22 : 0.08))
-                                font.family: theme.fontFamily
-                                font.pixelSize: dist === 0 ? 18 : (dist === 1 ? 15 : 13)
-                                font.weight: dist === 0 ? Font.DemiBold : Font.Normal
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: wheelList.currentIndex = index
-                            }
-                        }
-                    }
-
-                    WheelHandler {
-                        acceptedDevices: PointerDevice.AllDevices
-                        property real wheelAccum: 0
-                        onWheel: (event) => {
-                            let d = event.angleDelta.y;
-                            if (d === 0 && event.pixelDelta.y !== 0) d = event.pixelDelta.y * 2;
-                            wheelAccum += d;
-                            if (wheelAccum >= 60) {
-                                wheelAccum = 0;
-                                if (wheelList.currentIndex > 0) wheelList.currentIndex--;
-                            } else if (wheelAccum <= -60) {
-                                wheelAccum = 0;
-                                if (wheelList.currentIndex < modelData.count - 1) wheelList.currentIndex++;
-                            }
-                            event.accepted = true;
+                    Rectangle {
+                        visible: page.retro
+                        anchors.fill: parent
+                        topLeftRadius: seg.topLeftRadius
+                        bottomLeftRadius: seg.bottomLeftRadius
+                        topRightRadius: seg.topRightRadius
+                        bottomRightRadius: seg.bottomRightRadius
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: seg.current ? "#9ebae0" : (theme.isLight ? "#ffffff" : "#2a3749") }
+                            GradientStop { position: 0.49; color: seg.current ? "#6e93c2" : (theme.isLight ? "#f1f4f8" : "#222f40") }
+                            GradientStop { position: 0.50; color: seg.current ? "#5b81b3" : (theme.isLight ? "#e6ebf2" : "#1a2533") }
+                            GradientStop { position: 1.0; color: seg.current ? "#4c70a1" : (theme.isLight ? "#eef2f8" : "#151e2b") }
                         }
                     }
 
                     Text {
-                        x: wheelList.width + 2
-                        y: 56
-                        height: 28
-                        verticalAlignment: Text.AlignVCenter
-                        text: modelData.unit
-                        color: theme.text
+                        anchors.centerIn: parent
+                        text: Logic.labels[seg.modelData]
+                        opacity: seg.locked ? 0.45 : 1
+                        color: page.retro
+                            ? (seg.current ? "#ffffff" : (theme.isLight ? "#4c566c" : "#c3cedd"))
+                            : (seg.current ? theme.text : theme.textMuted)
                         font.family: theme.fontFamily
-                        font.pixelSize: 12
-                        font.weight: Font.DemiBold
+                        font.pixelSize: 11
+                        font.weight: seg.current ? Font.Bold : Font.Medium
+                    }
+
+                    MouseArea {
+                        id: segMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: seg.locked ? Qt.ArrowCursor : Qt.PointingHandCursor
+                        onClicked: page.selectSegment(seg.modelData)
                     }
                 }
             }
         }
     }
 
-    // 3. iOS Grouped Settings Card: Label + When Timer Ends
+    // 2. Dial
+    TimerDial {
+        anchors.horizontalCenter: parent.horizontalCenter
+        fontFamily: theme.fontFamily
+        textColor: theme.text
+        captionColor: page.finished ? theme.red : page.mutedColor
+        ringColor: page.finished ? theme.red : page.phaseColor
+        animate: page.running && clock.popupVisible
+        progress: {
+            if (!page.main || page.finished) return 1;
+            if (page.running) return (page.main.endEpochMs - page.service.currentNowMs) / (page.main.totalSec * 1000);
+            return page.remaining / page.main.totalSec;
+        }
+        timeText: page.formatDuration(page.main ? page.remaining : page.idleTotal)
+        caption: {
+            if (!page.main) return "";
+            if (page.finished) return "Time's up";
+            if (page.running) {
+                if (page.mainKind === "custom" && page.main.label !== "Timer") return page.main.label;
+                return "Ends " + Qt.formatTime(new Date(page.main.endEpochMs), "h:mm AP");
+            }
+            return page.untouched ? "" : "Paused";
+        }
+    }
+
+    // 3. Controls
+    Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: 18
+
+        TimerIconButton {
+            objectName: "resetButton"
+            anchors.verticalCenter: parent.verticalCenter
+            theme: page.theme
+            retro: page.retro
+            icon: page.finished ? "close" : "reset"
+            enabled: !!page.main
+            onClicked: page.resetAction()
+        }
+
+        Rectangle {
+            id: primary
+            objectName: "primaryButton"
+            readonly property bool pill: page.finished
+            readonly property color ink: page.retro ? "#ffffff" : "#0c0f17"
+            readonly property color face: page.finished
+                ? (page.mainKind === "focus" ? theme.green : page.accent)
+                : page.phaseColor
+            width: pill ? pillText.implicitWidth + 40 : 48
+            height: 48
+            radius: 24
+            enabled: !!page.main || page.segment !== "custom" || page.customTotal > 0
+            opacity: enabled ? 1 : 0.35
+            color: page.retro ? (theme.isLight ? "#43648f" : "#32527e") : (primaryMa.containsMouse ? Qt.lighter(face, 1.12) : face)
+
+            Rectangle {
+                visible: page.retro
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: height / 2
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: primaryMa.containsMouse ? "#b3caea" : "#9ebae0" }
+                    GradientStop { position: 0.49; color: primaryMa.containsMouse ? "#7fa2ce" : "#6e93c2" }
+                    GradientStop { position: 0.50; color: primaryMa.containsMouse ? "#6a8fc0" : "#5b81b3" }
+                    GradientStop { position: 1.0; color: primaryMa.containsMouse ? "#5a7fb0" : "#4c70a1" }
+                }
+            }
+
+            Image {
+                visible: !primary.pill
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: page.running ? 0 : 1
+                width: 18
+                height: 18
+                sourceSize: Qt.size(48, 48)
+                source: plusButton.svg(page.running ? "pause" : "play", primary.ink)
+            }
+
+            Text {
+                id: pillText
+                visible: primary.pill
+                anchors.centerIn: parent
+                text: page.mainKind === "custom" ? "Start again" : "Start " + Logic.labels[page.nextKind].toLowerCase()
+                color: primary.ink
+                font.family: theme.fontFamily
+                font.pixelSize: 13
+                font.weight: Font.Bold
+            }
+
+            MouseArea {
+                id: primaryMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: page.primaryAction()
+            }
+        }
+
+        TimerIconButton {
+            id: plusButton
+            objectName: "plusButton"
+            anchors.verticalCenter: parent.verticalCenter
+            theme: page.theme
+            retro: page.retro
+            icon: "plusOne"
+            // Not on a finished timer: it would finish again and count a second focus session
+            enabled: !!page.main && !page.finished
+            onClicked: page.service.addMinutes(page.main.id, 1)
+        }
+    }
+
+    // 4. Focus progress for today
+    Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: 10
+
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 5
+
+            Repeater {
+                model: 4
+                Rectangle {
+                    required property int index
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: index < Logic.cycleDots(page.todayCount) ? page.accent : Qt.rgba(page.accent.r, page.accent.g, page.accent.b, 0.22)
+                }
+            }
+        }
+
+        Text {
+            text: page.todayCount === 0 ? "No focus sessions yet today"
+                : page.todayCount + " focus session" + (page.todayCount === 1 ? "" : "s") + " today"
+            color: page.mutedColor
+            font.family: theme.fontFamily
+            font.pixelSize: 11
+            font.weight: Font.Medium
+        }
+    }
+
+    // 5. Custom timer: wheel, label and sound
     Rectangle {
+        visible: page.segment === "custom" && !page.main
         width: parent.width
-        implicitHeight: tmrSettingsCol.implicitHeight
-        radius: (clock.parentWindow && clock.parentWindow.isRetro) ? 10 : 12
-        color: (clock.parentWindow && clock.parentWindow.isRetro) ? (theme.isLight ? "#ffffff" : "#151e2b") : theme.surface
-        border.color: (clock.parentWindow && clock.parentWindow.isRetro) ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle
+        height: customCol.implicitHeight + 2
+        radius: page.retro ? 10 : theme.radius
+        color: page.cardColor
+        border.color: page.cardBorder
         border.width: 1
-        clip: true
 
         Column {
-            id: tmrSettingsCol
-            width: parent.width
+            id: customCol
+            x: 1
+            y: 1
+            width: parent.width - 2
 
-            // Row 1: Label
             Item {
                 width: parent.width
-                height: 36
+                height: 112
+                clip: true
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 6
+                    anchors.rightMargin: 6
+                    y: 42
+                    height: 28
+                    radius: 9
+                    color: page.retro ? (theme.isLight ? "#eef2f8" : "#1d293a") : theme.surfaceHover
+                }
+
+            Row {
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                spacing: 4
+
+                Repeater {
+                    model: [
+                        { key: "hours", count: 24, unit: "hours", initVal: 0 },
+                        { key: "mins", count: 60, unit: "min", initVal: 15 },
+                        { key: "secs", count: 60, unit: "sec", initVal: 0 }
+                    ]
+
+                    Item {
+                        width: (parent.width - 8) / 3
+                        height: parent.height
+
+                        Connections {
+                            target: page
+                            function onVisibleChanged() {
+                                Qt.callLater(wheelList.initWheelPos);
+                            }
+                        }
+
+                        Connections {
+                            target: clock
+                            function onPopupVisibleChanged() {
+                                Qt.callLater(wheelList.initWheelPos);
+                            }
+                        }
+
+                        ListView {
+                            id: wheelList
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: parent.width * 0.52
+                            model: modelData.count
+                            clip: true
+                            property bool wheelPositioned: false
+                            snapMode: ListView.SnapToItem
+                            highlightRangeMode: ListView.StrictlyEnforceRange
+                            preferredHighlightBegin: 42
+                            preferredHighlightEnd: 70
+                            highlightMoveDuration: 150
+                            boundsBehavior: Flickable.StopAtBounds
+                            currentIndex: modelData.initVal
+
+                            function initWheelPos() {
+                                if (wheelPositioned || !page.visible || !clock.popupVisible || height <= 0 || width <= 0) return;
+                                wheelPositioned = true;
+                                currentIndex = modelData.initVal;
+                                positionViewAtIndex(modelData.initVal, ListView.Center);
+                            }
+
+                            onCurrentIndexChanged: {
+                                if (currentIndex < 0) return;
+                                if (modelData.key === "hours") page.customHours = currentIndex;
+                                else if (modelData.key === "mins") page.customMins = currentIndex;
+                                else page.customSecs = currentIndex;
+                            }
+
+                            onWidthChanged: Qt.callLater(initWheelPos)
+                            onHeightChanged: Qt.callLater(initWheelPos)
+                            Component.onCompleted: Qt.callLater(initWheelPos)
+
+                            delegate: Item {
+                                width: wheelList.width
+                                height: 28
+                                property int dist: Math.abs(index - wheelList.currentIndex)
+
+                                Text {
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 4
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: index
+                                    color: theme.text
+                                    opacity: dist === 0 ? 1.0 : (dist === 1 ? 0.50 : 0)
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: dist === 0 ? 18 : (dist === 1 ? 15 : 13)
+                                    font.weight: dist === 0 ? Font.DemiBold : Font.Normal
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: wheelList.currentIndex = index
+                                }
+                            }
+                        }
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.AllDevices
+                            property real wheelAccum: 0
+                            onWheel: (event) => {
+                                let d = event.angleDelta.y;
+                                if (d === 0 && event.pixelDelta.y !== 0) d = event.pixelDelta.y * 2;
+                                wheelAccum += d;
+                                if (wheelAccum >= 60) {
+                                    wheelAccum = 0;
+                                    if (wheelList.currentIndex > 0) wheelList.currentIndex--;
+                                } else if (wheelAccum <= -60) {
+                                    wheelAccum = 0;
+                                    if (wheelList.currentIndex < modelData.count - 1) wheelList.currentIndex++;
+                                }
+                                event.accepted = true;
+                            }
+                        }
+
+                        Text {
+                            x: wheelList.width + 2
+                            y: 42
+                            height: 28
+                            verticalAlignment: Text.AlignVCenter
+                            text: modelData.unit
+                            color: theme.text
+                            font.family: theme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                }
+            }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: page.dividerColor
+            }
+
+            Item {
+                width: parent.width
+                height: 32
 
                 Text {
                     anchors.left: parent.left
@@ -303,7 +484,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 80
                     horizontalAlignment: Text.AlignRight
-                    color: (clock.parentWindow && clock.parentWindow.isRetro) ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.textSub
+                    color: page.activeText
                     font.family: theme.fontFamily
                     font.pixelSize: 12
                     clip: true
@@ -318,7 +499,7 @@ Column {
                         verticalAlignment: Text.AlignVCenter
                         visible: !parent.text
                         text: "Timer"
-                        color: (clock.parentWindow && clock.parentWindow.isRetro) ? (theme.isLight ? "#9aa5b4" : "#64748b") : theme.textDim
+                        color: page.retro ? (theme.isLight ? "#9aa5b4" : "#64748b") : theme.textDim
                         font.family: theme.fontFamily
                         font.pixelSize: 12
                     }
@@ -331,18 +512,15 @@ Column {
                 }
             }
 
-            // Hairline divider
             Rectangle {
-                width: parent.width - 12
-                anchors.right: parent.right
+                width: parent.width
                 height: 1
-                color: (clock.parentWindow && clock.parentWindow.isRetro) ? (theme.isLight ? "#e2e6ec" : "#233042") : theme.borderSubtle
+                color: page.dividerColor
             }
 
-            // Row 2: When Timer Ends
             Item {
                 width: parent.width
-                height: 36
+                height: 32
 
                 Text {
                     anchors.left: parent.left
@@ -362,18 +540,20 @@ Column {
                     spacing: 6
 
                     Text {
-                        text: clock.timerService ? clock.timerService.getSoundLabel(page.selectedSound) : "Alarm"
-                        color: (clock.parentWindow && clock.parentWindow.isRetro) ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.textSub
+                        text: page.service ? page.service.getSoundLabel(page.selectedSound) : "Alarm"
+                        color: page.activeText
                         font.family: theme.fontFamily
                         font.pixelSize: 12
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
-                    Text {
-                        text: page.soundPickerOpen ? "⌄" : "›"
-                        color: (clock.parentWindow && clock.parentWindow.isRetro) ? (theme.isLight ? "#9aa5b4" : "#64748b") : theme.textDim
-                        font.pixelSize: 13
+                    Image {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: 12
+                        height: 12
+                        rotation: page.soundPickerOpen ? 90 : 0
+                        sourceSize: Qt.size(32, 32)
+                        source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='" + theme.urlColor(page.mutedColor) + "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m9 6 6 6-6 6'/></svg>"
                     }
                 }
 
@@ -397,21 +577,21 @@ Column {
                     model: clock.timerService ? clock.timerService.soundOptions : []
                     Rectangle {
                         property bool isSel: page.selectedSound === modelData.id
-                        property bool retro: clock.parentWindow && clock.parentWindow.isRetro
+                        property bool retro: page.retro
                         height: 24
                         width: sndTxt.implicitWidth + 14
                         radius: 7
                         color: isSel
-                            ? (retro ? (theme.isLight ? "#e8eef9" : "#22314a") : Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.22))
-                            : (sndMa.containsMouse ? (retro ? (theme.isLight ? "#eef2f8" : "#1d293a") : theme.surfaceHover) : (retro ? (theme.isLight ? "#f8fafc" : "#101824") : theme.bgDark))
-                        border.color: isSel ? (retro ? (theme.isLight ? "#8ba3cc" : "#3a5a8c") : theme.peach) : (retro ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle)
+                            ? (retro ? (theme.isLight ? "#e8eef9" : "#22314a") : Qt.rgba(page.accent.r, page.accent.g, page.accent.b, 0.22))
+                            : (sndMa.containsMouse ? (retro ? (theme.isLight ? "#eef2f8" : "#1d293a") : theme.surfaceHover) : (retro ? (theme.isLight ? "#f8fafc" : "#101824") : theme.surface))
+                        border.color: isSel ? (retro ? (theme.isLight ? "#8ba3cc" : "#3a5a8c") : page.accent) : (retro ? (theme.isLight ? "#b9c2ce" : "#243244") : theme.borderSubtle)
                         border.width: 1
 
                         Text {
                             id: sndTxt
                             anchors.centerIn: parent
                             text: modelData.label
-                            color: isSel ? (parent.retro ? (theme.isLight ? "#324f85" : "#60a5fa") : theme.peach) : theme.textSub
+                            color: isSel ? (parent.retro ? (theme.isLight ? "#324f85" : "#60a5fa") : page.accent) : theme.textSub
                             font.family: theme.fontFamily
                             font.pixelSize: 10
                             font.weight: isSel ? Font.Bold : Font.Medium
@@ -430,130 +610,96 @@ Column {
                     }
                 }
             }
+
         }
     }
 
-    // 4. Active / Running Timers (if any)
-    Column {
-        visible: !!(clock.timerService && clock.timerService.timers.length > 0)
+    // 6. Other timers
+    Rectangle {
+        visible: page.others.length > 0
         width: parent.width
-        spacing: 6
+        height: othersCol.implicitHeight
+        radius: page.retro ? 10 : theme.radius
+        color: page.cardColor
+        border.color: page.cardBorder
+        border.width: 1
 
-        Text {
-            text: "Running"
-            color: theme.text
-            font.family: theme.fontFamily
-            font.pixelSize: 13
-            font.weight: Font.Bold
-        }
+        Column {
+            id: othersCol
+            width: parent.width
 
-        Repeater {
-            model: clock.timerService ? clock.timerService.timers : []
-
-            Rectangle {
-                id: runningTmrCard
-                readonly property int liveRemainingSec: clock.timerService ? clock.timerService.getRemainingSec(modelData) : (modelData.remainingSec || 0)
-                width: page.width
-                height: 68
-                radius: 12
-                color: modelData.finished
-                    ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.16)
-                    : theme.surface
-                border.color: modelData.finished
-                    ? theme.red
-                    : (modelData.running ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.45) : theme.borderSubtle)
-                border.width: 1
-                clip: true
-
-                // Bottom progress indicator
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.bottom: parent.bottom
-                    height: 2.5
-                    width: {
-                        if (!modelData.totalSec || modelData.totalSec <= 0) return 0;
-                        let pct = Math.max(0, Math.min(1, parent.liveRemainingSec / modelData.totalSec));
-                        return Math.round(parent.width * pct);
-                    }
-                    color: modelData.finished ? theme.red : (modelData.running ? theme.blueLight : theme.textDim)
-                    Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-                }
+            Repeater {
+                model: page.others
 
                 Item {
-                    anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
+                    id: row
+                    required property var modelData
+                    required property int index
+                    width: othersCol.width
+                    height: 34
 
-                    Column {
+                    HoverHandler { id: rowHover }
+
+                    Rectangle {
+                        visible: row.index > 0
+                        x: 12
+                        width: parent.width - 13
+                        height: 1
+                        color: page.dividerColor
+                    }
+
+                    Text {
                         anchors.left: parent.left
-                        anchors.right: runTmrBtns.left
+                        anchors.leftMargin: 12
+                        anchors.right: rowTime.left
                         anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 1
+                        text: row.modelData.label
+                        color: theme.text
+                        font.family: theme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                        elide: Text.ElideRight
+                    }
 
-                        Text {
-                            text: clock.timerService ? clock.timerService.formatDuration(runningTmrCard.liveRemainingSec) : "0:00"
-                            color: modelData.finished ? theme.red : theme.text
-                            font.family: theme.fontFamily
-                            font.pixelSize: 24
-                            font.weight: Font.Light
-                        }
-
-                        Text {
-                            width: parent.width
-                            text: modelData.label + (modelData.finished ? " • Done!" : (" • " + (clock.timerService ? clock.timerService.formatDuration(modelData.totalSec) : "")))
-                            color: modelData.finished ? theme.red : theme.textSub
-                            font.family: theme.fontFamily
-                            font.pixelSize: 10
-                            elide: Text.ElideRight
-                        }
+                    Text {
+                        id: rowTime
+                        anchors.right: parent.right
+                        anchors.rightMargin: rowHover.hovered ? 66 : 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.modelData.finished ? "Done" : page.formatDuration(page.service.getRemainingSec(row.modelData))
+                        color: row.modelData.finished ? theme.red : page.mutedColor
+                        font.family: theme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        font.features: { "tnum": 1 }
                     }
 
                     Row {
-                        id: runTmrBtns
+                        visible: rowHover.hovered
                         anchors.right: parent.right
+                        anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 6
+                        spacing: 4
 
-                        Rectangle {
-                            width: 28; height: 28; radius: 14
-                            color: p1Ma.containsMouse ? theme.surfaceHover : theme.bgDark
-                            border.color: theme.borderSubtle; border.width: 1
-                            Text { anchors.centerIn: parent; text: "+1m"; color: theme.textSub; font.family: theme.fontFamily; font.pixelSize: 9; font.weight: Font.Bold }
-                            MouseArea { id: p1Ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (clock.timerService) clock.timerService.addMinutes(modelData.id, 1) }
+                        TimerIconButton {
+                            implicitWidth: 24
+                            implicitHeight: 24
+                            iconSize: 11
+                            theme: page.theme
+                            retro: page.retro
+                            icon: row.modelData.running ? "pause" : "play"
+                            onClicked: page.service.toggleTimer(row.modelData.id)
                         }
 
-                        Rectangle {
-                            width: 30; height: 30; radius: 15
-                            color: modelData.running ? Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.22) : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.22)
-                            border.color: modelData.running ? theme.peach : theme.blue; border.width: 1
-                            Image {
-                                anchors.centerIn: parent
-                                width: 12
-                                height: 12
-                                source: modelData.running
-                                    ? ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='" + theme.urlColor(theme.peach) + "'><rect x='6' y='4' width='4' height='16' rx='1'/><rect x='14' y='4' width='4' height='16' rx='1'/></svg>")
-                                    : ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='" + theme.urlColor(theme.blueLight) + "'><polygon points='6 4 20 12 6 20 6 4'/></svg>")
-                                fillMode: Image.PreserveAspectFit
-                                smooth: true
-                            }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (clock.timerService) clock.timerService.toggleTimer(modelData.id) }
-                        }
-
-                        Rectangle {
-                            width: 28; height: 28; radius: 14
-                            color: rResetMa.containsMouse ? theme.surfaceHover : theme.bgDark
-                            border.color: theme.borderSubtle; border.width: 1
-                            Text { anchors.centerIn: parent; text: "↺"; color: theme.textSub; font.pixelSize: 12; font.bold: true }
-                            MouseArea { id: rResetMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (clock.timerService) clock.timerService.resetTimer(modelData.id) }
-                        }
-
-                        Rectangle {
-                            width: 28; height: 28; radius: 14
-                            color: rDelMa.containsMouse ? theme.red : theme.bgDark
-                            border.color: rDelMa.containsMouse ? theme.red : theme.borderSubtle; border.width: 1
-                            Text { anchors.centerIn: parent; text: "✕"; color: rDelMa.containsMouse ? "#ffffff" : theme.textMuted; font.pixelSize: 9; font.bold: true }
-                            MouseArea { id: rDelMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (clock.timerService) clock.timerService.removeTimer(modelData.id) }
+                        TimerIconButton {
+                            implicitWidth: 24
+                            implicitHeight: 24
+                            iconSize: 11
+                            theme: page.theme
+                            retro: page.retro
+                            icon: "close"
+                            onClicked: page.service.removeTimer(row.modelData.id)
                         }
                     }
                 }
@@ -561,152 +707,79 @@ Column {
         }
     }
 
-    // 6. Recents Section (matching iOS bottom Recents list with big numerals + green play button)
-    Column {
-        visible: !!(clock.timerService && clock.timerService.recents.length > 0)
+    // 7. Recents
+    Flow {
+        visible: page.recents.length > 0
         width: parent.width
         spacing: 6
 
-        Text {
-            text: "Recents"
-            color: theme.text
-            font.family: theme.fontFamily
-            font.pixelSize: 13
-            font.weight: Font.Bold
-        }
+        Repeater {
+            model: page.recents
 
-        Rectangle {
-            width: parent.width
-            implicitHeight: recentsListCol.implicitHeight
-            radius: 12
-            color: theme.surface
-            border.color: theme.borderSubtle
-            border.width: 1
-            clip: true
+            Rectangle {
+                id: chip
+                required property var modelData
+                height: 26
+                width: chipLabel.width + chipTime.implicitWidth + 32
+                radius: page.retro ? 6 : 13
+                color: page.retro && chipHover.hovered ? (theme.isLight ? "#eef2f8" : "#1d293a")
+                    : (chipHover.hovered ? theme.surfaceHover : page.cardColor)
+                border.color: page.cardBorder
+                border.width: 1
 
-            Column {
-                id: recentsListCol
-                width: parent.width
+                HoverHandler { id: chipHover }
 
-                Repeater {
-                    model: clock.timerService ? clock.timerService.recents : []
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        page.service.addTimer(chip.modelData.label, chip.modelData.totalSec, true, chip.modelData.sound || "alarm", "custom");
+                        if (!page.phase) page.segment = "custom";
+                    }
+                }
 
-                    Item {
-                        id: recRowItem
-                        width: recentsListCol.width
-                        height: 58
+                Text {
+                    id: chipLabel
+                    x: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, 66)
+                    text: chip.modelData.label
+                    color: theme.text
+                    font.family: theme.fontFamily
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                    elide: Text.ElideRight
+                }
 
-                        Rectangle {
-                            visible: index > 0
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.leftMargin: 12
-                            anchors.right: parent.right
-                            height: 1
-                            color: theme.borderSubtle
-                        }
+                Text {
+                    id: chipTime
+                    anchors.left: chipLabel.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: " · " + page.formatDuration(chip.modelData.totalSec)
+                    color: page.mutedColor
+                    font.family: theme.fontFamily
+                    font.pixelSize: 11
+                    font.features: { "tnum": 1 }
+                }
 
-                        Column {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 12
-                            anchors.right: recPlayBtn.left
-                            anchors.rightMargin: 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 1
+                Item {
+                    anchors.right: parent.right
+                    width: 20
+                    height: parent.height
+                    opacity: chipHover.hovered ? 1 : 0
 
-                            Text {
-                                text: clock.timerService ? clock.timerService.formatDuration(modelData.totalSec) : "0:00"
-                                color: theme.textSub
-                                font.family: theme.fontFamily
-                                font.pixelSize: 22
-                                font.weight: Font.Light
-                            }
+                    Image {
+                        anchors.centerIn: parent
+                        width: 8
+                        height: 8
+                        sourceSize: Qt.size(32, 32)
+                        source: plusButton.svg("close", page.mutedColor)
+                    }
 
-                            Text {
-                                width: parent.width
-                                text: modelData.label
-                                color: theme.textMuted
-                                font.family: theme.fontFamily
-                                font.pixelSize: 10
-                                elide: Text.ElideRight
-                            }
-                        }
-
-                        // Subtle delete button on hover
-                        Rectangle {
-                            id: recDelBtn
-                            anchors.right: recPlayBtn.left
-                            anchors.rightMargin: 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 22
-                            height: 22
-                            radius: 11
-                            opacity: (recRowMa.containsMouse || recDelMa.containsMouse) ? 1.0 : 0.0
-                            color: recDelMa.containsMouse ? theme.red : theme.bgDark
-                            border.color: recDelMa.containsMouse ? theme.red : theme.borderSubtle
-                            border.width: 1
-                            Behavior on opacity { NumberAnimation { duration: 140 } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "✕"
-                                color: recDelMa.containsMouse ? "#ffffff" : theme.textMuted
-                                font.pixelSize: 8
-                                font.bold: true
-                            }
-
-                            MouseArea {
-                                id: recDelMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: if (clock.timerService) clock.timerService.removeRecent(modelData.id)
-                            }
-                        }
-
-                        // Circular Dynamic Play button
-                        Rectangle {
-                            id: recPlayBtn
-                            anchors.right: parent.right
-                            anchors.rightMargin: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 34
-                            height: 34
-                            radius: 17
-                            color: recPlayMa.containsMouse ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.34) : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.20)
-                            border.color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.50)
-                            border.width: 1
-                            Behavior on color { ColorAnimation { duration: 180 } }
-
-                            Image {
-                                anchors.centerIn: parent
-                                anchors.horizontalCenterOffset: 1
-                                width: 12
-                                height: 12
-                                source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='" + theme.urlColor(theme.blueLight) + "'><polygon points='6 4 20 12 6 20 6 4'/></svg>"
-                                fillMode: Image.PreserveAspectFit
-                                smooth: true
-                            }
-
-                            MouseArea {
-                                id: recPlayMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (clock.timerService) {
-                                        clock.timerService.addTimer(modelData.label, modelData.totalSec, true, modelData.sound || "alarm");
-                                    }
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: recRowMa
-                            anchors.fill: parent
-                            z: -1
-                            hoverEnabled: true
-                        }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: page.service.removeRecent(chip.modelData.id)
                     }
                 }
             }
