@@ -22,7 +22,7 @@ argument listed takes none.
 | `freeze` | Symlink to `hypr-freeze`. | |
 | `lid-workspace` | Clamshell handoff. `close`: with `HDMI-A-1` connected and the session unlocked, disables `eDP-1` and focuses workspace 1. `open`: re-enables `eDP-1` and focuses workspace 6 when the external monitor is connected. | `close`, `open` |
 | `reboot-windows` | Sets a one-shot `BootNext` to "Windows Boot Manager" with `efibootmgr` (uses `sudo`) and reboots. | |
-| `hypr-battery-alert` | Battery daemon: alerts with sound at 10 % and 5 %, and on charger plug/unplug. Sounds come from `~/.config/hypr/battery-sounds.json`. | `daemon`, `status` (default), `test [10\|5]`, `help` |
+| `hypr-battery-alert` | Battery daemon: alerts with sound at 10 % and 5 %, and on charger plug/unplug; keeps the charge limit at 80 %. Sounds come from `~/.config/hypr/battery-sounds.json`. | `daemon`, `status` (default), `test [10\|5]`, `help` |
 | `hypr-login-sound` | Waits 1.5 s and plays the `login` entry of `~/.config/hypr/notification-sounds.json` with `pw-play` (`none` plays nothing). | |
 
 ### Shell control

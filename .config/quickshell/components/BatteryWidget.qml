@@ -138,6 +138,7 @@ Item {
     function getStateText() {
         if (isCharging) {
             if (currentPercent >= 100) return "Fully Charged";
+            if (UPower.displayDevice && UPower.displayDevice.state === 4) return "At Charge Limit";
             return "Charging on AC";
         }
         if (UPower.displayDevice && UPower.displayDevice.ready) {

@@ -81,6 +81,8 @@ def get_battery_info():
     th_end = read_val("charge_control_end_threshold", "")
     thresholds = f"{th_start}% - {th_end}%" if (th_start and th_end) else ""
 
+    energy_target = energy_full * (int(th_end) / 100 if th_end.isdigit() else 1)
+
     is_charging = status.lower() in ("charging", "full")
 
     # Time remaining calculation if power_now > 0
@@ -91,8 +93,8 @@ def get_battery_info():
             h = int(hours)
             m = int((hours - h) * 60)
             time_str = f"{h}h {m:02d}m" if h > 0 else f"{m} mins"
-        elif is_charging and energy_full > energy_now:
-            hours = (energy_full - energy_now) / power_now
+        elif is_charging and energy_target > energy_now:
+            hours = (energy_target - energy_now) / power_now
             h = int(hours)
             m = int((hours - h) * 60)
             time_str = f"{h}h {m:02d}m" if h > 0 else f"{m} mins"

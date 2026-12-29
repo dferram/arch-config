@@ -92,6 +92,9 @@ The details, the idle chain and the lid behaviour are in
 
 - `hypr-battery-alert` warns at 10 % and 5 % and plays a sound when the charger
   is plugged or unplugged. It reads `/sys/class/power_supply/BAT0` and `AC0`.
+- The charge limit is fixed at 80 % (charging resumes below 70 %) through UPower's
+  `EnableChargeThreshold`, which UPower remembers across boots. `hypr-battery-alert`
+  turns it back on if it is ever dropped. No part of the UI can raise it.
 - The battery popup shows health, power rate and the charge limit
   (`scripts/battery-details.py`).
 - A udev rule sets the power profile to balanced on the charger and power-saver

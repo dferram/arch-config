@@ -2,7 +2,8 @@
 """
 hypr-battery-alert:
 Battery level notification daemon and monitor for Hyprland / Arch Linux.
-Dispatches audio and visual alerts when battery reaches 10% and 5%.
+Dispatches audio and visual alerts when battery reaches 10% and 5%, and keeps
+the charge limit at 80%.
 """
 
 import os
@@ -47,6 +48,7 @@ def get_configured_sounds():
 
 SYSFS_BAT = Path("/sys/class/power_supply/BAT0")
 SYSFS_AC = Path("/sys/class/power_supply/AC0")
+CHARGE_LIMIT = 80
 
 # ANSI colors for CLI output
 C_RESET  = "\033[0m"
@@ -103,6 +105,25 @@ def get_battery_info():
 
     is_charging = (status.lower() in ["charging", "full"]) or on_ac
     return capacity, status, is_charging
+
+
+def read_charge_limit():
+    try:
+        return int((SYSFS_BAT / "charge_control_end_threshold").read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def enforce_charge_limit():
+    """Turn UPower's 70-80% limit back on if the firmware or UPower dropped it."""
+    if read_charge_limit() in (None, CHARGE_LIMIT):
+        return
+    # Off first: UPower may still believe it is on and skip the write.
+    for state in ("false", "true"):
+        subprocess.run(["busctl", "call", "org.freedesktop.UPower", "/org/freedesktop/UPower/devices/battery_BAT0",
+                        "org.freedesktop.UPower.Device", "EnableChargeThreshold", "b", state],
+                       stdout=subprocess.DEVNULL, timeout=10, check=True)
+    print(f"[hypr-battery-alert] Charge limit restored to {read_charge_limit()}%", flush=True)
 
 
 def play_sound(sound_path):
@@ -223,6 +244,9 @@ def daemon_loop():
                 target_profile = "balanced" if is_charging else "power-saver"
                 set_power_profile(target_profile, notify=True)
 
+            if is_charging:
+                enforce_charge_limit()
+
             if capacity >= 0:
                 if is_charging:
                     # Battery is charging or plugged in: reset alert triggers with hysteresis
@@ -272,6 +296,8 @@ def print_status():
     print(f"  Level:      {stat_color}{capacity}%{C_RESET}")
     print(f"  Status:     {status}")
     print(f"  Power Mode: {'AC / Charging' if is_charging else 'On Battery (Discharging)'}")
+    limit = read_charge_limit()
+    print(f"  Charge cap: {f'{limit}%' if limit else 'not supported'}")
     print(f"  Thresholds: Alert at {C_PEACH}10%{C_RESET} and {C_RED}5%{C_RESET}")
     print(f"{C_BOLD}{C_CYAN}┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛{C_RESET}\n")
 
