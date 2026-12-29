@@ -15,7 +15,29 @@ Scope {
     LockContext {
         id: lockContext
         locked: sessionLock.locked
-        onUnlocked: sessionLock.locked = false
+        onUnlocked: {
+            if (!sessionLock.locked || leaving) return;
+            powerAction = "";
+            leaving = true;
+            leaveTimer.restart();
+        }
+    }
+
+    // Time for the lock screen to dissolve into the wallpaper
+    Timer {
+        id: leaveTimer
+        interval: 300
+        onTriggered: {
+            sessionLock.locked = false;
+            lockContext.leaving = false;
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+        delegate: Component {
+            UnlockVeil { ctx: lockContext }
+        }
     }
 
     WlSessionLock {
@@ -39,7 +61,14 @@ Scope {
 
     IpcHandler {
         target: "lock"
-        function lock() { sessionLock.locked = true; }
+        function lock() {
+            leaveTimer.stop();
+            sessionLock.locked = true;
+            if (!lockContext.leaving) return;
+            lockContext.leaving = false;
+            lockContext.hide();
+            lockContext.lockedAt = Date.now();
+        }
         function isLocked(): bool { return sessionLock.locked; }
         function isDoomsdayActive(): bool {
             return sessionLock.locked && lockContext.revealed && lockContext.focusedCountdown === "doomsday" && !lockContext.standbyInhibitExpired;

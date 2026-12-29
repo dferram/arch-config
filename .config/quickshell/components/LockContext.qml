@@ -14,6 +14,7 @@ Scope {
     // Set by LockScreen: true while the session lock is engaged
     property bool locked: false
     signal unlocked()
+    property bool leaving: false    // authenticated, dissolving into the wallpaper
 
     // --- Reveal state: false = monumental OLED flip clock, true = control panel ---
     property bool revealed: false
@@ -91,6 +92,7 @@ Scope {
     property double lastEnterTime: 0
 
     function tryQuickUnlock(): bool {
+        if (leaving) return true;
         if (password.length > 0 || failCount > 0) {
             lastEnterTime = 0;
             return false;
@@ -147,7 +149,7 @@ Scope {
     }
 
     function submit() {
-        if (pam.active) return;
+        if (pam.active || leaving) return;
         if (password.length === 0) return;
         authFailed = false;
         statusText = "Verifying…";

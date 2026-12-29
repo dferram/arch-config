@@ -1214,6 +1214,19 @@ Item {
         }
     }
 
+    // Last frame before unlocking: the plain wallpaper, the same picture UnlockVeil fades from
+    Image {
+        anchors.fill: parent
+        z: 90
+        source: root.ctx.wallpaperUrl
+        sourceSize: Qt.size(4096, 4096)
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        opacity: root.ctx.leaving && status === Image.Ready ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.InOutQuad } }
+    }
+
     PowerOffScene {
         anchors.fill: parent
         z: 100
