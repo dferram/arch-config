@@ -115,7 +115,7 @@ def read_charge_limit():
 
 
 def enforce_charge_limit():
-    """Turn UPower's 70-80% limit back on if the firmware or UPower dropped it."""
+    """Turn UPower's 70-80% limit back on; the firmware drops it when resuming from sleep."""
     if read_charge_limit() in (None, CHARGE_LIMIT):
         return
     # Off first: UPower may still believe it is on and skip the write.
@@ -244,8 +244,7 @@ def daemon_loop():
                 target_profile = "balanced" if is_charging else "power-saver"
                 set_power_profile(target_profile, notify=True)
 
-            if is_charging:
-                enforce_charge_limit()
+            enforce_charge_limit()
 
             if capacity >= 0:
                 if is_charging:
