@@ -48,6 +48,7 @@ Rectangle {
     property var laterEvents: []
     property var upcomingEvents: []
     property int upcomingCount: 0
+    property bool loaded: false
 
     function categoryColor(cat, title) {
         return ReminderUtils.categoryColor(cat, title);
@@ -111,6 +112,7 @@ Rectangle {
 
     Process {
         id: agendaProc
+        onRunningChanged: if (!running) root.loaded = true
         stdout: StdioCollector {
             onStreamFinished: {
                 root.lastFetchMs = Date.now();
@@ -244,6 +246,8 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: root.upcomingEvents.length === 0
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
 
                 Column {
                     anchors.centerIn: parent
@@ -271,6 +275,8 @@ Rectangle {
             // Next Up Spotlight Card (Larger, high-contrast aesthetic highlight)
             Rectangle {
                 id: nextSpotlight
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
                 Layout.fillWidth: true
                 Layout.preferredHeight: 58
                 radius: 11
@@ -365,6 +371,8 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: root.laterEvents.length > 0
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
                 spacing: 0
 
                 Repeater {
@@ -485,6 +493,8 @@ Rectangle {
                 }
 
                 Text {
+                    opacity: root.loaded ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 180 } }
                     text: String(root.upcomingCount)
                     color: root.isLight ? "#b91c1c" : "#fee2e2"
                     font.family: theme.fontFamily
@@ -496,6 +506,8 @@ Rectangle {
 
         // Event list below the header
         Item {
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             anchors.top: retroAgendaHdr.bottom
             anchors.bottom: parent.bottom
             anchors.left: parent.left
@@ -659,5 +671,23 @@ Rectangle {
                 Item { Layout.fillHeight: true }
             }
         }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.widgetTheme === "retro"
+        isLive: root.isLive
+        variant: "rows"
+        rows: 3
+        heroHeight: isRetro ? 44 : 58
+        heroGap: isRetro ? 4 : 7
+        rowHeight: isRetro ? 27 : 24
+        rowSpacing: isRetro ? 4 : 0
+        leading: isRetro ? 17 : 18
+        singleLine: true
+        anchors.fill: parent
+        anchors.margins: isRetro ? 10 : 13
+        anchors.topMargin: isRetro ? 40 : 39
     }
 }

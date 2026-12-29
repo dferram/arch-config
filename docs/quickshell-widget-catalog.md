@@ -433,6 +433,7 @@ Every file in `components/`.
 |---|---|
 | `RetroWidgetChrome.qml` | The Retro card of every desktop widget: pinstripes, rim, screws, optional header. |
 | `WidgetThemeBackdrop.qml` | Widget background for both skins; uses `RetroWidgetChrome` in Retro. |
+| `WidgetSkeleton.qml`, `SkeletonBlock.qml` | First-load placeholder of the desktop widgets that wait for data (`rows`, `table`, `cards`, `grid`, `hero` or custom blocks), with one shared light sweep per skeleton. |
 | `PopupThemeBackdrop.qml` | Background of bar popups in Retro, with the 44 px header. |
 | `RetroMetalButton.qml` | Raised button for Retro; flat in Glass. |
 | `RetroSwitch.qml` | iOS 6 ON/OFF switch. |

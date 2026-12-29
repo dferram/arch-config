@@ -56,6 +56,7 @@ Rectangle {
     property int laps: 50
     property string raceGp: ""
     property string qualiGp: ""
+    property bool loaded: false
 
     // 0: Driver Standings, 1: Constructor Standings, 2: Race Positions, 3: Qualifying
     property int viewMode: 0
@@ -209,6 +210,7 @@ Rectangle {
     // Fetch live data process
     Process {
         id: f1Proc
+        onRunningChanged: if (!running) root.loaded = true
         command: ["python3", Quickshell.shellPath("scripts/desktop-widgets-helper.py"), "f1-data"]
         running: true
         stdout: StdioCollector {
@@ -299,6 +301,7 @@ Rectangle {
     // MAIN CONTENT LAYOUT
     // =========================================================================
     ColumnLayout {
+        id: content
         anchors.fill: parent
         anchors.topMargin: 12
         anchors.bottomMargin: 10
@@ -309,6 +312,7 @@ Rectangle {
 
         // 1. Broadcast Pit-Wall Header (Large F1 Emblem + GP Info + Track Silhouette + Status Pill)
         RowLayout {
+            id: headerRow
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             spacing: 8
@@ -350,6 +354,9 @@ Rectangle {
 
             // GP Title + Compact Track Telemetry Line
             ColumnLayout {
+                id: titleColumn
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 spacing: 1
@@ -400,6 +407,8 @@ Rectangle {
             // Official GPS Circuit Track Outline Vector + Animated Racing Car Telemetry Dot
             Canvas {
                 id: trackCanvas
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
                 Layout.preferredWidth: 36
                 Layout.preferredHeight: 28
                 Layout.alignment: Qt.AlignVCenter
@@ -534,6 +543,8 @@ Rectangle {
 
             // Top-Right Session Timing HUD Badge (shows LIVE + lap count when race is underway)
             Rectangle {
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
                 Layout.preferredHeight: 23
                 Layout.preferredWidth: countdownRow.implicitWidth + 14
                 Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
@@ -567,6 +578,9 @@ Rectangle {
 
         // 2. Standings Header Bar (4 Modes: Drivers, Constructors, Race Positions, Qualifying)
         RowLayout {
+            id: modeBar
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             spacing: 8
@@ -648,6 +662,8 @@ Rectangle {
         // 3. F1 Broadcast Timing Tower (3 Rows per page, Left/Right Click Slide)
         Rectangle {
             id: towerBox
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumWidth: 0
@@ -995,6 +1011,67 @@ Rectangle {
                 font.weight: Font.Black
                 font.letterSpacing: 5
                 color: "#FFFFFF"
+            }
+        }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        id: f1Skeleton
+        z: 2
+        anchors.fill: parent
+
+        SkeletonBlock {
+            skeleton: f1Skeleton
+            isLight: root.isLight && !root.isRetro
+            isRetro: false
+            x: content.x + titleColumn.x
+            y: content.y + headerRow.y + titleColumn.y + 3
+            width: 104
+            height: 10
+        }
+
+        SkeletonBlock {
+            skeleton: f1Skeleton
+            isLight: root.isLight && !root.isRetro
+            isRetro: false
+            x: content.x + titleColumn.x
+            y: content.y + headerRow.y + titleColumn.y + 19
+            width: 150
+            height: 7
+        }
+
+        SkeletonBlock {
+            skeleton: f1Skeleton
+            isLight: root.isLight && !root.isRetro
+            isRetro: false
+            x: content.x + content.width - width
+            y: content.y + headerRow.y + (headerRow.height - height) / 2
+            width: 96
+            height: 23
+        }
+
+        SkeletonBlock {
+            skeleton: f1Skeleton
+            x: content.x
+            y: content.y + modeBar.y
+            width: 122
+            height: modeBar.height
+        }
+
+        Repeater {
+            model: root.pageSize
+
+            SkeletonBlock {
+                required property int index
+                skeleton: f1Skeleton
+                x: content.x + 5
+                y: content.y + towerBox.y + 5 + index * (height + 3)
+                width: content.width - 10
+                height: (towerBox.height - 16) / 3
             }
         }
     }

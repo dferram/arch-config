@@ -34,6 +34,7 @@ Rectangle {
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
 
     property var providers: []
+    property bool loaded: false
 
     function pctColor(pct) {
         if (pct > 50) return theme.green;
@@ -70,6 +71,7 @@ Rectangle {
 
     Process {
         id: quotaProc
+        onRunningChanged: if (!running) root.loaded = true
         command: ["python3", Quickshell.shellPath("scripts/ai-quota.py")]
         running: true
         stdout: StdioCollector { onStreamFinished: root.applyQuota(text) }
@@ -148,6 +150,8 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.providers.length === 0
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
 
             Column {
                 anchors.centerIn: parent
@@ -181,6 +185,8 @@ Rectangle {
         }
 
         ListView {
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.providers.length > 0
@@ -283,5 +289,19 @@ Rectangle {
                 }
             }
         }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        variant: "table"
+        rowHeight: 36
+        anchors.fill: parent
+        anchors.topMargin: root.isRetro ? 41 : 37
+        anchors.bottomMargin: 6
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
     }
 }

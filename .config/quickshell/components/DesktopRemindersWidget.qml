@@ -26,6 +26,7 @@ Rectangle {
     property var monthReminders: []
     property int currentMonthCount: 0
     property var nextReminder: null
+    property bool loaded: false
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
     property string widgetTheme: "dynamic"
     property string widgetColorMode: "dark"
@@ -69,6 +70,7 @@ Rectangle {
     // Read reminders from backend hypr-reminders
     Process {
         id: readRemindersProc
+        onRunningChanged: if (!running) root.loaded = true
         command: [Paths.bin + "hypr-reminders", "list"]
         running: true
         stdout: StdioCollector {
@@ -189,6 +191,8 @@ Rectangle {
 
     RowLayout {
         visible: root.remViewMode === 0
+        opacity: root.loaded ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 180 } }
         anchors.fill: parent
         anchors.margins: 12
         spacing: 10
@@ -422,6 +426,8 @@ Rectangle {
     Item {
         id: spotlightView
         visible: root.remViewMode === 1
+        opacity: root.loaded ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 180 } }
         anchors.fill: parent
         anchors.margins: 14
 
@@ -553,6 +559,96 @@ Rectangle {
             id: styleBadgeTimer
             interval: 1100
             onTriggered: styleBadge.opacity = 0.0
+        }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        visible: root.remViewMode === 0 && opacity > 0
+        variant: "rows"
+        rowHeight: 30
+        leading: root.isRetro ? 18 : 14
+        singleLine: true
+        x: 12 + leftSummary.width + 21
+        y: root.isRetro ? 30 : 12
+        width: root.width - x - 12
+        height: root.height - y - 12
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        id: remLeftSkeleton
+        visible: root.remViewMode === 0 && opacity > 0
+        x: 12
+        y: 12
+        width: leftSummary.width
+        height: root.height - 24
+
+        SkeletonBlock {
+            skeleton: remLeftSkeleton
+            y: parent.height - 52
+            width: 26
+            height: 24
+        }
+
+        SkeletonBlock {
+            skeleton: remLeftSkeleton
+            y: parent.height - 21
+            width: 34
+            height: 9
+        }
+
+        SkeletonBlock {
+            skeleton: remLeftSkeleton
+            y: parent.height - 7
+            width: 44
+            height: 7
+        }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        id: remSpotSkeleton
+        visible: root.remViewMode === 1 && opacity > 0
+        anchors.fill: parent
+        anchors.margins: 14
+
+        SkeletonBlock {
+            skeleton: remSpotSkeleton
+            y: parent.height / 2 - 62
+            width: 46
+            height: 46
+            radius: 12
+        }
+
+        SkeletonBlock {
+            skeleton: remSpotSkeleton
+            y: parent.height / 2 - 4
+            width: 80
+            height: 8
+        }
+
+        SkeletonBlock {
+            skeleton: remSpotSkeleton
+            y: parent.height / 2 + 14
+            width: parent.width * 0.8
+            height: 12
+        }
+
+        SkeletonBlock {
+            skeleton: remSpotSkeleton
+            y: parent.height / 2 + 36
+            width: parent.width * 0.55
+            height: 8
         }
     }
 }

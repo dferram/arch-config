@@ -39,9 +39,11 @@ Rectangle {
     property int totalBehind: 0
     property int totalAhead: 0
     property int totalCount: 0
+    property bool loaded: false
 
     Process {
         id: gitProc
+        onRunningChanged: if (!running) root.loaded = true
         command: ["python3", Quickshell.shellPath("scripts/dev-env-status.py"), "git"]
         running: false
         stdout: StdioCollector {
@@ -204,6 +206,8 @@ Rectangle {
 
         // Repos List (1 card per repo, 2 boxes inside: Pull & Push)
         ListView {
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.fillHeight: true
             model: root.reposList
@@ -398,5 +402,22 @@ Rectangle {
                 }
             }
         }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        variant: "cards"
+        rowHeight: 32
+        rowSpacing: 4
+        leading: 0
+        boxes: 3
+        anchors.fill: parent
+        anchors.topMargin: root.isRetro ? 63 : 55
+        anchors.bottomMargin: 12
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
     }
 }

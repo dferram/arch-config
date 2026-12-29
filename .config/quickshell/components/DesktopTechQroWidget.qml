@@ -39,6 +39,7 @@ Rectangle {
     property var eventsList: []
     property var hnList: []
     property bool loading: false
+    property bool loaded: false
 
     readonly property var currentItems: activeTab === 0 ? eventsList : hnList
     readonly property var heroItem: currentItems.length > 0 ? currentItems[0] : null
@@ -74,7 +75,10 @@ Rectangle {
         id: feedProc
         command: ["python3", Quickshell.shellPath("scripts/tech-qro-feed.py")]
         running: true
-        onRunningChanged: if (running) root.loading = true
+        onRunningChanged: {
+            if (running) root.loading = true;
+            else root.loaded = true;
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 root.loading = false;
@@ -249,6 +253,8 @@ Rectangle {
         Rectangle {
             id: heroBox
             visible: !!root.heroItem
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.preferredHeight: 58
             radius: root.isRetro ? 8 : 10
@@ -460,6 +466,8 @@ Rectangle {
 
         // Recessed Metallic / Frosted List Container
         Rectangle {
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: root.isRetro ? 8 : 9
@@ -635,5 +643,24 @@ Rectangle {
                 font.pixelSize: 11
             }
         }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        variant: "rows"
+        heroHeight: 58
+        heroGap: root.isRetro ? 15 : 13
+        rowHeight: 34
+        rowSpacing: 3
+        leading: 24
+        dividers: false
+        anchors.fill: parent
+        anchors.topMargin: root.isRetro ? 42 : 45
+        anchors.bottomMargin: 16
+        anchors.leftMargin: 17
+        anchors.rightMargin: 17
     }
 }

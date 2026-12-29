@@ -33,11 +33,12 @@ Rectangle {
     readonly property var wrapper: (root.parent && root.parent.parent && root.parent.parent.startDrag) ? root.parent.parent : null
 
     property string currentTemp: "--"
-    property string currentDesc: "Loading..."
+    property string currentDesc: "Unavailable"
     property string currentCity: "Local Weather"
     property string currentHumidity: "--%"
     property string currentWind: "-- km/h"
     property string weatherIcon: "󰖐"
+    property bool loaded: false
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
     property double lastFetchMs: 0
 
@@ -100,6 +101,7 @@ Rectangle {
 
     Process {
         id: weatherProc
+        onRunningChanged: if (!running) root.loaded = true
         command: ["python3", Quickshell.shellPath("scripts/weather-fetch.py")]
         running: false
         stdout: StdioCollector {
@@ -198,6 +200,8 @@ Rectangle {
         Item {
             width: parent.width
             height: parent.height - 42
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
 
             MouseArea {
                 anchors.fill: parent
@@ -418,5 +422,17 @@ Rectangle {
             interval: 1100
             onTriggered: styleBadge.opacity = 0.0
         }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.widgetTheme === "retro"
+        isLive: root.isLive
+        variant: "hero"
+        x: 14
+        y: 44
+        width: root.width - 28
+        height: root.height - 70
     }
 }

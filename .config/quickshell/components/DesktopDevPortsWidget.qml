@@ -39,6 +39,7 @@ Rectangle {
     property var selectedItem: null
     property string closingKey: ""
     property string actionError: ""
+    property bool loaded: false
 
     function iconForKey(key, isDocker) {
         if (key === "docker") return "file://" + Quickshell.shellPath("icons/docker.svg");
@@ -131,6 +132,7 @@ Rectangle {
 
     Process {
         id: devProc
+        onRunningChanged: if (!running) root.loaded = true
         command: ["python3", Quickshell.shellPath("scripts/dev-env-status.py"), "ports"]
         running: false
         stdout: StdioCollector {
@@ -301,6 +303,8 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.combinedItems.length === 0
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
 
             Column {
                 anchors.centerIn: parent
@@ -335,6 +339,8 @@ Rectangle {
 
         // Active Ports & Containers List
         ListView {
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.combinedItems.length > 0 && root.selectedItem === null
@@ -674,5 +680,21 @@ Rectangle {
                 }
             }
         }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        variant: "cards"
+        rowHeight: 36
+        rowSpacing: 5
+        leading: 22
+        anchors.fill: parent
+        anchors.topMargin: 43
+        anchors.bottomMargin: 12
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
     }
 }

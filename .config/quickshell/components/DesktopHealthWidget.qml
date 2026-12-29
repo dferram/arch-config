@@ -64,6 +64,7 @@ Rectangle {
 
     Process {
         id: healthProc
+        onRunningChanged: if (!running) root.loaded = true
         command: ["python3", Quickshell.shellPath("scripts/health-status.py"), "get"]
         running: false
         stdout: StdioCollector { onStreamFinished: root.applyStatus(text) }
@@ -167,10 +168,12 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.checksList.length === 0
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
 
             Text {
                 anchors.centerIn: parent
-                text: !root.loaded ? "Checking system…" : "Could not check the system"
+                text: "Could not check the system"
                 color: theme.textDim
                 font.family: theme.fontFamily
                 font.pixelSize: 11
@@ -182,6 +185,8 @@ Rectangle {
             Layout.fillHeight: true
             Layout.topMargin: root.isRetro ? 3 : 0
             visible: root.checksList.length > 0
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             spacing: 0
 
             Repeater {
@@ -281,5 +286,22 @@ Rectangle {
                 }
             }
         }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        variant: "rows"
+        rows: 6
+        rowHeight: 0
+        leading: 14
+        singleLine: true
+        anchors.fill: parent
+        anchors.topMargin: root.isRetro ? 42 : 39
+        anchors.bottomMargin: 12
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
     }
 }

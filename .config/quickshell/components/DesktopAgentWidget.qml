@@ -34,6 +34,7 @@ Rectangle {
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
 
     property var agents: []
+    property bool loaded: false
     property var listRows: []
     property bool available: false
     property var selectedAgent: null
@@ -143,6 +144,7 @@ Rectangle {
 
     Process {
         id: agentProc
+        onRunningChanged: if (!running) root.loaded = true
         command: ["python3", Quickshell.shellPath("scripts/agent-status.py")]
         running: true
         stdout: StdioCollector {
@@ -298,6 +300,8 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.agents.length === 0
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
 
             Column {
                 anchors.centerIn: parent
@@ -332,6 +336,8 @@ Rectangle {
 
         // Active Agents List
         ListView {
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.agents.length > 0 && root.selectedAgent === null
@@ -1076,5 +1082,21 @@ Rectangle {
                 }
             }
         }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        variant: "cards"
+        rowHeight: 44
+        rowSpacing: 5
+        leading: 26
+        anchors.fill: parent
+        anchors.topMargin: 43
+        anchors.bottomMargin: 12
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
     }
 }

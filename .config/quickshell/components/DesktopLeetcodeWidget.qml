@@ -63,10 +63,11 @@ Rectangle {
     property int streak: 0
     property int bestStreak: 0
     property bool solvedToday: false
-    property string dailyTitle: "Loading daily..."
+    property string dailyTitle: "Daily unavailable"
     property string dailyDifficulty: "Medium"
     property string dailyUrl: "https://leetcode.com/problemset/"
     property bool isLoading: false
+    property bool loaded: false
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
 
     function difficultyColor(diff) {
@@ -78,6 +79,7 @@ Rectangle {
 
     Process {
         id: leetcodeProc
+        onRunningChanged: if (!running) root.loaded = true
         command: ["python3", Quickshell.shellPath("scripts/leetcode-stats.py"), "get", root.username]
         running: false
 
@@ -235,6 +237,7 @@ Rectangle {
     }
 
     ColumnLayout {
+        id: content
         anchors.fill: parent
         anchors.topMargin: 13
         anchors.bottomMargin: 12
@@ -410,6 +413,8 @@ Rectangle {
                 }
 
                 Text {
+                    opacity: root.loaded ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 180 } }
                     text: root.streak > 0 ? (root.streak + "d streak") : (root.bestStreak > 0 ? ("0d · best " + root.bestStreak + "d") : "0d streak")
                     color: root.widgetTheme === "retro" ? Qt.rgba(1, 1, 1, 0.88) : (root.streak > 0 ? root.lcAmber : theme.textDim)
                     font.family: "sans-serif"
@@ -430,6 +435,9 @@ Rectangle {
         // TOTAL SOLVED HERO ROW
         // =====================================================================
         RowLayout {
+            id: solvedRow
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.preferredHeight: 28
             spacing: 6
@@ -469,6 +477,9 @@ Rectangle {
         // EASY / MEDIUM / HARD THREE SMALL COLUMNS (NO BARS)
         // =====================================================================
         RowLayout {
+            id: levelRow
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.preferredHeight: 42
             spacing: 6
@@ -544,6 +555,9 @@ Rectangle {
         // DAILY PROBLEM CARD (click opens in browser)
         // =====================================================================
         Rectangle {
+            id: dailyCard
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumHeight: 40
@@ -602,6 +616,64 @@ Rectangle {
                     Quickshell.execDetached(["xdg-open", root.dailyUrl]);
                 }
             }
+        }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        id: lcSkeleton
+        anchors.fill: parent
+
+        SkeletonBlock {
+            skeleton: lcSkeleton
+            isLight: root.isLight && !root.isRetro
+            isRetro: false
+            x: 61
+            y: 35
+            width: 66
+            height: 8
+        }
+
+        SkeletonBlock {
+            skeleton: lcSkeleton
+            x: content.x
+            y: content.y + solvedRow.y + 3
+            width: 56
+            height: 22
+        }
+
+        SkeletonBlock {
+            skeleton: lcSkeleton
+            x: content.x + 64
+            y: content.y + solvedRow.y + 14
+            width: 34
+            height: 9
+        }
+
+        Repeater {
+            model: 3
+
+            SkeletonBlock {
+                required property int index
+                skeleton: lcSkeleton
+                x: content.x + index * (width + 6)
+                y: content.y + levelRow.y
+                width: (content.width - 12) / 3
+                height: levelRow.height
+                radius: 7
+            }
+        }
+
+        SkeletonBlock {
+            skeleton: lcSkeleton
+            x: content.x
+            y: content.y + dailyCard.y
+            width: content.width
+            height: dailyCard.height
+            radius: 8
         }
     }
 }

@@ -42,6 +42,7 @@ Rectangle {
     property var prsList: []
     property var notifsList: []
     property bool isLoading: false
+    property bool loaded: false
 
     function stateColor(st) {
         switch ((st || "").toLowerCase()) {
@@ -55,6 +56,7 @@ Rectangle {
 
     Process {
         id: actProc
+        onRunningChanged: if (!running) root.loaded = true
         command: ["python3", Quickshell.shellPath("scripts/github-activity.py"), "get", root.username]
         running: false
         stdout: StdioCollector {
@@ -281,6 +283,8 @@ Rectangle {
 
             // PRs List
             ListView {
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
                 anchors.fill: parent
                 visible: root.activeTab === 0 && root.prsList.length > 0
                 model: root.prsList
@@ -377,6 +381,8 @@ Rectangle {
                 anchors.centerIn: parent
                 spacing: 3
                 visible: root.activeTab === 0 && root.prsList.length === 0
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -398,6 +404,8 @@ Rectangle {
 
             // Notifications / Activity List
             ListView {
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
                 anchors.fill: parent
                 visible: root.activeTab === 1 && root.notifsList.length > 0
                 model: root.notifsList
@@ -480,6 +488,8 @@ Rectangle {
                 anchors.centerIn: parent
                 spacing: 3
                 visible: root.activeTab === 1 && root.notifsList.length === 0
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -499,5 +509,22 @@ Rectangle {
                 }
             }
         }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        variant: "cards"
+        rowHeight: 40
+        rowSpacing: 5
+        leading: 34
+        leadingHeight: 18
+        anchors.fill: parent
+        anchors.topMargin: 49
+        anchors.bottomMargin: 12
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
     }
 }

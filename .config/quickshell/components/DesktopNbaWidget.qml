@@ -71,6 +71,7 @@ Rectangle {
     property var westStandings: []
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
     property double lastFetchMs: 0
+    property bool loaded: false
 
     function switchGame(delta) {
         if (!games || games.length <= 1) return;
@@ -141,6 +142,7 @@ Rectangle {
     // Fetch data process
     Process {
         id: nbaProc
+        onRunningChanged: if (!running) root.loaded = true
         command: ["python3", Quickshell.shellPath("scripts/desktop-widgets-helper.py"), "nba-data"]
         running: false
         stdout: StdioCollector {
@@ -190,6 +192,7 @@ Rectangle {
     // MAIN CONTENT LAYOUT
     // =========================================================================
     ColumnLayout {
+        id: content
         anchors.fill: parent
         anchors.topMargin: 10
         anchors.bottomMargin: 11
@@ -200,6 +203,7 @@ Rectangle {
 
         // 1. Header: Large Standalone NBA Official Logo + Title + Counter + Status Pill
         RowLayout {
+            id: headerRow
             Layout.fillWidth: true
             spacing: 11
 
@@ -275,6 +279,8 @@ Rectangle {
                 }
 
                 Text {
+                    opacity: root.loaded ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 180 } }
                     text: root.activeGame ? (root.activeGame.name || "Matchup") : "No games scheduled"
                     font.family: theme.fontFamily
                     font.pixelSize: 10
@@ -286,6 +292,9 @@ Rectangle {
 
             // Status Pill (LIVE / FINAL / SCHEDULED)
             Rectangle {
+                id: statusPill
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
                 Layout.preferredHeight: 22
                 Layout.preferredWidth: statusRow.implicitWidth + 16
                 radius: 6
@@ -341,6 +350,8 @@ Rectangle {
         // 2. Hero Matchup Card (Deep Smoked Glass + Smooth Lateral Slide Transition)
         Rectangle {
             id: matchupBox
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.preferredHeight: 68
             radius: root.isRetro ? 7 : 9
@@ -621,6 +632,9 @@ Rectangle {
 
         // 3. Conference Top Seeds (Clean Obsidian Glass Strips)
         RowLayout {
+            id: seedRow
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             spacing: 8
 
@@ -782,7 +796,7 @@ Rectangle {
     // Diagonal Corner-to-Corner Off-Season Banner (bottom-left to top-right)
     // Clipped inside the card so the ribbon tips never poke out with sharp corners
     Item {
-        visible: !root.activeGame
+        visible: root.loaded && !root.activeGame
         z: 50
         anchors.fill: parent
         clip: true
@@ -811,6 +825,103 @@ Rectangle {
                 font.weight: Font.Black
                 font.letterSpacing: 5
                 color: "#FFFFFF"
+            }
+        }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        id: nbaSkeleton
+        z: 2
+        anchors.fill: parent
+
+        SkeletonBlock {
+            skeleton: nbaSkeleton
+            isLight: root.isLight && !root.isRetro
+            isRetro: false
+            x: content.x + (root.isRetro ? 41 : 31)
+            y: content.y + headerRow.y + headerRow.height - 10
+            width: 118
+            height: 8
+        }
+
+        SkeletonBlock {
+            skeleton: nbaSkeleton
+            isLight: root.isLight && !root.isRetro
+            isRetro: false
+            x: content.x + content.width - width
+            y: content.y + headerRow.y + statusPill.y
+            width: 74
+            height: 22
+        }
+
+        Item {
+            id: matchupShape
+            x: content.x
+            y: content.y + matchupBox.y
+            width: content.width
+            height: matchupBox.height
+
+            Repeater {
+                model: 2
+
+                Item {
+                    required property int index
+                    readonly property bool away: index === 0
+
+                    SkeletonBlock {
+                        skeleton: nbaSkeleton
+                        offsetX: content.x + x
+                        x: parent.away ? 12 : matchupShape.width - 54
+                        y: (matchupShape.height - 42) / 2
+                        width: 42
+                        height: 42
+                        radius: 9
+                    }
+
+                    SkeletonBlock {
+                        skeleton: nbaSkeleton
+                        offsetX: content.x + x
+                        x: parent.away ? 63 : matchupShape.width - 63 - width
+                        y: matchupShape.height / 2 - 11
+                        width: 70
+                        height: 10
+                    }
+
+                    SkeletonBlock {
+                        skeleton: nbaSkeleton
+                        offsetX: content.x + x
+                        x: parent.away ? 63 : matchupShape.width - 63 - width
+                        y: matchupShape.height / 2 + 5
+                        width: 48
+                        height: 7
+                    }
+                }
+            }
+
+            SkeletonBlock {
+                skeleton: nbaSkeleton
+                offsetX: content.x + x
+                anchors.centerIn: parent
+                width: 64
+                height: 20
+            }
+        }
+
+        Repeater {
+            model: 2
+
+            SkeletonBlock {
+                required property int index
+                skeleton: nbaSkeleton
+                x: content.x + index * (width + 8)
+                y: content.y + seedRow.y
+                width: (content.width - 8) / 2
+                height: seedRow.height
+                radius: 8
             }
         }
     }

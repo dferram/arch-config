@@ -65,6 +65,7 @@ Rectangle {
 
     Process {
         id: deployProc
+        onRunningChanged: if (!running) root.loaded = true
         command: ["python3", Quickshell.shellPath("scripts/deploy-status.py"), "get"]
         running: false
         stdout: StdioCollector { onStreamFinished: root.applyStatus(text) }
@@ -197,14 +198,15 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.sitesList.length === 0
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
 
             Text {
                 anchors.centerIn: parent
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
-                text: !root.loaded ? "Checking sites…"
-                    : (root.errorText || (root.offline ? "No connection" : "No deployed sites found"))
+                text: root.errorText || (root.offline ? "No connection" : "No deployed sites found")
                 color: theme.textDim
                 font.family: theme.fontFamily
                 font.pixelSize: 11
@@ -212,6 +214,8 @@ Rectangle {
         }
 
         ListView {
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.topMargin: root.isRetro ? 5 : 0
@@ -355,5 +359,18 @@ Rectangle {
                 }
             }
         }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        variant: "rows"
+        anchors.fill: parent
+        anchors.topMargin: root.isRetro ? 44 : 39
+        anchors.bottomMargin: 12
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
     }
 }

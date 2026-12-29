@@ -38,12 +38,16 @@ Rectangle {
     property var fxList: []
     property string updatedAt: ""
     property bool loading: false
+    property bool loaded: false
 
     Process {
         id: feedProc
         command: ["python3", Quickshell.shellPath("scripts/stocks-feed.py")]
         running: true
-        onRunningChanged: if (running) root.loading = true
+        onRunningChanged: {
+            if (running) root.loading = true;
+            else root.loaded = true;
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 root.loading = false;
@@ -211,6 +215,8 @@ Rectangle {
                         delegate: Rectangle {
                             id: sRow
                             required property var modelData
+                            opacity: root.loaded ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 180 } }
                             width: parent.width
                             height: stocksCol.rowH
                             radius: 5
@@ -348,6 +354,8 @@ Rectangle {
                         delegate: Rectangle {
                             id: fRow
                             required property var modelData
+                            opacity: root.loaded ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 180 } }
                             width: parent.width
                             height: fxCol.rowH
                             radius: 5
@@ -422,5 +430,27 @@ Rectangle {
                 }
             }
         }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight
+        isRetro: root.isRetro
+        isLive: root.isLive
+        variant: "rows"
+        columns: 2
+        columnSpacing: 22
+        rows: 6
+        rowHeight: 18
+        rowSpacing: 3
+        leading: 22
+        leadingHeight: 15
+        singleLine: true
+        dividers: false
+        anchors.fill: parent
+        anchors.topMargin: root.isRetro ? 62 : 66
+        anchors.bottomMargin: 18
+        anchors.leftMargin: 20
+        anchors.rightMargin: 20
     }
 }

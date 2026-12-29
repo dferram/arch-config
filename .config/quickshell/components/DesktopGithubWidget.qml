@@ -43,6 +43,7 @@ Rectangle {
     property int totalCols: 53
     property string lastUpdated: ""
     property bool isLoading: false
+    property bool loaded: false
 
     // Hover state for interactive inspection
     property var hoveredDay: null
@@ -142,6 +143,7 @@ Rectangle {
     // Refresh process
     Process {
         id: githubProc
+        onRunningChanged: if (!running) root.loaded = true
         command: ["python3", Quickshell.shellPath("scripts/github-contributions.py"), "get", root.username, String(root.currentYear)]
         running: false
 
@@ -493,6 +495,8 @@ Rectangle {
                 }
 
                 Text {
+                    opacity: root.loaded ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 180 } }
                     text: root.totalContributions.toLocaleString() + " contributions"
                     color: Qt.rgba(1, 1, 1, 0.92)
                     font.family: "sans-serif"
@@ -508,6 +512,9 @@ Rectangle {
 
             // Current Month Contributions pill
             Rectangle {
+                id: monthPill
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
                 Layout.preferredWidth: 74
                 Layout.preferredHeight: 40
                 radius: root.isRetro ? 7 : 9
@@ -584,9 +591,20 @@ Rectangle {
             readonly property real startX: dayLabelWidth + labelSpacing + Math.max(0, (availableWidth - totalGridW) / 2)
             readonly property real startY: Math.max(0, (matrixArea.height - (headerH + totalGridH)) / 2)
 
+            WidgetSkeleton {
+                anchors.fill: parent
+                active: !root.loaded
+                isLight: root.isLight
+                isRetro: root.isRetro
+                isLive: root.isLive
+                variant: "grid"
+            }
+
             // Month Labels Header
             Item {
                 id: monthHeadersContainer
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
                 x: matrixArea.startX
                 y: matrixArea.startY
                 width: matrixArea.totalGridW
@@ -610,6 +628,8 @@ Rectangle {
             // Weekday Labels ("M", "W", "F")
             Item {
                 id: dayLabelsContainer
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
                 x: 0
                 y: matrixArea.startY + matrixArea.headerH
                 width: matrixArea.dayLabelWidth
@@ -637,6 +657,8 @@ Rectangle {
             // 53x7 Grid of Contributions (1:1 SQUARES)
             Item {
                 id: daysContainer
+                opacity: root.loaded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
                 x: matrixArea.startX
                 y: matrixArea.startY + matrixArea.headerH
                 width: matrixArea.totalGridW
@@ -774,6 +796,8 @@ Rectangle {
         // FOOTER: Live Hover Details (only when hovering) & Green Color Scale
         // =====================================================================
         RowLayout {
+            opacity: root.loaded ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
             Layout.fillWidth: true
             Layout.preferredHeight: 16
             spacing: 8
@@ -849,6 +873,32 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
+        }
+    }
+
+    WidgetSkeleton {
+        active: !root.loaded
+        isLight: root.isLight && !root.isRetro
+        isRetro: false
+        isLive: root.isLive
+        id: ghSkeleton
+        anchors.fill: parent
+
+        SkeletonBlock {
+            skeleton: ghSkeleton
+            x: 62
+            y: 38
+            width: 104
+            height: 9
+        }
+
+        SkeletonBlock {
+            skeleton: ghSkeleton
+            x: root.width - width - 12
+            y: 14
+            width: monthPill.width
+            height: monthPill.height
+            radius: 8
         }
     }
 }
