@@ -1351,39 +1351,21 @@ Item {
                 font.weight: Font.DemiBold
             }
 
-            // Password box (Smoked Obsidian Liquid Glass matching desktop top bar)
-            Rectangle {
+            // Password field: white Liquid Glass like the clock, in every skin
+            Item {
                 id: pill
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 300
                 height: 38
-                radius: root.panelRetro ? 12 : panelTheme.radius
-                clip: true
-                color: root.panelRetro
-                    ? (root.ctx.authFailed ? Qt.rgba(0.28, 0.06, 0.08, 0.94) : (root.panelLight ? "#eef4fa" : "#151e2b"))
-                    : (root.ctx.authFailed
-                        ? Qt.rgba(0.16, 0.05, 0.06, 0.72)
-                        : (root.panelLight ? Qt.rgba(0.93, 0.96, 1.0, 0.50) : Qt.rgba(0.05, 0.06, 0.10, 0.52)))
-                border.width: root.panelRetro ? 1.5 : 1
-                border.color: root.ctx.authFailed
-                    ? Qt.rgba(panelTheme.red.r, panelTheme.red.g, panelTheme.red.b, 0.85)
-                    : (root.panelRetro
-                        ? (root.panelLight ? "#43648f" : "#475569")
-                        : ((root.ctx.authBusy || input.text.length > 0) ? Qt.rgba(root.panelAccent.r, root.panelAccent.g, root.panelAccent.b, 0.65) : Qt.rgba(255, 255, 255, 0.14)))
 
-                Rectangle {
-                    visible: root.panelRetro && !root.ctx.authFailed
+                GlassCapsule {
                     anchors.fill: parent
-                    radius: parent.radius
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: root.panelLight ? "#ffffff" : "#253042" }
-                        GradientStop { position: 0.48; color: root.panelLight ? "#eef4fa" : "#161e2b" }
-                        GradientStop { position: 0.50; color: root.panelLight ? "#d8e3f0" : "#0b1018" }
-                        GradientStop { position: 1.0; color: root.panelLight ? "#e6eef7" : "#141c28" }
+                    lensSource: liquidGlassClock.glassLensSource
+                    lensRect: {
+                        panel.x; panel.y; panel.scale; pill.x; pill.y; root.width; root.height;
+                        return pill.mapToItem(lensSource, 0, 0, pill.width, pill.height);
                     }
                 }
-                Behavior on color { ColorAnimation { duration: 180 } }
-                Behavior on border.color { ColorAnimation { duration: 180 } }
 
                 transform: Translate { id: shakeT; x: 0 }
                 SequentialAnimation {
@@ -1399,51 +1381,6 @@ Item {
                     function onPasswordChanged() { if (input.text !== root.ctx.password) input.text = root.ctx.password; }
                 }
 
-                // Subtle ambient accent tint inside the capsule
-                Rectangle {
-                    visible: !root.panelRetro
-                    anchors.fill: parent
-                    radius: parent.radius
-                    opacity: (input.text.length > 0 && !root.ctx.authFailed) ? 1.0 : 0.35
-                    Behavior on opacity { NumberAnimation { duration: 220 } }
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Qt.rgba(root.panelAccent.r, root.panelAccent.g, root.panelAccent.b, 0.12) }
-                        GradientStop { position: 0.45; color: Qt.rgba(root.panelAccent.r, root.panelAccent.g, root.panelAccent.b, 0.02) }
-                        GradientStop { position: 1.0; color: "transparent" }
-                    }
-                }
-
-                // Liquid Glass crown sheen
-                Rectangle {
-                    visible: !root.panelRetro
-                    anchors.fill: parent
-                    radius: parent.radius
-                    color: "transparent"
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.10) }
-                        GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.02) }
-                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.05) }
-                    }
-                }
-
-                // Specular top hairline
-                Rectangle {
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    height: 1
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 0.3; color: Qt.rgba(255, 255, 255, 0.32) }
-                        GradientStop { position: 0.7; color: Qt.rgba(255, 255, 255, 0.32) }
-                        GradientStop { position: 1.0; color: "transparent" }
-                    }
-                }
-
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.IBeamCursor
@@ -1453,47 +1390,14 @@ Item {
                     }
                 }
 
-                // Left lock icon chip
-                Rectangle {
+                Image {
                     id: lockBadge
-                    x: 6
+                    x: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 26
-                    height: 26
-                    radius: panelTheme.radiusSmall
-                    color: root.ctx.authFailed
-                        ? Qt.rgba(panelTheme.red.r, panelTheme.red.g, panelTheme.red.b, 0.16)
-                        : root.panelRetro
-                            ? (root.panelLight ? "#f8fafc" : "#101824")
-                            : (input.text.length > 0 || root.ctx.authBusy)
-                                ? Qt.rgba(root.panelAccent.r, root.panelAccent.g, root.panelAccent.b, 0.18)
-                                : Qt.rgba(255, 255, 255, 0.05)
-                    border.width: 1
-                    border.color: root.ctx.authFailed
-                        ? Qt.rgba(panelTheme.red.r, panelTheme.red.g, panelTheme.red.b, 0.42)
-                        : root.panelRetro
-                            ? (root.panelLight ? "#b9c2ce" : "#243244")
-                            : (input.text.length > 0 || root.ctx.authBusy)
-                                ? Qt.rgba(root.panelAccent.r, root.panelAccent.g, root.panelAccent.b, 0.38)
-                                : Qt.rgba(255, 255, 255, 0.08)
-                    Behavior on color { ColorAnimation { duration: 180 } }
-                    Behavior on border.color { ColorAnimation { duration: 180 } }
-
-                    Image {
-                        anchors.centerIn: parent
-                        width: 15
-                        height: 15
-                        source: {
-                            const col = panelTheme.urlColor(
-                                root.ctx.authFailed ? panelTheme.red
-                                : root.panelRetro ? (root.panelLight ? "#4c70a1" : "#8fa1b5")
-                                : (input.text.length > 0 || root.ctx.authBusy) ? Qt.lighter(root.panelAccent, 1.25)
-                                : panelTheme.textMuted
-                            );
-                            return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='11' width='18' height='11' rx='2.5' ry='2.5'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/></svg>";
-                        }
-                        fillMode: Image.PreserveAspectFit
-                    }
+                    width: 15
+                    height: 15
+                    source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='11' width='18' height='11' rx='2.5' ry='2.5'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/></svg>"
+                    fillMode: Image.PreserveAspectFit
                 }
 
                 // Center viewport (error status / password dots)
@@ -1511,7 +1415,9 @@ Item {
                         anchors.centerIn: parent
                         visible: input.text.length === 0 && (root.ctx.authBusy || (root.ctx.authFailed && root.ctx.statusText !== ""))
                         text: root.ctx.authBusy ? "Verifying…" : root.ctx.statusText
-                        color: root.ctx.authFailed ? panelTheme.red : panelTheme.textSub
+                        color: "#ffffff"
+                        style: Text.Raised
+                        styleColor: Qt.rgba(0, 0, 0, 0.45)
                         font.family: panelTheme.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.Medium
@@ -1531,13 +1437,14 @@ Item {
                         Repeater {
                             model: input.text.length
                             delegate: Rectangle {
-                                width: 6; height: 6; radius: 3
+                                width: 7; height: 7; radius: 3.5
+                                border.width: 0.5
+                                border.color: Qt.rgba(0, 0, 0, 0.45)
                                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                                color: index === input.text.length - 1 ? (root.panelRetro ? (root.panelLight ? "#4c70a1" : "#60a5fa") : Qt.lighter(root.panelAccent, 1.35)) : "#ffffff"
+                                color: "#ffffff"
                                 scale: 0
                                 Component.onCompleted: scale = 1
                                 Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
-                                Behavior on color { ColorAnimation { duration: 180 } }
                             }
                         }
                     }
@@ -1547,7 +1454,7 @@ Item {
                 Row {
                     id: rightControlsRow
                     anchors.right: parent.right
-                    anchors.rightMargin: 8
+                    anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
 
@@ -1558,25 +1465,14 @@ Item {
                         visible: root.ctx.capsLock
                         width: 24
                         height: 24
-                        radius: panelTheme.radiusSmall
-                        color: root.panelRetro
-                            ? (root.panelLight ? "#ffffff" : "#1e2736")
-                            : Qt.rgba(panelTheme.peach.r, panelTheme.peach.g, panelTheme.peach.b, 0.18)
-                        border.width: 1
-                        border.color: root.panelRetro
-                            ? (root.panelLight ? "#b9c2ce" : "#3b4c63")
-                            : Qt.rgba(panelTheme.peach.r, panelTheme.peach.g, panelTheme.peach.b, 0.72)
+                        radius: height / 2
+                        color: Qt.rgba(1, 1, 1, 0.22)
 
                         Image {
                             anchors.centerIn: parent
                             width: 12
                             height: 12
-                            source: {
-                                const col = panelTheme.urlColor(
-                                    root.panelRetro ? (root.panelLight ? "#4c70a1" : "#8fa1b5") : panelTheme.peach
-                                );
-                                return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6.5 10 12 4.5 17.5 10'/><line x1='12' y1='4.5' x2='12' y2='15'/><line x1='7' y1='19.5' x2='17' y2='19.5'/></svg>";
-                            }
+                            source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6.5 10 12 4.5 17.5 10'/><line x1='12' y1='4.5' x2='12' y2='15'/><line x1='7' y1='19.5' x2='17' y2='19.5'/></svg>"
                             fillMode: Image.PreserveAspectFit
                         }
                     }
@@ -1587,50 +1483,14 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: (input.text.length > 0 && !root.ctx.authBusy) ? 26 : 0
                         height: 26
-                        radius: panelTheme.radiusSmall
+                        radius: height / 2
                         visible: width > 1
                         clip: true
-                        color: root.panelRetro ? "transparent" : (submitMa.containsMouse
-                            ? Qt.rgba(root.panelAccent.r, root.panelAccent.g, root.panelAccent.b, 0.90)
-                            : Qt.rgba(root.panelAccent.r, root.panelAccent.g, root.panelAccent.b, 0.24))
-                        border.width: 1
-                        border.color: root.panelRetro
-                            ? (root.panelLight ? "#32527e" : "#1e3759")
-                            : Qt.rgba(root.panelAccent.r, root.panelAccent.g, root.panelAccent.b, 0.65)
+                        color: Qt.rgba(1, 1, 1, submitMa.containsMouse ? 0.42 : 0.24)
                         scale: submitMa.pressed ? 0.90 : 1.0
                         Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                         Behavior on color { ColorAnimation { duration: 140 } }
                         Behavior on scale { NumberAnimation { duration: 100 } }
-
-                        Gradient {
-                            id: submitGrad
-                            GradientStop { position: 0.0; color: "#84a6d1" }
-                            GradientStop { position: 0.49; color: "#5b83b6" }
-                            GradientStop { position: 0.50; color: "#4870a6" }
-                            GradientStop { position: 1.0; color: "#3f6599" }
-                        }
-
-                        Rectangle {
-                            visible: root.panelRetro
-                            anchors.fill: parent
-                            radius: parent.radius
-                            gradient: submitGrad
-                            border.width: parent.border.width
-                            border.color: parent.border.color
-                        }
-
-                        // iOS 6 top gloss
-                        Rectangle {
-                            visible: root.panelRetro
-                            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                            anchors.margins: 1.5
-                            height: parent.height * 0.45
-                            radius: parent.radius - 2
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
-                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
-                            }
-                        }
 
                         Image {
                             anchors.centerIn: parent

@@ -235,7 +235,7 @@ that `lock-screen` runs when Quickshell does not answer.
 | Reveal | A click or a key shows the auth panel, on the laptop screen only. `Escape`, or 20 s without input, goes back to the clock. |
 | Clock skin | `auto` follows the desktop skin, or `glass` / `retro` forces one (`~/.cache/quickshell-lock-clock-mode`). Retro is a flip clock (`FlipClockCard.qml`); Glass is `GlassClock.qml`. |
 | Clock styles | 24 glass styles: `tahoe`, `ios_bold`, `rounded`, `baloo`, `liberation`, `noto`, `quicksand`, `syncopate`, `plex`, `cascadia`, `geist`, `iosevka`, `zed`, `martian`, `ios_thin`, `tall`, `freesans`, `serif`, `serif_italic`, `serif_light`, `outline`, `rails`, `mono`, `fira`. Chosen by clicking the clock or in Settings → System; stored in `~/.cache/quickshell-lock-clock-style`. |
-| Auth panel | Avatar (`~/.face`, or the first letter of the user name), password field with a Caps Lock badge, submit button. The panel follows the lock clock skin, not the desktop skin. |
+| Auth panel | Avatar (`~/.face`, or the first letter of the user name), password field with a Caps Lock badge, submit button. The password field is always clear Liquid Glass with white content (`GlassCapsule.qml`); the rest of the panel follows the lock clock skin, not the desktop skin. |
 | Authentication | PAM, service `hyprlock`. Fingerprint support through `fprintd` exists in `LockContext.qml` and is switched off (`fingerprintEnabled: false`). |
 | Quick unlock | Two presses of Enter within one minute of locking unlock without a password, as long as nothing was typed. |
 | Now-playing line | While a player has a track, the title and artist are shown under the password field. |
