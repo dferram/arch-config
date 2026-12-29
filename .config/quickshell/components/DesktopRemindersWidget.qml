@@ -25,6 +25,7 @@ Rectangle {
 
     property var monthReminders: []
     property int currentMonthCount: 0
+    property var nextReminder: null
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
     property string widgetTheme: "dynamic"
     property string widgetColorMode: "dark"
@@ -60,13 +61,6 @@ Rectangle {
         return names[new Date().getMonth()];
     }
 
-    readonly property string currentMonthPrefix: {
-        let now = new Date();
-        let y = now.getFullYear();
-        let m = String(now.getMonth() + 1).padStart(2, '0');
-        return y + "-" + m; // e.g. "2026-10"
-    }
-
     readonly property string currentMonthName: {
         let names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
         return names[new Date().getMonth()];
@@ -86,73 +80,10 @@ Rectangle {
                     let list = JSON.parse(txt);
                     if (Array.isArray(list)) {
                         let now = new Date();
-                        let curY = now.getFullYear();
-                        let curM = now.getMonth() + 1;
-                        let curD = now.getDate();
-                        let daysInCurM = new Date(curY, curM, 0).getDate();
-
-                        let dayCodes = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
-                        let expanded = [];
-                        for (let i = 0; i < list.length; i++) {
-                            let r = list[i];
-                            if (!r.date) continue;
-                            let exdates = Array.isArray(r.exdates) ? r.exdates : [];
-                            let rep = (r.repeat || "none").toLowerCase();
-                            if (rep === "" || rep === "none") {
-                                let y = curY;
-                                let m = String(curM).padStart(2, '0');
-                                let d = String(curD).padStart(2, '0');
-                                let todayStr = y + "-" + m + "-" + d;
-                                if (r.date.startsWith(root.currentMonthPrefix) && r.date >= todayStr) {
-                                    expanded.push(r);
-                                }
-                            } else {
-                                let sp = r.date.split("-");
-                                if (sp.length !== 3) continue;
-                                let startUtc = Date.UTC(parseInt(sp[0], 10), parseInt(sp[1], 10) - 1, parseInt(sp[2], 10));
-                                let startM = parseInt(sp[1], 10);
-                                let startD = parseInt(sp[2], 10);
-                                let untilUtc = null;
-                                if (r.repeat_until) {
-                                    let up = r.repeat_until.split("-");
-                                    if (up.length === 3) {
-                                        untilUtc = Date.UTC(parseInt(up[0], 10), parseInt(up[1], 10) - 1, parseInt(up[2], 10));
-                                    }
-                                }
-                                let repDays = Array.isArray(r.repeat_days) ? r.repeat_days : [];
-                                for (let day = curD; day <= daysInCurM; day++) {
-                                    let candStr = root.currentMonthPrefix + "-" + String(day).padStart(2, '0');
-                                    if (exdates.indexOf(candStr) !== -1) continue;
-                                    let tUtc = Date.UTC(curY, curM - 1, day);
-                                    if (tUtc < startUtc) continue;
-                                    if (untilUtc !== null && tUtc > untilUtc) continue;
-                                    let diffDays = Math.round((tUtc - startUtc) / 86400000);
-                                    let dow = new Date(tUtc).getUTCDay();
-                                    let match = false;
-                                    if (rep === "daily") match = true;
-                                    else if (rep === "weekdays") match = (dow >= 1 && dow <= 5);
-                                    else if (rep === "weekly") match = (repDays.length > 0) ? (repDays.indexOf(dayCodes[dow]) !== -1) : (diffDays % 7 === 0);
-                                    else if (rep === "biweekly") match = (diffDays % 14 === 0);
-                                    else if (rep === "monthly") match = (day === Math.min(startD, daysInCurM));
-                                    else if (rep === "yearly") match = (curM === startM && day === Math.min(startD, daysInCurM));
-                                    if (match) {
-                                        let occ = Object.assign({}, r);
-                                        occ.date = candStr;
-                                        expanded.push(occ);
-                                        break; // show next upcoming occurrence in this month
-                                    }
-                                }
-                            }
-                        }
-
-                        // Sort by date and time
-                        expanded.sort((a, b) => {
-                            let da = (a.date || "") + " " + (a.time || "");
-                            let db = (b.date || "") + " " + (b.time || "");
-                            return da.localeCompare(db);
-                        });
-                        root.monthReminders = expanded;
-                        root.currentMonthCount = expanded.length;
+                        let daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
+                        root.monthReminders = ReminderUtils.upcoming(list, now, daysLeft);
+                        root.currentMonthCount = root.monthReminders.length;
+                        root.nextReminder = ReminderUtils.upcoming(list, now, 14)[0] || null;
                     }
                 } catch(e) {}
             }
@@ -494,7 +425,7 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: 14
 
-        readonly property var firstItem: root.monthReminders.length > 0 ? root.monthReminders[0] : null
+        readonly property var firstItem: root.nextReminder
         readonly property string firstCat: firstItem ? (firstItem.category || "").toLowerCase().trim() : ""
         readonly property bool isFirstCP: firstCat === "colgate-palmolive" || firstCat === "colgate"
 
@@ -573,11 +504,14 @@ Rectangle {
             Text {
                 width: parent.width
                 text: {
-                    if (!spotlightView.firstItem) return "No reminders remaining in " + root.shortMonthName;
-                    let d = spotlightView.firstItem.date ? spotlightView.firstItem.date.split("-") : [];
-                    let dateStr = d.length === 3 ? (root.shortMonthName + " " + parseInt(d[2], 10)) : root.shortMonthName;
+                    let next = spotlightView.firstItem;
+                    if (!next) return "No reminders in the next two weeks";
+                    let now = new Date();
+                    let day = next.date === ReminderUtils.dateString(now) ? "Today"
+                        : (next.date === ReminderUtils.dateString(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) ? "Tomorrow"
+                        : Qt.formatDate(ReminderUtils.toDate(next), "MMM d"));
                     let more = Math.max(0, root.currentMonthCount - 1);
-                    return dateStr + (more > 0 ? (" · +" + more + " more") : "");
+                    return day + (next.time && !next.all_day ? " · " + next.time : "") + (more > 0 ? " · +" + more + " more" : "");
                 }
                 color: root.isLight ? "#475569" : "#94a3b8"
                 font.family: theme.fontFamily

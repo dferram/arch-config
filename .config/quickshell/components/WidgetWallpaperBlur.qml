@@ -33,7 +33,7 @@ Item {
         visible: root.amount > 0
         autoPaddingEnabled: false
         blurEnabled: true
-        blurMax: 40
+        blurMax: 44
         blur: root.amount
     }
 }

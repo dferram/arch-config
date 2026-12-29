@@ -102,22 +102,25 @@ Item {
     }
 
     // Elevation, scale, directional slide and opacity feedback
-    readonly property real wsSlideOffset: shouldBeActive ? 0 : (overlay ? -16 * overlay.wsSlideDir : 0)
-    transform: Translate {
-        x: wrapper.wsSlideOffset
-        Behavior on x {
-            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-        }
+    // Widgets arrive one after another from the top-left corner and leave together
+    readonly property RevealMotion motion: RevealMotion {
+        open: wrapper.shouldBeActive
+        delay: 40 * (wrapper.targetCol + wrapper.targetRow)
+        openDuration: 520
+        closeDuration: 200
     }
-    scale: dragging ? 1.04 : (shouldBeActive ? 1.0 : 0.96)
-    opacity: dragging ? 0.90 : (shouldBeActive ? 1.0 : 0.0)
+    readonly property real wsSlideDir: overlay ? overlay.wsSlideDir : 1
+    transform: Translate {
+        x: (wrapper.shouldBeActive ? 34 : -20) * wrapper.wsSlideDir * (1 - wrapper.motion.progress)
+        y: wrapper.shouldBeActive ? 16 * (1 - wrapper.motion.progress) : 0
+    }
+    property real dragScale: dragging ? 1.04 : 1.0
+    scale: dragScale * (0.88 + 0.12 * motion.progress)
+    opacity: motion.fade * (dragging ? 0.90 : 1.0)
     z: (dragging || resizing) ? 200 : 1
 
-    Behavior on scale {
+    Behavior on dragScale {
         NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-    }
-    Behavior on opacity {
-        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
     }
 
     // Hover handler for mouse detection across child items

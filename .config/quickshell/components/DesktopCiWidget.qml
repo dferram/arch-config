@@ -42,7 +42,7 @@ Rectangle {
     readonly property int cancelledCount: reposList.filter(r => r.state === "cancelled").length
 
     function stateGlyph(state) {
-        return { "failure": "󰅖", "running": "󰓦", "success": "󰄬" }[state] || "󰍴";
+        return { "failure": "󰅖", "success": "󰄬" }[state] || "󰍴";
     }
 
     function stateColor(state) {
@@ -98,22 +98,30 @@ Rectangle {
         if (!ciProc.running) ciProc.running = true;
     }
 
+    // Held for a moment, so a fast answer still shows that the click worked
+    readonly property bool refreshing: forceProc.running || refreshHold.running
+    Timer { id: refreshHold; interval: 700 }
+
     function forceRefresh() {
-        if (!forceProc.running) forceProc.running = true;
+        if (forceProc.running) return;
+        refreshHold.restart();
+        forceProc.running = true;
     }
 
     Component.onCompleted: refreshNow()
 
+    // Follows a run closely until it ends
     Timer {
-        interval: 300000
+        interval: root.runningCount > 0 ? 30000 : 300000
         repeat: true
         running: root.isLive
-        onTriggered: root.refreshNow()
+        onTriggered: root.runningCount > 0 ? (forceProc.running = true) : root.refreshNow()
     }
 
     // Drag, and click-on-header-to-refresh MouseArea
     WidgetDragArea {
         id: bgMouseArea
+        idleCursor: mouseY <= 38 ? Qt.PointingHandCursor : Qt.OpenHandCursor
 
         onTapped: (mouse) => {
             if (mouse.y > 38) return;
@@ -163,8 +171,26 @@ Rectangle {
                 font.weight: Font.Bold
             }
 
+            BusyRing {
+                Layout.preferredWidth: 11
+                Layout.preferredHeight: 11
+                visible: root.refreshing
+                running: root.isLive
+                lineWidth: 1.5
+                color: root.isRetro ? "#ffffff" : theme.textMuted
+            }
+
             Text {
-                visible: root.reposList.length > 0
+                visible: root.refreshing
+                text: "Updating"
+                color: root.isRetro ? "#ffffff" : theme.textMuted
+                font.family: theme.fontFamily
+                font.pixelSize: 10
+                font.weight: Font.DemiBold
+            }
+
+            Text {
+                visible: root.reposList.length > 0 && !root.refreshing
                 text: root.failingCount > 0 ? root.failingCount + " failing"
                     : (root.runningCount > 0 ? root.runningCount + " running"
                     : (root.cancelledCount > 0 ? root.cancelledCount + " cancelled" : "All passing"))
@@ -179,7 +205,7 @@ Rectangle {
             }
 
             Text {
-                visible: root.stale && root.reposList.length > 0
+                visible: root.stale && root.reposList.length > 0 && !root.refreshing
                 Layout.leftMargin: -6
                 text: " · offline"
                 color: root.isRetro ? Qt.rgba(1, 1, 1, 0.85) : theme.textDim
@@ -260,21 +286,19 @@ Rectangle {
                         border.color: Qt.alpha(tint, 0.42)
 
                         Text {
-                            id: stateIcon
                             anchors.centerIn: parent
+                            visible: repoRow.modelData.state !== "running"
                             text: root.stateGlyph(repoRow.modelData.state)
                             color: parent.tint
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
+                        }
 
-                            RotationAnimation on rotation {
-                                running: root.isLive && repoRow.modelData.state === "running"
-                                from: 0
-                                to: 360
-                                duration: 1600
-                                loops: Animation.Infinite
-                                onRunningChanged: if (!running) stateIcon.rotation = 0
-                            }
+                        BusyRing {
+                            anchors.centerIn: parent
+                            visible: repoRow.modelData.state === "running"
+                            running: root.isLive
+                            color: parent.tint
                         }
                     }
 
@@ -317,7 +341,15 @@ Rectangle {
                                             color: Qt.alpha(theme.textDim, 0.5)
                                         }
                                         Rectangle {
+                                            id: dot
                                             anchors.verticalCenter: parent.verticalCenter
+                                            SequentialAnimation on opacity {
+                                                running: root.isLive && node.modelData === "running"
+                                                loops: Animation.Infinite
+                                                onRunningChanged: if (!running) dot.opacity = 1
+                                                NumberAnimation { to: 0.25; duration: 700; easing.type: Easing.InOutSine }
+                                                NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+                                            }
                                             width: 6
                                             height: 6
                                             radius: 3

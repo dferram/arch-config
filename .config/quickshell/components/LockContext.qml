@@ -84,6 +84,7 @@ Scope {
     property bool authFailed: false
     property string statusText: ""
     property int failCount: 0
+    property string powerAction: ""    // "poweroff" or "reboot" while the farewell plays
 
     // Grace period quick-unlock (double-tap Enter within 1 minute of locking)
     property double lockedAt: 0
@@ -154,6 +155,8 @@ Scope {
     }
 
     onLockedChanged: {
+        // Unlocking while the farewell plays cancels it
+        powerAction = "";
         if (locked) {
             lockedAt = Date.now();
             lastEnterTime = 0;

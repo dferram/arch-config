@@ -223,40 +223,15 @@ Item {
         let _dep = clock.date;   // re-evaluate on each clock tick
         if (!allReminders) return null;
         let now = new Date();
-        let nowMin = now.getHours() * 60 + now.getMinutes();
-        const toMin = (t) => {
-            if (!t) return -1;
-            let p = String(t).split(":");
-            return p.length === 2 ? (parseInt(p[0],10)||0) * 60 + (parseInt(p[1],10)||0) : -1;
-        };
-        for (let off = 0; off <= 14; off++) {
-            let d = new Date(now.getTime() + off * 86400000);
-            let ds = Qt.formatDate(d, "yyyy-MM-dd");
-            let list = [];
-            if (root.f1Calendar && root.f1Calendar[ds]) {
-                let fe = root.f1Calendar[ds];
-                list.push({ title: fe.raceName || "Grand Prix", time: fe.time || "", all_day: false, category: "F1" });
-            }
-            for (let i = 0; i < allReminders.length; i++) {
-                let r = allReminders[i];
-                if (!matchesReminderOnDate(r, ds)) continue;
-                let rm = toMin(r.time);
-                if (off === 0 && !r.all_day && rm >= 0 && rm < nowMin) continue;
-                list.push(r);
-            }
-            if (!list.length) continue;
-            list.sort((a, b) => {
-                let ta = a.all_day ? -1 : toMin(a.time);
-                let tb = b.all_day ? -1 : toMin(b.time);
-                if (ta < 0) ta = 9999;
-                if (tb < 0) tb = 9999;
-                return (ta - tb) || (a.title || "").localeCompare(b.title || "");
-            });
-            let top = list[0];
-            let day = off === 0 ? "Today" : (off === 1 ? "Tomorrow" : Qt.formatDate(d, "MMM d"));
-            return { title: top.title || "Event", when: day + (top.all_day ? "" : (top.time ? " \u00b7 " + top.time : "")), category: top.category || "", notes: top.notes || "", logo: top.logo || "" };
-        }
-        return null;
+        let races = Object.keys(root.f1Calendar || {}).map(ds => ({
+            title: root.f1Calendar[ds].raceName || "Grand Prix", date: ds, time: root.f1Calendar[ds].time || "", category: "F1"
+        }));
+        let top = ReminderUtils.upcoming(races.concat(allReminders), now, 14)[0];
+        if (!top) return null;
+        let d = ReminderUtils.toDate(top);
+        let off = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+        let day = off === 0 ? "Today" : (off === 1 ? "Tomorrow" : Qt.formatDate(d, "MMM d"));
+        return { title: top.title || "Event", when: day + (top.all_day ? "" : (top.time ? " \u00b7 " + top.time : "")), category: top.category || "", notes: top.notes || "", logo: top.logo || "" };
     }
 
     function homeTileTitle(i) { return ["Calendar", "Weather", "Timers", "GitHub", "AI Agents"][i]; }
@@ -1204,7 +1179,7 @@ Item {
         visible: root.popupOpen || root.popupOutro
         // Dynamic Island: fixed surface bounds; the card morphs inside it
         // (animating the surface itself reallocates the layer-shell every frame -> janky)
-        implicitWidth: 390
+        implicitWidth: islandCard.openWidth + 24    // room for the overshoot
         implicitHeight: 700
         color: "transparent"
 
@@ -1212,10 +1187,17 @@ Item {
             id: islandCard
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            width: root.popupOpen ? parent.width : Math.max(96, pill.implicitWidth + 14)
+            readonly property int openWidth: 390
+            readonly property RevealMotion motion: RevealMotion {
+                open: root.popupOpen
+                openDuration: 560
+                closeDuration: 380
+                overshoot: 0.9
+            }
+            readonly property real closedWidth: Math.max(96, pill.implicitWidth + 14)
+            width: closedWidth + (openWidth - closedWidth) * motion.progress
             height: root.popupOpen ? Math.min(parent.height - anchors.topMargin, cardLayout.implicitHeight + mainScroll.anchors.topMargin + 24) : 30
-            Behavior on width { NumberAnimation { duration: 520; easing.type: Easing.OutExpo } }
-            Behavior on height { NumberAnimation { duration: 520; easing.type: Easing.OutExpo } }
+            Behavior on height { NumberAnimation { duration: 460; easing.type: Easing.OutExpo } }
             anchors.topMargin: 3
             clip: true
             color: (root.parentWindow && root.parentWindow.isRetro) ? "transparent" : theme.popupBg
@@ -1240,7 +1222,10 @@ Item {
 
             // Compact-state label: the pill's clock text rides the morph
             Text {
-                visible: !root.contentRevealed
+                opacity: root.contentRevealed ? 0.0 : 1.0
+                visible: opacity > 0.01
+                scale: 1 + 0.5 * (1 - opacity)
+                Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                 anchors.centerIn: parent
                 text: root.timeStr
                 color: theme.text
@@ -1273,8 +1258,11 @@ Item {
 
             Flickable {
                 id: mainScroll
-                opacity: root.contentRevealed ? 1.0 : 0.0
-                Behavior on opacity { NumberAnimation { duration: 240 } }
+                property real shown: root.contentRevealed ? 1.0 : 0.0
+                Behavior on shown { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+                opacity: shown
+                scale: 0.94 + 0.06 * shown
+                transformOrigin: Item.Top
                 anchors.fill: parent
                 anchors.leftMargin: 14
                 anchors.rightMargin: 14

@@ -39,6 +39,37 @@ function occursOnDate(r, dateObj) {
     return false;
 }
 
+function dateString(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+// First occurrence of r that is still ahead of now, up to days from today, or "".
+function nextOccurrence(r, now, days) {
+    if (r.done) return "";
+    const today = dateString(now);
+    const minute = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    const passedToday = !r.all_day && !!r.time && r.time.padStart(5, "0") < minute;
+    const rep = (r.repeat || "none").toLowerCase();
+    if (rep === "none") {
+        if (!r.date || r.date < today || (r.date === today && passedToday)) return "";
+        return r.date <= dateString(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)) ? r.date : "";
+    }
+    for (let off = passedToday ? 1 : 0; off <= days; off++) {
+        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off);
+        if (occursOnDate(r, day)) return dateString(day);
+    }
+    return "";
+}
+
+// The next occurrence of each reminder, soonest first; events without a time close their day.
+// The bar island and the desktop widget both read "what is next" from here.
+function upcoming(list, now, days) {
+    const key = r => r.date + " " + (r.all_day || !r.time ? "99:99" : r.time.padStart(5, "0"));
+    return list.map(r => Object.assign({}, r, { date: nextOccurrence(r, now, days) }))
+        .filter(r => r.date !== "")
+        .sort((a, b) => key(a).localeCompare(key(b)) || (a.title || "").localeCompare(b.title || ""));
+}
+
 function toDate(r, dateOverride) {
     const d = (dateOverride || r.date).split("-");
     const t = (r.time || "00:00").split(":");

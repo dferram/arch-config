@@ -231,8 +231,8 @@ Item {
         layer.effect: MultiEffect {
             autoPaddingEnabled: false
             blurEnabled: true
-            blurMax: 48
-            blur: 0.72 * root.blurAmount
+            blurMax: 44
+            blur: root.blurAmount
         }
     }
 
@@ -261,8 +261,8 @@ Item {
             visible: opacity > 0.01
             autoPaddingEnabled: false
             blurEnabled: root.blurAmount > 0
-            blur: 0.72 * root.blurAmount
-            blurMax: 48
+            blur: root.blurAmount
+            blurMax: 44
             opacity: (!root.hasArt && wallImg.status === Image.Ready) ? 1.0 : 0.0
             Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
         }
@@ -288,8 +288,8 @@ Item {
             source: bgArtA
             visible: opacity > 0.01
             blurEnabled: root.blurAmount > 0
-            blur: 0.34 * root.blurAmount
-            blurMax: 52
+            blur: root.blurAmount
+            blurMax: 44
             saturation: 0.80
             brightness: -0.02
             opacity: (!root.flipArt && root.hasArt && bgArtA.status === Image.Ready) ? 0.95 : 0.0
@@ -317,8 +317,8 @@ Item {
             source: bgArtB
             visible: opacity > 0.01
             blurEnabled: root.blurAmount > 0
-            blur: 0.34 * root.blurAmount
-            blurMax: 52
+            blur: root.blurAmount
+            blurMax: 44
             saturation: 0.80
             brightness: -0.02
             opacity: (root.flipArt && root.hasArt && bgArtB.status === Image.Ready) ? 0.95 : 0.0
@@ -829,365 +829,60 @@ Item {
 
 
     // ==========================================================================
-    // POWER ACTIONS — Restart & Shutdown (Bottom right segmented obsidian capsule)
+    // POWER ACTIONS (bottom right) and IDLE-VIEW TOGGLE (bottom left)
     // ==========================================================================
     Process {
         id: powerProc
+        onExited: (code) => { if (code !== 0) root.ctx.powerAction = ""; }
     }
-
+    // Back to the lock screen if the command was refused or something holds the shutdown
     Timer {
-        id: rebootConfirmTimer
-        interval: 3000
-        onTriggered: {}
+        interval: 25000
+        running: root.ctx.powerAction !== ""
+        onTriggered: root.ctx.powerAction = ""
     }
 
-    Timer {
-        id: shutdownConfirmTimer
-        interval: 3000
-        onTriggered: {}
-    }
-
-    Rectangle {
-        id: powerCapsule
-        anchors.bottom: parent.bottom
+    LockActionButton {
+        id: shutdownButton
         anchors.right: parent.right
-        anchors.bottomMargin: Math.max(18, Math.round(root.height * 0.024))
-        anchors.rightMargin: Math.max(20, Math.round(root.width * 0.020))
-        height: 38
-        width: powerActionsRow.implicitWidth + 12
-        radius: root.isRetro ? 9 : 19
-        clip: true
-        color: root.isRetro ? "transparent" : (root.isLight ? Qt.rgba(0.93, 0.96, 1.0, 0.48) : Qt.rgba(0.05, 0.06, 0.10, 0.50))
-        border.width: 1
-        border.color: (rebootConfirmTimer.running || shutdownConfirmTimer.running)
-            ? Qt.rgba(shutdownConfirmTimer.running ? theme.red.r : theme.peach.r,
-                      shutdownConfirmTimer.running ? theme.red.g : theme.peach.g,
-                      shutdownConfirmTimer.running ? theme.red.b : theme.peach.b, 0.45)
-            : (root.isRetro ? (root.isLight ? "#43648f" : "#475569") : Qt.rgba(255, 255, 255, 0.10))
-        z: 30
-
-        // iOS 6 metal tray face (matches the status pill)
-        Gradient {
-            id: powerTrayGrad
-            GradientStop { position: 0.0; color: root.isLight ? "#9ebae0" : "#424c5c" }
-            GradientStop { position: 0.49; color: root.isLight ? "#6e93c2" : "#242c38" }
-            GradientStop { position: 0.50; color: root.isLight ? "#5b81b3" : "#0e131b" }
-            GradientStop { position: 1.0; color: root.isLight ? "#4c70a1" : "#1c232e" }
-        }
-
-        Rectangle {
-            visible: root.isRetro
-            anchors.fill: parent
-            radius: parent.radius
-            gradient: powerTrayGrad
-            border.width: parent.border.width
-            border.color: parent.border.color
-        }
-
-        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on border.color { ColorAnimation { duration: 160 } }
-
-        opacity: 0.0
-        visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-
-        transform: Translate {
-            y: root.showControlPanel ? 0 : 10
-            Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
-        }
-
-        // Liquid Glass crown sheen
-        Rectangle {
-            visible: !root.isRetro
-            anchors.fill: parent
-            radius: parent.radius
-            color: "transparent"
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.10) }
-                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.02) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.05) }
-            }
-        }
-
-        // Specular top hairline
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: 14
-            anchors.rightMargin: 14
-            height: 1
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.3; color: Qt.rgba(255, 255, 255, 0.30) }
-                GradientStop { position: 0.7; color: Qt.rgba(255, 255, 255, 0.30) }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
-
-        Row {
-            id: powerActionsRow
-            anchors.centerIn: parent
-            spacing: 6
-
-            // 1. Restart chip
-            Rectangle {
-                id: rebootBtn
-                height: 26
-                width: rebootRow.implicitWidth + 16
-                radius: root.isRetro ? 7 : 13
-                anchors.verticalCenter: parent.verticalCenter
-                color: root.isRetro ? "transparent" : (rebootConfirmTimer.running
-                    ? Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.20)
-                    : (rebootMa.containsMouse ? Qt.rgba(255, 255, 255, 0.09) : Qt.rgba(255, 255, 255, 0.045)))
-                border.width: 1
-                border.color: root.isRetro
-                    ? (rebootConfirmTimer.running ? "#8c2b21" : "#32527e")
-                    : (rebootConfirmTimer.running
-                        ? Qt.rgba(theme.peach.r, theme.peach.g, theme.peach.b, 0.75)
-                        : (rebootMa.containsMouse ? Qt.rgba(255, 255, 255, 0.18) : Qt.rgba(255, 255, 255, 0.07)))
-
-                Gradient {
-                    id: rebootChipGrad
-                    GradientStop { position: 0.0; color: rebootConfirmTimer.running ? "#ff9c8f" : (rebootMa.containsMouse ? "#9ebae0" : "#84a6d1") }
-                    GradientStop { position: 0.49; color: rebootConfirmTimer.running ? "#f17364" : (rebootMa.containsMouse ? "#6e93c2" : "#5b83b6") }
-                    GradientStop { position: 0.50; color: rebootConfirmTimer.running ? "#e15343" : (rebootMa.containsMouse ? "#527db0" : "#4870a6") }
-                    GradientStop { position: 1.0; color: rebootConfirmTimer.running ? "#c23b2d" : (rebootMa.containsMouse ? "#4a73a8" : "#3f6599") }
-                }
-
-                Rectangle {
-                    visible: root.isRetro
-                    anchors.fill: parent
-                    radius: parent.radius
-                    gradient: rebootChipGrad
-                    border.width: parent.border.width
-                    border.color: parent.border.color
-                }
-
-                // iOS 6 gloss cap
-                Rectangle {
-                    visible: root.isRetro
-                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                    anchors.margins: 1.2
-                    height: parent.height * 0.44
-                    radius: Math.max(1.5, parent.radius - 2)
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
-                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
-                    }
-                }
-
-                scale: rebootMa.pressed ? 0.94 : (rebootMa.containsMouse ? 1.02 : 1.0)
-                Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 120 } }
-                Behavior on color { ColorAnimation { duration: 150 } }
-                Behavior on border.color { ColorAnimation { duration: 150 } }
-
-                Row {
-                    id: rebootRow
-                    anchors.centerIn: parent
-                    spacing: 6
-
-                    Image {
-                        width: 13
-                        height: 13
-                        anchors.verticalCenter: parent.verticalCenter
-                        source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + theme.urlColor(root.isRetro ? "#ffffff" : (rebootConfirmTimer.running ? theme.peach : theme.textSub)) + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='23 4 23 10 17 10'/><path d='M20.49 15a9 9 0 1 1-2.12-9.36L23 10'/></svg>"
-                        fillMode: Image.PreserveAspectFit
-                    }
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: rebootConfirmTimer.running ? "Confirm?" : "Restart"
-                        color: root.isRetro ? "#ffffff" : (rebootConfirmTimer.running ? theme.peach : theme.text)
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                    }
-                }
-
-                MouseArea {
-                    id: rebootMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    preventStealing: true
-
-                    onClicked: {
-                        root.ctx.poke();
-                        if (rebootConfirmTimer.running) {
-                            powerProc.command = ["systemctl", "reboot"];
-                            powerProc.running = true;
-                        } else {
-                            rebootConfirmTimer.restart();
-                            shutdownConfirmTimer.stop();
-                        }
-                    }
-                }
-            }
-
-            // 2. Shutdown chip
-            Rectangle {
-                id: shutdownBtn
-                height: 26
-                width: shutdownRow.implicitWidth + 16
-                radius: root.isRetro ? 7 : 13
-                anchors.verticalCenter: parent.verticalCenter
-                color: root.isRetro ? "transparent" : (shutdownConfirmTimer.running
-                    ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.22)
-                    : (shutdownMa.containsMouse ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.14) : Qt.rgba(255, 255, 255, 0.045)))
-                border.width: 1
-                border.color: root.isRetro
-                    ? "#8c2b21"
-                    : (shutdownConfirmTimer.running
-                        ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.85)
-                        : (shutdownMa.containsMouse ? Qt.rgba(theme.red.r, theme.red.g, theme.red.b, 0.42) : Qt.rgba(255, 255, 255, 0.07)))
-
-                Gradient {
-                    id: shutdownChipGrad
-                    GradientStop { position: 0.0; color: (shutdownConfirmTimer.running || shutdownMa.containsMouse) ? "#ff9c8f" : "#f2837a" }
-                    GradientStop { position: 0.49; color: (shutdownConfirmTimer.running || shutdownMa.containsMouse) ? "#f17364" : "#db564a" }
-                    GradientStop { position: 0.50; color: (shutdownConfirmTimer.running || shutdownMa.containsMouse) ? "#e15343" : "#c94536" }
-                    GradientStop { position: 1.0; color: (shutdownConfirmTimer.running || shutdownMa.containsMouse) ? "#c23b2d" : "#a93227" }
-                }
-
-                Rectangle {
-                    visible: root.isRetro
-                    anchors.fill: parent
-                    radius: parent.radius
-                    gradient: shutdownChipGrad
-                    border.width: parent.border.width
-                    border.color: parent.border.color
-                }
-
-                // iOS 6 gloss cap
-                Rectangle {
-                    visible: root.isRetro
-                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                    anchors.margins: 1.2
-                    height: parent.height * 0.44
-                    radius: Math.max(1.5, parent.radius - 2)
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
-                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
-                    }
-                }
-
-                scale: shutdownMa.pressed ? 0.94 : (shutdownMa.containsMouse ? 1.02 : 1.0)
-                Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 120 } }
-                Behavior on color { ColorAnimation { duration: 150 } }
-                Behavior on border.color { ColorAnimation { duration: 150 } }
-
-                Row {
-                    id: shutdownRow
-                    anchors.centerIn: parent
-                    spacing: 6
-
-                    Image {
-                        width: 13
-                        height: 13
-                        anchors.verticalCenter: parent.verticalCenter
-                        source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + theme.urlColor(root.isRetro ? "#ffffff" : theme.red) + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M18.36 6.64a9 9 0 1 1-12.73 0'/><line x1='12' y1='2' x2='12' y2='12'/></svg>"
-                        fillMode: Image.PreserveAspectFit
-                    }
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: shutdownConfirmTimer.running ? "Confirm?" : "Shut down"
-                        color: root.isRetro ? "#ffffff" : (shutdownConfirmTimer.running ? theme.red : theme.text)
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                    }
-                }
-
-                MouseArea {
-                    id: shutdownMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    preventStealing: true
-
-                    onClicked: {
-                        root.ctx.poke();
-                        if (shutdownConfirmTimer.running) {
-                            powerProc.command = ["systemctl", "poweroff"];
-                            powerProc.running = true;
-                        } else {
-                            shutdownConfirmTimer.restart();
-                            rebootConfirmTimer.stop();
-                        }
-                    }
-                }
-            }
-        }
+        anchors.bottom: parent.bottom
+        anchors.margins: 24
+        shown: root.showControlPanel
+        confirm: true
+        lensSource: liquidGlassClock.glassLensSource
+        icon: "<path d='M12 3v9'/><path d='M18.4 6.6a9 9 0 1 1-12.8 0'/>"
+        label: "Shut down"
+        onAskingChanged: root.ctx.poke()
+        onTriggered: root.ctx.powerAction = "poweroff"
     }
 
-    // ==========================================================================
-    // IDLE-VIEW TOGGLE (bottom-left) — Clock / Wallpaper-only mode
-    // An icon with the password view; its label opens on hover
-    // ==========================================================================
-    Item {
-        id: modeToggle
+    LockActionButton {
+        anchors.right: shutdownButton.left
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: 8
+        anchors.bottomMargin: 24
+        shown: root.showControlPanel
+        confirm: true
+        lensSource: liquidGlassClock.glassLensSource
+        icon: "<path d='M21 12a9 9 0 1 1-3-6.7L21 8'/><path d='M21 3v5h-5'/>"
+        label: "Restart"
+        onAskingChanged: root.ctx.poke()
+        onTriggered: root.ctx.powerAction = "reboot"
+    }
+
+    LockActionButton {
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.margins: 24
-        width: 34 + (modeMa.containsMouse ? modeLabel.implicitWidth + 12 : 0)
-        height: 34
-        z: 30
-        opacity: root.showControlPanel ? (modeMa.containsMouse ? 1.0 : 0.6) : 0.0
-        visible: opacity > 0.01
-        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-
-        GlassCapsule {
-            anchors.fill: parent
-            lensSource: liquidGlassClock.glassLensSource
-            lensRect: Qt.rect(modeToggle.x, modeToggle.y, modeToggle.width, modeToggle.height)
-        }
-
-        Image {
-            x: 10
-            anchors.verticalCenter: parent.verticalCenter
-            width: 14
-            height: 14
-            source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='48' height='48' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
-                + (root.ctx.wallpaperMode
-                    ? "<circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/>"
-                    : "<rect x='3' y='4' width='18' height='16' rx='3'/><circle cx='8.5' cy='9.5' r='1.5'/><path d='M21 16l-5-5L5 20'/>")
-                + "</svg>"
-            fillMode: Image.PreserveAspectFit
-        }
-
-        Item {
-            x: 32
-            width: Math.max(0, parent.width - 44)
-            height: parent.height
-            clip: true
-
-            Text {
-                id: modeLabel
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.ctx.wallpaperMode ? "Clock" : "Wallpaper"
-                color: "#ffffff"
-                font.family: theme.fontFamily
-                font.pixelSize: 11
-                font.weight: Font.Medium
-            }
-        }
-
-        MouseArea {
-            id: modeMa
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            preventStealing: true
-            onClicked: {
-                root.ctx.setWallpaperMode(!root.ctx.wallpaperMode);
-                root.ctx.hide();
-            }
+        shown: root.showControlPanel
+        lensSource: liquidGlassClock.glassLensSource
+        icon: root.ctx.wallpaperMode
+            ? "<circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/>"
+            : "<rect x='3' y='4' width='18' height='16' rx='3'/><circle cx='8.5' cy='9.5' r='1.5'/><path d='M21 16l-5-5L5 20'/>"
+        label: root.ctx.wallpaperMode ? "Clock" : "Wallpaper"
+        onTriggered: {
+            root.ctx.setWallpaperMode(!root.ctx.wallpaperMode);
+            root.ctx.hide();
         }
     }
 
@@ -1516,6 +1211,18 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    PowerOffScene {
+        anchors.fill: parent
+        z: 100
+        action: root.ctx.powerAction
+        showLabel: root.isLaptopScreen
+        onDone: {
+            if (!root.isLaptopScreen) return;
+            powerProc.command = ["systemctl", action];
+            powerProc.running = true;
         }
     }
 

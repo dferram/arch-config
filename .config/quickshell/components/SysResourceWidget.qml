@@ -198,6 +198,7 @@ Item {
         color: "transparent"
 
         Rectangle {
+            id: motionCard
             // Hover bridge: keeps the popup alive while the pointer is inside it
             HoverHandler {
                 id: popupHover
@@ -219,16 +220,11 @@ Item {
                 retroHeaderHeight: 44
             }
 
-            opacity: root.popupOpen ? 1.0 : 0.0
-            scale: root.popupOpen ? 1.0 : 0.96
+            readonly property RevealMotion motion: RevealMotion { open: root.popupOpen }
+            opacity: motion.fade
+            scale: 0.88 + 0.12 * motion.progress
             transformOrigin: Item.Top
-            transform: Translate {
-                y: root.popupOpen ? 0 : -10
-                Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
-            }
-
-            Behavior on opacity { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
-            Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
+            transform: Translate { y: -14 * (1 - motionCard.motion.progress) }
 
             Column {
                 id: cardLayout

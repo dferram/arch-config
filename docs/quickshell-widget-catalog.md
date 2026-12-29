@@ -248,7 +248,7 @@ that `lock-screen` runs when Quickshell does not answer.
 | Now-playing line | While a player has a track, the title and artist are shown under the password field. |
 | Cover art backdrop | The cover of the playing track replaces the wallpaper behind the lock for Spotify and Stremio only. Stremio art is fitted, not cropped. |
 | Blur option | `~/.cache/quickshell-lock-clock-blur` (`on` / `off`), set in Settings → Displays → Lock Screen Blur. Blurs the wallpaper or cover art only behind the password view; the clock, the wallpaper-only view and the standby clock stay sharp. |
-| Power | Restart and Shutdown at the bottom right, each with a confirmation step. |
+| Power buttons | Restart and Shut down, two small icons at the bottom right of the password view. The first click asks, a second one within three seconds confirms; a short farewell plays before the command runs. |
 | Idle inhibit | The wallpaper-only view and a focused countdown keep the screen awake for at most 15 minutes, then the normal idle chain applies. |
 
 Countdown cards: `LockContext.qml` still tracks a focused countdown (`doomsday`,
