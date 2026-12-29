@@ -26,7 +26,7 @@ Switch in Settings → Appearance (`Super + comma`), with the widget edit bar
 |---|---|
 | Bar | Arch host badge, workspaces with app, brand and hero emblems, media pill, clock, CPU/RAM, storage, Bluetooth, Wi-Fi, battery. Each opens a popup on hover. |
 | Clock popup | Six pages: Today, Calendar with reminders, Timers, Weather, GitHub, AI Agents. |
-| Desktop widgets | A 6 × 4 grid per workspace with 28 widget types plus any number of photo widgets: clock, weather, now playing, notes, reminders, agenda, GitHub, CI, git repos, dev ports, AI agents and usage, markets, F1, NBA, countdowns and more. An edit mode moves, resizes, adds and removes them. |
+| Desktop widgets | A 6 × 4 grid per workspace with 30 widget types plus any number of photo widgets: clock, weather, now playing, notes, reminders, agenda, GitHub, CI, deployed sites, system health, git repos, dev ports, AI agents and usage, markets, F1, NBA, countdowns and more. An edit mode moves, resizes, adds and removes them. |
 | Lock screen | Quickshell session lock with a glass or flip clock in 24 styles, password panel, now-playing line, cover art backdrop for Spotify and Stremio, optional blur. `hyprlock` is the fallback. |
 | Notifications and OSD | Quickshell is the notification server, with per-category sounds and Do Not Disturb. Volume, brightness, microphone, Caps Lock and night light show a Mac OS X style bezel. |
 | Launcher | `Super + R`: applications, arithmetic, and web search prefixes. |

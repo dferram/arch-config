@@ -170,7 +170,13 @@ the default span in the gallery (columns × rows).
 | `github` | GitHub Wall | `DesktopGithubWidget.qml` | 2×1 | `scripts/github-contributions.py`, every 30 minutes. |
 | `github_prs` | GitHub Inbox | `DesktopGithubPrWidget.qml` | 2×1 | `scripts/github-activity.py`, every 5 minutes. |
 | `gitrepos` | Git Repos | `DesktopGitWorkspaceWidget.qml` | 1×1 | `scripts/dev-env-status.py git`, every 30 s. A row opens `kitty` in that repo; on hover it shows buttons for Devin Desktop and, if the repo has a GitHub remote, GitHub. A click on a pending Pull count pulls, fast-forward only. |
+<<<<<<< HEAD
 | `ci` | CI/CD | `DesktopCiWidget.qml` | 1×1 | `scripts/ci-status.py get`, every 5 minutes. Each row shows the worst workflow and its last 5 runs. Notifies once when a repo turns to failure (`CiStateStore.js`). |
+=======
+| `ci` | CI | `DesktopCiWidget.qml` | 1×1 | `scripts/ci-status.py get`, every 5 minutes. Each row shows the worst workflow and its last 8 runs. Notifies once when a repo turns to failure (`CiStateStore.js`). |
+| `deploys` | Deploys | `DesktopDeploysWidget.qml` | 1×1 | `scripts/deploy-status.py get`, every 5 minutes. Down sites first, then slow ones, each with its last 8 checks. A row opens the site; a click on the header checks again. |
+| `health` | System Health | `DesktopHealthWidget.qml` | 1×1 | `scripts/health-status.py get`, every minute. Failed units, crashes, out-of-memory kills, disk, charge limit and pending restart, issues first. The services, crashes, memory and disk rows open `kitty` with the matching command. |
+>>>>>>> 22a224d (deploys and system health widgets, with notifications when something breaks)
 | `devports` | Dev Ports | `DesktopDevPortsWidget.qml` | 1×1 | `scripts/dev-env-status.py ports`, every 10 s; can kill a port or stop a container. |
 | `leetcode` | LeetCode | `DesktopLeetcodeWidget.qml` | 1×1 | `scripts/leetcode-stats.py`, every 30 minutes. |
 | `agenda` | Today Agenda | `DesktopAgendaWidget.qml` | 1×1 | `hypr-reminders list --date <day>`, every minute. |
@@ -382,7 +388,7 @@ Every file in `components/`.
 |---|---|
 | `DesktopWidgetsOverlay.qml` | Widget layer: grid, registration, edit bar, gallery. |
 | `GridWidgetWrapper.qml` | Places one widget on the grid; drag, resize, delete, the Glass finish. |
-| `DesktopAgendaWidget.qml`, `DesktopAgentWidget.qml`, `DesktopBatteryWidget.qml`, `DesktopCalendarWidget.qml`, `DesktopCiWidget.qml`, `DesktopClockWidget.qml`, `DesktopDeckQuotaWidget.qml`, `DesktopDevPortsWidget.qml`, `DesktopDoomsdayWidget.qml`, `DesktopF1Widget.qml`, `DesktopFriendlySpideyWidget.qml`, `DesktopGithubPrWidget.qml`, `DesktopGithubWidget.qml`, `DesktopGitWorkspaceWidget.qml`, `DesktopLeetcodeWidget.qml`, `DesktopMediaWidget.qml`, `DesktopNbaWidget.qml`, `DesktopNotesWidget.qml`, `DesktopNsqkWidget.qml`, `DesktopPhotoWidget.qml`, `DesktopRemindersWidget.qml`, `DesktopRivalsDoomWidget.qml`, `DesktopScreenTimeWidget.qml`, `DesktopSecretWarsWidget.qml`, `DesktopSetupWidget.qml`, `DesktopSpiderVerseWidget.qml`, `DesktopStocksWidget.qml`, `DesktopTechQroWidget.qml`, `DesktopWeatherWidget.qml` | The widgets; see [Registered widgets](#registered-widgets). |
+| `DesktopAgendaWidget.qml`, `DesktopAgentWidget.qml`, `DesktopBatteryWidget.qml`, `DesktopCalendarWidget.qml`, `DesktopCiWidget.qml`, `DesktopClockWidget.qml`, `DesktopDeckQuotaWidget.qml`, `DesktopDeploysWidget.qml`, `DesktopDevPortsWidget.qml`, `DesktopDoomsdayWidget.qml`, `DesktopF1Widget.qml`, `DesktopFriendlySpideyWidget.qml`, `DesktopGithubPrWidget.qml`, `DesktopGithubWidget.qml`, `DesktopGitWorkspaceWidget.qml`, `DesktopHealthWidget.qml`, `DesktopLeetcodeWidget.qml`, `DesktopMediaWidget.qml`, `DesktopNbaWidget.qml`, `DesktopNotesWidget.qml`, `DesktopNsqkWidget.qml`, `DesktopPhotoWidget.qml`, `DesktopRemindersWidget.qml`, `DesktopRivalsDoomWidget.qml`, `DesktopScreenTimeWidget.qml`, `DesktopSecretWarsWidget.qml`, `DesktopSetupWidget.qml`, `DesktopSpiderVerseWidget.qml`, `DesktopStocksWidget.qml`, `DesktopTechQroWidget.qml`, `DesktopWeatherWidget.qml` | The widgets; see [Registered widgets](#registered-widgets). |
 | `CiStateStore.js` | Last CI state per repo, shared by all screens so a failure notifies once. |
 | `ReminderUtils.js` | Reminder helpers: `occursOnDate`, `toDate`, `categoryKey`, `categoryColor`, `contrastTextColor`. |
 | `ReminderCategoryIcon.qml` | Icon and colour of a reminder category. |
@@ -445,7 +451,7 @@ Every file in `components/`.
 | `~/.cache/quickshell-clock-style` | Desktop clock style, 0–6 |
 | `~/.cache/quickshell-lock-clock-mode`, `-style`, `-frost`, `-blur` | Lock clock options |
 | `~/.cache/quickshell-lock-wallpaper`, `~/.cache/quickshell-lock-focus` | Lock idle view and focused countdown |
-| `~/.cache/quickshell-ai-quota.json`, `~/.cache/quickshell-ci-status.json` | Script caches |
+| `~/.cache/quickshell-ai-quota.json`, `~/.cache/quickshell-ci-status.json`, `~/.cache/quickshell-deploys.json`, `~/.cache/quickshell-health.json` | Script caches |
 | `~/.cache/quickshell-settings-page` | Last settings page |
 | `~/.local/share/desktop-widgets/` | Grid, photo config, hidden photos, notes, feed caches |
 | `~/.local/share/hypr-reminders/` | Reminders, categories, timers |

@@ -153,7 +153,7 @@ Generated and runtime-written files used by the desktop. Most are untracked; tra
 | `~/.cache/quickshell-bar-visible`, `quickshell-widgets-visible` | Bar and widget visibility | shell |
 | `~/.cache/quickshell-clock-style` | Desktop clock style, 0–6 | clock widget |
 | `~/.cache/quickshell-lock-clock-mode`, `-style`, `-frost`, `-blur` | Lock clock options | lock screen, Settings |
-| `~/.cache/quickshell-ai-quota.json`, `quickshell-ci-status.json` | Feed caches | `ai-quota.py`, `ci-status.py` |
+| `~/.cache/quickshell-ai-quota.json`, `quickshell-ci-status.json`, `quickshell-deploys.json`, `quickshell-health.json` | Feed caches | `ai-quota.py`, `ci-status.py`, `deploy-status.py`, `health-status.py` |
 | `~/.local/share/desktop-widgets/` | Widget grid, photo config, hidden photos, notes, feed caches | `desktop-widgets-helper.py` and the feed scripts |
 | `~/.local/share/hypr-reminders/` | Reminders, categories, timers | `hypr-reminders` |
 | `~/.local/share/hypr-screentime/` | Screen time database | `hypr-screentime` |

@@ -998,6 +998,44 @@ PanelWindow {
             }
         }
 
+        // Deployed sites status
+        GridWidgetWrapper {
+            id: itemDeploys
+            overlay: desktopWindow
+            widgetKey: "deploys"
+            Loader {
+                anchors.fill: parent
+                active: itemDeploys.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopDeploysWidget {
+                        anchors.fill: parent
+                        isLive: itemDeploys.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
+        // System health checks
+        GridWidgetWrapper {
+            id: itemHealth
+            overlay: desktopWindow
+            widgetKey: "health"
+            Loader {
+                anchors.fill: parent
+                active: itemHealth.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopHealthWidget {
+                        anchors.fill: parent
+                        isLive: itemHealth.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
         // 23. Desk Setup & 3D Terport TR69N Peripherals Hub
         GridWidgetWrapper {
             id: itemSetup
@@ -1288,6 +1326,8 @@ PanelWindow {
                     { "key": "github_prs", "name": "GitHub Inbox", "icon": "󰓂", "span": "2x1", "c": 2, "r": 1 },
                     { "key": "gitrepos",   "name": "Git Repos",    "icon": "󰊢", "span": "1x1", "c": 1, "r": 1 },
                     { "key": "ci",         "name": "CI/CD",        "icon": "󰄬", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "deploys",    "name": "Deploys",      "icon": "󰖟", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "health",     "name": "System Health", "icon": "󰓙", "span": "1x1", "c": 1, "r": 1 },
                     { "key": "devports",   "name": "Dev Ports",    "icon": "󰒍", "span": "1x1", "c": 1, "r": 1 },
                     { "key": "leetcode",   "name": "LeetCode",     "icon": "󰅩", "span": "1x1", "c": 1, "r": 1 },
                     { "key": "agenda",    "name": "Today Agenda", "icon": "󰃰", "span": "1x1", "c": 1, "r": 1 },
@@ -1344,6 +1384,8 @@ PanelWindow {
                         "github_prs":["#4d5a80", "#2b3245", "#ffffff"],
                         "gitrepos":  ["#f26a4d", "#b02815", "#ffffff"],
                         "ci":        ["#34c759", "#1f8a3b", "#ffffff"],
+                        "deploys":   ["#5ac8fa", "#0a6fb8", "#ffffff"],
+                        "health":    ["#ff6482", "#c01848", "#ffffff"],
                         "devports":  ["#30b0c7", "#0e7490", "#ffffff"],
                         "leetcode":  ["#ffa116", "#cc6f00", "#ffffff"],
                         "agenda":    ["#6366f1", "#3730a3", "#ffffff"],

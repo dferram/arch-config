@@ -659,6 +659,26 @@ ShellRoot {
         onTriggered: if (!aiQuotaPoll.running) aiQuotaPoll.running = true
     }
 
+    // Background checks: notify about down sites and system problems without the widgets on screen
+    Process {
+        id: deployPoll
+        command: ["python3", Quickshell.shellPath("scripts/deploy-status.py"), "get", "--notify"]
+    }
+    Process {
+        id: healthPoll
+        command: ["python3", Quickshell.shellPath("scripts/health-status.py"), "get", "--notify"]
+    }
+    Timer {
+        interval: 300000
+        repeat: true
+        running: true
+        triggeredOnStart: true
+        onTriggered: {
+            if (!deployPoll.running) deployPoll.running = true;
+            if (!healthPoll.running) healthPoll.running = true;
+        }
+    }
+
     function setWidgetColorMode(mode) {
         if (mode !== "dark" && mode !== "light") return;
         if (shell.widgetTheme !== "retro") mode = "dark";

@@ -133,10 +133,12 @@ The shell runs these with `python3` and reads JSON from stdout.
 | `app-launcher-scanner.py` | Indexes `.desktop` applications with launch frecency. | none (list), `launch <desktop id> <exec> <terminal true\|false>` | `AppLauncher` |
 | `battery-details.py` | Battery health and telemetry from `/sys/class/power_supply`. | | `BatteryWidget`, `DesktopBatteryWidget` |
 | `ci-status.py` | GitHub Actions state of every local repo with a GitHub remote, through the `gh` CLI session: the latest run of each workflow, reduced to the worst one. Finds repos with `git_repos.py`. Cache: `~/.cache/quickshell-ci-status.json`, 300 s. | `get [--force]` | `DesktopCiWidget` |
+| `deploy-status.py` | Whether the deployed sites answer, how fast, and when their certificates expire. Finds them in the GitHub repo homepages (`gh`), the Azure workflows of local repos and `~/.config/quickshell-deploys.json` (below). Cache: `~/.cache/quickshell-deploys.json`, 300 s; discovery 6 h. With `--notify`, reports a site down on two checks in a row, its recovery, and a certificate with 14 days or less. | `get [--force] [--notify]` | `DesktopDeploysWidget`, `shell.qml` |
+| `health-status.py` | Failed units, crashes and out-of-memory kills of the last 24 h, disk usage, battery charge limit and pending restart, without root. Cache: `~/.cache/quickshell-health.json`, 60 s. With `--notify`, reports each new problem once. | `get [--force] [--notify]` | `DesktopHealthWidget`, `shell.qml` |
 | `desktop-widgets-helper.py` | Backend for the widget grid, photo widgets, notes, and the F1 and NBA data. Data in `~/.local/share/desktop-widgets/`. | `grid-get`, `grid-save <json>`, `grid-add`, `grid-remove`, `grid-move`, `grid-resize`, `grid-reset`; `photos-get`, `photos-next`, `photos-prev`, `photos-hide <id> <photo>`, `photos-unhide-last <id>`, `photos-unhide-all <id>`, `photos-pick-album`, `photos-pick-files`, `photos-set-folder`, `photos-set-albums`, `photos-toggle-album`, `photos-open-dolphin`, `photos-toggle-recursive`, `photos-toggle-shuffle`, `photos-set-fit`, `photos-set-interval`, `albums-list`; `notes-get`, `notes-save`; `f1-data`, `f1-calendar`, `nba-data` | `DesktopWidgetsOverlay`, `DesktopPhotoWidget`, `DesktopNotesWidget`, `DesktopF1Widget`, `DesktopNbaWidget`, `ClockWidget`, `desktop-widgets` |
 | `dev-env-status.py` | Listening dev ports and Docker containers, or the state of local git repos. | `ports` (default), `git`, `pull <path>` (fast-forward only), `kill-port <port>`, `stop-container <id>` | `DesktopDevPortsWidget`, `DesktopGitWorkspaceWidget` |
 | `disk-partitions.py` | Disks, partitions, swap and drive hardware. | | `StorageWidget` |
-| `git_repos.py` | Finds the local git repos in `~/Personal`, `~/Colgate-Palmolive` and `~/Projects`, up to four levels deep, except the names in `IGNORED_REPOS`; reads their GitHub slug. | module, not run directly | `ci-status.py`, `dev-env-status.py` |
+| `git_repos.py` | Finds the local git repos in `~/Personal`, `~/Colgate-Palmolive` and `~/Projects`, up to four levels deep, except the names in `IGNORED_REPOS`; reads their GitHub slug. | module, not run directly | `ci-status.py`, `deploy-status.py`, `dev-env-status.py` |
 | `github-activity.py` | Pull requests, notifications (with an optional token in `~/.local/share/desktop-widgets/github_token`) and public activity. | `get` or `fetch` (forces a refresh), `[username]` | `DesktopGithubPrWidget` |
 | `github-contributions.py` | Contribution calendar for a year, cached. | `get` or `fetch`, `[username] [year]` | `DesktopGithubWidget`, clock popup GitHub page |
 | `leetcode-stats.py` | Public LeetCode profile and the daily challenge; 30-minute cache. | `get` or `fetch`, `[username]` | `DesktopLeetcodeWidget` |
@@ -149,10 +151,19 @@ The shell runs these with `python3` and reads JSON from stdout.
 | `wifi-details.py` | Wi-Fi link details and nearby networks. | | `WifiWidget` |
 | `f1_tracks.json` | Track data for the F1 widget. | | data file |
 
+### Deploy sites config
+
+`~/.config/quickshell-deploys.json` is optional and written by hand. `add` lists
+extra sites and `hide` drops found ones, by URL or name. A malformed file is ignored.
+
+```json
+{"add": [{"name": "Blog", "url": "https://blog.example.com"}], "hide": ["old-demo"]}
+```
+
 ## Tests
 
 The unit tests cover `agent-status.py`, `ai-quota.py`, `ci-status.py`, `git_repos.py`,
-the git modes of `dev-env-status.py` and the photo hiding in `desktop-widgets-helper.py`. `tests/_load.py` loads a hyphenated script as
+`deploy-status.py`, `health-status.py`, the git modes of `dev-env-status.py` and the photo hiding in `desktop-widgets-helper.py`. `tests/_load.py` loads a hyphenated script as
 a module. Run them from the repo root:
 
 ```bash
@@ -164,6 +175,8 @@ python3 -m unittest discover -s .config/quickshell/scripts/tests -t .config/quic
 | `tests/test_agent_status.py` | Matching processes to sessions, uptime formatting. |
 | `tests/test_ai_quota.py` | Time parsing, pool building, provider rows, reset notifications, cache privacy. |
 | `tests/test_ci_status.py` | Remote URL parsing, run states, sorting, cache and error handling. |
+| `tests/test_deploy_status.py` | Site states, offline handling, notifications, config file, Azure host discovery. |
+| `tests/test_health_status.py` | Parsing of each check, failure isolation, ordering, notifications. |
 | `tests/test_photo_hiding.py` | Hide, restore last, restore all; image files are never deleted. |
 
 ## Conventions
