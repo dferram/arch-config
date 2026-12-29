@@ -757,6 +757,33 @@ ShellRoot {
         }
     }
 
+    CaptureState {
+        id: captureState
+    }
+
+    IpcHandler {
+        target: "capture"
+        function open(token: string, edit: string) { captureState.open(token, edit); }
+        function close() { captureState.cancel(); }
+        function isOpen(): bool { return captureState.active; }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        delegate: Component {
+            CaptureOverlay {
+                capture: captureState
+                isRetro: shell.widgetTheme === "retro"
+                isLight: shell.widgetColorMode === "light"
+            }
+        }
+    }
+
+    RecordingState {
+        id: recordingState
+    }
+
     // Apple Sonoma Desktop Widgets Overlay (Workspace 1 on laptop, Workspace 6 on external display)
     Variants {
         model: Quickshell.screens
@@ -1014,6 +1041,17 @@ ShellRoot {
                             onTogglePopup: (id) => barWindow.togglePopup(id)
                         }
                     }
+                }
+
+                RecordingPill {
+                    visible: recordingState.recording
+                    anchors.left: centerIsland.right
+                    anchors.leftMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    isRetro: barWindow.isRetro
+                    isLight: barWindow.isLight
+                    elapsed: recordingState.elapsed
+                    onStopClicked: recordingState.stop()
                 }
 
                 // Right Island: System Widgets

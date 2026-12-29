@@ -2,6 +2,7 @@
 # hypr-screenshot:
 # Fast Wayland screenshot utility for Hyprland using grim, slurp, and swappy.
 # Supports area selection, full screen, focused window, and annotation.
+# area and edit open the Quickshell capture bar; slurp is the fallback.
 
 SAVE_DIR="${HOME}/Pictures/Screenshots"
 mkdir -p "$SAVE_DIR"
@@ -21,6 +22,7 @@ notify_success() {
 }
 
 FREEZE_TOKEN="$$_$(date +%s%N)"
+RECORD="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/hypr-record"
 
 cleanup_freeze() {
     timeout 1 qs ipc call freeze close >/dev/null 2>&1 || true
@@ -39,16 +41,22 @@ wait_slurp_gone() {
     sleep 0.03
 }
 
-freeze_and_select() {
+grab_frames() {
     local mons
+    find /tmp -maxdepth 1 -name '.shot_freeze_*.ppm' -mmin +2 -delete 2>/dev/null
     mons=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.disabled == false) | .name' 2>/dev/null)
-    if [ -n "$mons" ]; then
-        while IFS= read -r mon; do
-            if [ -n "$mon" ]; then
-                timeout 2 grim -t ppm -o "$mon" "/tmp/.shot_freeze_${FREEZE_TOKEN}_${mon}.ppm" 2>/dev/null || rm -f "/tmp/.shot_freeze_${FREEZE_TOKEN}_${mon}.ppm" &
-            fi
-        done <<< "$mons"
-        wait
+    [ -n "$mons" ] || return 1
+    while IFS= read -r mon; do
+        if [ -n "$mon" ]; then
+            timeout 2 grim -t ppm -o "$mon" "/tmp/.shot_freeze_${FREEZE_TOKEN}_${mon}.ppm" 2>/dev/null || rm -f "/tmp/.shot_freeze_${FREEZE_TOKEN}_${mon}.ppm" &
+        fi
+    done <<< "$mons"
+    wait
+    compgen -G "/tmp/.shot_freeze_${FREEZE_TOKEN}_*.ppm" >/dev/null
+}
+
+freeze_and_select() {
+    if compgen -G "/tmp/.shot_freeze_${FREEZE_TOKEN}_*.ppm" >/dev/null || grab_frames; then
         trap cleanup_freeze EXIT
         timeout 1 qs ipc call freeze open "$FREEZE_TOKEN" >/dev/null 2>&1 || true
         sleep 0.06
@@ -56,8 +64,74 @@ freeze_and_select() {
     slurp -d -w 1 -c ffffffd9 -b 00000055 -s 00000000 2>/dev/null
 }
 
+open_capture_bar() {
+    if [ "$(timeout 1 qs ipc call capture isOpen 2>/dev/null)" = "true" ]; then
+        exit 0
+    fi
+    grab_frames || return 1
+    local reply
+    reply=$(timeout 2 qs ipc call capture open "$FREEZE_TOKEN" "$1" 2>&1) && [ -z "$reply" ]
+}
+
+open_in_swappy() {
+    swappy -f "$1" -o "$FILEPATH"
+    rm -f "$1"
+    if [ -f "$FILEPATH" ]; then
+        wl-copy < "$FILEPATH" >/dev/null 2>&1
+        notify_success
+    fi
+}
+
+discard_frames() {
+    [[ "$1" =~ ^[A-Za-z0-9_]+$ ]] || return 1
+    rm -f /tmp/.shot_freeze_"$1"_*.ppm
+}
+
+crop_frame() {
+    local token="$1" mon="$2" x="$3" y="$4" w="$5" h="$6" edit="${7:-}"
+    local frame="/tmp/.shot_freeze_${token}_${mon}.ppm"
+    local logical size iw ih rect out
+    [[ "$token" =~ ^[A-Za-z0-9_]+$ ]] || return 1
+
+    logical=$(hyprctl monitors -j 2>/dev/null | jq -r --arg m "$mon" '
+        .[] | select(.name == $m)
+        | (if .transform % 2 == 1 then [.height, .width] else [.width, .height] end) as $s
+        | "\($s[0] / .scale | round) \($s[1] / .scale | round)"')
+    size=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$frame" 2>/dev/null)
+    [ -n "$logical" ] && [ -n "$size" ] || return 1
+    IFS=, read -r iw ih <<< "$size"
+
+    rect=$(awk -v x="$x" -v y="$y" -v w="$w" -v h="$h" -v iw="$iw" -v ih="$ih" -v logical="$logical" '
+        function clamp(v, max) { v = int(v + 0.5); return v < 0 ? 0 : (v > max ? max : v) }
+        BEGIN {
+            split(logical, l, " ")
+            sx = iw / l[1]; sy = ih / l[2]
+            left = clamp(x * sx, iw); right = clamp((x + w) * sx, iw)
+            top = clamp(y * sy, ih); bottom = clamp((y + h) * sy, ih)
+            if (right <= left || bottom <= top) exit 1
+            printf "%d:%d:%d:%d", right - left, bottom - top, left, top
+        }') || return 1
+
+    out="$FILEPATH"
+    [ "$edit" = "edit" ] && out="/tmp/screenshot_edit_${TIMESTAMP}.png"
+    timeout 10 ffmpeg -nostdin -v error -y -i "$frame" -vf "crop=${rect}" -frames:v 1 -compression_level 1 "$out" || { rm -f "$out"; return 1; }
+    discard_frames "$token"
+
+    if [ "$edit" = "edit" ]; then
+        open_in_swappy "$out"
+    else
+        wl-copy < "$FILEPATH" >/dev/null 2>&1
+        notify_success
+    fi
+}
+
 case "$MODE" in
     "area"|"select"|"region")
+        if [ "$("$RECORD" status | jq -r .recording)" = "true" ]; then
+            "$RECORD" stop
+            exit 0
+        fi
+        open_capture_bar "" && exit 0
         GEOM=$(freeze_and_select)
         if [ -z "$GEOM" ]; then
             cleanup_freeze
@@ -86,6 +160,7 @@ case "$MODE" in
         notify_success
         ;;
     "edit"|"swappy")
+        open_capture_bar "edit" && exit 0
         GEOM=$(freeze_and_select)
         if [ -z "$GEOM" ]; then
             cleanup_freeze
@@ -96,12 +171,18 @@ case "$MODE" in
         timeout 10 grim -l 1 -g "$GEOM" "$TMP_FILE" || exit 1
         cleanup_freeze
         trap - EXIT
-        swappy -f "$TMP_FILE" -o "$FILEPATH"
-        rm -f "$TMP_FILE"
-        if [ -f "$FILEPATH" ]; then
-            wl-copy < "$FILEPATH" >/dev/null 2>&1
-            notify_success
+        open_in_swappy "$TMP_FILE"
+        ;;
+    "crop")
+        shift
+        if ! crop_frame "$@"; then
+            discard_frames "${1:-}"
+            notify-send -a "Screenshot" -t 3500 "Screenshot Failed" "The frozen frame could not be cropped."
+            exit 1
         fi
+        ;;
+    "discard")
+        discard_frames "${2:-}"
         ;;
     *)
         echo "Usage: hypr-screenshot [area | full | window | edit]"

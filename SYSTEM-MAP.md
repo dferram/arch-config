@@ -93,6 +93,8 @@ there is an edit here.
 | OSD | `components/OsdOverlay.qml` | volume, brightness, microphone, night light, Caps Lock, DND |
 | Launcher | `components/AppLauncher.qml` | `Super + R` |
 | Freeze overlay | `components/FreezeOverlay.qml` | `hypr-screenshot`, `hypr-freeze` |
+| Capture bar | `components/CaptureOverlay.qml`, `CaptureSurface.qml`, `CaptureState.qml` | `Print`, `F11` |
+| Recording indicator | `components/RecordingPill.qml`, `RecordingState.qml` | a running `hypr-record` |
 | Settings | `settings_hub.qml` | `Super + comma`, `settings` |
 | Sound picker | `battery_sounds_picker.qml` | `notif-sounds` |
 | Theme | `theme/Theme.qml`, `Palette.qml`, `Paths.qml`, `Season.qml` | used by every component |
@@ -106,7 +108,7 @@ All of it is described in
 |---|---|
 | Lock and power | `lock-screen`, `lock`, `hypr-freeze` (`freeze`), `lid-workspace`, `reboot-windows`, `hypr-battery-alert`, `hypr-login-sound` |
 | Shell control | `settings`, `notif-sounds`, `hypr-bar` (`bar`, `toggle-bar`), `desktop-widgets`, `widgets-edit`, `widgets-done`, `widgets-on`, `widgets-off`, `cmds`, `system-theme`, `test-all-notifications` |
-| Wallpaper and display | `hypr-wallpaper`, `hypr-wallpaper-slideshow`, `hypr-display-manager`, `hypr-night-mode`, `hypr-pip`, `hypr-screenshot` |
+| Wallpaper and display | `hypr-wallpaper`, `hypr-wallpaper-slideshow`, `hypr-display-manager`, `hypr-night-mode`, `hypr-pip`, `hypr-screenshot`, `hypr-record` |
 | Audio and input | `hypr-volume`, `hypr-mic`, `hypr-brightness`, `hypr-kbd-brightness`, `hypr-capslock`, `headphone-jack-autoswitch`, `hypr-dnd`, `hypr-clipboard`, `spotify-fav` |
 | Data for the shell | `hypr-clients`, `hypr-resources`, `hypr-telemetry`, `hypr-bluetooth`, `hypr-media-palette`, `hypr-media-art`, `hypr-reminders`, `hypr-screentime`, `hypr-screentime-gui`, `ai-notify` |
 | Terminal tools | `ia-usage`, `ports`, `killport`, `laptop-report`, `colpal-banner`, `honatu-banner`, `troyanos-banner` (`uaq-banner`), `wifi-guard.sh` |
@@ -164,7 +166,7 @@ Generated and runtime-written files used by the desktop. Most are untracked; tra
 ## Talking to the running shell
 
 `qs ipc call <target> <function>`. Targets: `bar`, `widgets`, `theme`, `osd`,
-`freeze`, `standby`, `opacityLock`, `lock`, `launcher`. The functions are listed
+`freeze`, `capture`, `standby`, `opacityLock`, `lock`, `launcher`. The functions are listed
 in [quickshell-widget-catalog.md](docs/quickshell-widget-catalog.md#ipc-targets);
 `qs ipc show` prints the live list.
 

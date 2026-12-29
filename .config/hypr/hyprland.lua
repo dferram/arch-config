@@ -610,6 +610,11 @@ hl.layer_rule({
     blur    = false,
 })
 hl.layer_rule({
+    match   = { namespace = "quickshell:capture" },
+    no_anim = true,
+    blur    = false,
+})
+hl.layer_rule({
     match   = { namespace = "selection" },
     no_anim = true,
 })

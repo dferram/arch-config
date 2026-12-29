@@ -213,6 +213,10 @@ area.
 | `Ctrl + F11` | `hypr-screenshot edit` |
 | `Super + F11` | `hypr-screenshot area` |
 
+`area` and `edit` open the
+[capture bar](quickshell-widget-catalog.md#capture-bar-and-screen-recording).
+While a recording runs, `hypr-screenshot area` stops it.
+
 ### Lid switch
 
 | Bind | Action |
@@ -267,6 +271,7 @@ The "smart gaps" workspace and window rules are commented out.
 | `quickshell` | `blur`, `ignore_alpha = 0.2`, `blur_popups` |
 | `quickshell:launcher` | `blur`, `ignore_alpha = 0.5` |
 | `quickshell:freeze` | `no_anim`, no blur |
+| `quickshell:capture` | `no_anim`, no blur |
 | `selection` (slurp) | `no_anim` |
 | `hyprpaper` | `animation = "fade"`, so a wallpaper change fades instead of cutting |
 

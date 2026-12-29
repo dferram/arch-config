@@ -22,6 +22,7 @@ Component paths below are relative to `.config/quickshell/`.
 - [App launcher](#app-launcher)
 - [Settings hub and sound picker](#settings-hub-and-sound-picker)
 - [Freeze overlay](#freeze-overlay)
+- [Capture bar and screen recording](#capture-bar-and-screen-recording)
 - [IPC targets](#ipc-targets)
 - [Component index](#component-index)
 - [State files](#state-files)
@@ -37,7 +38,7 @@ Component paths below are relative to `.config/quickshell/`.
 - One instance each of `NotificationOverlay`, `OsdOverlay`, `LockScreen`,
   `StandbyClockOverlay` and `AppLauncher`.
 - Per screen (`Variants` over `Quickshell.screens`): the bar window, a
-  `FreezeOverlay` and a `DesktopWidgetsOverlay`.
+  `FreezeOverlay`, a `CaptureOverlay` and a `DesktopWidgetsOverlay`.
 - The theme state (`widgetTheme`, `widgetColorMode`) and the IPC handlers.
 - A background poll of `scripts/ai-quota.py --force --notify` every 5 minutes.
 
@@ -330,9 +331,33 @@ The skin and colour mode are switched on the Appearance page, from the widget ed
 ## Freeze overlay
 
 `components/FreezeOverlay.qml` shows a still frame on each monitor. `hypr-screenshot`
-uses it during area selection (`freeze open <token>`, frames in
+uses it for the `slurp` fallback (`freeze open <token>`, frames in
 `/tmp/.shot_freeze_<token>_<monitor>.ppm`), with a 10 s watchdog. `hypr-freeze`
 uses it to block input (`freeze lock`).
+
+## Capture bar and screen recording
+
+`hypr-screenshot area` and `edit` freeze the screen with `grim` and call
+`capture open <token> <edit>`. `components/CaptureOverlay.qml` hosts
+`CaptureSurface.qml` on every monitor, over the dimmed frozen frame, with the
+toolbar on the focused one. `CaptureState.qml` holds the shared choices.
+
+| Control | Action | Key |
+|---|---|---|
+| Photo / Record | What to make. Every opening starts on Photo | `P` / `R` |
+| Area | Drag a rectangle; releasing captures (drags under 5 px are ignored) | `1` |
+| Window | Click the highlighted window of the active workspace | `2` |
+| Screen | Click a monitor, or press `Enter` | `3` |
+| Sound | Record the system sound (Record only, remembered) | |
+| Close | Leave without capturing | `Esc` |
+
+A photo goes to `hypr-screenshot crop` (to `swappy` first in `edit`), a recording
+to `hypr-record start`. The overlay closes by itself after 60 s. If the IPC call
+fails, the script falls back to `slurp`.
+
+While a recording runs, `RecordingPill.qml` sits to the right of the clock with
+the elapsed time; clicking it stops. `RecordingState.qml` watches
+`$XDG_RUNTIME_DIR/hypr-record.json`. `Print` or `F11` also stop it.
 
 ## IPC targets
 
@@ -346,6 +371,7 @@ Call with `qs ipc call <target> <function> [arguments]`. The list comes from
 | `theme` | `setTheme(mode: string)` (`glass` or `retro`), `getTheme(): string`, `setColorMode(mode: string)` (`dark` or `light`), `getColorMode(): string` | `shell.qml` |
 | `osd` | `trigger(type: string, level: int, muted: bool, text: string)` | `shell.qml` |
 | `freeze` | `open(tok: string)`, `lock()`, `close()` | `shell.qml` |
+| `capture` | `open(token: string, edit: string)`, `close()`, `isOpen(): bool` | `shell.qml` |
 | `standby` | `activate()`, `deactivate()`, `toggle()`, `isActive(): bool` | `shell.qml` |
 | `opacityLock` | `open()`, `close()`: the red "Blocked" badge of the terminal opacity mode | `shell.qml` |
 | `lock` | `lock()`, `isLocked(): bool`, `isDoomsdayActive(): bool`, `agentStatus(): string` | `components/LockScreen.qml` |
@@ -427,6 +453,8 @@ Every file in `components/`.
 | `WallpaperSource.qml` | Watches `hyprpaper.conf` and exposes the current wallpaper. |
 | `StandbyClockOverlay.qml` | Standby clock on the laptop screen. |
 | `FreezeOverlay.qml` | Frozen frame per monitor. |
+| `CaptureOverlay.qml`, `CaptureSurface.qml`, `CaptureButton.qml`, `CaptureState.qml` | Capture bar. |
+| `RecordingPill.qml`, `RecordingState.qml` | Recording indicator in the bar. |
 | `NotificationOverlay.qml` | Notification server and cards. |
 | `OsdOverlay.qml` | OSD bezel. |
 | `AppLauncher.qml` | App launcher and the `launcher` IPC target. |
@@ -453,6 +481,8 @@ Every file in `components/`.
 | `~/.cache/quickshell-lock-wallpaper`, `~/.cache/quickshell-lock-focus` | Lock idle view and focused countdown |
 | `~/.cache/quickshell-ai-quota.json`, `~/.cache/quickshell-ci-status.json`, `~/.cache/quickshell-deploys.json`, `~/.cache/quickshell-health.json` | Script caches |
 | `~/.cache/quickshell-settings-page` | Last settings page |
+| `~/.cache/quickshell-capture-audio` | `1` or `0`: record system sound |
+| `$XDG_RUNTIME_DIR/hypr-record.json` | Running screen recording |
 | `~/.local/share/desktop-widgets/` | Grid, photo config, hidden photos, notes, feed caches |
 | `~/.local/share/hypr-reminders/` | Reminders, categories, timers |
 | `~/.config/hypr/notification-sounds.json`, `battery-sounds.json` | Sounds |

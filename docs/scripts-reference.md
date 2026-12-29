@@ -49,7 +49,8 @@ argument listed takes none.
 | `hypr-display-manager` | Places the external monitor and saves the choice to `~/.config/hypr/monitors.lua`. | `--json` / `--status`, `--set <left\|right\|top\|bottom\|mirror>` (or the position alone), `--gui` (Zenity; also the default) |
 | `hypr-night-mode` | Night light through hyprsunset. State in `~/.local/state/hypr-night-mode` and `hypr-night-mode-temp`. | `on`, `off`, `toggle` (default), `status`, `temp [2500–6500]` |
 | `hypr-pip` | Picture-in-picture: floats and pins the active window at 16:9 in the bottom-right corner, or puts it back. | `toggle` (default), `grow`, `shrink`, `reset` |
-| `hypr-screenshot` | Screenshots with `grim`, `slurp` and `swappy`. Saves to `~/Pictures/Screenshots/Screenshot_<timestamp>.png`, copies to the clipboard and notifies. `area` and `edit` freeze the screen first through the `freeze` IPC target. PNG compression level 1 keeps full-screen shots fast. | `area` (default), `full`, `window`, `edit` |
+| `hypr-screenshot` | Screenshots with `grim`, `ffmpeg` and `swappy`. Saves to `~/Pictures/Screenshots/Screenshot_<timestamp>.png`, copies to the clipboard and notifies. `area` and `edit` freeze the screen and open the capture bar (`capture` IPC target), falling back to `slurp`; `area` stops a running recording instead. `crop <token> <monitor> <x> <y> <w> <h> [edit]` and `discard <token>` are what the capture bar calls. | `area` (default), `full`, `window`, `edit` |
+| `hypr-record` | Screen recording with `wf-recorder` (VAAPI H.264, `libx264` fallback, up to 60 fps) to `~/Videos/Recordings/Recording_<timestamp>.mp4`; the file is put on the clipboard. Coordinates are logical pixels relative to the monitor. | `start <monitor> <x> <y> <w> <h> <audio 0\|1>`, `stop`, `toggle`, `status` (JSON) |
 
 ### Audio, brightness and input
 

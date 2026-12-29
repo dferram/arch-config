@@ -17,7 +17,7 @@ scripts run, grouped by where they are used:
 |---|---|
 | Session | `Hyprland`, `quickshell` (`qs`), `hyprpaper`, `hypridle`, `hyprlock`, `hyprsunset`, `hyprpolkitagent`, `wl-clip-persist` |
 | Applications bound to keys | `kitty`, `chromium`, `dolphin`, `spotify`, `btop` |
-| Scripts | `python3`, `grim`, `slurp`, `swappy`, `jq`, `wl-copy` / `wl-paste`, `cliphist`, `rofi`, `playerctl`, `ffmpeg`, `zenity`, `notify-send`, `pw-play`, `nmcli`, `powerprofilesctl`, `checkupdates`, `gh`, `efibootmgr` |
+| Scripts | `python3`, `grim`, `slurp`, `swappy`, `wf-recorder`, `jq`, `wl-copy` / `wl-paste`, `cliphist`, `rofi`, `playerctl`, `ffmpeg`, `zenity`, `notify-send`, `pw-play`, `nmcli`, `powerprofilesctl`, `checkupdates`, `gh`, `efibootmgr` |
 | Shell | `starship`, `fzf`, `eza`, `bat`, `zoxide`, `fd`, `rg`, `nvim`, `bsdtar` |
 | System script | `pacman`, `grub-mkconfig`, `powertop`, `pkgfile` |
 

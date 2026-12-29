@@ -1,0 +1,249 @@
+#!/usr/bin/env bash
+# hypr-record: screen recording with wf-recorder (VAAPI H.264, libx264 fallback).
+# Usage: hypr-record start <monitor> <x> <y> <w> <h> <audio 0|1> | stop | toggle | status
+# Coordinates are logical pixels relative to the monitor.
+
+RUNTIME="${XDG_RUNTIME_DIR:-/tmp}"
+STATE="${RUNTIME}/hypr-record.json"
+STOP_FLAG="${RUNTIME}/hypr-record.stop"
+LOCK="${RUNTIME}/hypr-record.lck"
+LOG="${RUNTIME}/hypr-record.log"
+THUMB="${RUNTIME}/hypr-record-thumb.png"
+SAVE_DIR="${HOME}/Videos/Recordings"
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+
+notify() {
+    notify-send -a "Screen Recording" -t 3500 "$@"
+}
+
+write_state() {
+    jq -cn --argjson recording "$1" --argjson since "$2" --arg file "$3" \
+        --argjson pid "$4" --argjson supervisor "$5" \
+        '{recording: $recording, since: $since, file: $file, pid: $pid, supervisor: $supervisor}' \
+        > "${STATE}.tmp" && mv -f "${STATE}.tmp" "$STATE"
+}
+
+clear_state() {
+    write_state false 0 "" 0 0
+}
+
+state_get() {
+    jq -r ".$1 // empty" "$STATE" 2>/dev/null
+}
+
+recorder_alive() {
+    [ "${1:-0}" -gt 0 ] 2>/dev/null && kill -0 "$1" 2>/dev/null &&
+        tr '\0' ' ' 2>/dev/null < "/proc/$1/cmdline" | grep -q "wf-recorder"
+}
+
+is_recording() {
+    [ "$(state_get recording)" = "true" ] && recorder_alive "$(state_get pid)"
+}
+
+status() {
+    if is_recording; then
+        jq -c '{recording, since, file}' "$STATE"
+        return
+    fi
+    if [ ! -f "$STATE" ] || { [ "$(state_get recording)" = "true" ] && ! kill -0 "$(state_get supervisor)" 2>/dev/null; }; then
+        clear_state
+    fi
+    echo '{"recording":false,"since":0,"file":""}'
+}
+
+finalise() {
+    local file="$1" since="$2" secs
+    secs=$(($(date +%s) - since))
+    rm -f "$THUMB"
+    if [ -s "$file" ]; then
+        timeout 10 ffmpeg -nostdin -v error -y -i "$file" -frames:v 1 -vf scale=256:-2 "$THUMB" >/dev/null 2>&1
+    fi
+    if [ "$(state_get file)" = "$file" ]; then
+        clear_state
+    fi
+    if [ ! -s "$THUMB" ]; then
+        rm -f "$file"
+        notify "Recording failed" "Nothing was recorded."
+        return 1
+    fi
+    printf 'file://%s\r\n' "${file// /%20}" | wl-copy --type text/uri-list >/dev/null 2>&1
+    notify -i "$THUMB" "Recording saved" "$(printf '%d:%02d' $((secs / 60)) $((secs % 60))) · ~/Videos/Recordings"
+}
+
+# Runs detached: owns wf-recorder for its whole life, so a crash is reported too.
+supervise() {
+    local file="$1" since pid codec i
+    shift
+    since=$(date +%s)
+    for codec in vaapi x264; do
+        local args=("$@")
+        if [ "$codec" = "vaapi" ]; then
+            args+=(-c h264_vaapi -d /dev/dri/renderD128)
+        else
+            args+=(-c libx264 -x yuv420p)
+        fi
+        rm -f "$file"
+        env --default-signal=INT wf-recorder "${args[@]}" -f "$file" </dev/null >>"$LOG" 2>&1 &
+        pid=$!
+        write_state true "$since" "$file" "$pid" "$$"
+        for ((i = 0; i < 20; i++)); do
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 0.05
+        done
+        if kill -0 "$pid" 2>/dev/null || [ -e "$STOP_FLAG" ]; then
+            break
+        fi
+    done
+    wait "$pid"
+    finalise "$file" "$since"
+}
+
+start() {
+    if [ $# -ne 6 ]; then
+        usage
+    fi
+    local mon="$1" x="$2" y="$3" w="$4" h="$5" audio="$6"
+
+    exec 9>"$LOCK"
+    flock -n 9 || exit 0
+    is_recording && exit 0
+
+    if ! command -v wf-recorder >/dev/null 2>&1; then
+        notify "Screen recorder is not installed" "Install wf-recorder"
+        exit 1
+    fi
+
+    local info
+    info=$(hyprctl monitors -j 2>/dev/null | jq -r --arg m "$mon" '
+        .[] | select(.name == $m)
+        | (if .transform % 2 == 1 then [.height, .width] else [.width, .height] end) as $s
+        | "\(.x) \(.y) \($s[0] / .scale | round) \($s[1] / .scale | round) \(.scale)"')
+    if [ -z "$info" ]; then
+        notify "Recording failed" "Monitor ${mon} was not found."
+        exit 1
+    fi
+    local mx my mw mh scale
+    read -r mx my mw mh scale <<< "$info"
+
+    # Clamp to the monitor, then shrink until the encoded size is even in physical pixels.
+    local geom
+    geom=$(awk -v x="$x" -v y="$y" -v w="$w" -v h="$h" -v mw="$mw" -v mh="$mh" -v s="$scale" '
+        function abs(v) { return v < 0 ? -v : v }
+        BEGIN {
+            if (x < 0) { w += x; x = 0 }
+            if (y < 0) { h += y; y = 0 }
+            if (x + w > mw) w = mw - x
+            if (y + h > mh) h = mh - y
+            full = (x == 0 && y == 0 && w == mw && h == mh)
+            step = 2
+            for (k = 2; k <= 64; k += 2) {
+                p = k * s
+                r = int(p + 0.5)
+                if (abs(p - r) < 0.02 && r % 2 == 0) { step = k; break }
+            }
+            w = int(w / step) * step
+            h = int(h / step) * step
+            if (w <= 0 || h <= 0) exit 1
+            print full, x, y, w, h
+        }') || { notify "Recording failed" "The selected area is too small."; exit 1; }
+    local full
+    read -r full x y w h <<< "$geom"
+
+    local args=(-r 60)
+    if [ "$full" = "1" ]; then
+        args+=(-o "$mon")
+    else
+        args+=(-g "$((mx + x)),$((my + y)) ${w}x${h}")
+    fi
+    if [ "$audio" = "1" ]; then
+        local sink
+        sink=$(pactl get-default-sink 2>/dev/null)
+        [ -n "$sink" ] && args+=("--audio=${sink}.monitor")
+    fi
+
+    mkdir -p "$SAVE_DIR"
+    local file="${SAVE_DIR}/Recording_$(date +%Y-%m-%d_%H-%M-%S).mp4"
+    rm -f "$STOP_FLAG"
+    : > "$LOG"
+
+    # Let the capture overlay leave the screen first.
+    sleep 0.25
+
+    local scope=()
+    if command -v systemd-run >/dev/null 2>&1 && systemd-run --user --scope --quiet --collect true >/dev/null 2>&1; then
+        scope=(systemd-run --user --scope --quiet --collect)
+    fi
+    "${scope[@]}" setsid "$SELF" _run "$file" "${args[@]}" </dev/null >>"$LOG" 2>&1 9>&- &
+
+    local i
+    for ((i = 0; i < 40; i++)); do
+        [ "$(state_get file)" = "$file" ] && return 0
+        sleep 0.05
+    done
+}
+
+stop() {
+    local pid supervisor file since i
+    if ! is_recording; then
+        status >/dev/null
+        return 0
+    fi
+    pid=$(state_get pid)
+    supervisor=$(state_get supervisor)
+    file=$(state_get file)
+    since=$(state_get since)
+    : > "$STOP_FLAG"
+    kill -INT "$pid" 2>/dev/null
+    for ((i = 0; i < 200; i++)); do
+        recorder_alive "$pid" || break
+        sleep 0.05
+    done
+    if recorder_alive "$pid"; then
+        kill -KILL "$pid" 2>/dev/null
+    fi
+    for ((i = 0; i < 300; i++)); do
+        [ "$(state_get file)" = "$file" ] || return 0
+        kill -0 "$supervisor" 2>/dev/null || break
+        sleep 0.05
+    done
+    [ "$(state_get file)" = "$file" ] && finalise "$file" "$since"
+}
+
+usage() {
+    echo "Usage: hypr-record [start <monitor> <x> <y> <w> <h> <audio 0|1> | stop | toggle | status]"
+    exit 1
+}
+
+case "${1:-}" in
+    start)
+        shift
+        start "$@"
+        ;;
+    stop)
+        stop
+        ;;
+    toggle)
+        shift
+        if is_recording; then
+            stop
+        elif [ $# -gt 0 ]; then
+            start "$@"
+        else
+            read -r mon w h < <(hyprctl monitors -j 2>/dev/null | jq -r '
+                .[] | select(.focused)
+                | (if .transform % 2 == 1 then [.height, .width] else [.width, .height] end) as $s
+                | "\(.name) \($s[0] / .scale | round) \($s[1] / .scale | round)"')
+            [ -n "$mon" ] && start "$mon" 0 0 "$w" "$h" 0
+        fi
+        ;;
+    status)
+        status
+        ;;
+    _run)
+        shift
+        supervise "$@"
+        ;;
+    *)
+        usage
+        ;;
+esac
