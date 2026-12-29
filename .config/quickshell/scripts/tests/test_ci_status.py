@@ -86,6 +86,18 @@ class LatestPerWorkflowTest(unittest.TestCase):
         self.assertIsNone(self.pick())
 
 
+class HistoryTest(unittest.TestCase):
+    def test_history_covers_only_the_shown_workflow_oldest_first(self):
+        runs = [{"workflowDatabaseId": wid, "status": "completed", "conclusion": conclusion}
+                for wid, conclusion in ((1, "success"), (2, "failure"), (3, "failure"), (2, "success"), (1, "failure"))]
+        run = ci.worst_run(runs)
+        self.assertEqual((run["workflowDatabaseId"], run["history"]), (2, ["success", "failure"]))
+
+    def test_history_is_capped(self):
+        run = ci.worst_run([{"workflowDatabaseId": 1, "status": "completed", "conclusion": "success"}] * 20)
+        self.assertEqual(len(run["history"]), ci.HISTORY)
+
+
 class CacheTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

@@ -31,16 +31,6 @@ Rectangle {
         retroHeaderBot: "#1e293b"
     }
 
-    function findWrapper() {
-        let p = root.parent;
-        while (p) {
-            if (p.overlay !== undefined && p.startDrag !== undefined) return p;
-            if (p.wrapperRef !== undefined) return p.wrapperRef;
-            p = p.parent;
-        }
-        return null;
-    }
-    readonly property var wrapper: findWrapper()
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
 
     property var reposList: []
@@ -50,7 +40,11 @@ Rectangle {
     property bool loaded: false
     property bool stale: false
     readonly property int cancelledCount: reposList.filter(r => r.state === "cancelled").length
-    readonly property string headerGlyph: failingCount > 0 ? "󰅖" : (runningCount > 0 ? "󰑐" : "󰄬")
+    readonly property string headerGlyph: "󰛤"
+
+    function stateGlyph(state) {
+        return { "failure": "󰅙", "running": "󰓦", "success": "󰗠" }[state] || "󰜺";
+    }
 
     function stateColor(state) {
         if (state === "failure") return theme.red;
@@ -117,62 +111,11 @@ Rectangle {
     }
 
     // Drag, and click-on-header-to-refresh MouseArea
-    MouseArea {
+    WidgetDragArea {
         id: bgMouseArea
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: isDragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        acceptedButtons: Qt.LeftButton
 
-        property real startScreenX: 0
-        property real startScreenY: 0
-        property bool isDragging: false
-        property bool wasDragging: false
-
-        onPressed: (mouse) => {
-            if (mouse.button !== Qt.LeftButton) return;
-            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
-            startScreenX = canvasPt.x;
-            startScreenY = canvasPt.y;
-            isDragging = false;
-            wasDragging = false;
-        }
-
-        onPositionChanged: (mouse) => {
-            if (!bgMouseArea.pressed || (mouse.buttons & Qt.LeftButton) === 0) {
-                if (isDragging) {
-                    isDragging = false;
-                    if (root.wrapper) root.wrapper.endDrag();
-                }
-                return;
-            }
-            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
-            let dx = canvasPt.x - startScreenX;
-            let dy = canvasPt.y - startScreenY;
-            if (!isDragging && Math.hypot(dx, dy) > 4) {
-                isDragging = true;
-                wasDragging = true;
-                if (root.wrapper) root.wrapper.startDrag(mouse.x, mouse.y);
-            }
-            if (isDragging && root.wrapper) root.wrapper.updateDrag(dx, dy);
-        }
-
-        onReleased: {
-            if (isDragging) {
-                isDragging = false;
-                if (root.wrapper) root.wrapper.endDrag();
-            }
-        }
-
-        onCanceled: {
-            if (isDragging) {
-                isDragging = false;
-                if (root.wrapper) root.wrapper.endDrag();
-            }
-        }
-
-        onClicked: (mouse) => {
-            if (mouse.button !== Qt.LeftButton || wasDragging || mouse.y > 38) return;
+        onTapped: (mouse) => {
+            if (mouse.y > 38) return;
             root.forceRefresh();
         }
     }
@@ -237,7 +180,7 @@ Rectangle {
                 text: root.headerGlyph
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 13
-                color: root.failingCount > 0 ? theme.red : (root.runningCount > 0 ? theme.yellow : theme.textMuted)
+                color: theme.text
             }
 
             Text {
@@ -297,81 +240,130 @@ Rectangle {
         ListView {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: root.isRetro ? 5 : 4
+            Layout.topMargin: root.isRetro ? 5 : 0
             visible: root.reposList.length > 0
             model: root.reposList
-            spacing: 4
+            spacing: 0
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             interactive: contentHeight > height
 
-            delegate: Rectangle {
+            delegate: Item {
                 id: repoRow
                 required property var modelData
+                required property int index
+                readonly property bool onDefaultBranch: ["main", "master"].includes(modelData.branch)
                 width: ListView.view.width
-                height: 32
-                radius: 8
+                height: Math.max(34, Math.min(40, ListView.view.height / root.reposList.length))
 
-                color: repoRowMa.containsMouse
-                    ? (root.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.09))
-                    : (root.isRetro ? (root.isLight ? "#e2e8f0" : "#0a1019") : (root.isLight ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(1, 1, 1, 0.045)))
-                border.width: root.isRetro ? 1.2 : 1
-                border.color: repoRowMa.containsMouse
-                    ? (root.isRetro ? (root.isLight ? "#64748b" : "#475569") : theme.border)
-                    : (root.isRetro ? (root.isLight ? "#94a3b8" : "#334155") : (root.isLight ? Qt.rgba(0, 0, 0, 0.09) : Qt.rgba(1, 1, 1, 0.07)))
+                Rectangle {
+                    width: parent.width
+                    height: 1
+                    visible: repoRow.index > 0
+                    color: root.isRetro ? (root.isLight ? "#e2e6ec" : "#233042")
+                                        : (root.isLight ? Qt.rgba(0, 0, 0, 0.10) : theme.borderSubtle)
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.topMargin: 2
+                    anchors.bottomMargin: 1
+                    radius: 6
+                    visible: repoRowMa.containsMouse
+                    color: root.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.08)
+                }
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 9
-                    anchors.rightMargin: 8
-                    spacing: 6
+                    anchors.leftMargin: 2
+                    anchors.rightMargin: 2
+                    spacing: 8
 
-                    Rectangle {
-                        id: dot
-                        Layout.preferredWidth: 8
-                        Layout.preferredHeight: 8
-                        radius: 4
+                    Text {
+                        id: stateIcon
+                        Layout.preferredWidth: 14
+                        horizontalAlignment: Text.AlignHCenter
+                        text: root.stateGlyph(repoRow.modelData.state)
                         color: root.stateColor(repoRow.modelData.state)
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 14
 
-                        SequentialAnimation on opacity {
+                        RotationAnimation on rotation {
                             running: root.isLive && repoRow.modelData.state === "running"
+                            from: 0
+                            to: 360
+                            duration: 1600
                             loops: Animation.Infinite
-                            onRunningChanged: if (!running) dot.opacity = 1
-                            NumberAnimation { to: 0.3; duration: 900; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
+                            onRunningChanged: if (!running) stateIcon.rotation = 0
                         }
                     }
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 0
+                        spacing: 1
 
-                        Text {
+                        RowLayout {
                             Layout.fillWidth: true
-                            text: repoRow.modelData.name || "repo"
-                            elide: Text.ElideRight
-                            color: root.isLight ? "#0f172a" : theme.text
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
+                            spacing: 6
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: repoRow.modelData.name || "repo"
+                                elide: Text.ElideRight
+                                color: theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                            }
+
+                            // Recent runs of the shown workflow, newest on the right; failures stand taller
+                            Row {
+                                Layout.alignment: Qt.AlignVCenter
+                                spacing: 2
+
+                                Repeater {
+                                    model: repoRow.modelData.history || []
+
+                                    Item {
+                                        id: tick
+                                        required property string modelData
+                                        width: 3
+                                        height: 10
+
+                                        Rectangle {
+                                            anchors.bottom: parent.bottom
+                                            width: parent.width
+                                            height: tick.modelData === "failure" ? 10 : 5
+                                            radius: 1
+                                            color: root.stateColor(tick.modelData)
+                                            opacity: tick.modelData === "failure" || tick.modelData === "running" ? 1 : 0.6
+                                        }
+                                    }
+                                }
+                            }
                         }
 
-                        Text {
+                        RowLayout {
                             Layout.fillWidth: true
-                            text: [repoRow.modelData.branch, repoRow.modelData.workflow].filter(Boolean).join(" · ")
-                            elide: Text.ElideRight
-                            color: root.isLight ? "#475569" : theme.textDim
-                            font.family: theme.fontFamily
-                            font.pixelSize: 10
-                        }
-                    }
+                            spacing: 6
 
-                    Text {
-                        text: repoRow.modelData.ago || ""
-                        color: root.isLight ? "#475569" : theme.textDim
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.features: { "tnum": 1 }
+                            Text {
+                                Layout.fillWidth: true
+                                text: (repoRow.onDefaultBranch || !repoRow.modelData.branch ? "" : repoRow.modelData.branch + " · ") + repoRow.modelData.workflow
+                                elide: Text.ElideRight
+                                color: theme.textDim
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                            }
+
+                            Text {
+                                text: repoRow.modelData.ago || ""
+                                color: theme.textDim
+                                font.family: theme.fontFamily
+                                font.pixelSize: 9
+                                font.features: { "tnum": 1 }
+                            }
+                        }
                     }
                 }
 

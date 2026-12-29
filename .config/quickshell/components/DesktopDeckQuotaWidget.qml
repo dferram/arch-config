@@ -31,16 +31,6 @@ Rectangle {
         retroRivets: "none"
     }
 
-    function findWrapper() {
-        let p = root.parent;
-        while (p) {
-            if (p.overlay !== undefined && p.startDrag !== undefined) return p;
-            if (p.wrapperRef !== undefined) return p.wrapperRef;
-            p = p.parent;
-        }
-        return null;
-    }
-    readonly property var wrapper: findWrapper()
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
 
     property var providers: []
@@ -100,47 +90,20 @@ Rectangle {
 
     function refreshNow() { if (!forceProc.running) forceProc.running = true; }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.LeftButton
+    WidgetDragArea {
+        hoverEnabled: false
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
-        property real startScreenX: 0
-        property real startScreenY: 0
-        property bool isDragging: false
-
-        onPressed: (mouse) => {
-            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
-            startScreenX = canvasPt.x;
-            startScreenY = canvasPt.y;
-            isDragging = false;
-        }
-        onPositionChanged: (mouse) => {
-            if (!pressed || (mouse.buttons & Qt.LeftButton) === 0) {
-                if (isDragging) { isDragging = false; if (root.wrapper) root.wrapper.endDrag(); }
-                return;
-            }
-            let canvasPt = mapToItem(root.wrapper ? root.wrapper.parent : root.parent, mouse.x, mouse.y);
-            let dx = canvasPt.x - startScreenX;
-            let dy = canvasPt.y - startScreenY;
-            if (!isDragging && Math.hypot(dx, dy) > 4) {
-                isDragging = true;
-                if (root.wrapper) root.wrapper.startDrag(mouse.x, mouse.y);
-            }
-            if (isDragging && root.wrapper) root.wrapper.updateDrag(dx, dy);
-        }
-        onReleased: { if (isDragging) { isDragging = false; if (root.wrapper) root.wrapper.endDrag(); } }
-        onCanceled: { if (isDragging) { isDragging = false; if (root.wrapper) root.wrapper.endDrag(); } }
-        onClicked: (mouse) => { if (!isDragging) root.refreshNow(); }
+        onTapped: (mouse) => root.refreshNow()
     }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.topMargin: root.isRetro ? 8 : 10
-        anchors.bottomMargin: 3
+        anchors.bottomMargin: 6
         anchors.leftMargin: 14
         anchors.rightMargin: 14
-        spacing: 9
+        spacing: root.isRetro ? 9 : 5
 
         RowLayout {
             Layout.fillWidth: true
@@ -162,6 +125,22 @@ Rectangle {
                 font.family: theme.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.Bold
+            }
+
+            Repeater {
+                model: root.providers.length > 0 ? ["Session", "Week"] : []
+
+                Text {
+                    required property string modelData
+                    Layout.preferredWidth: 44
+                    Layout.topMargin: 3
+                    horizontalAlignment: Text.AlignRight
+                    text: modelData
+                    color: root.isRetro ? Qt.rgba(1, 1, 1, 0.85) : theme.textDim
+                    font.family: theme.fontFamily
+                    font.pixelSize: 9
+                    font.weight: Font.DemiBold
+                }
             }
         }
 
@@ -201,132 +180,103 @@ Rectangle {
             }
         }
 
-        ColumnLayout {
+        ListView {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.providers.length > 0
+            model: root.providers
             spacing: 0
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
 
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 14
-                spacing: 6
+            delegate: Item {
+                id: row
+                required property var modelData
+                required property int index
+                width: ListView.view.width
+                height: Math.max(30, Math.min(38, ListView.view.height / root.providers.length))
 
-                Item { Layout.fillWidth: true }
-
-                Repeater {
-                    model: ["Session", "Week"]
-
-                    Text {
-                        required property string modelData
-                        Layout.preferredWidth: 44
-                        horizontalAlignment: Text.AlignRight
-                        text: modelData
-                        color: theme.textDim
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.weight: Font.DemiBold
-                    }
+                Rectangle {
+                    width: parent.width
+                    height: 1
+                    visible: row.index > 0
+                    color: root.isRetro ? (root.isLight ? "#e2e6ec" : "#233042")
+                                        : (root.isLight ? Qt.rgba(0, 0, 0, 0.10) : theme.borderSubtle)
                 }
-            }
 
-            ListView {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                model: root.providers
-                spacing: 0
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                interactive: contentHeight > height
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: 6
 
-                delegate: Item {
-                    id: row
-                    required property var modelData
-                    required property int index
-                    width: ListView.view.width
-                    height: 30
-
-                    Rectangle {
-                        width: parent.width
-                        height: 1
-                        visible: row.index > 0
-                        color: root.isRetro ? (root.isLight ? "#e2e6ec" : "#233042")
-                                            : (root.isLight ? Qt.rgba(0, 0, 0, 0.10) : theme.borderSubtle)
+                    Image {
+                        Layout.preferredWidth: 16
+                        Layout.preferredHeight: 16
+                        Layout.alignment: Qt.AlignVCenter
+                        source: root.logoSource(row.modelData.id)
+                        sourceSize: Qt.size(32, 32)
+                        fillMode: Image.PreserveAspectFit
+                        opacity: row.modelData.short || row.modelData.week ? 1 : 0.45
                     }
 
-                    RowLayout {
-                        anchors.fill: parent
-                        spacing: 6
+                    Column {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 0
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 0
 
-                        Image {
-                            Layout.preferredWidth: 16
-                            Layout.preferredHeight: 16
-                            Layout.alignment: Qt.AlignVCenter
-                            source: root.logoSource(row.modelData.id)
-                            sourceSize: Qt.size(32, 32)
-                            fillMode: Image.PreserveAspectFit
-                            opacity: row.modelData.short || row.modelData.week ? 1 : 0.45
+                        Text {
+                            width: parent.width
+                            text: row.modelData.name
+                            elide: Text.ElideRight
+                            color: theme.text
+                            font.family: theme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
                         }
 
+                        Text {
+                            width: parent.width
+                            visible: row.modelData.sub !== ""
+                            text: row.modelData.sub
+                            elide: Text.ElideRight
+                            color: theme.textDim
+                            font.family: theme.fontFamily
+                            font.pixelSize: 9
+                        }
+                    }
+
+                    Repeater {
+                        model: [row.modelData.short, row.modelData.week]
+
                         Column {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 0
+                            id: cell
+                            required property var modelData
+                            Layout.preferredWidth: 44
                             Layout.alignment: Qt.AlignVCenter
                             spacing: 0
 
                             Text {
                                 width: parent.width
-                                text: row.modelData.name
-                                elide: Text.ElideRight
-                                color: theme.text
+                                horizontalAlignment: Text.AlignRight
+                                text: !cell.modelData ? "–" : (cell.modelData.text !== undefined ? cell.modelData.text : cell.modelData.pct + "%")
+                                color: !cell.modelData ? theme.textDim : (cell.modelData.text !== undefined ? theme.green : root.pctColor(cell.modelData.pct))
                                 font.family: theme.fontFamily
                                 font.pixelSize: 11
-                                font.weight: Font.DemiBold
+                                font.weight: cell.modelData ? Font.Bold : Font.Normal
+                                font.features: { "tnum": 1 }
+                                opacity: cell.modelData && cell.modelData.stale ? 0.45 : 1
                             }
 
                             Text {
                                 width: parent.width
-                                visible: row.modelData.sub !== ""
-                                text: row.modelData.sub
-                                elide: Text.ElideRight
+                                horizontalAlignment: Text.AlignRight
+                                visible: !!(cell.modelData && cell.modelData.reset)
+                                text: cell.modelData && cell.modelData.reset ? root.resetEta(cell.modelData.reset) : ""
                                 color: theme.textDim
                                 font.family: theme.fontFamily
                                 font.pixelSize: 9
-                            }
-                        }
-
-                        Repeater {
-                            model: [row.modelData.short, row.modelData.week]
-
-                            Column {
-                                id: cell
-                                required property var modelData
-                                Layout.preferredWidth: 44
-                                Layout.alignment: Qt.AlignVCenter
-                                spacing: 0
-
-                                Text {
-                                    width: parent.width
-                                    horizontalAlignment: Text.AlignRight
-                                    text: !cell.modelData ? "–" : (cell.modelData.text !== undefined ? cell.modelData.text : cell.modelData.pct + "%")
-                                    color: !cell.modelData ? theme.textDim : (cell.modelData.text !== undefined ? theme.green : root.pctColor(cell.modelData.pct))
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 11
-                                    font.weight: cell.modelData ? Font.Bold : Font.Normal
-                                    font.features: { "tnum": 1 }
-                                    opacity: cell.modelData && cell.modelData.stale ? 0.45 : 1
-                                }
-
-                                Text {
-                                    width: parent.width
-                                    horizontalAlignment: Text.AlignRight
-                                    visible: !!(cell.modelData && cell.modelData.reset)
-                                    text: cell.modelData && cell.modelData.reset ? root.resetEta(cell.modelData.reset) : ""
-                                    color: theme.textDim
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 9
-                                    font.features: { "tnum": 1 }
-                                }
+                                font.features: { "tnum": 1 }
                             }
                         }
                     }

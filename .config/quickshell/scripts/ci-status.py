@@ -22,6 +22,7 @@ HOME = Path.home()
 CACHE = HOME / ".cache" / "quickshell-ci-status.json"
 CACHE_TTL = 300
 RUN_FIELDS = "status,conclusion,workflowName,headBranch,createdAt,url,workflowDatabaseId"
+HISTORY = 8
 STATE_RANK = {"failure": 0, "running": 1}
 NOT_INSTALLED = "GitHub CLI is not installed"
 NOT_SIGNED_IN = "GitHub CLI is not signed in"
@@ -70,13 +71,16 @@ def sort_runs(runs):
 
 
 def worst_run(runs):
-    """Pick from the latest run of each workflow; runs come newest first."""
-    latest = {}
+    """Pick from the latest run of each workflow, with that workflow's history; runs come newest first."""
+    workflows = {}
     for run in runs:
         if isinstance(run, dict):
-            latest.setdefault(run.get("workflowDatabaseId") or run.get("workflowName"), run)
-    return min(latest.values(), default=None,
-               key=lambda r: STATE_RANK.get(run_state(r.get("status"), r.get("conclusion")), 2))
+            state = run_state(run.get("status"), run.get("conclusion"))
+            workflows.setdefault(run.get("workflowDatabaseId") or run.get("workflowName"), []).append((state, run))
+    if not workflows:
+        return None
+    worst = min(workflows.values(), key=lambda w: STATE_RANK.get(w[0][0], 2))
+    return dict(worst[0][1], history=[state for state, _ in worst[:HISTORY]][::-1])
 
 
 def fetch_run(slug):
@@ -111,6 +115,7 @@ def make_entry(slug, name, run):
         "url": run.get("url") or "",
         "ts": ts,
         "ago": "",
+        "history": run.get("history") or [],
     }
 
 
