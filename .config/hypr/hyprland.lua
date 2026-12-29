@@ -699,14 +699,6 @@ hl.window_rule({
     size   = "640 460",
 })
 
--- Timeshift floating windowrule
-hl.window_rule({
-    name   = "float-timeshift",
-    match  = { class = "(?i)timeshift.*" },
-    float  = true,
-    center = true,
-})
-
 -- Cheatsheet floating popup windowrule
 hl.window_rule({
     name   = "float-cheatsheet",

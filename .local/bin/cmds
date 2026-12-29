@@ -208,7 +208,6 @@ SECTIONS = [
         ('sudo powertop', 'Analyze detailed battery power consumption & tune tunables'),
         ('intel_gpu_top', 'Monitor Intel Iris/Arc GPU load and video engines'),
         ('sudo ufw status', 'Check incoming/outgoing firewall status rules'),
-        ('sudo timeshift --create', 'Create system backup snapshot with Timeshift'),
         ('pw_top', 'Monitor PipeWire real-time audio streams and DSP graphs'),
         ('systemctl --user restart pipewire', 'Restart PipeWire and WirePlumber audio services'),
         ('ia-usage [--days N|--watch S]', 'AI usage and quota dashboard (also --offline, --json)'),

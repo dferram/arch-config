@@ -8,7 +8,7 @@
 #   - journald capped at 200M + vacuums existing logs
 #   - fstrim.timer enabled (weekly NVMe TRIM)
 #   - udev rule: AC plug -> balanced, battery -> power-saver
-#   - reflector.conf restricted to nearby fast mirrors
+#   - reflector.conf restricted to nearby fast mirrors, retried when offline
 #   - GRUB_TIMEOUT 5 -> 1 (menu still reachable by pressing a key)
 #   - fstab: / remounted with noatime
 #   - pacman.conf: VerbosePkgLists enabled
@@ -40,6 +40,7 @@ install_cfg etc/systemd/logind.conf.d/10-lid.conf        /etc/systemd/logind.con
 install_cfg etc/sysctl.d/99-swappiness.conf            /etc/sysctl.d/99-swappiness.conf
 install_cfg etc/udev/rules.d/99-power-profile.rules    /etc/udev/rules.d/99-power-profile.rules
 install_cfg etc/xdg/reflector/reflector.conf           /etc/xdg/reflector/reflector.conf
+install_cfg etc/systemd/system/reflector.service.d/10-retry.conf /etc/systemd/system/reflector.service.d/10-retry.conf
 
 # ---------------------------------------------------------------------------
 say "GRUB timeout -> 1s"

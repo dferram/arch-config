@@ -253,7 +253,6 @@ badge on the active window through the `opacityLock` IPC target.
 | `float-bluetooth-manager-title` | title `Bluetooth Connections` | float, centre, 640 × 460 |
 | `float-wifi-manager` | class `wifi-manager` | float, centre, 640 × 460 |
 | `float-wifi-manager-title` | title `Network Connections` | float, centre, 640 × 460 |
-| `float-timeshift` | class `(?i)timeshift.*` | float, centre |
 | `float-cheatsheet` | class `cheatsheet-popup` | float, centre, 940 × 680 |
 | `float-btop` | class `btop-popup` | float, centre, 960 × 640 |
 | `float-sound-prefs` | title `Sound & Alert Preferences` | float, centre, 1060 × 720 |

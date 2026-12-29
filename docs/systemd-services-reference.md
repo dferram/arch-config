@@ -51,6 +51,7 @@ is written to be re-run safely, and is separate from `install.sh`.
 | `systemd/logind.conf.d/10-lid.conf` | `/etc/systemd/logind.conf.d/` | Lid close runs `suspend-then-hibernate`, on battery and on external power. |
 | `udev/rules.d/99-power-profile.rules` | `/etc/udev/rules.d/` | Charger plugged in → `powerprofilesctl set balanced`; on battery → `power-saver`. |
 | `xdg/reflector/reflector.conf` | `/etc/xdg/reflector/` | Mirrors from Mexico and the United States, HTTPS, synced in the last 12 h, the 10 fastest of the 20 most recent. |
+| `systemd/system/reflector.service.d/10-retry.conf` | `/etc/systemd/system/reflector.service.d/` | Retries every 2 minutes, up to 6 starts in 30 minutes, when the refresh runs before the network is up. |
 | `modules-load.d/ntsync.conf` | `/etc/modules-load.d/` | Loads the `ntsync` module (Wine/Proton). |
 | `systemd/system/powertop-autotune.service` | `/etc/systemd/system/` | `powertop --auto-tune` once at boot. |
 | `NetworkManager/conf.d/90-wifi-powersave.conf` | `/etc/NetworkManager/conf.d/` | `wifi.powersave=3` (enabled). |
@@ -66,9 +67,6 @@ is written to be re-run safely, and is separate from `install.sh`.
 | makepkg | Sets `MAKEFLAGS="-j$(nproc)"`. |
 | Suspend mode | Removes any `mem_sleep_default=` from the GRUB command line and writes `s2idle` to `/sys/power/mem_sleep`. |
 | Activation | Reloads sysctl and udev, enables `fstrim.timer`, restarts journald and vacuums it to 200M, starts the zram device, enables `powertop-autotune.service` and `pkgfile-update.timer`, loads `ntsync`, reloads NetworkManager, updates the `pkgfile` database. |
-
-The script does not configure Timeshift snapshots. A Hyprland window rule
-(`float-timeshift`) floats the Timeshift window.
 
 The keyboard hwdb file is installed by hand; see
 [hardware.md](hardware.md#keyboard).
