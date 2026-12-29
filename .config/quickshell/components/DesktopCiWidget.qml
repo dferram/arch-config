@@ -40,17 +40,18 @@ Rectangle {
     property bool loaded: false
     property bool stale: false
     readonly property int cancelledCount: reposList.filter(r => r.state === "cancelled").length
-    readonly property string headerGlyph: "󰛤"
 
     function stateGlyph(state) {
-        return { "failure": "󰅙", "running": "󰓦", "success": "󰗠" }[state] || "󰜺";
+        return { "failure": "󰅖", "running": "󰓦", "success": "󰄬" }[state] || "󰍴";
     }
 
     function stateColor(state) {
-        if (state === "failure") return theme.red;
-        if (state === "running") return theme.yellow;
-        if (state === "cancelled") return Qt.alpha(theme.textDim, 0.6);
-        return theme.textDim;
+        return { "failure": theme.red, "running": theme.yellow, "success": theme.green }[state] || theme.textDim;
+    }
+
+    // "Backend Container (Build and Smoke Test)" -> "Backend Container"
+    function shortWorkflow(name) {
+        return name.replace(/\s*(\(.*|\s[—–-]\s.*)$/, "").replace(/\s+CI\/CD$/, "") || name;
     }
 
     function notifyNewFailures(repos) {
@@ -134,58 +135,28 @@ Rectangle {
             Layout.preferredHeight: 22
             spacing: 6
 
-            // iOS 6 glossy app-icon squircle (Retro)
+            // White squircle behind the logo, which is blue like the Retro header
             Rectangle {
-                visible: root.isRetro
-                Layout.preferredWidth: 22
-                Layout.preferredHeight: 22
+                Layout.preferredWidth: root.isRetro ? 22 : 16
+                Layout.preferredHeight: root.isRetro ? 22 : 16
                 radius: 6
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0.0
-                        color: root.failingCount > 0 ? "#ff6b5e"
-                            : (root.runningCount > 0 ? "#f7c948" : (root.isLight ? "#6e93c2" : "#5a6b82"))
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: root.failingCount > 0 ? "#c9302c"
-                            : (root.runningCount > 0 ? "#c98a12" : (root.isLight ? "#4c70a1" : "#33415a"))
-                    }
-                }
-                border.color: Qt.rgba(0, 0, 0, 0.55)
-                border.width: 1
+                color: root.isRetro ? "#ffffff" : "transparent"
+                border.color: Qt.rgba(0, 0, 0, 0.45)
+                border.width: root.isRetro ? 1 : 0
 
-                Rectangle {
-                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                    anchors.margins: 1.5
-                    height: parent.height * 0.45
-                    radius: 5
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
-                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
-                    }
-                }
-
-                Text {
+                Image {
                     anchors.centerIn: parent
-                    text: root.headerGlyph
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
-                    color: "#ffffff"
+                    width: 16
+                    height: 16
+                    source: Paths.shellIcons + "github-actions.svg"
+                    sourceSize: Qt.size(48, 48)
+                    fillMode: Image.PreserveAspectFit
                 }
-            }
-
-            Text {
-                visible: !root.isRetro
-                text: root.headerGlyph
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 13
-                color: theme.text
             }
 
             Text {
                 Layout.fillWidth: true
-                text: "CI"
+                text: "CI/CD"
                 color: root.isRetro ? "#ffffff" : (root.isLight ? "#0f172a" : theme.text)
                 font.family: theme.fontFamily
                 font.pixelSize: 13
@@ -277,24 +248,33 @@ Rectangle {
                     anchors.fill: parent
                     anchors.leftMargin: 2
                     anchors.rightMargin: 2
-                    spacing: 8
+                    spacing: 9
 
-                    Text {
-                        id: stateIcon
-                        Layout.preferredWidth: 14
-                        horizontalAlignment: Text.AlignHCenter
-                        text: root.stateGlyph(repoRow.modelData.state)
-                        color: root.stateColor(repoRow.modelData.state)
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 14
+                    Rectangle {
+                        readonly property color tint: root.stateColor(repoRow.modelData.state)
+                        Layout.preferredWidth: 22
+                        Layout.preferredHeight: 22
+                        radius: 7
+                        color: Qt.alpha(tint, 0.16)
+                        border.width: 1
+                        border.color: Qt.alpha(tint, 0.42)
 
-                        RotationAnimation on rotation {
-                            running: root.isLive && repoRow.modelData.state === "running"
-                            from: 0
-                            to: 360
-                            duration: 1600
-                            loops: Animation.Infinite
-                            onRunningChanged: if (!running) stateIcon.rotation = 0
+                        Text {
+                            id: stateIcon
+                            anchors.centerIn: parent
+                            text: root.stateGlyph(repoRow.modelData.state)
+                            color: parent.tint
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 12
+
+                            RotationAnimation on rotation {
+                                running: root.isLive && repoRow.modelData.state === "running"
+                                from: 0
+                                to: 360
+                                duration: 1600
+                                loops: Animation.Infinite
+                                onRunningChanged: if (!running) stateIcon.rotation = 0
+                            }
                         }
                     }
 
@@ -316,27 +296,34 @@ Rectangle {
                                 font.weight: Font.DemiBold
                             }
 
-                            // Recent runs of the shown workflow, newest on the right; failures stand taller
+                            // Last runs of the shown workflow as a pipeline, newest on the right
                             Row {
                                 Layout.alignment: Qt.AlignVCenter
-                                spacing: 2
 
                                 Repeater {
-                                    model: repoRow.modelData.history || []
+                                    model: (repoRow.modelData.history || []).slice(-5)
 
-                                    Item {
-                                        id: tick
+                                    Row {
+                                        id: node
                                         required property string modelData
-                                        width: 3
-                                        height: 10
+                                        required property int index
+                                        readonly property color tint: root.stateColor(modelData)
 
                                         Rectangle {
-                                            anchors.bottom: parent.bottom
-                                            width: parent.width
-                                            height: tick.modelData === "failure" ? 10 : 5
-                                            radius: 1
-                                            color: root.stateColor(tick.modelData)
-                                            opacity: tick.modelData === "failure" || tick.modelData === "running" ? 1 : 0.6
+                                            visible: node.index > 0
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 4
+                                            height: 1
+                                            color: Qt.alpha(theme.textDim, 0.5)
+                                        }
+                                        Rectangle {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 6
+                                            height: 6
+                                            radius: 3
+                                            color: node.modelData === "success" ? "transparent" : node.tint
+                                            border.width: 1.2
+                                            border.color: node.tint
                                         }
                                     }
                                 }
@@ -349,7 +336,7 @@ Rectangle {
 
                             Text {
                                 Layout.fillWidth: true
-                                text: (repoRow.onDefaultBranch || !repoRow.modelData.branch ? "" : repoRow.modelData.branch + " · ") + repoRow.modelData.workflow
+                                text: (repoRow.onDefaultBranch || !repoRow.modelData.branch ? "" : repoRow.modelData.branch + " · ") + root.shortWorkflow(repoRow.modelData.workflow || "")
                                 elide: Text.ElideRight
                                 color: theme.textDim
                                 font.family: theme.fontFamily

@@ -1287,7 +1287,7 @@ PanelWindow {
                     { "key": "github",     "name": "GitHub Wall",  "icon": "󰊤", "span": "2x1", "c": 2, "r": 1 },
                     { "key": "github_prs", "name": "GitHub Inbox", "icon": "󰓂", "span": "2x1", "c": 2, "r": 1 },
                     { "key": "gitrepos",   "name": "Git Repos",    "icon": "󰊢", "span": "1x1", "c": 1, "r": 1 },
-                    { "key": "ci",         "name": "CI",           "icon": "󰄬", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "ci",         "name": "CI/CD",        "icon": "󰄬", "span": "1x1", "c": 1, "r": 1 },
                     { "key": "devports",   "name": "Dev Ports",    "icon": "󰒍", "span": "1x1", "c": 1, "r": 1 },
                     { "key": "leetcode",   "name": "LeetCode",     "icon": "󰅩", "span": "1x1", "c": 1, "r": 1 },
                     { "key": "agenda",    "name": "Today Agenda", "icon": "󰃰", "span": "1x1", "c": 1, "r": 1 },
