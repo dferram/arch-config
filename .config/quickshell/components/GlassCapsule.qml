@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Qt5Compat.GraphicalEffects
 
-// Clear Liquid Glass capsule: frosts what is behind it, with white highlights and no accent colour.
+// Dark Liquid Glass capsule: frosts and darkens what is behind it, with no accent colour.
 Item {
     id: capsule
 
@@ -34,17 +34,17 @@ Item {
             blurMax: 16
             saturation: -0.35
         }
-        // Smoke, so white content stays readable over a bright wallpaper
+        // Smoke: keeps the glass dark even over a white wallpaper
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, 0.34)
+            color: Qt.rgba(0.03, 0.035, 0.05, 0.68)
         }
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.20) }
-                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.07) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.11) }
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.12) }
+                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.02) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.05) }
             }
         }
     }
@@ -70,9 +70,9 @@ Item {
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
-                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.16) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.28) }
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.38) }
+                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.10) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.18) }
             }
         }
     }
