@@ -381,6 +381,22 @@ PanelWindow {
         desktopWindow.showAddGallery = false;
     }
 
+    property bool wallpaperBlur: true
+    FileView {
+        path: Quickshell.env("HOME") + "/.cache/quickshell-widget-wallpaper-blur"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: desktopWindow.wallpaperBlur = text().trim() !== "off"
+    }
+
+    WidgetWallpaperBlur {
+        anchors.fill: parent
+        available: desktopWindow.wallpaperBlur
+        active: desktopWindow.enabled
+            && Object.values(desktopWindow.gridMap || {}).some(w => (w.workspace !== undefined ? w.workspace : 1) === desktopWindow.currentWorkspaceId)
+    }
+
     // Main Desktop Widgets Canvas
     Item {
         id: canvasItem

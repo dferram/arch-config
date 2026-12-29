@@ -205,6 +205,10 @@ Item {
     // Smooth, slightly springy curve shared by every reveal transition
     readonly property int revealDuration: 620
 
+    // The background is sharp behind the clock and blurs only behind the password view
+    property real blurAmount: clockBgBlur && showControlPanel ? 1 : 0
+    Behavior on blurAmount { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutCubic } }
+
     Rectangle {
         anchors.fill: parent
         color: "black"
@@ -223,12 +227,12 @@ Item {
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 500; easing.type: Easing.InOutQuad } }
 
-        // Dim veil for control-panel readability when revealed
-        Rectangle {
-            anchors.fill: parent
-            color: "black"
-            opacity: root.showControlPanel ? 0.55 : 0.0
-            Behavior on opacity { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutCubic } }
+        layer.enabled: root.blurAmount > 0
+        layer.effect: MultiEffect {
+            autoPaddingEnabled: false
+            blurEnabled: true
+            blurMax: 48
+            blur: 0.72 * root.blurAmount
         }
     }
 
@@ -248,20 +252,18 @@ Item {
             anchors.fill: parent
             source: root.ctx.wallpaperUrl
             fillMode: Image.PreserveAspectCrop
-            sourceSize: root.clockBgBlur ? Qt.size(512, 512) : Qt.size(4096, 4096)
+            sourceSize: Qt.size(4096, 4096)
             visible: false
         }
         MultiEffect {
             anchors.fill: parent
             source: wallImg
             visible: opacity > 0.01
-            blurEnabled: root.clockBgBlur
-            blur: 0.72
+            autoPaddingEnabled: false
+            blurEnabled: root.blurAmount > 0
+            blur: 0.72 * root.blurAmount
             blurMax: 48
-            // With blur off the wallpaper is shown exactly as on the desktop
-            saturation: root.clockBgBlur ? 0.35 : 0.0
-            brightness: root.clockBgBlur ? 0.10 : 0.0
-            opacity: (!root.hasArt && wallImg.status === Image.Ready) ? (root.clockBgBlur ? 0.92 : 1.0) : 0.0
+            opacity: (!root.hasArt && wallImg.status === Image.Ready) ? 1.0 : 0.0
             Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
         }
 
@@ -275,8 +277,8 @@ Item {
             source: !root.flipArt ? (useRaw ? root.artUrl : root.localArtUrl(root.artUrl)) : ""
             // Stremio art is usually a wide title logo: fit it instead of cropping
             fillMode: root.stremioArt ? Image.PreserveAspectFit : Image.PreserveAspectCrop
-            sourceSize.width: root.clockBgBlur ? 640 : 1280
-            sourceSize.height: root.clockBgBlur ? 640 : 1280
+            sourceSize.width: 1280
+            sourceSize.height: 1280
             asynchronous: true
             visible: false
             onStatusChanged: if (status === Image.Error && !useRaw) useRaw = true
@@ -285,8 +287,8 @@ Item {
             anchors.fill: parent
             source: bgArtA
             visible: opacity > 0.01
-            blurEnabled: root.clockBgBlur
-            blur: 0.34
+            blurEnabled: root.blurAmount > 0
+            blur: 0.34 * root.blurAmount
             blurMax: 52
             saturation: 0.80
             brightness: -0.02
@@ -304,8 +306,8 @@ Item {
             source: root.flipArt ? (useRaw ? root.artUrl : root.localArtUrl(root.artUrl)) : ""
             // Stremio art is usually a wide title logo: fit it instead of cropping
             fillMode: root.stremioArt ? Image.PreserveAspectFit : Image.PreserveAspectCrop
-            sourceSize.width: root.clockBgBlur ? 640 : 1280
-            sourceSize.height: root.clockBgBlur ? 640 : 1280
+            sourceSize.width: 1280
+            sourceSize.height: 1280
             asynchronous: true
             visible: false
             onStatusChanged: if (status === Image.Error && !useRaw) useRaw = true
@@ -314,8 +316,8 @@ Item {
             anchors.fill: parent
             source: bgArtB
             visible: opacity > 0.01
-            blurEnabled: root.clockBgBlur
-            blur: 0.34
+            blurEnabled: root.blurAmount > 0
+            blur: 0.34 * root.blurAmount
             blurMax: 52
             saturation: 0.80
             brightness: -0.02
@@ -326,7 +328,7 @@ Item {
         // Accent bloom rising from the bottom (not over the plain wallpaper)
         Rectangle {
             anchors.fill: parent
-            visible: root.clockBgBlur || root.hasArt
+            visible: root.hasArt
             gradient: Gradient {
                 GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.28) }
                 GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.46) }

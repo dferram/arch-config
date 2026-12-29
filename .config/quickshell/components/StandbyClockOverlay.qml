@@ -47,7 +47,6 @@ PanelWindow {
 
     property string lockClockMode: "auto"
     property string glassClockStyle: "tahoe"
-    property bool clockBgBlur: true
     property string wallpaperUrl: wallSource.wallpaperUrl
     property date now: new Date()
     property bool armed: false
@@ -113,16 +112,6 @@ PanelWindow {
         }
     }
 
-    FileView {
-        path: Quickshell.env("HOME") + "/.cache/quickshell-lock-clock-blur"
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            let v = text().trim();
-            if (v === "on" || v === "off") win.clockBgBlur = (v === "on");
-        }
-    }
-
     WallpaperSource { id: wallSource }
 
     Item {
@@ -136,27 +125,13 @@ PanelWindow {
             color: "black"
         }
 
-        // Blurred wallpaper background matching LockSurface — with blur off,
-        // the raw wallpaper shows through untouched (no saturation/dim edits).
         CrossfadeImage {
             id: wallImg
             anchors.fill: parent
             source: win.wallpaperUrl
             fillMode: Image.PreserveAspectCrop
-            sourceSize: win.clockBgBlur ? Qt.size(512, 512) : Qt.size(2560, 2560)
-            visible: !win.clockBgBlur && !win.isClockRetro && status === Image.Ready
-        }
-        MultiEffect {
-            id: wallBlur
-            anchors.fill: parent
-            source: wallImg
-            visible: win.clockBgBlur && !win.isClockRetro && wallImg.status === Image.Ready
-            blurEnabled: true
-            blur: 0.82
-            blurMax: 56
-            saturation: 0.30
-            brightness: -0.14
-            opacity: 0.94
+            sourceSize: Qt.size(2560, 2560)
+            visible: !win.isClockRetro && status === Image.Ready
         }
 
         Rectangle {
@@ -234,7 +209,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 now: win.now
                 style: win.glassClockStyle
-                lensSource: win.clockBgBlur ? wallBlur : wallImg
+                lensSource: wallImg
                 hostWidth: fadeItem.width
                 hostHeight: fadeItem.height
                 defaultFont: theme.fontFamily

@@ -149,6 +149,9 @@ above the wallpaper and behind windows, once per screen.
 - A widget is created only while it is mounted and visible (`Loader`), and its
   timers pause when a tiled or fullscreen window other than a terminal covers the
   workspace (`isLive`).
+- On workspaces that have widgets the wallpaper is blurred behind them
+  (`WidgetWallpaperBlur.qml`); `~/.cache/quickshell-widget-wallpaper-blur` = `off`,
+  or Settings → Displays → Widget Wallpaper Blur, turns it off.
 - Two widgets cannot overlap; a move or resize onto an occupied cell is refused.
 
 ### Registered widgets
@@ -235,7 +238,7 @@ that `lock-screen` runs when Quickshell does not answer.
 
 | Function | Behaviour |
 |---|---|
-| Idle view | The clock alone on a blurred wallpaper. A small bottom-left icon, shown with the password view, switches to a wallpaper-only view; the choice is kept in `~/.cache/quickshell-lock-wallpaper`. |
+| Idle view | The clock alone on the sharp wallpaper. A small bottom-left icon, shown with the password view, switches to a wallpaper-only view; the choice is kept in `~/.cache/quickshell-lock-wallpaper`. |
 | Reveal | A click or a key shows the auth panel, on the laptop screen only. `Escape`, or 20 s without input, goes back to the clock. |
 | Clock skin | `auto` follows the desktop skin, or `glass` / `retro` forces one (`~/.cache/quickshell-lock-clock-mode`). Retro is a flip clock (`FlipClockCard.qml`); Glass is `GlassClock.qml`. |
 | Clock styles | 24 glass styles: `tahoe`, `ios_bold`, `rounded`, `baloo`, `liberation`, `noto`, `quicksand`, `syncopate`, `plex`, `cascadia`, `geist`, `iosevka`, `zed`, `martian`, `ios_thin`, `tall`, `freesans`, `serif`, `serif_italic`, `serif_light`, `outline`, `rails`, `mono`, `fira`. Chosen by clicking the clock or in Settings → System; stored in `~/.cache/quickshell-lock-clock-style`. |
@@ -244,7 +247,7 @@ that `lock-screen` runs when Quickshell does not answer.
 | Quick unlock | Two presses of Enter within one minute of locking unlock without a password, as long as nothing was typed. |
 | Now-playing line | While a player has a track, the title and artist are shown under the password field. |
 | Cover art backdrop | The cover of the playing track replaces the wallpaper behind the lock for Spotify and Stremio only. Stremio art is fitted, not cropped. |
-| Blur option | `~/.cache/quickshell-lock-clock-blur` (`on` / `off`), set in Settings → Displays → Clock Background Blur. With blur off the wallpaper is shown exactly as on the desktop. |
+| Blur option | `~/.cache/quickshell-lock-clock-blur` (`on` / `off`), set in Settings → Displays → Lock Screen Blur. Blurs the wallpaper or cover art only behind the password view; the clock, the wallpaper-only view and the standby clock stay sharp. |
 | Power | Restart and Shutdown at the bottom right, each with a confirmation step. |
 | Idle inhibit | The wallpaper-only view and a focused countdown keep the screen awake for at most 15 minutes, then the normal idle chain applies. |
 
@@ -311,7 +314,7 @@ page in `~/.cache/quickshell-settings-page`.
 |---|---|
 | Appearance | Skin (Retro or Glass) and Mode (Light or Dark; Glass is dark only). |
 | Wallpaper | Apply a wallpaper (`hypr-wallpaper <path>`), Random, wallpapers grouped by folder under `~/Pictures/Wallpapers`, slideshow on/off with an interval of 10 m, 15 m, 30 m, 1 h or 3 h and a per-folder selection (written to `~/.local/state/wallpaper-rotation.json`). |
-| Displays | External monitor position: Left, Right, Above, Below, Mirror (`hypr-display-manager --set`); Laptop Standby Clock; Clock Background Blur. |
+| Displays | External monitor position: Left, Right, Above, Below, Mirror (`hypr-display-manager --set`); Laptop Standby Clock; Lock Screen Blur; Widget Wallpaper Blur. |
 | Sound & Alerts | Opens the sound picker; Do Not Disturb; Night Light with warmth. |
 | System | Host, kernel, model and uptime; CPU, memory and disk meters; Power Profile (`powerprofilesctl`); System Updates (`checkupdates`); lock screen clock mode and style; User Avatar (`~/.face`); Auto-Lock on Idle (starts or stops `hypridle`); restart Quickshell. |
 

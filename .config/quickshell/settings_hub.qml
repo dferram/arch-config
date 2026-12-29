@@ -33,6 +33,7 @@ ShellRoot {
         property string lockClockMode: "auto"
         property string glassClockStyle: "tahoe"
         property bool clockBgBlur: true
+        property bool widgetWallpaperBlur: true
         property bool hasAvatar: false
         property int avatarVersion: 0
         property string currentPage: "wallpaper"
@@ -119,7 +120,12 @@ ShellRoot {
         function setClockBgBlur(on) {
             win.clockBgBlur = on;
             Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + (on ? "on" : "off") + "' > ~/.cache/quickshell-lock-clock-blur"]);
-            flash(on ? "Clock background blur on" : "Clock background blur off");
+            flash(on ? "Lock screen blur on" : "Lock screen blur off");
+        }
+        function setWidgetWallpaperBlur(on) {
+            win.widgetWallpaperBlur = on;
+            Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + (on ? "on" : "off") + "' > ~/.cache/quickshell-widget-wallpaper-blur"]);
+            flash(on ? "Widget wallpaper blur on" : "Widget wallpaper blur off");
         }
         function pickUserAvatar() {
             avatarPickProc.running = true;
@@ -393,7 +399,7 @@ ShellRoot {
         }
         Process {
             id: lockClockLoadProc
-            command: ["sh", "-c", "printf '%s|%s|%s' \"$(cat ~/.cache/quickshell-lock-clock-mode 2>/dev/null || echo auto)\" \"$(cat ~/.cache/quickshell-lock-clock-style 2>/dev/null || echo tahoe)\" \"$(cat ~/.cache/quickshell-lock-clock-blur 2>/dev/null || echo on)\""]
+            command: ["sh", "-c", "printf '%s|%s|%s|%s' \"$(cat ~/.cache/quickshell-lock-clock-mode 2>/dev/null || echo auto)\" \"$(cat ~/.cache/quickshell-lock-clock-style 2>/dev/null || echo tahoe)\" \"$(cat ~/.cache/quickshell-lock-clock-blur 2>/dev/null || echo on)\" \"$(cat ~/.cache/quickshell-widget-wallpaper-blur 2>/dev/null || echo on)\""]
             running: true
             stdout: StdioCollector {
                 onStreamFinished: {
@@ -401,6 +407,7 @@ ShellRoot {
                     if (parts.length >= 1 && (parts[0] === "auto" || parts[0] === "glass" || parts[0] === "retro")) win.lockClockMode = parts[0];
                     if (parts.length >= 2 && parts[1] !== "") win.glassClockStyle = parts[1];
                     if (parts.length >= 3 && (parts[2] === "on" || parts[2] === "off")) win.clockBgBlur = (parts[2] === "on");
+                    if (parts.length >= 4) win.widgetWallpaperBlur = (parts[3] !== "off");
                 }
             }
         }
@@ -1344,11 +1351,20 @@ ShellRoot {
                             }
 
                             SettingRow {
-                                title: "Clock Background Blur"
-                                sub: "Blur the wallpaper & album art behind the lock-screen and standby clock"
+                                title: "Lock Screen Blur"
+                                sub: "Blur the wallpaper or cover art behind the password field"
                                 GlassSwitch {
                                     checked: win.clockBgBlur
                                     onToggled: (on) => win.setClockBgBlur(on)
+                                }
+                            }
+
+                            SettingRow {
+                                title: "Widget Wallpaper Blur"
+                                sub: "Blur the wallpaper on workspaces that have widgets"
+                                GlassSwitch {
+                                    checked: win.widgetWallpaperBlur
+                                    onToggled: (on) => win.setWidgetWallpaperBlur(on)
                                 }
                             }
 
