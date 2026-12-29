@@ -1125,108 +1125,54 @@ Item {
 
     // ==========================================================================
     // IDLE-VIEW TOGGLE (bottom-left) — Clock / Wallpaper-only mode
+    // An icon with the password view; its label opens on hover
     // ==========================================================================
-    Rectangle {
-        id: modeCapsule
-        anchors.bottom: parent.bottom
+    Item {
+        id: modeToggle
         anchors.left: parent.left
-        anchors.bottomMargin: Math.max(18, Math.round(root.height * 0.024))
-        anchors.leftMargin: Math.max(20, Math.round(root.width * 0.020))
-        height: 38
-        width: modeRow.implicitWidth + 20
-        radius: root.isRetro ? 9 : 19
-        clip: true
-        color: root.isRetro
-            ? "transparent"
-            : (modeMa.containsMouse
-                ? (root.isLight ? Qt.rgba(0.93, 0.96, 1.0, 0.62) : Qt.rgba(0.07, 0.08, 0.12, 0.62))
-                : (root.isLight ? Qt.rgba(0.93, 0.96, 1.0, 0.48) : Qt.rgba(0.05, 0.06, 0.10, 0.50)))
-        border.width: 1
-        border.color: root.isRetro ? "#32527e" : (modeMa.containsMouse ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.45) : Qt.rgba(255, 255, 255, 0.10))
+        anchors.bottom: parent.bottom
+        anchors.margins: 24
+        width: 34 + (modeMa.containsMouse ? modeLabel.implicitWidth + 12 : 0)
+        height: 34
         z: 30
-
-        Gradient {
-            id: modeGrad
-            GradientStop { position: 0.0; color: modeMa.containsMouse ? "#9ebae0" : "#84a6d1" }
-            GradientStop { position: 0.49; color: modeMa.containsMouse ? "#6e93c2" : "#5b83b6" }
-            GradientStop { position: 0.50; color: modeMa.containsMouse ? "#527db0" : "#4870a6" }
-            GradientStop { position: 1.0; color: modeMa.containsMouse ? "#4a73a8" : "#3f6599" }
-        }
-
-        Rectangle {
-            visible: root.isRetro
-            anchors.fill: parent
-            radius: parent.radius
-            gradient: modeGrad
-            border.width: parent.border.width
-            border.color: parent.border.color
-        }
-
-        // iOS 6 gloss cap
-        Rectangle {
-            visible: root.isRetro
-            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-            anchors.margins: 1.5
-            height: parent.height * 0.44
-            radius: Math.max(2, parent.radius - 3)
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
-            }
-        }
-
-        opacity: 0.0
+        opacity: root.showControlPanel ? (modeMa.containsMouse ? 1.0 : 0.6) : 0.0
         visible: opacity > 0.01
+        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: 150 } }
-        Behavior on border.color { ColorAnimation { duration: 150 } }
 
-        transform: Translate {
-            y: root.showControlPanel ? 0 : 10
-            Behavior on y { NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutExpo } }
-        }
-
-        // Liquid Glass crown sheen
-        Rectangle {
-            visible: !root.isRetro
+        GlassCapsule {
             anchors.fill: parent
-            radius: parent.radius
-            color: "transparent"
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.10) }
-                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.02) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.05) }
-            }
+            lensSource: liquidGlassClock.glassLensSource
+            lensRect: Qt.rect(modeToggle.x, modeToggle.y, modeToggle.width, modeToggle.height)
         }
 
-        // Specular top hairline
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: 14
-            anchors.rightMargin: 14
-            height: 1
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.3; color: Qt.rgba(255, 255, 255, 0.30) }
-                GradientStop { position: 0.7; color: Qt.rgba(255, 255, 255, 0.30) }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
+        Image {
+            x: 10
+            anchors.verticalCenter: parent.verticalCenter
+            width: 14
+            height: 14
+            source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='48' height='48' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
+                + (root.ctx.wallpaperMode
+                    ? "<circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/>"
+                    : "<rect x='3' y='4' width='18' height='16' rx='3'/><circle cx='8.5' cy='9.5' r='1.5'/><path d='M21 16l-5-5L5 20'/>")
+                + "</svg>"
+            fillMode: Image.PreserveAspectFit
         }
 
-        Row {
-            id: modeRow
-            anchors.centerIn: parent
+        Item {
+            x: 32
+            width: Math.max(0, parent.width - 44)
+            height: parent.height
+            clip: true
 
             Text {
+                id: modeLabel
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.ctx.wallpaperMode ? "Clock" : "Wallpaper"
-                color: root.isRetro ? "#ffffff" : theme.text
+                color: "#ffffff"
                 font.family: theme.fontFamily
                 font.pixelSize: 11
-                font.weight: Font.DemiBold
+                font.weight: Font.Medium
             }
         }
 

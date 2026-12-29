@@ -235,7 +235,7 @@ that `lock-screen` runs when Quickshell does not answer.
 
 | Function | Behaviour |
 |---|---|
-| Idle view | The clock alone on a blurred wallpaper. A bottom-left toggle switches to a wallpaper-only view; the choice is kept in `~/.cache/quickshell-lock-wallpaper`. |
+| Idle view | The clock alone on a blurred wallpaper. A small bottom-left icon, shown with the password view, switches to a wallpaper-only view; the choice is kept in `~/.cache/quickshell-lock-wallpaper`. |
 | Reveal | A click or a key shows the auth panel, on the laptop screen only. `Escape`, or 20 s without input, goes back to the clock. |
 | Clock skin | `auto` follows the desktop skin, or `glass` / `retro` forces one (`~/.cache/quickshell-lock-clock-mode`). Retro is a flip clock (`FlipClockCard.qml`); Glass is `GlassClock.qml`. |
 | Clock styles | 24 glass styles: `tahoe`, `ios_bold`, `rounded`, `baloo`, `liberation`, `noto`, `quicksand`, `syncopate`, `plex`, `cascadia`, `geist`, `iosevka`, `zed`, `martian`, `ios_thin`, `tall`, `freesans`, `serif`, `serif_italic`, `serif_light`, `outline`, `rails`, `mono`, `fira`. Chosen by clicking the clock or in Settings → System; stored in `~/.cache/quickshell-lock-clock-style`. |
