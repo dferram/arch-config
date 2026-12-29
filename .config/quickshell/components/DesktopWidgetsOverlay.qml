@@ -44,14 +44,6 @@ PanelWindow {
     property var hyprMonitor: modelData ? Hyprland.monitorFor(modelData) : null
     property var monitorActiveWorkspace: hyprMonitor ? hyprMonitor.activeWorkspace : null
     property int currentWorkspaceId: monitorActiveWorkspace ? monitorActiveWorkspace.id : (screenName.indexOf("eDP") !== -1 ? 1 : 6)
-    property int prevWorkspaceId: currentWorkspaceId
-    property int wsSlideDir: 1
-    onCurrentWorkspaceIdChanged: {
-        if (currentWorkspaceId !== prevWorkspaceId) {
-            wsSlideDir = (currentWorkspaceId > prevWorkspaceId) ? 1 : -1;
-            prevWorkspaceId = currentWorkspaceId;
-        }
-    }
 
     property bool enabled: true
     readonly property bool shouldBeVisible: enabled

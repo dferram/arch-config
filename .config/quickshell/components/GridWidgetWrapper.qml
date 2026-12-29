@@ -102,20 +102,13 @@ Item {
     }
 
     // Elevation, scale, directional slide and opacity feedback
-    // Widgets arrive one after another from the top-left corner and leave together
     readonly property RevealMotion motion: RevealMotion {
         open: wrapper.shouldBeActive
-        delay: 40 * (wrapper.targetCol + wrapper.targetRow)
-        openDuration: 520
-        closeDuration: 200
-    }
-    readonly property real wsSlideDir: overlay ? overlay.wsSlideDir : 1
-    transform: Translate {
-        x: (wrapper.shouldBeActive ? 34 : -20) * wrapper.wsSlideDir * (1 - wrapper.motion.progress)
-        y: wrapper.shouldBeActive ? 16 * (1 - wrapper.motion.progress) : 0
+        openDuration: 380
+        closeDuration: 160
     }
     property real dragScale: dragging ? 1.04 : 1.0
-    scale: dragScale * (0.88 + 0.12 * motion.progress)
+    scale: dragScale * (0.985 + 0.015 * motion.progress)
     opacity: motion.fade * (dragging ? 0.90 : 1.0)
     z: (dragging || resizing) ? 200 : 1
 

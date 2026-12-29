@@ -241,9 +241,9 @@ Item {
 
             readonly property RevealMotion motion: RevealMotion { open: root.popupOpen }
             opacity: motion.fade
-            scale: 0.88 + 0.12 * motion.progress
+            scale: 0.97 + 0.03 * motion.progress
             transformOrigin: Item.Top
-            transform: Translate { y: -14 * (1 - motionCard.motion.progress) }
+            transform: Translate { y: -6 * (1 - motionCard.motion.progress) }
 
             Column {
                 id: cardLayout

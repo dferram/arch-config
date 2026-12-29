@@ -1179,7 +1179,7 @@ Item {
         visible: root.popupOpen || root.popupOutro
         // Dynamic Island: fixed surface bounds; the card morphs inside it
         // (animating the surface itself reallocates the layer-shell every frame -> janky)
-        implicitWidth: islandCard.openWidth + 24    // room for the overshoot
+        implicitWidth: islandCard.openWidth
         implicitHeight: 700
         color: "transparent"
 
@@ -1190,9 +1190,8 @@ Item {
             readonly property int openWidth: 390
             readonly property RevealMotion motion: RevealMotion {
                 open: root.popupOpen
-                openDuration: 560
-                closeDuration: 380
-                overshoot: 0.9
+                openDuration: 480
+                closeDuration: 340
             }
             readonly property real closedWidth: Math.max(96, pill.implicitWidth + 14)
             width: closedWidth + (openWidth - closedWidth) * motion.progress
@@ -1261,7 +1260,7 @@ Item {
                 property real shown: root.contentRevealed ? 1.0 : 0.0
                 Behavior on shown { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
                 opacity: shown
-                scale: 0.94 + 0.06 * shown
+                scale: 0.98 + 0.02 * shown
                 transformOrigin: Item.Top
                 anchors.fill: parent
                 anchors.leftMargin: 14
