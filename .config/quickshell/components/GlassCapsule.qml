@@ -2,8 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Qt5Compat.GraphicalEffects
 
-// Liquid Glass capsule with the same material as the GlassClock digits. Always white:
-// it frosts what is behind it and takes no accent colour.
+// Clear Liquid Glass capsule: frosts what is behind it, with white highlights and no accent colour.
 Item {
     id: capsule
 
@@ -33,21 +32,19 @@ Item {
             blurEnabled: true
             blur: 1.0
             blurMax: 16
-            // Muted, so the glass stays pale whatever the wallpaper is
-            saturation: -0.7
-            contrast: -0.5
+            saturation: -0.35
         }
         // Smoke, so white content stays readable over a bright wallpaper
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, 0.06)
+            color: Qt.rgba(0, 0, 0, 0.34)
         }
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.58) }
-                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.36) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.48) }
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.20) }
+                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.07) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.11) }
             }
         }
     }
@@ -65,15 +62,7 @@ Item {
         maskSource: shape
     }
 
-    // Bevel: bright edge at the top left, dark edge at the bottom right
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: -1
-        radius: capsule.radius + 1
-        color: "transparent"
-        border.width: 1
-        border.color: Qt.rgba(0, 0, 0, 0.22)
-    }
+    // White rim, brightest along the top edge
     Item {
         id: rim
         anchors.fill: parent
@@ -81,9 +70,9 @@ Item {
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.90) }
-                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.55) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.80) }
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
+                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.16) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.28) }
             }
         }
     }
@@ -92,7 +81,7 @@ Item {
         anchors.fill: parent
         radius: capsule.radius
         color: "transparent"
-        border.width: 1.2
+        border.width: 1
         border.color: "#ffffff"
         visible: false
     }

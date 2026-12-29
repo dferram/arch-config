@@ -1362,7 +1362,7 @@ Item {
                     anchors.fill: parent
                     lensSource: liquidGlassClock.glassLensSource
                     lensRect: {
-                        panel.x; panel.y; panel.scale; pill.x; pill.y; root.width; root.height;
+                        panel.x; panel.y; panel.scale; pill.x; pill.y; shakeT.x; root.width; root.height;
                         return pill.mapToItem(lensSource, 0, 0, pill.width, pill.height);
                     }
                 }
@@ -1416,8 +1416,6 @@ Item {
                         visible: input.text.length === 0 && (root.ctx.authBusy || (root.ctx.authFailed && root.ctx.statusText !== ""))
                         text: root.ctx.authBusy ? "Verifying…" : root.ctx.statusText
                         color: "#ffffff"
-                        style: Text.Raised
-                        styleColor: Qt.rgba(0, 0, 0, 0.45)
                         font.family: panelTheme.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.Medium
@@ -1437,9 +1435,7 @@ Item {
                         Repeater {
                             model: input.text.length
                             delegate: Rectangle {
-                                width: 7; height: 7; radius: 3.5
-                                border.width: 0.5
-                                border.color: Qt.rgba(0, 0, 0, 0.45)
+                                width: 6; height: 6; radius: 3
                                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                                 color: "#ffffff"
                                 scale: 0
