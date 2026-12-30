@@ -718,7 +718,7 @@ Item {
         }
 
         // Video players and photo viewers, before the rules that read a file name in the title
-        if (/(^|\.)(haruna|mpv|vlc|celluloid|totem|showtime|dragonplayer)$/.test(lower)) {
+        if (/(^|\.)(haruna|mpv|celluloid|totem|showtime|dragonplayer)$/.test(lower)) {
             return { icon: Paths.shellIcons + "video-player.svg", isTerminal: false, isAi: false };
         }
         if (/(^|\.)(gwenview|loupe|imv|eog|nomacs|qimgv|koko)$/.test(lower)) {
@@ -948,7 +948,7 @@ Item {
         if (!wsData) return theme.blue;
         let hay = ((wsData.icon || "") + " " + (wsData.title || "") + " " + (wsData.appClass || "")).toLowerCase();
         if (hay.indexOf("stremio") !== -1) return "#7b5bf5";
-        if ((wsData.icon || "").endsWith("video-player.svg")) return "#8b5cf6";
+        if ((wsData.icon || "").endsWith("video-player.svg")) return "#f59e0b";
         if ((wsData.icon || "").endsWith("photo-viewer.svg")) return "#38bdf8";
         if (hay.indexOf("spotify") !== -1) return "#1db954";
         if (hay.indexOf("youtube") !== -1) return "#ef4444";

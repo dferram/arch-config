@@ -101,7 +101,7 @@ is chosen from the window class and title. The rules cover these kinds:
 | Content emblems | F1, NBA, Spider-Man, Miles Morales (Spider-Verse), Doctor Doom, and the heroes in `components/HeroIcons.js`: Marvel Zombies, Iron Man, Thor, Venom, Deadpool, Black Panther, Loki, Daredevil, Star Wars, Porsche, the Infinity Gauntlet, X-Men, Captain America, Fantastic Four, Avengers |
 | Brand emblems for browser tabs and apps | GitHub, Git, Node.js, Swagger, Colgate-Palmolive, Troyanos UAQ, Google, Chromium, Google Cloud, AWS, Azure, VS Code, kitty, Spotify, Meta AI, NASA |
 | CLI tools in a terminal | Devin, Codex, Antigravity, Gemini, Claude, ChatGPT, Ollama, Copilot, DeepSeek, OpenCode, deck, Aider, then GitHub CLI and other developer tools |
-| Video players and photo viewers | Haruna, mpv, VLC; Gwenview, Loupe, imv |
+| Video players and photo viewers | Haruna, mpv, Celluloid; Gwenview, Loupe, imv. VLC keeps its own icon |
 | App icon | The window's own icon |
 
 `HeroIcons.js` is the single list of hero rules. `MediaWidget`,
