@@ -17,6 +17,8 @@ Item {
     signal shapeChosen(string shape)
     signal audioToggled()
     signal picked(int x, int y, int w, int h)
+    signal colorPicked(string hex)
+    signal colorKey(int dx, int dy, bool pick)
     signal pointerEntered()
     signal screenRequested()
     signal cancelled()
@@ -26,7 +28,21 @@ Item {
     property point dragStart
     property point pointer
 
+    readonly property bool pickingColor: kind === "color"
+    readonly property real frameRatio: frame.implicitWidth / Math.max(1, width)
+
+    // Arrow keys move the picker one image pixel at a time
+    function nudge(dx, dy) {
+        pointer = Qt.point(Math.max(0, Math.min(width - 1 / frameRatio, pointer.x + dx / frameRatio)),
+                           Math.max(0, Math.min(height - 1 / frameRatio, pointer.y + dy / frameRatio)));
+    }
+
+    function pickHere() {
+        if (loupeLoader.item) loupeLoader.item.pick();
+    }
+
     readonly property rect selection: {
+        if (pickingColor) return Qt.rect(0, 0, 0, 0);
         if (shape === "area") {
             if (!dragging) return Qt.rect(0, 0, 0, 0);
             const x = Math.round(Math.min(dragStart.x, pointer.x));
@@ -43,6 +59,7 @@ Item {
     readonly property bool hasSelection: selection.width > 0 && selection.height > 0
 
     onShapeChanged: dragging = false
+    onKindChanged: dragging = false
     focus: true
     Component.onCompleted: forceActiveFocus()
 
@@ -51,6 +68,12 @@ Item {
         if (event.key === Qt.Key_Escape) root.cancelled();
         else if (event.key === Qt.Key_P) root.kindChosen("photo");
         else if (event.key === Qt.Key_R) root.kindChosen("record");
+        else if (event.key === Qt.Key_C) root.kindChosen("color");
+        else if (root.pickingColor && event.key === Qt.Key_Left) root.colorKey(-1, 0, false);
+        else if (root.pickingColor && event.key === Qt.Key_Right) root.colorKey(1, 0, false);
+        else if (root.pickingColor && event.key === Qt.Key_Up) root.colorKey(0, -1, false);
+        else if (root.pickingColor && event.key === Qt.Key_Down) root.colorKey(0, 1, false);
+        else if (root.pickingColor && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) root.colorKey(0, 0, true);
         else if (event.key === Qt.Key_1) root.shapeChosen("area");
         else if (event.key === Qt.Key_2) root.shapeChosen("window");
         else if (event.key === Qt.Key_3) root.shapeChosen("screen");
@@ -73,7 +96,7 @@ Item {
     Item {
         id: shade
         anchors.fill: parent
-        visible: frame.status === Image.Ready
+        visible: frame.status === Image.Ready && !root.pickingColor
 
         readonly property real holeX: root.hasSelection ? root.selection.x : 0
         readonly property real holeY: root.hasSelection ? root.selection.y : 0
@@ -101,7 +124,6 @@ Item {
 
         Rectangle {
             id: sizeLabel
-            readonly property real ratio: frame.implicitWidth / Math.max(1, root.width)
             readonly property real below: root.selection.y + root.selection.height + 8
             readonly property bool fitsBelow: below + height <= root.height - 8
             visible: root.hasSelection
@@ -115,7 +137,7 @@ Item {
             Text {
                 id: sizeText
                 anchors.centerIn: parent
-                text: Math.round(root.selection.width * sizeLabel.ratio) + " × " + Math.round(root.selection.height * sizeLabel.ratio)
+                text: Math.round(root.selection.width * root.frameRatio) + " × " + Math.round(root.selection.height * root.frameRatio)
                 color: "#ffffff"
                 font.family: theme.fontFamily
                 font.pixelSize: 11
@@ -129,7 +151,7 @@ Item {
         id: input
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: root.shape === "area" ? Qt.CrossCursor : Qt.PointingHandCursor
+        cursorShape: root.pickingColor || root.shape === "area" ? Qt.CrossCursor : Qt.PointingHandCursor
 
         function track(mouse) {
             root.pointer = Qt.point(Math.max(0, Math.min(root.width, mouse.x)),
@@ -143,12 +165,16 @@ Item {
         onPositionChanged: (mouse) => track(mouse)
         onPressed: (mouse) => {
             track(mouse);
-            if (root.shape !== "area") return;
+            if (root.pickingColor || root.shape !== "area") return;
             root.dragStart = root.pointer;
             root.dragging = true;
         }
         onReleased: (mouse) => {
             track(mouse);
+            if (root.pickingColor) {
+                root.pickHere();
+                return;
+            }
             const s = root.selection;
             if (root.shape === "area") {
                 if (root.dragging && s.width >= 5 && s.height >= 5) root.picked(s.x, s.y, s.width, s.height);
@@ -158,6 +184,20 @@ Item {
             }
         }
         onCanceled: root.dragging = false
+    }
+
+    Loader {
+        id: loupeLoader
+        active: root.pickingColor && frame.status === Image.Ready
+        visible: input.containsMouse
+        x: root.pointer.x + 22 + width > root.width ? root.pointer.x - 22 - width : root.pointer.x + 22
+        y: root.pointer.y + 22 + height > root.height ? root.pointer.y - 22 - height : root.pointer.y + 22
+        sourceComponent: ColorLoupe {
+            source: String(root.frameSource).replace("file://", "")
+            onPicked: (hex) => root.colorPicked(hex)
+            px: Math.min(frame.implicitWidth - 1, Math.floor(root.pointer.x * root.frameRatio + 0.001))
+            py: Math.min(frame.implicitHeight - 1, Math.floor(root.pointer.y * root.frameRatio + 0.001))
+        }
     }
 
     Rectangle {
@@ -237,10 +277,20 @@ Item {
                         iconColor: root.kind === "record" && !root.isRetro ? theme.red : "#ffffff"
                         onClicked: root.kindChosen("record")
                     }
+                    CaptureButton {
+                        icon: "󰈊"
+                        label: "Color"
+                        tooltip: "Color (C)"
+                        selected: root.pickingColor
+                        isRetro: root.isRetro
+                        isLight: root.isLight
+                        onClicked: root.kindChosen("color")
+                    }
                 }
             }
 
             Item {
+                visible: root.kind !== "color"
                 width: 9
                 height: 36
                 Rectangle { anchors.centerIn: parent; width: 1; height: 20; color: Qt.rgba(1, 1, 1, 0.22) }
@@ -254,6 +304,7 @@ Item {
                 ]
                 CaptureButton {
                     required property var modelData
+                    visible: !root.pickingColor
                     anchors.verticalCenter: parent.verticalCenter
                     icon: modelData.icon
                     tooltip: modelData.tip

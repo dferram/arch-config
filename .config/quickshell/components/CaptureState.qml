@@ -15,6 +15,7 @@ Scope {
     property bool audio: true
     property string focusedMonitor: ""
     property string hoveredMonitor: ""
+    property var hoveredSurface: null
     property var windows: ({})
 
     function open(tok, editFlag) {
@@ -25,6 +26,7 @@ Scope {
         shape = "area";
         windows = ({});
         hoveredMonitor = "";
+        hoveredSurface = null;
         focusedMonitor = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : Quickshell.screens[0].name;
         query.running = false;
         query.running = true;
@@ -47,6 +49,19 @@ Scope {
         }
         active = false;
         Quickshell.execDetached([Paths.bin + "hypr-screenshot", "crop", token, ...rect, ...(edit ? ["edit"] : [])]);
+    }
+
+    // The keyboard stays on one monitor; the picker is on the one with the pointer
+    function colorKey(dx, dy, pick) {
+        if (!hoveredSurface) return;
+        if (pick) hoveredSurface.pickHere();
+        else hoveredSurface.nudge(dx, dy);
+    }
+
+    function pickColor(hex) {
+        if (!active) return;
+        cancel();
+        Quickshell.execDetached([Paths.bin + "hypr-screenshot", "color", hex]);
     }
 
     function captureScreen() {

@@ -19,11 +19,15 @@
 - Quickshell QML never hardcodes the home directory: use the `Paths`
   singleton from `theme/` (`Paths.icons`, `Paths.shellIcons`, `Paths.bin`,
   `Paths.sounds`, `Paths.home`).
+- Use `/usr/lib/qt6/bin/qmllint`: plain `qmllint` here is the Qt 5 one and accepts
+  almost anything.
 - After editing QML, `qmllint` passing is not enough: check the journal for
   `Configuration Loaded` (`journalctl --user -u quickshell -n 8`). Inline
   `component X: ...` declarations do not load in this Quickshell build; use
   a separate file.
 - Script tests: `python3 -m unittest discover -s .config/quickshell/scripts/tests -t .config/quickshell/scripts/tests`
+- `.github/lint.sh` checks the syntax of every script, Lua and QML file; CI runs it
+  and the script tests on each push (`.github/workflows/checks.yml`).
 - Hyprland config is **Lua**: `hypr/hyprland.lua`, binds via
   `hl.bind("KEY", hl.dsp.exec_cmd("..."))`.
 

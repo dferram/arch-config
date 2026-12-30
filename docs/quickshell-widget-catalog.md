@@ -345,11 +345,12 @@ toolbar on the focused one. `CaptureState.qml` holds the shared choices.
 
 | Control | Action | Key |
 |---|---|---|
-| Photo / Record | What to make. Every opening starts on Photo | `P` / `R` |
+| Photo / Record / Color | What to make. Every opening starts on Photo | `P` / `R` / `C` |
 | Area | Drag a rectangle; releasing captures (drags under 5 px are ignored) | `1` |
 | Window | Click the highlighted window of the active workspace | `2` |
 | Screen | Click a monitor, or press `Enter` | `3` |
 | Sound | Record the system sound (Record only, remembered) | |
+| Color | `ColorLoupe.qml` magnifies the pixels under the pointer; a click copies the hex code | arrows move one pixel, `Enter` picks |
 | Close | Leave without capturing | `Esc` |
 
 A photo goes to `hypr-screenshot crop` (to `swappy` first in `edit`), a recording
@@ -455,7 +456,7 @@ Every file in `components/`.
 | `WallpaperSource.qml` | Watches `hyprpaper.conf` and exposes the current wallpaper. |
 | `StandbyClockOverlay.qml` | Standby clock on the laptop screen. |
 | `FreezeOverlay.qml` | Frozen frame per monitor. |
-| `CaptureOverlay.qml`, `CaptureSurface.qml`, `CaptureButton.qml`, `CaptureState.qml` | Capture bar. |
+| `CaptureOverlay.qml`, `CaptureSurface.qml`, `CaptureButton.qml`, `CaptureState.qml`, `ColorLoupe.qml` | Capture bar. |
 | `RecordingPill.qml`, `RecordingState.qml` | Recording indicator in the bar. |
 | `NotificationOverlay.qml` | Notification server and cards. |
 | `OsdOverlay.qml` | OSD bezel. |

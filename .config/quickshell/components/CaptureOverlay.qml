@@ -31,6 +31,7 @@ PanelWindow {
         focus: true
 
         sourceComponent: CaptureSurface {
+            id: surface
             readonly property string monitor: win.screen ? win.screen.name : ""
 
             frameSource: "file:///tmp/.shot_freeze_" + win.capture.token + "_" + monitor + ".ppm"
@@ -46,7 +47,12 @@ PanelWindow {
             onShapeChosen: (shape) => win.capture.shape = shape
             onAudioToggled: win.capture.toggleAudio()
             onPicked: (x, y, w, h) => win.capture.capture(monitor, x, y, w, h)
-            onPointerEntered: win.capture.hoveredMonitor = monitor
+            onColorPicked: (hex) => win.capture.pickColor(hex)
+            onColorKey: (dx, dy, pick) => win.capture.colorKey(dx, dy, pick)
+            onPointerEntered: {
+                win.capture.hoveredMonitor = monitor;
+                win.capture.hoveredSurface = surface;
+            }
             onScreenRequested: win.capture.captureScreen()
             onCancelled: win.capture.cancel()
             onFrameLost: if (showToolbar) win.capture.cancel()

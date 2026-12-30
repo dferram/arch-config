@@ -49,7 +49,7 @@ argument listed takes none.
 | `hypr-display-manager` | Places the external monitor and saves the choice to `~/.config/hypr/monitors.lua`. | `--json` / `--status`, `--set <left\|right\|top\|bottom\|mirror>` (or the position alone), `--gui` (Zenity; also the default) |
 | `hypr-night-mode` | Night light through hyprsunset. State in `~/.local/state/hypr-night-mode` and `hypr-night-mode-temp`. | `on`, `off`, `toggle` (default), `status`, `temp [2500–6500]` |
 | `hypr-pip` | Picture-in-picture: floats and pins the active window at 16:9 in the bottom-right corner, or puts it back. | `toggle` (default), `grow`, `shrink`, `reset` |
-| `hypr-screenshot` | Screenshots with `grim`, `ffmpeg` and `swappy`. Saves to `~/Pictures/Screenshots/Screenshot_<timestamp>.png`, copies to the clipboard and notifies. `area` and `edit` freeze the screen and open the capture bar (`capture` IPC target), falling back to `slurp`; `area` stops a running recording instead. `crop <token> <monitor> <x> <y> <w> <h> [edit]` and `discard <token>` are what the capture bar calls. | `area` (default), `full`, `window`, `edit` |
+| `hypr-screenshot` | Screenshots with `grim`, `ffmpeg` and `swappy`. Saves to `~/Pictures/Screenshots/Screenshot_<timestamp>.png`, copies to the clipboard and notifies. `area` and `edit` freeze the screen and open the capture bar (`capture` IPC target), falling back to `slurp`; `area` stops a running recording instead. `crop <token> <monitor> <x> <y> <w> <h> [edit]` `discard <token>` and `color <hex>` (copy and notify) are what the capture bar calls. | `area` (default), `full`, `window`, `edit` |
 | `hypr-record` | Screen recording with `wf-recorder` (VAAPI H.264, `libx264` fallback, up to 60 fps) to `~/Videos/Recordings/Recording_<timestamp>.mp4`; the file is put on the clipboard. Coordinates are logical pixels relative to the monitor. | `start <monitor> <x> <y> <w> <h> <audio 0\|1>`, `stop`, `toggle`, `status` (JSON) |
 
 ### Audio, brightness and input
@@ -139,6 +139,7 @@ The shell runs these with `python3` and reads JSON from stdout.
 | `desktop-widgets-helper.py` | Backend for the widget grid, photo widgets, notes, and the F1 and NBA data. Data in `~/.local/share/desktop-widgets/`. | `grid-get`, `grid-save <json>`, `grid-add`, `grid-remove`, `grid-move`, `grid-resize`, `grid-reset`; `photos-get`, `photos-next`, `photos-prev`, `photos-hide <id> <photo>`, `photos-unhide-last <id>`, `photos-unhide-all <id>`, `photos-pick-album`, `photos-pick-files`, `photos-set-folder`, `photos-set-albums`, `photos-toggle-album`, `photos-open-dolphin`, `photos-toggle-recursive`, `photos-toggle-shuffle`, `photos-set-fit`, `photos-set-interval`, `albums-list`; `notes-get`, `notes-save`; `f1-data`, `f1-calendar`, `nba-data` | `DesktopWidgetsOverlay`, `DesktopPhotoWidget`, `DesktopNotesWidget`, `DesktopF1Widget`, `DesktopNbaWidget`, `ClockWidget`, `desktop-widgets` |
 | `dev-env-status.py` | Listening dev ports and Docker containers, or the state of local git repos. | `ports` (default), `git`, `pull <path>` (fast-forward only), `kill-port <port>`, `stop-container <id>` | `DesktopDevPortsWidget`, `DesktopGitWorkspaceWidget` |
 | `disk-partitions.py` | Disks, partitions, swap and drive hardware. | | `StorageWidget` |
+| `frame-pixels.py` | Exact pixels of a frozen frame (PPM) around a point, for the color picker. Reads `x y` lines from stdin. | `<file.ppm> <cells>` | `ColorLoupe` |
 | `git_repos.py` | Finds the local git repos in `~/Personal`, `~/Colgate-Palmolive` and `~/Projects`, up to four levels deep, except the names in `IGNORED_REPOS`; reads their GitHub slug. | module, not run directly | `ci-status.py`, `deploy-status.py`, `dev-env-status.py` |
 | `github-activity.py` | Pull requests, notifications (with an optional token in `~/.local/share/desktop-widgets/github_token`) and public activity. | `get` or `fetch` (forces a refresh), `[username]` | `DesktopGithubPrWidget` |
 | `github-contributions.py` | Contribution calendar for a year, cached. | `get` or `fetch`, `[username] [year]` | `DesktopGithubWidget`, clock popup GitHub page |
@@ -165,7 +166,8 @@ extra sites and `hide` drops found ones, by URL or name. A malformed file is ign
 
 The unit tests cover `agent-status.py`, `ai-quota.py`, `ci-status.py`, `git_repos.py`,
 `deploy-status.py`, `health-status.py`, the git modes of `dev-env-status.py` and the photo hiding in `desktop-widgets-helper.py`. `tests/_load.py` loads a hyphenated script as
-a module. Run them from the repo root:
+a module. GitHub Actions runs them on every push (`.github/workflows/checks.yml`), together with
+`.github/lint.sh`, which checks the syntax of every script, Lua and QML file. Run them from the repo root:
 
 ```bash
 python3 -m unittest discover -s .config/quickshell/scripts/tests -t .config/quickshell/scripts/tests
@@ -173,6 +175,7 @@ python3 -m unittest discover -s .config/quickshell/scripts/tests -t .config/quic
 
 | File | Covers |
 |---|---|
+| `tests/test_frame_pixels.py` | Reading pixels of a frozen frame, edges, other formats. |
 | `tests/test_agent_status.py` | Matching processes to sessions, uptime formatting. |
 | `tests/test_ai_quota.py` | Time parsing, pool building, provider rows, reset notifications, cache privacy. |
 | `tests/test_ci_status.py` | Remote URL parsing, run states, sorting, cache and error handling. |

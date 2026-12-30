@@ -181,6 +181,15 @@ case "$MODE" in
             exit 1
         fi
         ;;
+    "color")
+        HEX="${2:-}"
+        [[ "$HEX" =~ ^#[0-9A-Fa-f]{6}$ ]] || exit 1
+        printf '%s' "$HEX" | wl-copy >/dev/null 2>&1
+        SWATCH="${XDG_RUNTIME_DIR:-/tmp}/hypr-color.svg"
+        printf '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect x="4" y="4" width="88" height="88" rx="22" fill="%s" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3"/></svg>' "$HEX" > "$SWATCH"
+        notify-send -a "Color Picker" -i "$SWATCH" -t 3500 "$HEX copied" \
+            "rgb($((16#${HEX:1:2})), $((16#${HEX:3:2})), $((16#${HEX:5:2})))"
+        ;;
     "discard")
         discard_frames "${2:-}"
         ;;
