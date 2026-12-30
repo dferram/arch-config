@@ -717,6 +717,14 @@ Item {
             return { icon: Paths.icons + "postgresql.svg", isTerminal: false, isAi: false };
         }
 
+        // Video players and photo viewers, before the rules that read a file name in the title
+        if (/(^|\.)(haruna|mpv|vlc|celluloid|totem|showtime|dragonplayer)$/.test(lower)) {
+            return { icon: Paths.shellIcons + "video-player.svg", isTerminal: false, isAi: false };
+        }
+        if (/(^|\.)(gwenview|loupe|imv|eog|nomacs|qimgv|koko)$/.test(lower)) {
+            return { icon: Paths.shellIcons + "photo-viewer.svg", isTerminal: false, isAi: false };
+        }
+
         // LinkedIn
         if (lower.indexOf("linkedin") !== -1 || titleLower.indexOf("linkedin") !== -1) {
             return { icon: Paths.icons + "linkedin.svg", isTerminal: false, isAi: false };
@@ -803,7 +811,10 @@ Item {
         }
 
         // Direct match with Quickshell.iconPath
-        let icon = Quickshell.iconPath(cls, true) || Quickshell.iconPath(lower, true);
+        let entry = DesktopEntries.heuristicLookup(cls);
+        let icon = Quickshell.iconPath(cls, true) || Quickshell.iconPath(lower, true)
+            || (entry && entry.icon ? Quickshell.iconPath(entry.icon, true) : "")
+            || Quickshell.iconPath(lower.split(".").pop(), true);
         if (icon) return { icon: icon, isTerminal: false, isAi: false };
 
         return { icon: Paths.icons + "arch.svg", isTerminal: false, isAi: false };
@@ -937,6 +948,8 @@ Item {
         if (!wsData) return theme.blue;
         let hay = ((wsData.icon || "") + " " + (wsData.title || "") + " " + (wsData.appClass || "")).toLowerCase();
         if (hay.indexOf("stremio") !== -1) return "#7b5bf5";
+        if ((wsData.icon || "").endsWith("video-player.svg")) return "#8b5cf6";
+        if ((wsData.icon || "").endsWith("photo-viewer.svg")) return "#38bdf8";
         if (hay.indexOf("spotify") !== -1) return "#1db954";
         if (hay.indexOf("youtube") !== -1) return "#ef4444";
         if (hay.indexOf("steam") !== -1) return "#3b82f6";
