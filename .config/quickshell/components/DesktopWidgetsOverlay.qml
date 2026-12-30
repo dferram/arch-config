@@ -764,6 +764,120 @@ PanelWindow {
             }
         }
 
+        // Goals: habits
+        GridWidgetWrapper {
+            id: itemHabits
+            overlay: desktopWindow
+            widgetKey: "habits"
+            Loader {
+                anchors.fill: parent
+                active: itemHabits.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopHabitsWidget {
+                        anchors.fill: parent
+                        isLive: itemHabits.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
+        // Goals: workouts
+        GridWidgetWrapper {
+            id: itemWorkouts
+            overlay: desktopWindow
+            widgetKey: "workouts"
+            Loader {
+                anchors.fill: parent
+                active: itemWorkouts.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopWorkoutsWidget {
+                        anchors.fill: parent
+                        isLive: itemWorkouts.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
+        // Goals: time blocks
+        GridWidgetWrapper {
+            id: itemBlocks
+            overlay: desktopWindow
+            widgetKey: "blocks"
+            Loader {
+                anchors.fill: parent
+                active: itemBlocks.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopBlocksWidget {
+                        anchors.fill: parent
+                        isLive: itemBlocks.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
+        // Goals: evening countdown
+        GridWidgetWrapper {
+            id: itemEvening
+            overlay: desktopWindow
+            widgetKey: "evening"
+            Loader {
+                anchors.fill: parent
+                active: itemEvening.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopEveningWidget {
+                        anchors.fill: parent
+                        isLive: itemEvening.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
+        // Goals: savings
+        GridWidgetWrapper {
+            id: itemSavings
+            overlay: desktopWindow
+            widgetKey: "savings"
+            Loader {
+                anchors.fill: parent
+                active: itemSavings.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopSavingsWidget {
+                        anchors.fill: parent
+                        isLive: itemSavings.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
+        // Goals: quote of the day
+        GridWidgetWrapper {
+            id: itemQuote
+            overlay: desktopWindow
+            widgetKey: "quote"
+            Loader {
+                anchors.fill: parent
+                active: itemQuote.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopQuoteWidget {
+                        anchors.fill: parent
+                        isLive: itemQuote.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
         // 16c. Today's Agenda / Next Up
         GridWidgetWrapper {
             id: itemAgenda
@@ -1339,6 +1453,12 @@ PanelWindow {
                     { "key": "devports",   "name": "Dev Ports",    "icon": "󰒍", "span": "1x1", "c": 1, "r": 1 },
                     { "key": "leetcode",   "name": "LeetCode",     "icon": "󰅩", "span": "1x1", "c": 1, "r": 1 },
                     { "key": "agenda",    "name": "Today Agenda", "icon": "󰃰", "span": "1x1", "c": 1, "r": 1 },
+                    { "key": "habits",    "name": "Habits",       "icon": "󰄲", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "workouts",  "name": "Workouts",     "icon": "󰇦", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "evening",   "name": "Wind Down",    "icon": "󰖔", "span": "2x2", "c": 2, "r": 2 },
+                    { "key": "blocks",    "name": "Time Blocks",  "icon": "󰥔", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "savings",   "name": "Savings",      "icon": "󰇁", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "quote",     "name": "Daily Quote",  "icon": "󰝗", "span": "2x1", "c": 2, "r": 1 },
                     { "key": "agents",    "name": "AI Agents",    "icon": "󰚩", "span": "1x1", "c": 1, "r": 1 },
                     { "key": "deck_quota", "name": "AI Usage",     "icon": "󰓅", "span": "1x1", "c": 1, "r": 1 },
                     { "key": "doomsday",        "name": "Doomsday",          "icon": "󰚌", "span": "2x1", "c": 2, "r": 1 },
@@ -1397,6 +1517,12 @@ PanelWindow {
                         "devports":  ["#30b0c7", "#0e7490", "#ffffff"],
                         "leetcode":  ["#ffa116", "#cc6f00", "#ffffff"],
                         "agenda":    ["#6366f1", "#3730a3", "#ffffff"],
+                        "habits":    ["#5b81b3", "#324f85", "#ffffff"],
+                        "workouts":  ["#a3e635", "#3f6212", "#ffffff"],
+                        "evening":   ["#fbbf6b", "#b45309", "#ffffff"],
+                        "blocks":    ["#fde047", "#a16207", "#ffffff"],
+                        "savings":   ["#34d399", "#047857", "#ffffff"],
+                        "quote":     ["#fbfbfb", "#dfe3e8", "#3a3a3c"],
                         "agents":    ["#a78bfa", "#5b21b6", "#ffffff"],
                         "deck_quota":["#67e8f9", "#0e7490", "#ffffff"],
                         "doomsday":  ["#7f1d1d", "#3f0a0a", "#ffffff"],

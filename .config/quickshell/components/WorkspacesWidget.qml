@@ -947,6 +947,13 @@ Item {
     function wsAccentColor(wsData) {
         if (!wsData) return theme.blue;
         let hay = ((wsData.icon || "") + " " + (wsData.title || "") + " " + (wsData.appClass || "")).toLowerCase();
+        switch ((wsData.icon || "").split("/").pop()) {
+        case "batman.svg": return "#eab308";
+        case "superman.svg": return "#2563eb";
+        case "flash.svg": return "#dc2626";
+        case "dc.svg": return "#38bdf8";
+        case "marvel.svg": return "#94a3b8";
+        }
         if (hay.indexOf("stremio") !== -1) return "#7b5bf5";
         if ((wsData.icon || "").endsWith("video-player.svg")) return "#f59e0b";
         if ((wsData.icon || "").endsWith("photo-viewer.svg")) return "#38bdf8";
@@ -1035,6 +1042,9 @@ Item {
                     // Assets that are already full retro tiles skip the pill-level iOS 6 treatment
                     readonly property bool iconIsRetroTile: ("" + iconSource).indexOf("-retro") !== -1
                     readonly property bool iconIsWide: /(claude-christmas|marvelzombies)\.png/.test("" + iconSource)
+
+                    // Emblems about twice as wide as tall need the width to stay readable
+                    readonly property bool iconIsBanner: /\/(batman|marvel)\.svg$/.test("" + iconSource)
 
                     // Dynamic width for fluid modern feel
                     width: root.isRetro ? (isFocused ? 40 : (hasClients ? 34 : 30)) : (isFocused ? 38 : (isCurrent ? 34 : (hasClients ? (isTerminalClient ? 32 : 30) : 26)))
@@ -1138,7 +1148,7 @@ Item {
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: wsPill.isCurrent ? -1 : 0
                         // One fixed icon size for everything in retro (18px); glass keeps legacy sizes
-                        width: wsPill.iconIsWide ? 21 : (root.isRetro ? 18 : 22)
+                        width: wsPill.iconIsBanner ? 26 : wsPill.iconIsWide ? 21 : (root.isRetro ? 18 : 22)
                         height: wsPill.iconIsWide ? 18 : (root.isRetro ? 18 : (wsPill.iconIsRetroTile ? 20 : 18))
                         source: wsPill.iconSource
                         sourceSize: Qt.size(64, 64)

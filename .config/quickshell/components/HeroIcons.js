@@ -7,11 +7,34 @@
 
 var ICONS = "file://" + QS.Quickshell.env("HOME") + "/.local/share/icons/";
 
+// DC emblems, shared by the three resolvers below and the reminder icons. "Flash" and "DC"
+// alone are too common in titles (Gemini Flash, Washington DC), so both need context.
+var dcRules = [
+    { pattern: /\bbat.?man\b|\bbatgirl\b|bruce wayne|\bgotham\b|dark knight|caballero de la noche|caballero oscuro|\bjoker\b|gu[aá]s[oó]n|\bthe penguin\b/i, icon: ICONS + "batman.svg" },
+    { pattern: /\bsuper.?man\b|\bsupergirl\b|man of steel|hombre de acero|clark kent|\bkal.el\b|\bsmallville\b|kryptonian/i, icon: ICONS + "superman.svg" },
+    { pattern: /\bthe flash\b|\bflash (?:season|temporada|s\d)|\bflashpoint\b|barry allen|wally west|reverse.flash|flash reverso/i, icon: ICONS + "flash.svg" },
+    { pattern: /\bdc (?:comics|studios|universe|films|super.?heroes)\b|\bdcu\b|\bdceu\b|universo dc|justice league|liga de la justicia|wonder woman|mujer maravilla|\baquaman\b|green lantern|linterna verde|\bshazam!|black adam|suicide squad|escuadr[oó]n suicida|peacemaker|harley quinn|teen titans|j[oó]venes titanes/i, icon: ICONS + "dc.svg" }
+];
+
+// The studio logo is the last resort for Marvel titles. Marvel Rivals keeps its game icon.
+var marvelRule = { pattern: /\bmarvel\b(?!.?s? rivals)|\bmcu\b|guardians of the galaxy|guardianes de la galaxia|(?:doctor|dr\.?) strange|\bhulk\b|\bant.man\b|black widow|viuda negra|moon knight|\bhawkeye\b|shang.chi|wandavision/i, icon: ICONS + "marvel.svg" };
+
+function dcIcon(t) {
+    if (!t) return "";
+    t = t.normalize("NFC");
+    for (let i = 0; i < dcRules.length; i++) {
+        if (dcRules[i].pattern.test(t)) return dcRules[i].icon;
+    }
+    return "";
+}
+
 // Single-regex-chain resolver for media players (title+artist+album blob).
 function iconUri(t) {
     if (!t) return "";
     t = t.normalize("NFC");
     if (/marvel zombi|zombi(?:e)?s marvel/i.test(t)) return ICONS + "marvelzombies.png";
+    const dc = dcIcon(t);
+    if (dc !== "") return dc;
     if (/\biron.?man\b|tony stark|arc reactor|stark industries/i.test(t)) return ICONS + "ironman.png";
     if (/\bthor\b|ragnarok|love and thunder|mjolnir|mjölnir|asgard|god of thunder/i.test(t)) return ICONS + "thor.png";
     if (/\bvenom\b|symbiote|eddie brock|let there be carnage/i.test(t)) return ICONS + "venom.png";
@@ -26,6 +49,7 @@ function iconUri(t) {
     if (/capt?[ai]i?n am[eé]rica|capit[aá]n am[eé]rica|steve rogers|brave new world|winter soldier/i.test(t)) return ICONS + "captainamerica.png";
     if (/fantastic (?:four|4)|(?:4|cuatro) fant[aá]sticos|reed richards|\bgalactus\b|silver surfer/i.test(t)) return ICONS + "fantasticfour.png";
     if (/\bavengers?\b|earth'?s mightiest/i.test(t)) return ICONS + "avengers.png";
+    if (marvelRule.pattern.test(t)) return marvelRule.icon;
     return "";
 }
 
@@ -34,6 +58,7 @@ var zombiesRule = { keywords: ["marvel zombies", "marvel zombis", "zombies marve
 
 // {keywords, pattern, icon} rules — window titles (WorkspacesWidget heroRules).
 var heroRules = [
+    ...dcRules,
     { keywords: ["iron man", "ironman", "iron-man", "tony stark", "arc reactor", "stark industries"], icon: ICONS + "ironman.png" },
     { keywords: ["thor ragnarok", "ragnarok", "love and thunder", "mjolnir", "mjölnir", "asgard", "god of thunder"], pattern: /\bthor\b/i, icon: ICONS + "thor.png" },
     { keywords: ["venom", "eddie brock", "symbiote", "let there be carnage", "the last dance"], icon: ICONS + "venom.png" },
@@ -47,11 +72,13 @@ var heroRules = [
     { keywords: ["x-men", "xmen", "x men", "los mutantes", "professor x", "profesor x", "magneto", "cyclops", "ciclope", "cíclope"], icon: ICONS + "xmen.png" },
     { keywords: ["captain america", "capitan america", "capitán américa", "capitán america", "steve rogers", "brave new world", "winter soldier", "soldado del invierno"], icon: ICONS + "captainamerica.png" },
     { keywords: ["fantastic four", "fantastic 4", "4 fantasticos", "4 fantásticos", "cuatro fantasticos", "cuatro fantásticos", "reed richards", "galactus", "silver surfer"], icon: ICONS + "fantasticfour.png" },
-    { keywords: ["avengers", "the avengers", "avengers assemble", "earth's mightiest"], icon: ICONS + "avengers.png" }
+    { keywords: ["avengers", "the avengers", "avengers assemble", "earth's mightiest"], icon: ICONS + "avengers.png" },
+    marvelRule
 ];
 
 // Leaner set for browser tab titles (webTabRules hero subset).
 var heroTabRules = [
+    ...dcRules,
     { keywords: ["iron man", "ironman", "iron-man", "tony stark", "arc reactor"], icon: ICONS + "ironman.png" },
     { keywords: ["thor ragnarok", "ragnarok", "love and thunder", "mjolnir", "mjölnir", "asgard"], pattern: /\bthor\b/i, icon: ICONS + "thor.png" },
     { keywords: ["venom", "eddie brock", "symbiote"], icon: ICONS + "venom.png" },
@@ -65,5 +92,6 @@ var heroTabRules = [
     { keywords: ["x-men", "xmen", "x men", "los mutantes", "professor x", "profesor x", "magneto", "cyclops", "ciclope", "cíclope"], icon: ICONS + "xmen.png" },
     { keywords: ["captain america", "capitan america", "capitán américa", "capitán america", "steve rogers", "brave new world", "winter soldier", "soldado del invierno"], icon: ICONS + "captainamerica.png" },
     { keywords: ["fantastic four", "fantastic 4", "4 fantasticos", "4 fantásticos", "cuatro fantasticos", "cuatro fantásticos", "reed richards", "galactus", "silver surfer"], icon: ICONS + "fantasticfour.png" },
-    { keywords: ["avengers", "the avengers"], icon: ICONS + "avengers.png" }
+    { keywords: ["avengers", "the avengers"], icon: ICONS + "avengers.png" },
+    marvelRule
 ];

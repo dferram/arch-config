@@ -54,14 +54,41 @@ Rectangle {
     property bool eventEnded: false
     property bool lockPreviewState: false
     property bool glitchActive: false
-    property real glitchX: 0
-    property real glitchY: 0
-    property real glitchLabelX: 0
-    property real glitchSplit: 1.2
-    property real glitchTearY: 0.5
-    property real glitchOpacity: 1.0
 
     property var reminders: []
+
+    // The red button tunes to the tracklist video of nsqk.com; kept in the cache after the first time
+    property bool tracklistOn: false
+    property bool tuning: false
+    property bool tracklistReady: false
+    readonly property bool tracklistOnAir: !tuning && !!tracklistLoader.item && tracklistLoader.item.onAir
+    readonly property string tracklistFile: Paths.home + "/.cache/quickshell-nsqk-tracklist.mp4"
+    readonly property string tracklistSource: "https://cdn.nsqk.com/tv/184c46cce14e242f99b0587f433679f2.mp4"
+
+    function toggleTracklist() {
+        tuning = true;
+        tuneTimer.restart();
+        tracklistOn = !tracklistOn;
+        tracklistReady = false;
+        if (tracklistOn) fetchTracklistProc.running = true;
+    }
+
+    // Static between channels
+    Timer {
+        id: tuneTimer
+        interval: 420
+        onTriggered: root.tuning = false
+    }
+
+    Process {
+        id: fetchTracklistProc
+        command: ["sh", "-c", "[ -s \"$1\" ] || { curl -fsSL --max-time 120 -o \"$1.part\" \"$2\" && mv \"$1.part\" \"$1\"; }", "sh", root.tracklistFile, root.tracklistSource]
+        onExited: (code) => {
+            if (!root.tracklistOn) return;
+            if (code === 0) root.tracklistReady = true;
+            else root.toggleTracklist();
+        }
+    }
 
     // Segment helper component matching nsqk.com Canal 600 tall condensed CRT numerals
     component CountdownPill : Item {
@@ -78,32 +105,6 @@ Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: digitsMain.implicitWidth
                 height: digitsMain.implicitHeight
-                transform: Translate {
-                    x: root.glitchActive ? root.glitchX : 0
-                    y: root.glitchActive ? root.glitchY : 0
-                }
-
-                // Subtle CRT RGB chromatic phosphor ghost (widens briefly during glitch)
-                Text {
-                    x: root.glitchSplit
-                    y: root.glitchActive ? -0.6 : 0
-                    text: parent.parent.parent.value
-                    font.family: root.digitFont
-                    font.pixelSize: root.width > 400 ? 36 : 30
-                    font.weight: Font.Bold
-                    color: "#ff2d55"
-                    opacity: root.glitchActive ? 0.58 : 0.28
-                }
-                Text {
-                    x: -root.glitchSplit
-                    y: root.glitchActive ? 0.6 : 0
-                    text: parent.parent.parent.value
-                    font.family: root.digitFont
-                    font.pixelSize: root.width > 400 ? 36 : 30
-                    font.weight: Font.Bold
-                    color: "#38bdf8"
-                    opacity: root.glitchActive ? 0.58 : 0.28
-                }
 
                 FallingDigits {
                     id: digitsMain
@@ -123,30 +124,7 @@ Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: labelMain.implicitWidth
                 height: labelMain.implicitHeight
-                transform: Translate { x: root.glitchActive ? root.glitchLabelX : 0 }
 
-                Text {
-                    visible: root.glitchActive
-                    x: 1.8
-                    text: parent.parent.parent.label
-                    font.family: root.osdFont
-                    font.pixelSize: 9
-                    font.weight: Font.Medium
-                    font.letterSpacing: 1.5
-                    color: "#ff2d55"
-                    opacity: 0.55
-                }
-                Text {
-                    visible: root.glitchActive
-                    x: -1.8
-                    text: parent.parent.parent.label
-                    font.family: root.osdFont
-                    font.pixelSize: 9
-                    font.weight: Font.Medium
-                    font.letterSpacing: 1.5
-                    color: "#38bdf8"
-                    opacity: 0.55
-                }
                 Text {
                     id: labelMain
                     text: parent.parent.parent.label
@@ -274,37 +252,50 @@ Rectangle {
         onTriggered: root.updateCountdown()
     }
 
-    // RF Static & Interference Flicker Driver (throttled to reduce Canvas CPU usage)
-    Timer {
-        id: glitchResetTimer
-        interval: 135
-        repeat: false
-        onTriggered: {
-            root.glitchActive = false;
-            root.glitchX = 0;
-            root.glitchY = 0;
-            root.glitchLabelX = 0;
-            root.glitchSplit = 1.2;
-            root.glitchOpacity = 1.0;
-        }
+    // Signal clock for the interference shader; wraps far from any visible period
+    property real signalTime: 0
+    property real signalBurst: glitchActive ? 1 : 0
+    property real signalRoll: 0
+    Behavior on signalBurst { NumberAnimation { duration: 70 } }
+
+    NumberAnimation on signalTime {
+        from: 0
+        to: 650
+        duration: 650000
+        loops: Animation.Infinite
+        running: root.isLive
+    }
+
+    // Vertical hold slip: the picture rolls once and locks again
+    NumberAnimation {
+        id: rollAnim
+        target: root
+        property: "signalRoll"
+        from: 1
+        to: 0
+        duration: 620
+        easing.type: Easing.OutCubic
     }
 
     Timer {
-        interval: root.eventEnded ? 140 : 320
-        running: root.isLive || root.eventEnded
+        id: glitchResetTimer
+        repeat: false
+        onTriggered: {
+            root.glitchActive = false;
+        }
+    }
+
+    // Signal hits at uneven intervals; about one in nine also loses vertical hold
+    Timer {
+        interval: 1400
+        running: root.isLive
         repeat: true
         onTriggered: {
-            noiseCanvas.requestPaint();
-            if (!root.glitchActive && Math.random() > (root.eventEnded ? 0.80 : 0.89)) {
-                root.glitchActive = true;
-                root.glitchX = (Math.random() > 0.5 ? 1 : -1) * (1.8 + Math.random() * 2.4);
-                root.glitchY = (Math.random() - 0.5) * 2.0;
-                root.glitchLabelX = -root.glitchX * 0.85;
-                root.glitchSplit = 3.2 + Math.random() * 1.8;
-                root.glitchTearY = 0.2 + Math.random() * 0.65;
-                root.glitchOpacity = 0.82;
-                glitchResetTimer.restart();
-            }
+            interval = (root.eventEnded ? 500 : 900) + Math.random() * 2600;
+            root.glitchActive = true;
+            glitchResetTimer.interval = 110 + Math.random() * 260;
+            glitchResetTimer.restart();
+            if (Math.random() < 0.11) rollAnim.restart();
         }
     }
 
@@ -353,287 +344,253 @@ Rectangle {
                 }
             }
 
-            // 1. Background Mosca Poster (aligned so the top yellow text sits right at the top edge)
-            Image {
-                id: posterImg
-                width: parent.width
-                height: parent.width * (858.0 / 600.0)
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: -Math.round(height * 0.084)
-                source: root.posterPath
-                fillMode: Image.PreserveAspectFit
-                sourceSize.width: 600
-                sourceSize.height: 858
-                smooth: true
-                asynchronous: true
-                opacity: 0.46
-            }
-
-            // 2. Canal 600 Cobalt-Blue CRT Broadcast Wash
-            Rectangle {
+            // Everything on air goes through the interference shader (tracking band, tearing, snow, ghosting)
+            Item {
+                id: crtPicture
                 anchors.fill: parent
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-                    GradientStop { position: 0.0; color: Qt.rgba(0.05, 0.16, 0.48, 0.60) }
-                    GradientStop { position: 0.52; color: Qt.rgba(0.07, 0.22, 0.62, 0.54) }
-                    GradientStop { position: 1.0; color: Qt.rgba(0.03, 0.10, 0.34, 0.74) }
+                layer.enabled: true
+                layer.effect: ShaderEffect {
+                    property real time: root.signalTime
+                    property real burst: root.signalBurst
+                    property real roll: root.signalRoll
+                    property real snow: (root.tuning || root.tracklistOn !== root.tracklistOnAir) ? 0.75 : (root.eventEnded ? 0.11 : 0.026)
+                    property real gain: root.tracklistOnAir ? 0.55 : 1
+                    property size res: Qt.size(crtPicture.width, crtPicture.height)
+                    fragmentShader: "file://" + Quickshell.shellPath("shaders/crt-interference.frag.qsb")
                 }
-            }
 
-            // 3. Top-Left CANAL 600 + Spotted Dog Badge & Top-Right STANDBY OSD (UNDER CRT interference)
-            Item {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.topMargin: 8
-                anchors.leftMargin: 10
-                anchors.rightMargin: 12
-                height: 40
-                z: 4
+                // 1. Background Mosca Poster (aligned so the top yellow text sits right at the top edge)
+                Image {
+                    id: posterImg
+                    width: parent.width
+                    height: parent.width * (858.0 / 600.0)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: -Math.round(height * 0.084)
+                    source: root.posterPath
+                    fillMode: Image.PreserveAspectFit
+                    sourceSize.width: 600
+                    sourceSize.height: 858
+                    smooth: true
+                    asynchronous: true
+                    opacity: 0.46
+                }
 
+                // 2. Canal 600 Cobalt-Blue CRT Broadcast Wash
                 Rectangle {
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    width: 56
-                    height: 43
-                    radius: 3
-                    color: "#090a0d"
-                    border.color: Qt.rgba(0, 0, 0, 0.75)
-                    border.width: 1
-                    opacity: 0.90
-                    clip: true
-
-                    Image {
-                        anchors.fill: parent
-                        anchors.margins: 1
-                        sourceSize: Qt.size(160, 124)
-                        source: "file://" + Quickshell.shellPath("assets/canal-600.jpg")
-                        fillMode: Image.PreserveAspectCrop
-                        smooth: true
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        orientation: Gradient.Vertical
+                        GradientStop { position: 0.0; color: Qt.rgba(0.05, 0.16, 0.48, 0.60) }
+                        GradientStop { position: 0.52; color: Qt.rgba(0.07, 0.22, 0.62, 0.54) }
+                        GradientStop { position: 1.0; color: Qt.rgba(0.03, 0.10, 0.34, 0.74) }
                     }
                 }
 
-                Text {
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.topMargin: 2
-                    text: root.eventLive ? "CH 600 • ON AIR" : (root.eventEnded ? "CH 600 • OFF AIR" : "CH 600 • STANDBY")
-                    color: root.eventLive ? "#ef4444" : Qt.rgba(226/255, 232/255, 240/255, 0.84)
-                    font.family: root.osdFont
-                    font.pixelSize: 10
-                    font.weight: Font.Medium
-                    font.letterSpacing: 1.4
-                    style: Text.Raised
-                    styleColor: Qt.rgba(0, 0, 0, 0.9)
-                }
-            }
-
-            // 4. Center Canal 600 Countdown (affected by CRT glitch + scanlines)
-            Item {
-                anchors.centerIn: parent
-                anchors.verticalCenterOffset: 2
-                width: root.eventPassed ? broadcastStatusItem.implicitWidth : countdownContent.implicitWidth
-                height: root.eventPassed ? broadcastStatusItem.implicitHeight : countdownContent.implicitHeight
-                z: 4
-
+                // 3. Top-Left CANAL 600 + Spotted Dog Badge & Top-Right STANDBY OSD (UNDER CRT interference)
                 Item {
-                    id: broadcastStatusItem
-                    visible: root.eventPassed
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.topMargin: 8
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 12
+                    height: 40
+                    z: 4
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        width: 56
+                        height: 43
+                        radius: 3
+                        color: "#090a0d"
+                        border.color: Qt.rgba(0, 0, 0, 0.75)
+                        border.width: 1
+                        opacity: 0.90
+                        clip: true
+
+                        Image {
+                            anchors.fill: parent
+                            anchors.margins: 1
+                            sourceSize: Qt.size(160, 124)
+                            source: "file://" + Quickshell.shellPath("assets/canal-600.jpg")
+                            fillMode: Image.PreserveAspectCrop
+                            smooth: true
+                        }
+                    }
+
+                    Text {
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.topMargin: 2
+                        text: root.eventLive ? "CH 600 • ON AIR" : (root.eventEnded ? "CH 600 • OFF AIR" : "CH 600 • STANDBY")
+                        color: root.eventLive ? "#ef4444" : Qt.rgba(226/255, 232/255, 240/255, 0.84)
+                        font.family: root.osdFont
+                        font.pixelSize: 10
+                        font.weight: Font.Medium
+                        font.letterSpacing: 1.4
+                        style: Text.Raised
+                        styleColor: Qt.rgba(0, 0, 0, 0.9)
+                    }
+                }
+
+                // 4. Center Canal 600 Countdown (affected by CRT glitch + scanlines)
+                Item {
                     anchors.centerIn: parent
-                    implicitWidth: statusMain.implicitWidth
-                    implicitHeight: statusMain.implicitHeight
-                    opacity: root.glitchOpacity
-                    transform: Translate {
-                        x: root.glitchActive ? root.glitchX : 0
-                        y: root.glitchActive ? root.glitchY : 0
-                    }
+                    anchors.verticalCenterOffset: 2
+                    width: root.eventPassed ? broadcastStatusItem.implicitWidth : countdownContent.implicitWidth
+                    height: root.eventPassed ? broadcastStatusItem.implicitHeight : countdownContent.implicitHeight
+                    z: 4
 
-                    readonly property string statusText: root.eventLive ? "TRANSMISIÓN EN CURSO" : "TRANSMISIÓN FINALIZADA"
+                    Item {
+                        id: broadcastStatusItem
+                        visible: root.eventPassed
+                        anchors.centerIn: parent
+                        implicitWidth: statusMain.implicitWidth
+                        implicitHeight: statusMain.implicitHeight
 
-                    Text {
-                        x: root.glitchSplit
-                        y: root.glitchActive ? -0.6 : 0
-                        text: broadcastStatusItem.statusText
-                        font.family: root.osdFont
-                        font.pixelSize: root.width > 400 ? 22 : 18
-                        font.weight: Font.Bold
-                        font.letterSpacing: 2.0
-                        color: "#ff2d55"
-                        opacity: root.glitchActive ? 0.58 : 0.28
-                    }
-                    Text {
-                        x: -root.glitchSplit
-                        y: root.glitchActive ? 0.6 : 0
-                        text: broadcastStatusItem.statusText
-                        font.family: root.osdFont
-                        font.pixelSize: root.width > 400 ? 22 : 18
-                        font.weight: Font.Bold
-                        font.letterSpacing: 2.0
-                        color: "#38bdf8"
-                        opacity: root.glitchActive ? 0.58 : 0.28
-                    }
-                    Text {
-                        id: statusMain
-                        text: broadcastStatusItem.statusText
-                        font.family: root.osdFont
-                        font.pixelSize: root.width > 400 ? 22 : 18
-                        font.weight: Font.Bold
-                        font.letterSpacing: 2.0
-                        color: root.eventLive ? "#f5d033" : "#cbd5e1"
-                        style: Text.Raised
-                        styleColor: Qt.rgba(0, 0, 0, 0.96)
-                    }
-                }
+                        readonly property string statusText: root.eventLive ? "TRANSMISIÓN EN CURSO" : "TRANSMISIÓN FINALIZADA"
 
-                Row {
-                    id: countdownContent
-                    visible: !root.eventPassed
-                    anchors.centerIn: parent
-                    opacity: root.glitchOpacity
-                    spacing: 8
-
-                    CountdownPill { value: root.pad2(root.days); label: "DÍAS" }
-
-                    Text {
-                        text: ":"
-                        font.family: root.digitFont
-                        font.pixelSize: 28
-                        font.weight: Font.Bold
-                        color: "#f5d033"
-                        style: Text.Raised
-                        styleColor: Qt.rgba(0, 0, 0, 0.96)
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: -7
-                    }
-
-                    CountdownPill { value: root.pad2(root.hours); label: "HRS" }
-
-                    Text {
-                        text: ":"
-                        font.family: root.digitFont
-                        font.pixelSize: 28
-                        font.weight: Font.Bold
-                        color: "#f5d033"
-                        style: Text.Raised
-                        styleColor: Qt.rgba(0, 0, 0, 0.96)
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: -7
-                    }
-
-                    CountdownPill { value: root.pad2(root.minutes); label: "MIN" }
-
-                    Text {
-                        text: ":"
-                        font.family: root.digitFont
-                        font.pixelSize: 28
-                        font.weight: Font.Bold
-                        color: "#f5d033"
-                        style: Text.Raised
-                        styleColor: Qt.rgba(0, 0, 0, 0.96)
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: -7
-                    }
-
-                    CountdownPill { value: root.pad2(root.seconds); label: "SEG" }
-                }
-
-                // Brief horizontal sync-tear streak across countdown during glitch
-                Rectangle {
-                    visible: root.glitchActive
-                    x: -16
-                    width: parent.width + 32
-                    y: Math.round(parent.height * root.glitchTearY)
-                    height: 2
-                    color: Qt.rgba(191/255, 219/255, 254/255, 0.45)
-                }
-            }
-
-            // 5. Bottom Broadcast Ticker Bar ("¿ESTÁS PONIENDO ATENCIÓN?")
-            Rectangle {
-                id: tickerBand
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 7
-                height: 22
-                color: Qt.rgba(0.02, 0.07, 0.22, 0.46)
-                clip: true
-                z: 4
-
-                readonly property string phrase: "¿ESTÁS PONIENDO ATENCIÓN?               "
-
-                Text {
-                    id: tickerMeasurer
-                    visible: false
-                    text: tickerBand.phrase
-                    font.family: root.osdFont
-                    font.pixelSize: 10
-                    font.weight: Font.Medium
-                    font.letterSpacing: 1.8
-                }
-
-                readonly property real chunkWidth: tickerMeasurer.implicitWidth > 0 ? tickerMeasurer.implicitWidth : 340
-
-                Row {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 0
-
-                    NumberAnimation on x {
-                        from: -tickerBand.chunkWidth
-                        to: 0
-                        duration: 9000
-                        loops: Animation.Infinite
-                        running: root.isLive
-                    }
-
-                    Repeater {
-                        model: 4
                         Text {
-                            text: tickerBand.phrase
+                            id: statusMain
+                            text: broadcastStatusItem.statusText
                             font.family: root.osdFont
-                            font.pixelSize: 10
-                            font.weight: Font.Medium
-                            font.letterSpacing: 1.8
+                            font.pixelSize: root.width > 400 ? 22 : 18
+                            font.weight: Font.Bold
+                            font.letterSpacing: 2.0
+                            color: root.eventLive ? "#f5d033" : "#cbd5e1"
+                            style: Text.Raised
+                            styleColor: Qt.rgba(0, 0, 0, 0.96)
+                        }
+                    }
+
+                    Row {
+                        id: countdownContent
+                        visible: !root.eventPassed
+                        anchors.centerIn: parent
+                        spacing: 8
+
+                        CountdownPill { value: root.pad2(root.days); label: "DÍAS" }
+
+                        Text {
+                            text: ":"
+                            font.family: root.digitFont
+                            font.pixelSize: 28
+                            font.weight: Font.Bold
                             color: "#f5d033"
                             style: Text.Raised
-                            styleColor: Qt.rgba(0, 0, 0, 0.95)
+                            styleColor: Qt.rgba(0, 0, 0, 0.96)
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: -7
+                        }
+
+                        CountdownPill { value: root.pad2(root.hours); label: "HRS" }
+
+                        Text {
+                            text: ":"
+                            font.family: root.digitFont
+                            font.pixelSize: 28
+                            font.weight: Font.Bold
+                            color: "#f5d033"
+                            style: Text.Raised
+                            styleColor: Qt.rgba(0, 0, 0, 0.96)
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: -7
+                        }
+
+                        CountdownPill { value: root.pad2(root.minutes); label: "MIN" }
+
+                        Text {
+                            text: ":"
+                            font.family: root.digitFont
+                            font.pixelSize: 28
+                            font.weight: Font.Bold
+                            color: "#f5d033"
+                            style: Text.Raised
+                            styleColor: Qt.rgba(0, 0, 0, 0.96)
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: -7
+                        }
+
+                        CountdownPill { value: root.pad2(root.seconds); label: "SEG" }
+                    }
+                    }
+
+                // 5. Bottom Broadcast Ticker Bar ("¿ESTÁS PONIENDO ATENCIÓN?")
+                Rectangle {
+                    id: tickerBand
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 7
+                    height: 22
+                    color: Qt.rgba(0.02, 0.07, 0.22, 0.46)
+                    clip: true
+                    z: 4
+
+                    readonly property string phrase: "¿ESTÁS PONIENDO ATENCIÓN?               "
+
+                    Text {
+                        id: tickerMeasurer
+                        visible: false
+                        text: tickerBand.phrase
+                        font.family: root.osdFont
+                        font.pixelSize: 10
+                        font.weight: Font.Medium
+                        font.letterSpacing: 1.8
+                    }
+
+                    readonly property real chunkWidth: tickerMeasurer.implicitWidth > 0 ? tickerMeasurer.implicitWidth : 340
+
+                    Row {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 0
+
+                        NumberAnimation on x {
+                            from: -tickerBand.chunkWidth
+                            to: 0
+                            duration: 9000
+                            loops: Animation.Infinite
+                            running: root.isLive
+                        }
+
+                        Repeater {
+                            model: 4
+                            Text {
+                                text: tickerBand.phrase
+                                font.family: root.osdFont
+                                font.pixelSize: 10
+                                font.weight: Font.Medium
+                                font.letterSpacing: 1.8
+                                color: "#f5d033"
+                                style: Text.Raised
+                                styleColor: Qt.rgba(0, 0, 0, 0.95)
+                            }
                         }
                     }
                 }
-            }
 
-            // 6. Rolling VHS / CRT Tracking Interference Band (ABOVE Canal 600 & screen content)
-            Rectangle {
-                id: trackingBand
-                width: parent.width
-                height: 30
-                y: -30
-                z: 6
-                color: Qt.rgba(0.03, 0.09, 0.28, 0.34)
+                // 5b. Tracklist channel, on the same tube and under the same interference
+                Loader {
+                    id: tracklistLoader
+                    anchors.fill: parent
+                    z: 6
+                    active: root.tracklistReady
+                    source: "NsqkTracklistPlayer.qml"
+                    visible: root.tracklistOnAir
+                    onLoaded: {
+                        item.live = Qt.binding(() => root.isLive);
+                        item.videoUrl = "file://" + root.tracklistFile;
+                    }
 
-                Rectangle {
-                    anchors.top: parent.top
-                    width: parent.width
-                    height: 1.5
-                    color: Qt.rgba(147/255, 197/255, 253/255, 0.28)
-                }
-                Rectangle {
-                    anchors.bottom: parent.bottom
-                    width: parent.width
-                    height: 1.5
-                    color: Qt.rgba(0, 0, 0, 0.42)
-                }
-
-                NumberAnimation on y {
-                    from: -30
-                    to: crtScreen.height + 30
-                    duration: 5200
-                    loops: Animation.Infinite
-                    running: root.isLive
+                    Connections {
+                        target: tracklistLoader.item
+                        function onFinished() { root.toggleTracklist(); }
+                    }
                 }
             }
 
-            // 7. Horizontal CRT Scanlines (over ENTIRE tube including Canal 600)
+            // 6. Horizontal CRT Scanlines (over ENTIRE tube including Canal 600)
             Canvas {
                 id: scanlineCanvas
                 anchors.fill: parent
@@ -648,45 +605,7 @@ Rectangle {
                 }
             }
 
-            // 8. Live RF Static Snow + Chrominance Interference Streaks (over ENTIRE tube including Canal 600)
-            Canvas {
-                id: noiseCanvas
-                anchors.fill: parent
-                z: 8
-                onPaint: {
-                    let ctx = getContext("2d");
-                    ctx.clearRect(0, 0, width, height);
-
-                    // Fine grain RF static specks (more noticeable but realistic when OFF AIR)
-                    let count = root.eventEnded ? 165 : 65;
-                    for (let i = 0; i < count; i++) {
-                        let rx = Math.random() * width;
-                        let ry = Math.random() * height;
-                        let rw = 1 + Math.random() * (root.eventEnded ? 2.2 : 2.5);
-                        let alpha = root.eventEnded ? (0.08 + Math.random() * 0.18) : (0.06 + Math.random() * 0.16);
-                        ctx.fillStyle = (root.eventEnded && Math.random() > 0.75)
-                            ? "rgba(0, 0, 0, " + (alpha + 0.08).toFixed(2) + ")"
-                            : "rgba(219, 234, 254, " + alpha.toFixed(2) + ")";
-                        ctx.fillRect(rx, ry, rw, 1);
-                    }
-
-                    // Horizontal VHS sync tear & subtle chroma jitter streaks
-                    if (root.eventEnded || Math.random() > 0.35) {
-                        let lineCount = root.eventEnded ? (Math.random() > 0.45 ? 2 : 1) : (Math.random() > 0.6 ? 2 : 1);
-                        for (let j = 0; j < lineCount; j++) {
-                            let ly = Math.random() * height;
-                            let lx = Math.random() * (width * 0.30);
-                            let lw = width * (0.38 + Math.random() * 0.62);
-                            ctx.fillStyle = Math.random() > 0.45
-                                ? (root.eventEnded ? "rgba(219, 234, 254, 0.24)" : "rgba(191, 219, 254, 0.22)")
-                                : (root.eventEnded ? "rgba(0, 0, 0, 0.38)" : "rgba(0, 0, 0, 0.36)");
-                            ctx.fillRect(lx, ly, lw, 1.2);
-                        }
-                    }
-                }
-            }
-
-            // 9. Realistic 4-Edge CRT Tube Curvature Vignette + Glass Specular Glare
+            // 7. Realistic 4-Edge CRT Tube Curvature Vignette + Glass Specular Glare
             Rectangle {
                 anchors.fill: parent
                 z: 9
@@ -838,7 +757,7 @@ Rectangle {
                     width: 8
                     height: 8
                     radius: 4
-                    color: Qt.rgba(239/255, 68/255, 68/255, 0.25)
+                    color: Qt.rgba(239/255, 68/255, 68/255, (ledArea.containsMouse || root.tracklistOn) ? 0.55 : 0.25)
                 }
                 Rectangle {
                     anchors.centerIn: parent
@@ -849,7 +768,7 @@ Rectangle {
 
                     SequentialAnimation on opacity {
                         loops: Animation.Infinite
-                        running: root.isLive
+                        running: root.isLive && !root.tracklistOn
                         NumberAnimation { from: 0.45; to: 1.0; duration: 1400; easing.type: Easing.InOutSine }
                         NumberAnimation { from: 1.0; to: 0.45; duration: 1400; easing.type: Easing.InOutSine }
                     }
@@ -886,6 +805,22 @@ Rectangle {
 
         onTapped: (mouse) => {
             if (!readRemindersProc.running) readRemindersProc.running = true;
+        }
+    }
+
+    // Red button, on top of the drag layer; larger than the LED so it is easy to hit
+    Item {
+        anchors.right: parent.right
+        anchors.rightMargin: 45
+        anchors.bottom: parent.bottom
+        width: 26
+        height: 26
+        z: 5
+
+        WidgetDragArea {
+            id: ledArea
+            idleCursor: Qt.PointingHandCursor
+            onTapped: root.toggleTracklist()
         }
     }
 }

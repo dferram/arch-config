@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import "../theme"
 import "ReminderUtils.js" as ReminderUtils
+import "HeroIcons.js" as HeroIcons
 
 PanelWindow {
     id: notifWindow
@@ -1186,6 +1187,8 @@ PanelWindow {
                     if (lowerApp.includes("remind") || lowerApp.includes("recordatorio") || lowerApp.includes("calendar") ||
                         lowerSum.includes("reminder") || lowerSum.includes("recordatorio")) {
                         let remCtx = ((card.hintCategory || "") + " " + ctx).toLowerCase();
+                        const dc = HeroIcons.dcIcon(remCtx);
+                        if (dc !== "") return dc;
                         switch (ReminderUtils.categoryKey("", remCtx, "", "")) {
                         case "sara": return Paths.icons + "heart.svg";
                         case "marvel": return Paths.icons + "marvel.svg";

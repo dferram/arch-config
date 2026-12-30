@@ -3,6 +3,7 @@ import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 import "../theme"
+import "ReminderUtils.js" as ReminderUtils
 
 Rectangle {
     id: root
@@ -390,12 +391,21 @@ Rectangle {
                     property bool isChristmasEve: root.isDecember && isCurrentMonth && (dayNumber === 24)
                     property bool isChristmasDay: root.isDecember && isCurrentMonth && (dayNumber === 25)
 
+                    Rectangle {
+                        id: todaySquare
+                        visible: cell.isToday
+                        anchors.centerIn: parent
+                        width: Math.min(26, Math.round(Math.min(cell.width, cell.height)))
+                        height: width
+                        radius: 6
+                        color: theme.blueLight != "" ? theme.blueLight : theme.blue
+                    }
+
                     Text {
                         anchors.centerIn: parent
-                        anchors.verticalCenterOffset: cell.isToday ? 1 : 0
                         text: cell.dayNumber.toString()
                         color: cell.isToday
-                            ? (theme.blueLight != "" ? theme.blueLight : theme.blue)
+                            ? ReminderUtils.contrastTextColor(todaySquare.color)
                             : (root.isLight ? (cell.isCurrentMonth ? "#0f172a" : "#94a3b8") : (cell.isCurrentMonth ? "#f8fafc" : "#64748b"))
                         opacity: cell.isToday ? 1.0 : (cell.isCurrentMonth ? 0.95 : 0.45)
                         font.family: theme.fontFamily

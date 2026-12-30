@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "../theme"
 import "ReminderUtils.js" as ReminderUtils
+import "HeroIcons.js" as HeroIcons
 
 Item {
     id: root
@@ -512,6 +513,8 @@ Item {
         if (c === "Colgate-Palmolive") return { source: Paths.icons + "cp.svg", width: 13, height: 9 };
         if (c === "School") return { source: Paths.icons + "troyanos.svg", width: 12, height: 12 };
         if (cLow === "sara" || tLow.indexOf("sara") !== -1) return { source: Paths.shellIcons + "holiday-heart.svg", width: 12, height: 12 };
+        const dc = HeroIcons.dcIcon(tLow);
+        if (dc !== "") return { source: dc, width: 16, height: 13 };
         if (cLow === "marvel" || tLow.indexOf("doomsday") !== -1 || tLow.indexOf("secret wars") !== -1 || tLow.indexOf("marvel") !== -1) return { source: Paths.shellIcons + "marvel.svg", width: 18, height: 9 };
         if (cLow === "projects") return { source: codeIconUri("#14b8a6"), width: 13, height: 13 };
         if (cLow === "free lance" || cLow === "free-lance" || cLow === "freelance") return { source: codeIconUri("#84cc16"), width: 13, height: 13 };

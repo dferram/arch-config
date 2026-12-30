@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "../theme"
 import "ReminderUtils.js" as ReminderUtils
+import "HeroIcons.js" as HeroIcons
 
 Rectangle {
     id: root
@@ -26,6 +27,7 @@ Rectangle {
     property var monthReminders: []
     property int currentMonthCount: 0
     property var nextReminder: null
+    property var weekLoad: []
     property bool loaded: false
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
     property string widgetTheme: "dynamic"
@@ -59,12 +61,41 @@ Rectangle {
 
     readonly property string shortMonthName: {
         let names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        return names[new Date().getMonth()];
+        return names[sysClock.date.getMonth()];
     }
 
     readonly property string currentMonthName: {
         let names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-        return names[new Date().getMonth()];
+        return names[sysClock.date.getMonth()];
+    }
+
+    SystemClock {
+        id: sysClock
+        precision: SystemClock.Minutes
+    }
+
+    function whenLabel(r) {
+        if (!r) return "";
+        const now = sysClock.date;
+        const dayAhead = off => ReminderUtils.dateString(new Date(now.getFullYear(), now.getMonth(), now.getDate() + off));
+        if (r.date === dayAhead(0)) return r.time && !r.all_day ? r.time : "Today";
+        if (r.date === dayAhead(1)) return "Tmw";
+        return Qt.formatDate(ReminderUtils.toDate(r), r.date <= dayAhead(6) ? "ddd" : "MMM d");
+    }
+
+    function whenColor(r) {
+        if (r && r.date === ReminderUtils.dateString(sysClock.date))
+            return root.isLight ? "#334155" : (root.isRetro ? "#cbd5e1" : theme.textMuted);
+        return root.isLight ? "#64748b" : (root.isRetro ? "#94a3b8" : theme.textDim);
+    }
+
+    // Named only when the next reminder is not today
+    function spotlightDay(r) {
+        if (!r) return "";
+        const now = sysClock.date;
+        if (r.date === ReminderUtils.dateString(now)) return "";
+        const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+        return r.date === ReminderUtils.dateString(tomorrow) ? "Tomorrow" : Qt.formatDate(ReminderUtils.toDate(r), "MMM d");
     }
 
     // Read reminders from backend hypr-reminders
@@ -86,6 +117,12 @@ Rectangle {
                         root.monthReminders = ReminderUtils.upcoming(list, now, daysLeft);
                         root.currentMonthCount = root.monthReminders.length;
                         root.nextReminder = ReminderUtils.upcoming(list, now, 14)[0] || null;
+                        let week = [];
+                        for (let off = 0; off < 7; off++) {
+                            let day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off);
+                            week.push(list.filter(item => !item.done && ReminderUtils.occursOnDate(item, day)).length);
+                        }
+                        root.weekLoad = week;
                     }
                 } catch(e) {}
             }
@@ -213,15 +250,64 @@ Rectangle {
                 }
             }
 
-            // Bottom: Count + "Reminders" + Month Name (never mistaken for a date)
+            // Top: load of the next 7 days
+            Item {
+                id: weekChart
+                anchors.top: parent.top
+                anchors.topMargin: root.isRetro ? 18 : 2
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 34 + 4 + 10
+
+                readonly property int peak: Math.max.apply(null, [1].concat(root.weekLoad))
+                readonly property color todayColor: root.isRetro ? (root.isLight ? "#ea580c" : "#fb923c") : root.accentCol
+
+                Repeater {
+                    model: 7
+                    delegate: Item {
+                        id: weekDay
+                        required property int index
+                        readonly property int load: root.weekLoad[index] || 0
+                        readonly property date day: new Date(sysClock.date.getFullYear(), sysClock.date.getMonth(), sysClock.date.getDate() + index)
+                        x: index * width
+                        width: weekChart.width / 7
+                        height: weekChart.height
+
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 34 - height
+                            width: 4
+                            height: weekDay.load === 0 ? 2 : Math.max(5, Math.round(34 * weekDay.load / weekChart.peak))
+                            radius: 2
+                            color: weekDay.index === 0 ? weekChart.todayColor
+                                : (root.isLight ? Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.28) : Qt.rgba(1, 1, 1, 0.30))
+                            opacity: weekDay.load === 0 ? 0.5 : 1
+                        }
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 34 + 4
+                            text: ["S", "M", "T", "W", "T", "F", "S"][weekDay.day.getDay()]
+                            color: weekDay.index === 0 ? weekChart.todayColor
+                                : (root.isLight ? "#64748b" : (root.isRetro ? "#94a3b8" : theme.textDim))
+                            font.family: theme.fontFamily
+                            font.pixelSize: 8
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                }
+            }
+
+            // Bottom: today's date
             Column {
                 anchors.bottom: parent.bottom
+                anchors.bottomMargin: root.isRetro ? 8 : 0
                 anchors.left: parent.left
                 anchors.right: parent.right
                 spacing: 0
 
                 Text {
-                    text: String(root.currentMonthCount)
+                    text: String(sysClock.date.getDate())
                     color: root.isLight ? "#0f172a" : "#ffffff"
                     font.family: theme.fontFamily
                     font.pixelSize: Math.max(22, Math.min(30, Math.round(root.height * 0.14)))
@@ -238,7 +324,7 @@ Rectangle {
                 }
 
                 Text {
-                    text: "Reminders"
+                    text: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][sysClock.date.getDay()]
                     color: root.isLight ? "#64748b" : (root.isRetro ? "#94a3b8" : theme.textDim)
                     font.family: theme.fontFamily
                     font.pixelSize: 8
@@ -251,7 +337,7 @@ Rectangle {
         Rectangle {
             Layout.preferredWidth: 1
             Layout.fillHeight: true
-            Layout.topMargin: 2
+            Layout.topMargin: root.isRetro ? 18 : 2
             Layout.bottomMargin: 2
             color: root.isLight ? "#cbd5e1" : Qt.rgba(255, 255, 255, 0.08)
         }
@@ -294,6 +380,8 @@ Rectangle {
                                 readonly property string remKey: ReminderUtils.categoryKey(modelData.category, modelData.title, modelData.notes, modelData.logo)
 
                                 readonly property string iconSource: {
+                                    const dc = HeroIcons.dcIcon(modelData.title);
+                                    if (dc !== "") return dc;
                                     switch (remKey) {
                                     case "sara": return Paths.shellIcons + "holiday-heart.svg";
                                     case "marvel": return Paths.shellIcons + "marvel.svg";
@@ -365,26 +453,24 @@ Rectangle {
 
                             // Compact Date
                             Text {
-                                text: {
-                                    let d = modelData.date ? modelData.date.split("-") : [];
-                                    return d.length === 3 ? String(parseInt(d[2], 10)) : "";
-                                }
-                                color: root.isLight ? "#64748b" : (root.isRetro ? "#94a3b8" : theme.textDim)
+                                text: root.whenLabel(modelData)
+                                color: root.whenColor(modelData)
                                 font.family: theme.fontFamily
                                 font.pixelSize: 9
                                 font.weight: Font.Medium
+                                font.features: { "tnum": 1 }
                             }
                         }
 
                         // Hairline divider between rows
                         Rectangle {
-                            visible: index < Math.min(6, root.monthReminders.length - 1)
+                            visible: index < Math.min(root.isRetro ? 5 : 6, root.monthReminders.length) - 1
                             anchors.bottom: parent.bottom
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.leftMargin: 21
                             height: 1
-                            color: root.isRetro ? "#cbd5e1" : Qt.rgba(255, 255, 255, 0.08)
+                            color: root.isRetro ? (root.isLight ? "#cbd5e1" : "#233042") : Qt.rgba(255, 255, 255, 0.08)
                         }
                     }
                 }
@@ -437,6 +523,18 @@ Rectangle {
         readonly property string firstCat: firstItem ? (firstItem.category || "").toLowerCase().trim() : ""
         readonly property bool isFirstCP: firstCat === "colgate-palmolive" || firstCat === "colgate"
 
+        // A title that needs more than one line gets smaller type, a third line and a smaller badge
+        readonly property bool longTitle: titleMetrics.advanceWidth > width
+        readonly property int badgeSize: longTitle ? 46 : 60
+
+        TextMetrics {
+            id: titleMetrics
+            text: spotlightTitle.text
+            font.family: theme.fontFamily
+            font.pixelSize: 18
+            font.weight: Font.Bold
+        }
+
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
@@ -444,18 +542,19 @@ Rectangle {
         }
 
         Column {
-            anchors.centerIn: parent
-            width: parent.width
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
             spacing: 8
 
             // Large Category Logo Badge (iOS 6 Glossy Squircle in Retro)
             Item {
-                width: 46
-                height: 46
+                width: spotlightView.badgeSize
+                height: spotlightView.badgeSize
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: root.isRetro ? 12 : 23
+                    radius: root.isRetro ? Math.round(width / 4) : width / 2
                     visible: !(spotlightView.isFirstCP && !root.isLight)
                     color: spotlightView.isFirstCP
                         ? "#dc2626"
@@ -470,7 +569,7 @@ Rectangle {
                         anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
                         anchors.margins: 1.5
                         height: parent.height * 0.45
-                        radius: 10
+                        radius: Math.round(spotlightView.badgeSize / 4) - 2
                         gradient: Gradient {
                             GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, root.isLight ? 0.65 : 0.38) }
                             GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.04) }
@@ -480,7 +579,7 @@ Rectangle {
 
                 ReminderCategoryIcon {
                     anchors.centerIn: parent
-                    boxSize: (spotlightView.isFirstCP && !root.isLight) ? 38 : 30
+                    boxSize: (spotlightView.isFirstCP && !root.isLight) ? Math.round(spotlightView.badgeSize * 0.83) : Math.round(spotlightView.badgeSize * 0.66)
                     category: spotlightView.firstItem ? (spotlightView.firstItem.category || "") : ""
                     title: spotlightView.firstItem ? (spotlightView.firstItem.title || "") : ""
                     notes: spotlightView.firstItem ? (spotlightView.firstItem.notes || "") : ""
@@ -492,39 +591,38 @@ Rectangle {
                 text: "NEXT REMINDER"
                 color: root.isRetro ? (root.isLight ? "#ea580c" : "#fb923c") : root.accentCol
                 font.family: theme.fontFamily
-                font.pixelSize: 9
+                font.pixelSize: 11
                 font.weight: Font.Bold
                 font.letterSpacing: 1.0
             }
 
             Text {
+                id: spotlightTitle
                 width: parent.width
                 text: spotlightView.firstItem ? (spotlightView.firstItem.title || "Reminder") : "All Caught Up"
                 color: root.isLight ? "#0f172a" : "#ffffff"
                 font.family: theme.fontFamily
-                font.pixelSize: 14
+                font.pixelSize: spotlightView.longTitle ? 15 : 18
                 font.weight: Font.Bold
-                wrapMode: Text.WordWrap
-                maximumLineCount: 2
+                lineHeight: spotlightView.longTitle ? 1.08 : 1.0
+                wrapMode: Text.Wrap
+                maximumLineCount: 3
                 elide: Text.ElideRight
             }
 
             Text {
+                readonly property var item: spotlightView.firstItem
                 width: parent.width
                 text: {
-                    let next = spotlightView.firstItem;
-                    if (!next) return "No reminders in the next two weeks";
-                    let now = new Date();
-                    let day = next.date === ReminderUtils.dateString(now) ? "Today"
-                        : (next.date === ReminderUtils.dateString(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) ? "Tomorrow"
-                        : Qt.formatDate(ReminderUtils.toDate(next), "MMM d"));
-                    let more = Math.max(0, root.currentMonthCount - 1);
-                    return day + (next.time && !next.all_day ? " · " + next.time : "") + (more > 0 ? " · +" + more + " more" : "");
+                    if (!item) return "No reminders in the next two weeks";
+                    const day = root.spotlightDay(item);
+                    return (day !== "" ? day + " · " : "") + (item.time && !item.all_day ? item.time : "All day");
                 }
-                color: root.isLight ? "#475569" : "#94a3b8"
+                color: root.isLight ? "#475569" : (root.isRetro ? "#94a3b8" : theme.textMuted)
                 font.family: theme.fontFamily
-                font.pixelSize: 10
+                font.pixelSize: item ? 13 : 11
                 font.weight: Font.Medium
+                font.features: { "tnum": 1 }
             }
         }
     }
@@ -594,6 +692,13 @@ Rectangle {
 
         SkeletonBlock {
             skeleton: remLeftSkeleton
+            y: root.isRetro ? 18 : 2
+            width: parent.width
+            height: 34
+        }
+
+        SkeletonBlock {
+            skeleton: remLeftSkeleton
             y: parent.height - 52
             width: 26
             height: 24
@@ -626,31 +731,31 @@ Rectangle {
 
         SkeletonBlock {
             skeleton: remSpotSkeleton
-            y: parent.height / 2 - 62
-            width: 46
-            height: 46
-            radius: 12
+            y: parent.height - 135
+            width: 60
+            height: 60
+            radius: 15
         }
 
         SkeletonBlock {
             skeleton: remSpotSkeleton
-            y: parent.height / 2 - 4
-            width: 80
-            height: 8
+            y: parent.height - 65
+            width: 98
+            height: 9
         }
 
         SkeletonBlock {
             skeleton: remSpotSkeleton
-            y: parent.height / 2 + 14
-            width: parent.width * 0.8
-            height: 12
+            y: parent.height - 42
+            width: parent.width * 0.9
+            height: 15
         }
 
         SkeletonBlock {
             skeleton: remSpotSkeleton
-            y: parent.height / 2 + 36
-            width: parent.width * 0.55
-            height: 8
+            y: parent.height - 13
+            width: 36
+            height: 10
         }
     }
 }

@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import "../theme"
 import "ReminderUtils.js" as ReminderUtils
+import "HeroIcons.js" as HeroIcons
 
 // Renders the canonical reminder category icon + exposes its category color.
 Item {
@@ -38,6 +39,8 @@ Item {
 
     readonly property string iconSource: {
         if (isSara) return Paths.shellIcons + "holiday-heart.svg";
+        const dc = HeroIcons.dcIcon(title);
+        if (dc !== "") return dc;
         if (/\baws\b/.test(titleLow)) return "file://" + Quickshell.shellPath("icons/aws.svg");
         if (titleLow.indexOf("leetcode") !== -1) return "file://" + Quickshell.shellPath("icons/leetcode.svg");
         if (isMarvel) return Paths.shellIcons + "marvel.svg";

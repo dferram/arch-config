@@ -98,7 +98,7 @@ is chosen from the window class and title. The rules cover these kinds:
 
 | Kind | Examples in the code |
 |---|---|
-| Content emblems | F1, NBA, Spider-Man, Miles Morales (Spider-Verse), Doctor Doom, and the heroes in `components/HeroIcons.js`: Marvel Zombies, Iron Man, Thor, Venom, Deadpool, Black Panther, Loki, Daredevil, Star Wars, Porsche, the Infinity Gauntlet, X-Men, Captain America, Fantastic Four, Avengers |
+| Content emblems | F1, NBA, Spider-Man, Miles Morales (Spider-Verse), Doctor Doom, and the heroes in `components/HeroIcons.js`: Marvel Zombies, Iron Man, Thor, Venom, Deadpool, Black Panther, Loki, Daredevil, Star Wars, Porsche, the Infinity Gauntlet, X-Men, Captain America, Fantastic Four, Avengers, Batman, Superman, The Flash, DC, and Marvel when no hero matches |
 | Brand emblems for browser tabs and apps | GitHub, Git, Node.js, Swagger, Colgate-Palmolive, Troyanos UAQ, Google, Chromium, Google Cloud, AWS, Azure, VS Code, kitty, Spotify, Meta AI, NASA |
 | CLI tools in a terminal | Devin, Codex, Antigravity, Gemini, Claude, ChatGPT, Ollama, Copilot, DeepSeek, OpenCode, deck, Aider, then GitHub CLI and other developer tools |
 | Video players and photo viewers | Haruna, mpv, Celluloid; Gwenview, Loupe, imv. VLC keeps its own icon |
@@ -182,10 +182,16 @@ the default span in the gallery (columns × rows).
 | `devports` | Dev Ports | `DesktopDevPortsWidget.qml` | 1×1 | `scripts/dev-env-status.py ports`, every 10 s; can kill a port or stop a container. |
 | `leetcode` | LeetCode | `DesktopLeetcodeWidget.qml` | 1×1 | `scripts/leetcode-stats.py`, every 30 minutes. |
 | `agenda` | Today Agenda | `DesktopAgendaWidget.qml` | 1×1 | `hypr-reminders list --date <day>`, every minute. |
+| `habits` | Habits | `DesktopHabitsWidget.qml` | 2×1 | `scripts/goals.py`. A tile per habit; a click logs today or takes it back. Accepted LeetCode problems are logged on their own, every 30 minutes. |
+| `workouts` | Workouts | `DesktopWorkoutsWidget.qml` | 2×1 | `scripts/goals.py`. A frame per weekly session, from the same log; starts over on Monday. |
+| `evening` | Wind Down | `DesktopEveningWidget.qml` | 2×2 | Countdown to the next time in `evening` of `goals.json`. |
+| `blocks` | Time Blocks | `DesktopBlocksWidget.qml` | 2×1 | `hypr-reminders list --date <today>`, every minute: the current block, the next one and the phone cutoff. The switch hides today's workouts from this widget only; the calendar and its notifications stay. |
+| `savings` | Savings | `DesktopSavingsWidget.qml` | 2×1 | `scripts/goals.py`. The ring marks the month as set aside; a click on the figures hides the amounts. Set them with `goals.py savings-set <amount> <percent>`. |
+| `quote` | Daily Quote | `DesktopQuoteWidget.qml` | 2×1 | `assets/quotes.json`, one per day in file order; a click shows the next. Signed with `assets/signatures/`. |
 | `agents` | AI Agents | `DesktopAgentWidget.qml` | 1×1 | `scripts/agent-status.py`, every 10 s. |
 | `deck_quota` | AI Usage | `DesktopDeckQuotaWidget.qml` | 1×1 | `scripts/ai-quota.py`, every minute. |
 | `doomsday` | Doomsday | `DesktopDoomsdayWidget.qml` | 2×1 | Countdown; date from `hypr-reminders list`, with a fallback date in the file. |
-| `nsqk` | NSQK Tour | `DesktopNsqkWidget.qml` | 2×1 | Countdown; same source. |
+| `nsqk` | NSQK Tour | `DesktopNsqkWidget.qml` | 2×1 | Countdown; same source. The TV interference is `shaders/crt-interference.frag`; rebuild its `.qsb` with the command at the top of the file. The red button plays the tracklist video of nsqk.com (`NsqkTracklistPlayer.qml`, needs `qt6-multimedia`), downloaded once to `~/.cache/quickshell-nsqk-tracklist.mp4`. |
 | `spiderverse` | Spider-Verse | `DesktopSpiderVerseWidget.qml` | 2×1 | Countdown; same source. Goes into a glitch mode while a player is playing Spider-Verse content. |
 | `friendly_spidey` | Spidey S2 | `DesktopFriendlySpideyWidget.qml` | 2×1 | Countdown; same source. |
 | `secretwars` | Secret Wars | `DesktopSecretWarsWidget.qml` | 2×1 | Countdown; same source. |
@@ -194,6 +200,9 @@ the default span in the gallery (columns × rows).
 | `stocks` | Markets | `DesktopStocksWidget.qml` | 2×1 | `scripts/stocks-feed.py`, every 5 minutes. |
 | `technews` | Tech & QRO | `DesktopTechQroWidget.qml` | 2×1 | `scripts/tech-qro-feed.py`, every 15 minutes. |
 
+The goal widgets share `GoalsCard.qml`, `GoalsCheck.qml` and `GoalsData.qml`. Their
+habits, times, log and savings are in `~/.local/share/desktop-widgets/goals.json`, outside
+the repo. The log is per date and does not touch the reminders.
 
 ### Editing the grid
 
@@ -417,7 +426,7 @@ Every file in `components/`.
 |---|---|
 | `DesktopWidgetsOverlay.qml` | Widget layer: grid, registration, edit bar, gallery. |
 | `GridWidgetWrapper.qml` | Places one widget on the grid; drag, resize, delete, the Glass finish. |
-| `DesktopAgendaWidget.qml`, `DesktopAgentWidget.qml`, `DesktopBatteryWidget.qml`, `DesktopCalendarWidget.qml`, `DesktopCiWidget.qml`, `DesktopClockWidget.qml`, `DesktopDeckQuotaWidget.qml`, `DesktopDeploysWidget.qml`, `DesktopDevPortsWidget.qml`, `DesktopDoomsdayWidget.qml`, `DesktopF1Widget.qml`, `DesktopFriendlySpideyWidget.qml`, `DesktopGithubPrWidget.qml`, `DesktopGithubWidget.qml`, `DesktopGitWorkspaceWidget.qml`, `DesktopHealthWidget.qml`, `DesktopLeetcodeWidget.qml`, `DesktopMediaWidget.qml`, `DesktopNbaWidget.qml`, `DesktopNotesWidget.qml`, `DesktopNsqkWidget.qml`, `DesktopPhotoWidget.qml`, `DesktopRemindersWidget.qml`, `DesktopRivalsDoomWidget.qml`, `DesktopScreenTimeWidget.qml`, `DesktopSecretWarsWidget.qml`, `DesktopSetupWidget.qml`, `DesktopSpiderVerseWidget.qml`, `DesktopStocksWidget.qml`, `DesktopTechQroWidget.qml`, `DesktopWeatherWidget.qml` | The widgets; see [Registered widgets](#registered-widgets). |
+| `DesktopAgendaWidget.qml`, `DesktopAgentWidget.qml`, `DesktopBatteryWidget.qml`, `DesktopBlocksWidget.qml`, `DesktopCalendarWidget.qml`, `DesktopCiWidget.qml`, `DesktopClockWidget.qml`, `DesktopDeckQuotaWidget.qml`, `DesktopDeploysWidget.qml`, `DesktopDevPortsWidget.qml`, `DesktopDoomsdayWidget.qml`, `DesktopEveningWidget.qml`, `DesktopF1Widget.qml`, `DesktopFriendlySpideyWidget.qml`, `DesktopGithubPrWidget.qml`, `DesktopGithubWidget.qml`, `DesktopGitWorkspaceWidget.qml`, `DesktopHabitsWidget.qml`, `DesktopHealthWidget.qml`, `DesktopLeetcodeWidget.qml`, `DesktopMediaWidget.qml`, `DesktopNbaWidget.qml`, `DesktopNotesWidget.qml`, `DesktopNsqkWidget.qml`, `DesktopPhotoWidget.qml`, `DesktopQuoteWidget.qml`, `DesktopRemindersWidget.qml`, `DesktopRivalsDoomWidget.qml`, `DesktopSavingsWidget.qml`, `DesktopScreenTimeWidget.qml`, `DesktopSecretWarsWidget.qml`, `DesktopSetupWidget.qml`, `DesktopSpiderVerseWidget.qml`, `DesktopStocksWidget.qml`, `DesktopTechQroWidget.qml`, `DesktopWeatherWidget.qml`, `DesktopWorkoutsWidget.qml` | The widgets; see [Registered widgets](#registered-widgets). |
 | `CiStateStore.js` | Last CI state per repo, shared by all screens so a failure notifies once. |
 | `ReminderUtils.js` | Reminder helpers: `occursOnDate`, `toDate`, `categoryKey`, `categoryColor`, `contrastTextColor`. |
 | `ReminderCategoryIcon.qml` | Icon and colour of a reminder category. |
