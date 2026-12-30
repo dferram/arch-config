@@ -1,0 +1,5 @@
+# Suggestions while typing: past commands first, then commands, options and paths.
+# Right arrow or End accepts one, Alt+Right accepts a word, Tab opens the menu.
+bleopt complete_auto_complete=1
+bleopt complete_auto_complete_opts=
+bleopt complete_auto_delay=100

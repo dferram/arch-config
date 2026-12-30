@@ -12,11 +12,22 @@ import Quickshell.Wayland
 Scope {
     id: root
 
+    // WlSessionLock gives no change signal when it unlocks, so the state is kept here
+    property bool engaged: false
+    function engage() {
+        sessionLock.locked = true;
+        engaged = sessionLock.locked;
+    }
+    function release() {
+        sessionLock.locked = false;
+        engaged = false;
+    }
+
     LockContext {
         id: lockContext
-        locked: sessionLock.locked
+        locked: root.engaged
         onUnlocked: {
-            if (!sessionLock.locked || leaving) return;
+            if (!root.engaged || leaving) return;
             powerAction = "";
             leaving = true;
             leaveTimer.restart();
@@ -28,7 +39,7 @@ Scope {
         id: leaveTimer
         interval: 300
         onTriggered: {
-            sessionLock.locked = false;
+            root.release();
             lockContext.leaving = false;
         }
     }
@@ -43,6 +54,8 @@ Scope {
     WlSessionLock {
         id: sessionLock
         locked: false
+        onLockStateChanged: root.engaged = locked
+        onSecureStateChanged: root.engaged = locked    // also covers a lock ended by the compositor
 
         WlSessionLockSurface {
             id: lockSurfaceWindow
@@ -63,7 +76,7 @@ Scope {
         target: "lock"
         function lock() {
             leaveTimer.stop();
-            sessionLock.locked = true;
+            root.engage();
             if (!lockContext.leaving) return;
             lockContext.leaving = false;
             lockContext.hide();

@@ -69,7 +69,7 @@ PanelWindow {
         target: wall
         property: "opacity"
         to: 0
-        duration: 480
+        duration: 560
         easing.type: Easing.InOutQuad
         onFinished: veil.visible = false
     }

@@ -52,7 +52,7 @@ The complete inventories are in
 | `.config/systemd/user/` | User services. |
 | `system/` | Root-owned configuration and `install-system.sh`. |
 | `hwdb/` | Keyboard mapping for the MateBook. |
-| `.bashrc`, `.config/starship.toml`, `.config/kitty/` | Terminal setup. |
+| `.bashrc`, `.blerc`, `.config/starship.toml`, `.config/kitty/` | Terminal setup. |
 | `docs/` | Documentation. |
 
 [SYSTEM-MAP.md](SYSTEM-MAP.md) is the full map, with state files and a

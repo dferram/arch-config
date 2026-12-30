@@ -28,6 +28,7 @@ create_symlink() {
 
 # Install .bashrc and git configs
 create_symlink "$DOTFILES_DIR/.bashrc" "$HOME/.bashrc"
+create_symlink "$DOTFILES_DIR/.blerc" "$HOME/.blerc"
 create_symlink "$DOTFILES_DIR/.gitconfig" "$HOME/.gitconfig"
 if [ -f "$DOTFILES_DIR/.gitconfig-local" ]; then
     create_symlink "$DOTFILES_DIR/.gitconfig-local" "$HOME/.gitconfig-local"
