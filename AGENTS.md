@@ -26,8 +26,9 @@
   `component X: ...` declarations do not load in this Quickshell build; use
   a separate file.
 - Script tests: `python3 -m unittest discover -s .config/quickshell/scripts/tests -t .config/quickshell/scripts/tests`
+- Tests of the shell's JavaScript: `QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input .config/quickshell/components/tests`
 - `.github/lint.sh` checks the syntax of every script, Lua and QML file; CI runs it
-  and the script tests on each push (`.github/workflows/checks.yml`).
+  and both test suites on each push (`.github/workflows/checks.yml`).
 - Hyprland config is **Lua**: `hypr/hyprland.lua`, binds via
   `hl.bind("KEY", hl.dsp.exec_cmd("..."))`.
 

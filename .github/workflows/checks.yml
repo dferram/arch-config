@@ -28,5 +28,8 @@ jobs:
       - name: Unit tests
         run: python3 -m unittest discover -s .config/quickshell/scripts/tests -t .config/quickshell/scripts/tests -v
 
+      - name: QML logic tests
+        run: QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input .config/quickshell/components/tests
+
       - name: Syntax and lint
         run: .github/lint.sh

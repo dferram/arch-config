@@ -101,7 +101,8 @@ For the image it is given, `hypr-wallpaper`:
    and muted.
 2. Copies the image to `~/Pictures/Wallpapers/` unless it is already inside that
    tree, then writes `~/.config/hypr/hyprpaper.conf` and applies the wallpaper per
-   monitor with `hyprctl hyprpaper wallpaper`. If that fails it restarts
+   monitor with `hyprctl hyprpaper wallpaper`, 2.5 s later while Quickshell runs,
+   which dissolves into the new image on top. If that fails it restarts
    `hyprpaper.service`.
 3. Writes the four colours to `~/.cache/quickshell-palette.json`. The `Palette`
    singleton watches that file, so the shell recolours without a restart.
@@ -143,7 +144,9 @@ The shell runs these with `python3` and reads JSON from stdout.
 | `git_repos.py` | Finds the local git repos in `~/Personal`, `~/Colgate-Palmolive` and `~/Projects`, up to four levels deep, except the names in `IGNORED_REPOS`; reads their GitHub slug. | module, not run directly | `ci-status.py`, `deploy-status.py`, `dev-env-status.py` |
 | `github-activity.py` | Pull requests, notifications (with an optional token in `~/.local/share/desktop-widgets/github_token`) and public activity. | `get` or `fetch` (forces a refresh), `[username]` | `DesktopGithubPrWidget` |
 | `github-contributions.py` | Contribution calendar for a year, cached. | `get` or `fetch`, `[username] [year]` | `DesktopGithubWidget`, clock popup GitHub page |
+| `goals.py` | Habit log, weekly plan, evening steps and savings, in `~/.local/share/desktop-widgets/goals.json`. | `get`, `sync`, `toggle`, `toggle-month`, `savings-set`, `savings-period`, `savings-month` | the goal widgets |
 | `leetcode-stats.py` | Public LeetCode profile and the daily challenge; 30-minute cache. | `get` or `fetch`, `[username]` | `DesktopLeetcodeWidget` |
+| `macros.py` | Calories and macros per day, in `~/.local/share/desktop-widgets/macros.json`. | `get`, `add <kcal> <protein> <carbs> <fat>`, `undo`, `goal <kcal> <protein> <carbs> <fat>`, `goal off` | `DesktopMacrosWidget` |
 | `peripherals-status.py` | Detects the external monitor, mouse and the Terport TR69N keyboard, and reads the keyboard's LED configuration (read-only). | | `DesktopSetupWidget` |
 | `spectrum.py` | 24-band stereo spectrum from `pw-record` for the media visualiser. Needs `numpy`. | | `MediaWidget`, `DesktopMediaWidget` |
 | `stocks-feed.py` | Stocks (Yahoo Finance chart API), crypto (Coinbase Exchange) and FX (frankfurter.app), no API key. | | `DesktopStocksWidget` |
@@ -181,6 +184,11 @@ python3 -m unittest discover -s .config/quickshell/scripts/tests -t .config/quic
 | `tests/test_ci_status.py` | Remote URL parsing, run states, sorting, cache and error handling. |
 | `tests/test_deploy_status.py` | Site states, offline handling, notifications, config file, Azure host discovery. |
 | `tests/test_health_status.py` | Parsing of each check, failure isolation, ordering, notifications. |
+| `tests/test_goals.py`, `tests/test_macros.py` | Streaks, savings, daily totals, targets, rejected input, private files. |
+| `tests/test_reminders.py` | `hypr-reminders`: recurrence, Google Calendar format, two-way sync against a fake calendar. |
+| `tests/test_wallpaper.py` | `hypr-wallpaper`: when hyprpaper swaps, every monitor, the restart fallback. |
+| `tests/test_repo.py` | Quotes and signatures, widget gallery and catalog, icons, script paths, executable bits. |
+| `../components/tests/tst_logic.qml` | `DayClock.js`, `ReminderUtils.js` and `PomodoroLogic.js`, with `qmltestrunner`. |
 | `tests/test_photo_hiding.py` | Hide, restore last, restore all; image files are never deleted. |
 
 ## Conventions

@@ -86,6 +86,12 @@ The Python helpers of the shell have unit tests:
 python3 -m unittest discover -s .config/quickshell/scripts/tests -t .config/quickshell/scripts/tests
 ```
 
+The JavaScript of the widgets has its own:
+
+```bash
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input .config/quickshell/components/tests
+```
+
 ## Documentation
 
 When a script, bind, widget or setting changes, update the page that lists it:
