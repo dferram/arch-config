@@ -563,8 +563,17 @@ PanelWindow {
                 readonly property int lifeDurationMs: 5500
 
                 width: notifCol.width
-                implicitHeight: Math.max(68, contentRow.implicitHeight + 20)
+                implicitHeight: Math.max(48, contentRow.implicitHeight + 20)
                 height: implicitHeight
+                Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+                readonly property bool hovered: cardHover.hovered || closeMouse.containsMouse
+                onHoveredChanged: {
+                    if (hovered) expireTimer.stop();
+                    else if (!cardDismissAnim.running) expireTimer.restart();
+                }
+
+                HoverHandler { id: cardHover }
 
                 opacity: 0.0
                 scale: 0.95
@@ -572,7 +581,7 @@ PanelWindow {
 
                 Component.onCompleted: {
                     notifEntrance.start();
-                    expireTimer.start();
+                    if (!card.hovered) expireTimer.start();
                 }
 
                 Component.onDestruction: {
@@ -634,7 +643,6 @@ PanelWindow {
                             primary: isOff ? "#94a3b8" : "#a855f7",
                             secondary: isOff ? "#64748b" : "#7c3aed",
                             accent: isOff ? "#cbd5e1" : "#c084fc",
-                            label: isOff ? "NO MOLESTAR: DESACTIVADO" : "NO MOLESTAR: ACTIVADO",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -646,7 +654,6 @@ PanelWindow {
                             primary: "#0082fc",    // Official Bluetooth Blue
                             secondary: "#0055cc",  // Deep Bluetooth Blue
                             accent: "#60a5fa",     // Bright Blue Glow
-                            label: "BLUETOOTH",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -659,7 +666,6 @@ PanelWindow {
                             primary: "#30d158",    // Apple Emerald
                             secondary: "#28b84d",  // Deep Emerald
                             accent: "#34d399",     // Mint Glow
-                            label: "POWER",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -672,13 +678,10 @@ PanelWindow {
                         (lowerApp.includes("power") && (lowerSum.includes("battery") || lowerSum.includes("power saver")))) {
                         let isCritical = lowerSum.includes("critical") || lowerSum.includes("crític") ||
                                          lowerSum.includes("5%") || lowerIcon.includes("empty") || card.urgency === 2;
-                        let isLow = lowerSum.includes("low") || lowerSum.includes("baja") ||
-                                    lowerSum.includes("10%") || lowerSum.includes("15%") || lowerIcon.includes("caution");
                         return {
                             primary: isCritical ? "#ff3b30" : "#ff9f0a",
                             secondary: isCritical ? "#e22b31" : "#ea580c",
                             accent: isCritical ? "#ff787d" : "#fb923c",
-                            label: isCritical ? "CRITICAL BATTERY" : (isLow ? "LOW BATTERY" : "BATTERY"),
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -691,7 +694,6 @@ PanelWindow {
                             primary: "#f59e0b",    // Amber warning
                             secondary: "#d97706",  // Deep amber
                             accent: "#fbbf24",     // Amber glow
-                            label: (lowerSum.includes("connected") || lowerApp.includes("headphone")) ? "HEADPHONES" : "HEARING SAFETY",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -709,7 +711,6 @@ PanelWindow {
                                 primary: "#ff2d55",
                                 secondary: "#e11d48",
                                 accent: "#f43f5e",
-                                label: "REMINDERS • SARA",
                                 isAntigravity: false,
                                 isNightLight: false
                             };
@@ -720,7 +721,6 @@ PanelWindow {
                                 primary: "#10b981",
                                 secondary: "#059669",
                                 accent: "#34d399",
-                                label: "REMINDERS • MARVEL",
                                 isAntigravity: false,
                                 isNightLight: false
                             };
@@ -731,7 +731,6 @@ PanelWindow {
                                 primary: "#E10600",
                                 secondary: "#b80500",
                                 accent: "#ff3b30",
-                                label: "REMINDERS • F1",
                                 isAntigravity: false,
                                 isNightLight: false,
                                 isF1: true
@@ -743,7 +742,6 @@ PanelWindow {
                                 primary: "#1d428a",
                                 secondary: "#c9082a",
                                 accent: "#4a7ad4",
-                                label: "REMINDERS • NBA",
                                 isAntigravity: false,
                                 isNightLight: false,
                                 isNba: true
@@ -755,7 +753,6 @@ PanelWindow {
                                 primary: "#0067fe",
                                 secondary: "#0052fe",
                                 accent: "#60a5fa",
-                                label: "REMINDERS • COLGATE",
                                 isAntigravity: false,
                                 isNightLight: false
                             };
@@ -766,7 +763,6 @@ PanelWindow {
                                 primary: "#ec4899",
                                 secondary: "#db2777",
                                 accent: "#f472b6",
-                                label: "REMINDERS • BIRTHDAY",
                                 isAntigravity: false,
                                 isNightLight: false
                             };
@@ -777,7 +773,6 @@ PanelWindow {
                                 primary: "#22c55e",
                                 secondary: "#16a34a",
                                 accent: "#4ade80",
-                                label: "REMINDERS • FRIENDS",
                                 isAntigravity: false,
                                 isNightLight: false
                             };
@@ -788,7 +783,6 @@ PanelWindow {
                                 primary: "#f97316",
                                 secondary: "#ea580c",
                                 accent: "#fb923c",
-                                label: "REMINDERS • PERSONAL",
                                 isAntigravity: false,
                                 isNightLight: false
                             };
@@ -799,7 +793,6 @@ PanelWindow {
                                 primary: "#14b8a6",
                                 secondary: "#0d9488",
                                 accent: "#2dd4bf",
-                                label: "REMINDERS • PROJECTS",
                                 isAntigravity: false,
                                 isNightLight: false
                             };
@@ -810,7 +803,6 @@ PanelWindow {
                                 primary: "#84cc16",
                                 secondary: "#65a30d",
                                 accent: "#a3e635",
-                                label: "REMINDERS • FREE LANCE",
                                 isAntigravity: false,
                                 isNightLight: false
                             };
@@ -821,7 +813,6 @@ PanelWindow {
                                 primary: "#a855f7",
                                 secondary: "#9333ea",
                                 accent: "#c084fc",
-                                label: "REMINDERS • SCHOOL",
                                 isAntigravity: false,
                                 isNightLight: false
                             };
@@ -832,7 +823,6 @@ PanelWindow {
                                 primary: "#8b5cf6",
                                 secondary: "#7c3aed",
                                 accent: "#a78bfa",
-                                label: "REMINDERS • WORKSHOPS",
                                 isAntigravity: false,
                                 isNightLight: false
                             };
@@ -843,7 +833,6 @@ PanelWindow {
                                 primary: "#f59e0b",
                                 secondary: "#d97706",
                                 accent: "#fbbf24",
-                                label: "REMINDERS • COMMUNITY",
                                 isAntigravity: false,
                                 isNightLight: false
                             };
@@ -854,7 +843,6 @@ PanelWindow {
                                 primary: "#d98a3c",
                                 secondary: "#b45309",
                                 accent: "#f5b971",
-                                label: "REMINDERS • BEAN",
                                 isAntigravity: false,
                                 isNightLight: false
                             };
@@ -864,7 +852,6 @@ PanelWindow {
                             primary: "#06b6d4",
                             secondary: "#3b82f6",
                             accent: "#a855f7",
-                            label: "REMINDERS",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -877,7 +864,6 @@ PanelWindow {
                             primary: "#ffffff",    // Specular White
                             secondary: "#e2e8f0",  // Crisp Platinum
                             accent: "#94a3b8",     // Slate Glow
-                            label: "DEVIN",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -889,7 +875,6 @@ PanelWindow {
                             primary: "#4285f4",    // Antigravity Blue
                             secondary: "#34a853",  // Antigravity Green
                             accent: "#ea4335",     // Antigravity Coral Red
-                            label: "ANTIGRAVITY",
                             isAntigravity: true,
                             isNightLight: false
                         };
@@ -901,7 +886,6 @@ PanelWindow {
                             primary: "#10a37f",    // OpenAI Emerald
                             secondary: "#1a7f64",  // Deep Teal
                             accent: "#2dd4bf",     // Mint Glow
-                            label: ctx.includes("codex") ? "OPENAI CODEX" : "CHATGPT",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -913,7 +897,6 @@ PanelWindow {
                             primary: "#da7756",    // Claude Terracotta
                             secondary: "#c15f3e",  // Deep Rust
                             accent: "#f4a261",     // Warm Amber Glow
-                            label: "CLAUDE",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -925,7 +908,6 @@ PanelWindow {
                             primary: "#a5b4fc",    // Indigo Glow
                             secondary: "#818cf8",  // Iris
                             accent: "#67e8f9",     // Cyan Spark
-                            label: "DECK",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -937,7 +919,6 @@ PanelWindow {
                             primary: "#e4e4e7",    // Zinc Ink
                             secondary: "#a1a1aa",  // Mid Zinc
                             accent: "#71717a",     // Graphite Glow
-                            label: "OPENCODE",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -949,7 +930,6 @@ PanelWindow {
                             primary: "#4e82ee",    // Sparkle Blue
                             secondary: "#9b72cf",  // Celestial Lilac
                             accent: "#ba9efc",     // Violet Glow
-                            label: "GEMINI",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -963,7 +943,6 @@ PanelWindow {
                             primary: "#E10600",    // Official Formula 1 Racing Red
                             secondary: "#b80500",  // Deep Crimson
                             accent: "#ff3b30",     // Speed Carmine Glow
-                            label: "FORMULA 1",
                             isAntigravity: false,
                             isNightLight: false,
                             isF1: true
@@ -977,7 +956,6 @@ PanelWindow {
                             primary: "#25D366",    // WhatsApp Emerald Green
                             secondary: "#128C7E",  // Deep Teal Green
                             accent: "#34D399",     // Mint Glow
-                            label: "WHATSAPP",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -989,7 +967,6 @@ PanelWindow {
                             primary: "#E1306C",    // Instagram Electric Rose
                             secondary: "#C13584",  // Instagram Royal Purple
                             accent: "#F77737",     // Instagram Warm Amber
-                            label: "INSTAGRAM",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1001,7 +978,6 @@ PanelWindow {
                             primary: "#0a66c2",    // LinkedIn Blue
                             secondary: "#004182",  // Deep Navy
                             accent: "#38bdf8",     // Sky Glow
-                            label: "LINKEDIN",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1014,7 +990,6 @@ PanelWindow {
                             primary: "#ea4335",    // Gmail Red
                             secondary: "#c5221f",  // Deep Crimson
                             accent: "#f87171",     // Coral Glow
-                            label: "GMAIL",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1026,7 +1001,6 @@ PanelWindow {
                             primary: "#0f9d58",    // Classroom Green
                             secondary: "#137333",  // Forest Green
                             accent: "#f4b400",     // Warm Gold
-                            label: "GOOGLE CLASSROOM",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1038,7 +1012,6 @@ PanelWindow {
                             primary: "#4285f4",    // Google Blue
                             secondary: "#1a73e8",  // Royal Blue
                             accent: "#93c5fd",     // Sky Glow
-                            label: "GOOGLE DOCS",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1050,7 +1023,6 @@ PanelWindow {
                             primary: "#0f9d58",    // Drive Green
                             secondary: "#4285f4",  // Drive Blue
                             accent: "#f4b400",     // Drive Yellow
-                            label: "GOOGLE DRIVE",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1063,7 +1035,6 @@ PanelWindow {
                             primary: "#1db954",    // Spotify Green
                             secondary: "#168a3e",  // Dark Green
                             accent: "#10b981",     // Emerald Glow
-                            label: "SPOTIFY",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1075,7 +1046,6 @@ PanelWindow {
                             primary: "#ff0000",    // YouTube Red
                             secondary: "#cc0000",  // Deep Crimson
                             accent: "#ff4d4d",     // Red Glow
-                            label: "YOUTUBE",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1088,7 +1058,6 @@ PanelWindow {
                             primary: "#f0f6fc",    // Pearl White
                             secondary: "#8b949e",  // Slate Silver
                             accent: "#58a6ff",     // GitHub Blue
-                            label: "GITHUB",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1100,7 +1069,6 @@ PanelWindow {
                             primary: "#1d99f3",    // KDE Blue
                             secondary: "#0d6efd",  // Electric Blue
                             accent: "#60a5fa",     // Soft Sky
-                            label: "FILES",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1112,7 +1080,6 @@ PanelWindow {
                             primary: "#1767d1",    // Chromium Blue
                             secondary: "#679ef5",  // Sky Cyan
                             accent: "#afccf9",     // Ice Glow
-                            label: "CHROMIUM",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1124,7 +1091,6 @@ PanelWindow {
                             primary: "#1793d1",    // Arch Cyan
                             secondary: "#0f6c9c",  // Deep Arch Blue
                             accent: "#38bdf8",     // Sky Blue Glow
-                            label: lowerApp.includes("hypr") ? "HYPRLAND" : "ARCH LINUX",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1137,7 +1103,6 @@ PanelWindow {
                             primary: "#ff3b30",    // Apple Coral Red
                             secondary: "#e22b31",  // Deep Carmine
                             accent: "#ff787d",     // Red glow
-                            label: (appName && appName.length > 0) ? appName.toUpperCase() : "SYSTEM",
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1148,7 +1113,6 @@ PanelWindow {
                         primary: theme.blue,
                         secondary: theme.blueLight,
                         accent: theme.blueDeep,
-                        label: (appName ? appName.toUpperCase() : "NOTIFICATION"),
                         isAntigravity: false,
                         isNightLight: false
                     };
@@ -1617,15 +1581,22 @@ PanelWindow {
 
                     RowLayout {
                         id: contentRow
-                        anchors.fill: parent
-                        anchors.margins: 10
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        // cardInner is inset 1.5: this keeps 10 px from the card edge
+                        anchors.margins: 8.5
                         spacing: 10
+
+                        readonly property real headHeight: Math.max(28, headline.implicitHeight)
 
                         // App Icon / Logo Container (Uniform compact iOS 6 squircle)
                         Rectangle {
                             id: notifIconBox
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 28
+                            Layout.alignment: Qt.AlignTop
+                            Layout.topMargin: (contentRow.headHeight - 28) / 2
                             radius: 7
                             clip: true
                             color: (card.palette && card.palette.isF1)
@@ -1694,66 +1665,19 @@ PanelWindow {
                         // Text Content
                         ColumnLayout {
                             Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignTop
                             spacing: 2
 
-                            RowLayout {
-                                Layout.fillWidth: true
-
-                                Text {
-                                    text: card.palette.label
-                                    color: card.palette.primary
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 10
-                                    font.weight: Font.DemiBold
-                                    font.letterSpacing: 0.4
-                                }
-
-                                Item { Layout.fillWidth: true }
-
-                                Text {
-                                    text: card.timeStr || Qt.formatTime(new Date(), "HH:mm")
-                                    color: theme.textDim
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 9
-                                }
-
-                                // Discreet close button
-                                Rectangle {
-                                    width: 16
-                                    height: 16
-                                    radius: 8
-                                    color: closeMouse.containsMouse ? theme.surfaceActive : "transparent"
-                                    scale: closeMouse.pressed ? 0.88 : (closeMouse.containsMouse ? 1.15 : 1.0)
-                                    Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
-                                    Behavior on color { ColorAnimation { duration: 150 } }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "×"
-                                        color: closeMouse.containsMouse ? theme.text : theme.textDim
-                                        font.pixelSize: 13
-                                        anchors.verticalCenterOffset: -1
-                                    }
-
-                                    MouseArea {
-                                        id: closeMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            card.dismissCard();
-                                        }
-                                    }
-                                }
-                            }
-
                             Text {
-                                text: card.summary
+                                id: headline
+                                text: card.summary || card.bodyText
                                 color: theme.text
                                 font.family: theme.fontFamily
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
                                 Layout.fillWidth: true
+                                Layout.preferredHeight: contentRow.headHeight
+                                verticalAlignment: Text.AlignVCenter
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
@@ -1763,12 +1687,52 @@ PanelWindow {
                                 text: card.bodyText
                                 color: theme.textMuted
                                 font.family: theme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 Layout.fillWidth: true
                                 wrapMode: Text.Wrap
-                                maximumLineCount: 2
+                                maximumLineCount: 4
                                 elide: Text.ElideRight
-                                visible: card.bodyText !== ""
+                                visible: card.hovered && card.summary !== "" && card.bodyText !== ""
+                            }
+                        }
+
+                        Text {
+                            text: card.timeStr || Qt.formatTime(new Date(), "HH:mm")
+                            color: theme.textDim
+                            font.family: theme.fontFamily
+                            font.pixelSize: 11
+                            Layout.alignment: Qt.AlignTop
+                            Layout.topMargin: (contentRow.headHeight - implicitHeight) / 2
+                        }
+
+                        // Discreet close button
+                        Rectangle {
+                            Layout.preferredWidth: 16
+                            Layout.preferredHeight: 16
+                            Layout.alignment: Qt.AlignTop
+                            Layout.topMargin: (contentRow.headHeight - 16) / 2
+                            radius: 8
+                            color: closeMouse.containsMouse ? theme.surfaceActive : "transparent"
+                            scale: closeMouse.pressed ? 0.88 : (closeMouse.containsMouse ? 1.15 : 1.0)
+                            Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+                            Behavior on color { ColorAnimation { duration: 150 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "×"
+                                color: closeMouse.containsMouse ? theme.text : theme.textDim
+                                font.pixelSize: 13
+                                anchors.verticalCenterOffset: -1
+                            }
+
+                            MouseArea {
+                                id: closeMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    card.dismissCard();
+                                }
                             }
                         }
                     }

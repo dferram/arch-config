@@ -18,12 +18,16 @@ def notify_idle(payload: dict) -> None:
 
     title = f"Antigravity • {proj}" if proj else "Antigravity"
     error = (payload.get("error") or "").strip()
-    reason = payload.get("terminationReason") or ""
+    reason = str(payload.get("terminationReason") or "").lower()
+    if reason == "user_canceled":
+        return
     if error:
+        title += " failed"
         body = f"Error: {error[:100]}"
         urgency = "critical"
-    elif reason == "max_steps_exceeded":
-        body = "Step limit reached"
+    elif reason.startswith("max_"):
+        title += " stopped"
+        body = "Limit reached"
         urgency = "normal"
     else:
         body = "Response ready"

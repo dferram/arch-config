@@ -119,11 +119,12 @@ def handle_hook_agent(app_name: str, display_name: str, event: str, payload: dic
     if event == "stop" and payload.get("stop_hook_active"):
         return
 
-    proj = _project_label(payload.get("cwd"))
+    project = os.environ.get("DEVIN_PROJECT_DIR") if app_name == "Devin" else None
+    proj = _project_label(project or payload.get("cwd") or os.getcwd())
     suffix = f" • {proj}" if proj else ""
 
     if event == "notification":
-        title = payload.get("title") or f"{display_name}{suffix}"
+        title = payload.get("title") or f"{display_name}{suffix} needs you"
         msg = payload.get("message") or "Waiting for your confirmation or response"
         send_notification(app_name, title, msg, urgency="normal")
     else:
@@ -136,7 +137,7 @@ def handle_codex(raw_arg: str) -> None:
     except Exception:
         payload = {}
 
-    proj = _project_label(payload.get("cwd"))
+    proj = _project_label(payload.get("cwd") or os.getcwd())
     suffix = f" • {proj}" if proj else ""
     event_type = payload.get("type", "agent-turn-complete")
     last_msg = (payload.get("last-assistant-message") or "").strip().replace("\n", " ")
@@ -144,7 +145,7 @@ def handle_codex(raw_arg: str) -> None:
         last_msg = last_msg[:107] + "..."
 
     if event_type == "approval-requested":
-        send_notification("Codex", f"Codex{suffix}", last_msg or "Approval required", urgency="normal")
+        send_notification("Codex", f"Codex{suffix} needs you", last_msg or "Approval required", urgency="normal")
     else:
         send_notification("Codex", f"Codex{suffix}", last_msg or "Response ready", urgency="normal")
 

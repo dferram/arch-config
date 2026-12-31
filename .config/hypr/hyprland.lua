@@ -597,6 +597,11 @@ hl.layer_rule({
     blur_popups = true,
 })
 hl.layer_rule({
+    match = { namespace = "quickshell-notifications" },
+    blur  = true,
+    ignore_alpha = 0.2,
+})
+hl.layer_rule({
     match = { namespace = "quickshell:launcher" },
     blur  = true,
 })
