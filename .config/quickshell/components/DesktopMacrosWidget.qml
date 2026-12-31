@@ -96,13 +96,13 @@ GoalsCard {
             }
         }
 
-        // Eaten, left and target; only the first one until there is a target
+        // Calories eaten, left and target; only the first one until there is a target
         Repeater {
             model: root.goal ? [
-                { value: root.total.kcal, label: "Eaten", at: 0.17, size: 22 },
+                { value: root.total.kcal, label: "Kcal", at: 0.17, size: 22 },
                 { value: Math.abs(root.remaining), label: root.remaining < 0 ? "Over" : "Remaining", at: 0.5, size: 30 },
                 { value: root.goal.kcal, label: "Goal", at: 0.83, size: 22 }
-            ] : [{ value: root.total.kcal, label: "Eaten", at: 0.5, size: 30 }]
+            ] : [{ value: root.total.kcal, label: "Kcal", at: 0.5, size: 30 }]
 
             delegate: Column {
                 id: figure
