@@ -3,7 +3,8 @@ import Quickshell.Io
 import "../theme"
 import "DayClock.js" as DayClock
 
-// What should I be doing? The current work, tech or workout block of the calendar, and what follows.
+// What should I be doing? The current work, tech or workout block of the calendar, and what
+// follows. From bedtime to waking up it is time to sleep, and what follows is the morning.
 GoalsCard {
     id: root
 
@@ -20,16 +21,34 @@ GoalsCard {
     property bool loaded: false
     readonly property int nowSecs: DayClock.secondsOf(now)
     // Of two blocks at once, the one that started last
-    readonly property var current: blocks.filter(b => start(b) <= nowSecs && nowSecs < end(b)).pop() || null
-    readonly property var next: blocks.find(b => start(b) > nowSecs) || null
+    readonly property var current: asleep ? null : blocks.filter(b => start(b) <= nowSecs && nowSecs < end(b)).pop() || null
+    readonly property var next: blocks.find(b => bedtime || start(b) > nowSecs) || null
     readonly property int until: {
+        if (asleep) return DayClock.secs(cutoff.time);
         let ends = [];
         if (current) ends.push(end(current));
         if (next) ends.push(start(next));
         return ends.length > 0 ? Math.min(...ends) : -1;
     }
-    readonly property var phone: goals.status ? goals.status.evening.find(e => e.icon === "phone") || null : null
+    // The next of phone off, bed and waking up
+    readonly property var cutoffs: goals.status ? goals.status.evening.filter(e => ["wake", "phone", "bed"].includes(e.icon)) : []
+    readonly property var cutoff: cutoffs.find(e => DayClock.secs(e.time) > nowSecs) || cutoffs[0] || null
+    readonly property bool asleep: !!cutoff && cutoff.icon === "wake"
+    readonly property bool bedtime: asleep && nowSecs > DayClock.secs(cutoff.time)    // asleep, before midnight
+    readonly property color purple: isLight ? "#7440b8" : "#b48cf2"
     readonly property color yellow: isLight ? "#a16207" : "#ffd043"
+
+    onBedtimeChanged: {
+        blocks = [];
+        fetch();
+    }
+    function fetch() {
+        const day = new Date();
+        if (bedtime) day.setDate(day.getDate() + 1);
+        agenda.running = false;
+        agenda.command = [Paths.bin + "hypr-reminders", "list", "--date", Qt.formatDate(day, "yyyy-MM-dd")];
+        agenda.running = true;
+    }
 
     function start(e) { return DayClock.secs(e.time); }
     function end(e) { return start(e) + (e.duration_min || 60) * 60; }
@@ -45,6 +64,7 @@ GoalsCard {
         id: agenda
         stdout: StdioCollector {
             onStreamFinished: {
+                if (text === "") return;    // stopped by a newer fetch
                 try {
                     root.blocks = JSON.parse(text).filter(e => !e.all_day && !e.done && e.time && root.isShown(e))
                         .sort((a, b) => root.start(a) - root.start(b));
@@ -61,11 +81,7 @@ GoalsCard {
         repeat: true
         triggeredOnStart: true
         running: root.isLive
-        onTriggered: {
-            if (agenda.running) return;
-            agenda.command = [Paths.bin + "hypr-reminders", "list", "--date", Qt.formatDate(new Date(), "yyyy-MM-dd")];
-            agenda.running = true;
-        }
+        onTriggered: root.fetch()
     }
 
     Timer {
@@ -83,7 +99,7 @@ GoalsCard {
         card: root
 
         Repeater {
-            model: root.phone ? 2 : 1
+            model: root.cutoff ? 2 : 1
             delegate: Rectangle {
                 required property int index
                 x: 1
@@ -137,9 +153,18 @@ GoalsCard {
                 logo: root.current ? root.current.logo || "" : ""
             }
             Text {
+                id: moon
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - (icon.visible ? icon.width + parent.spacing : 0)
-                text: root.current ? root.current.title : "Free time"
+                visible: root.asleep
+                text: "󰖔"
+                color: root.purple
+                font.family: "GeistMono Nerd Font Propo"
+                font.pixelSize: 30
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - (moon.visible ? moon.width + parent.spacing : 0) - (icon.visible ? icon.width + parent.spacing : 0)
+                text: root.asleep ? "Sleeping" : (root.current ? root.current.title : "Free time")
                 color: root.ink
                 font.family: root.fontFamily
                 font.pixelSize: root.isRetro ? 28 : 32
@@ -165,7 +190,7 @@ GoalsCard {
             }
             Text {
                 width: rows.parent.width - 130
-                text: root.next ? root.next.title : "Nothing else today"
+                text: root.next ? root.next.title : (root.asleep ? "Nothing planned" : "Nothing else today")
                 color: root.ink
                 font.family: root.fontFamily
                 font.pixelSize: 16
@@ -173,16 +198,16 @@ GoalsCard {
                 elide: Text.ElideRight
             }
             Text {
-                visible: root.phone !== null
-                text: "Phone off in"
+                visible: root.cutoff !== null
+                text: root.cutoff ? (root.cutoff.icon === "bed" ? "Bedtime" : root.cutoff.name) + " in" : ""
                 color: root.inkMuted
                 font.family: root.fontFamily
                 font.pixelSize: 16
             }
             Text {
-                visible: root.phone !== null
-                text: root.phone ? DayClock.clock(DayClock.until(root.phone.time, root.nowSecs)) : ""
-                color: root.yellow
+                visible: root.cutoff !== null
+                text: root.cutoff ? DayClock.clock(DayClock.until(root.cutoff.time, root.nowSecs)) : ""
+                color: root.asleep ? root.purple : root.yellow
                 font.family: root.fontFamily
                 font.pixelSize: 16
                 font.weight: Font.DemiBold

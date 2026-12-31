@@ -45,6 +45,7 @@ DEFAULTS = {
     "plan": ["Upper A", "Basketball", "Cindy", "Basketball", "Upper B", "Lower", "Basketball"],
     "optional": [6],  # days of the plan that are fine to skip, Monday is 0
     "evening": [
+        {"time": "06:00", "name": "Wake up", "icon": "wake"},
         {"time": "19:00", "name": "Stop working", "icon": "work"},
         {"time": "20:00", "name": "Be present", "icon": "heart"},
         {"time": "21:30", "name": "Phone off", "note": "read", "icon": "phone"},

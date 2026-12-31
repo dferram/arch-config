@@ -211,7 +211,7 @@ GoalsCard {
                         height: 38
                         verticalAlignment: Text.AlignVCenter
                         text: cell.done ? "󰄬" : root.iconOf(cell.session)
-                        color: root.isRetro && cell.isToday ? "#ffffff" : (cell.session === "Rest" ? root.inkMuted : cell.tint)
+                        color: root.isRetro && cell.isToday ? "#ffffff" : (cell.done ? cell.tint : (cell.isToday ? root.ink : root.inkMuted))
                         opacity: cell.done || cell.isToday || (cell.index > root.weekday && cell.session !== "Rest" && !cell.optional) ? 1 : 0.4
                         font.family: root.iconFont
                         font.pixelSize: cell.session === "Rest" ? 22 : 30

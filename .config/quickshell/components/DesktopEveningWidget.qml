@@ -2,14 +2,14 @@ import QtQuick
 import QtQuick.Shapes
 import "DayClock.js" as DayClock
 
-// Countdown to the next step of the evening, over the steps themselves:
+// Countdown to the next step of the day, over the steps themselves:
 // a ring in Glass, an iPod-style timer over a grouped table in Retro.
 GoalsCard {
     id: root
 
     implicitWidth: 460
     implicitHeight: 438
-    retroTitle: next ? next.name + " in" : ""
+    retroTitle: next ? (asleep ? "Sleeping" : next.name + " in") : ""
 
     property var now: new Date()
     readonly property var steps: goals.status ? goals.status.evening : []
@@ -25,7 +25,15 @@ GoalsCard {
     }
     readonly property real progress: 1 - Math.min(1, remaining / span)
     readonly property color amber: isLight ? "#b45309" : "#ffa94d"
-    readonly property var icons: ({ "work": "󰌢", "phone": "󰄜", "bed": "󰋣", "heart": "󰋑" })
+    // From bed to waking up
+    readonly property bool asleep: !!next && next.icon === "wake"
+    readonly property color tint: asleep ? purple : (next ? tintOf(next.icon) : amber)
+    readonly property color purple: isLight ? "#7440b8" : "#b48cf2"
+    readonly property var tints: isLight
+        ? { "wake": "#a16207", "work": amber, "heart": "#be2f5b", "phone": "#2563ab", "bed": purple }
+        : { "wake": "#ffd043", "work": amber, "heart": "#ff7a9c", "phone": "#5ab8f5", "bed": purple }
+    function tintOf(icon) { return tints[icon] || amber; }
+    readonly property var icons: ({ "wake": "󰖙", "sleep": "󰖔", "work": "󰌢", "phone": "󰄜", "bed": "󰋣", "heart": "󰋑" })
 
     GoalsData {
         id: goals
@@ -60,7 +68,7 @@ GoalsCard {
             }
             ShapePath {
                 strokeWidth: 10
-                strokeColor: root.amber
+                strokeColor: root.tint
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
                 PathAngleArc { centerX: 125; centerY: 125; radiusX: 118; radiusY: 118; startAngle: -90; sweepAngle: Math.max(0.1, 360 * root.progress) }
@@ -73,8 +81,8 @@ GoalsCard {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: root.next ? root.icons[root.next.icon] || "" : ""
-                color: root.amber
+                text: root.next ? root.icons[root.asleep ? "sleep" : root.next.icon] || "" : ""
+                color: root.ink
                 font.family: "GeistMono Nerd Font Propo"
                 font.pixelSize: 26
             }
@@ -89,7 +97,7 @@ GoalsCard {
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: root.next ? root.next.name : ""
+                text: root.next ? (root.asleep ? "Sleeping" : root.next.name) : ""
                 color: root.inkMuted
                 font.family: root.fontFamily
                 font.pixelSize: 16
@@ -125,7 +133,7 @@ GoalsCard {
             height: 18
             isRetro: true
             isLight: root.isLight
-            level: 1
+            tint: root.isLight ? root.tint : Qt.darker(root.tint, 1.15)
             value: root.progress * 100
         }
     }
@@ -157,7 +165,7 @@ GoalsCard {
                     visible: row.isNext
                     anchors.fill: parent
                     card: root
-                    fill: "#4c74ab"
+                    fill: Qt.darker(root.tint, root.isLight ? 1 : 1.7)
                     radius: 0
                     topLeftRadius: row.index === 0 ? table.radius : 0
                     topRightRadius: topLeftRadius
@@ -228,14 +236,14 @@ GoalsCard {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.icons[step.modelData.icon] || ""
-                    color: step.isNext ? root.amber : root.inkMuted
+                    color: step.isNext ? root.ink : root.inkMuted
                     font.family: "GeistMono Nerd Font Propo"
                     font.pixelSize: 24
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: step.modelData.time
-                    color: root.ink
+                    color: step.isNext ? root.ink : root.inkMuted
                     font.family: root.fontFamily
                     font.pixelSize: 17
                     font.weight: Font.DemiBold
