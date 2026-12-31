@@ -146,7 +146,7 @@ The shell runs these with `python3` and reads JSON from stdout.
 | `github-contributions.py` | Contribution calendar for a year, cached. | `get` or `fetch`, `[username] [year]` | `DesktopGithubWidget`, clock popup GitHub page |
 | `goals.py` | Habit log, weekly plan, evening steps and savings, in `~/.local/share/desktop-widgets/goals.json`. | `get`, `sync`, `toggle`, `toggle-month`, `savings-set`, `savings-period`, `savings-month` | the goal widgets |
 | `leetcode-stats.py` | Public LeetCode profile and the daily challenge; 30-minute cache. | `get` or `fetch`, `[username]` | `DesktopLeetcodeWidget` |
-| `macros.py` | Calories and macros per day, in `~/.local/share/desktop-widgets/macros.json`. | `get`, `add <kcal> <protein> <carbs> <fat>`, `undo`, `goal <kcal> <protein> <carbs> <fat>`, `goal off` | `DesktopMacrosWidget` |
+| `macros.py` | Calories and macros per day, in `~/.local/share/desktop-widgets/macros.json`. | `get`, `set <date> <kcal> <protein> <carbs> <fat>`, `add <kcal> <protein> <carbs> <fat>`, `goal <kcal> <protein> <carbs> <fat>`, `goal off` | `DesktopMacrosWidget` |
 | `peripherals-status.py` | Detects the external monitor, mouse and the Terport TR69N keyboard, and reads the keyboard's LED configuration (read-only). | | `DesktopSetupWidget` |
 | `spectrum.py` | 24-band stereo spectrum from `pw-record` for the media visualiser. Needs `numpy`. | | `MediaWidget`, `DesktopMediaWidget` |
 | `stocks-feed.py` | Stocks (Yahoo Finance chart API), crypto (Coinbase Exchange) and FX (frankfurter.app), no API key. | | `DesktopStocksWidget` |

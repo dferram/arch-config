@@ -186,11 +186,11 @@ the default span in the gallery (columns × rows).
 | `agenda` | Today Agenda | `DesktopAgendaWidget.qml` | 1×1 | `hypr-reminders list --date <day>`, every minute. |
 | `habits` | Habits | `DesktopHabitsWidget.qml` | 2×1 | `scripts/goals.py`. A tile per daily habit with its streak and the days of this week; a click logs today or takes it back. Accepted LeetCode problems are logged on their own, every 30 minutes. |
 | `workouts` | Workouts | `DesktopWorkoutsWidget.qml` | 2×1 | Today's session and the week. Each day takes the `Sport` or basketball event of the calendar, or else `plan` in `goals.json`; the days in `optional` show dimmed. The check logs today through `scripts/goals.py`; a click on an earlier day logs that one. |
-| `evening` | Wind Down | `DesktopEveningWidget.qml` | 2×2 | Countdown to the next step in `evening` of `goals.json`. |
-| `blocks` | Time Blocks | `DesktopBlocksWidget.qml` | 2×1 | `hypr-reminders list --date <today>`, every minute: the current work, tech or workout block, the next one and the phone cutoff. |
+| `evening` | Wind Down | `DesktopEveningWidget.qml` | 2×2 | Countdown to the next step in `evening` of `goals.json`, each with its colour; purple `Sleeping` from bed to waking up. |
+| `blocks` | Time Blocks | `DesktopBlocksWidget.qml` | 2×1 | `hypr-reminders list --date <today>`, every minute: the current work, tech or workout block, the next one and the time left to phone off, bed or waking up. While asleep it shows the first block of the morning. |
 | `savings` | Savings | `DesktopSavingsWidget.qml` | 2×1 | `scripts/goals.py`. Each month adds itself when it ends; a click on the figures hides the amounts. Set them with `goals.py savings-set`, `savings-period` and `savings-month`. |
-| `macros` | Macros | `DesktopMacrosWidget.qml` | 2×1 | `scripts/macros.py`. Calories left today, with bars for carbs, protein and fat. A click opens a form that adds to the day; without calories, they come from the grams, and a negative number corrects a mistake. Set the targets with `macros.py goal 2400 150 280 70` (calories, protein, carbs, fat). Kept in `~/.local/share/desktop-widgets/macros.json`. |
-| `quote` | Daily Quote | `DesktopQuoteWidget.qml` | 2×1 | `assets/quotes.json`, one per day in file order; a click shows the next. Signed with `assets/signatures/`. |
+| `macros` | Macros | `DesktopMacrosWidget.qml` | 2×1 | `scripts/macros.py`. Calories left today, with bars for carbs, protein and fat. A click opens the total of today to correct it; a box also takes a sum (`103+20`), and without calories they come from the grams. The chart icon opens the weeks; a click on a day opens that one. The day starts over at midnight. Set the targets with `macros.py goal 2400 150 280 70` (calories, protein, carbs, fat). Kept in `~/.local/share/desktop-widgets/macros.json`. |
+| `quote` | Daily Quote | `DesktopQuoteWidget.qml` | 2×1 | `assets/quotes.json`, one per day in file order; a click shows the next, which stays until tomorrow moves on from it (`~/.local/share/desktop-widgets/quote.json`). Signed with `assets/signatures/`. |
 | `agents` | AI Agents | `DesktopAgentWidget.qml` | 1×1 | `scripts/agent-status.py`, every 10 s. |
 | `deck_quota` | AI Usage | `DesktopDeckQuotaWidget.qml` | 1×1 | `scripts/ai-quota.py`, every minute. |
 | `doomsday` | Doomsday | `DesktopDoomsdayWidget.qml` | 2×1 | Countdown; date from `hypr-reminders list`, with a fallback date in the file. |
@@ -203,7 +203,7 @@ the default span in the gallery (columns × rows).
 | `stocks` | Markets | `DesktopStocksWidget.qml` | 2×1 | `scripts/stocks-feed.py`, every 5 minutes. |
 | `technews` | Tech & QRO | `DesktopTechQroWidget.qml` | 2×1 | `scripts/tech-qro-feed.py`, every 15 minutes. |
 
-The goal widgets share `GoalsCard.qml`, `GoalsCheck.qml`, `GoalsData.qml`, `GoalsNumberField.qml` and, in Retro, `GoalsGroup.qml` (the grouped card and its glossy pressed state). Their
+The goal widgets share `GoalsCard.qml`, `GoalsCheck.qml`, `GoalsData.qml`, `GoalsNumberField.qml`, `GoalsButton.qml`, `GoalsGlyph.qml` and, in Retro, `GoalsGroup.qml` (the grouped card and its glossy pressed state). Their
 habits, times, log and savings are in `~/.local/share/desktop-widgets/goals.json`, outside
 the repo. The log is per date and does not touch the reminders.
 

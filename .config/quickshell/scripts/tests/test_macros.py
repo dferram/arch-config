@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -25,31 +25,50 @@ class MacrosTest(unittest.TestCase):
             self.macros.main(list(args))
         return json.loads(out.getvalue())
 
-    def test_entries_add_up_and_undo_drops_the_last(self):
+    def on(self, day, *args):
+        with mock.patch.object(self.macros, "date", wraps=date) as clock:
+            clock.today.return_value = date.fromisoformat(day)
+            return self.run_command(*args)
+
+    def eaten(self, total):
+        return [total[k] for k in self.macros.FIELDS]
+
+    def test_entries_add_up(self):
         self.run_command("add", "180", "18", "", "6")
-        total = self.run_command("add", "500", "40", "60", "10.4")["total"]
-        self.assertEqual(total, {"kcal": 680, "protein": 58, "carbs": 60, "fat": 16})
-        self.assertEqual(self.run_command("undo")["total"]["kcal"], 180)
-        self.run_command("undo")
-        self.assertEqual(self.run_command("undo")["total"]["kcal"], 0)
+        self.assertEqual(self.eaten(self.run_command("add", "500", "40", "60", "10.4")["total"]), [680, 58, 60, 16])
+
+    def test_set_replaces_what_the_day_had(self):
+        self.on("2027-01-04", "add", "300", "20", "30", "10")
+        self.on("2027-01-04", "add", "700", "50", "60", "20")
+        self.assertEqual(self.eaten(self.on("2027-01-04", "set", "2027-01-04", "900", "65", "80", "30")["total"]), [900, 65, 80, 30])
+
+    def test_a_day_set_to_nothing_leaves_the_history(self):
+        self.on("2027-01-04", "add", "300", "20", "30", "10")
+        self.assertEqual(self.on("2027-01-04", "set", "2027-01-04", "", "", "", "0")["days"], {})
+
+    def test_the_day_starts_over_at_midnight_and_the_last_one_is_kept(self):
+        self.on("2027-01-04", "add", "300", "20", "30", "10")
+        result = self.on("2027-01-05", "get")
+        self.assertEqual(self.eaten(result["total"]), [0, 0, 0, 0])
+        self.assertEqual({d: t["kcal"] for d, t in result["days"].items()}, {"2027-01-04": 300})
+
+    def test_a_past_day_can_be_corrected(self):
+        self.on("2027-01-04", "add", "300", "20", "30", "10")
+        result = self.on("2027-01-05", "set", "2027-01-04", "400", "20", "30", "10")
+        self.assertEqual((result["days"]["2027-01-04"]["kcal"], result["total"]["kcal"]), (400, 0))
+
+    def test_estimated_calories_are_marked(self):
+        self.assertTrue(self.run_command("add", "", "10", "20", "5")["total"]["estimated"])
+        self.assertFalse(self.run_command("add", "200", "10", "20", "5")["total"]["estimated"])
 
     def test_calories_come_from_the_grams_only_when_left_empty(self):
         self.assertEqual(self.run_command("add", "", "10", "20", "5")["total"]["kcal"], 165)
         self.assertEqual(self.run_command("add", "0", "10", "0", "0")["total"]["kcal"], 165)
 
-    def test_a_negative_number_corrects_but_never_goes_below_zero(self):
-        self.run_command("add", "300", "20", "0", "0")
-        self.assertEqual(self.run_command("add", "-100", "-50", "", "")["total"], {"kcal": 200, "protein": 0, "carbs": 0, "fat": 0})
-
-    def test_each_day_starts_empty(self):
-        entry = dict(zip(self.macros.FIELDS, (300, 10, 50, 6)))
-        with self.macros.edit_state() as state:
-            state["log"][(date.today() - timedelta(days=1)).isoformat()] = [entry]
-        self.assertEqual(self.run_command("get")["total"]["kcal"], 0)
-
     def test_bad_input_writes_nothing(self):
         for args in (["add", "x", "1", "1", "1"], ["add", "nan", "1", "1", "1"], ["add", "100"], ["goal", "0", "1", "1", "1"],
-                     ["goal", "2000", "-1", "1", "1"], ["eat"]):
+                     ["goal", "2000", "-1", "1", "1"], ["add", "-100", "1", "1", "1"], ["eat"],
+                     ["set", "2999-01-01", "1", "1", "1", "1"], ["set", "2027-01-04", "1"], ["set", "tomorrow", "1", "1", "1", "1"]):
             with self.assertRaises(SystemExit, msg=args):
                 self.macros.main(args)
         self.run_command("add", "", "", "", "")

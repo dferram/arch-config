@@ -1,6 +1,6 @@
 import QtQuick
 
-// Labelled number box of the goal widgets.
+// Labelled number box of the goal widgets. It also takes a sum: 103+20.
 Item {
     id: box
     required property var card
@@ -8,6 +8,7 @@ Item {
     property string hint: "0"
     property alias text: input.text
     property alias input: input
+    readonly property string value: !/\d/.test(text) ? "" : String(text.split("+").reduce((sum, n) => sum + Number(n), 0))
     signal accepted()
     signal closed()
 
@@ -46,11 +47,10 @@ Item {
             verticalAlignment: TextInput.AlignVCenter
             color: box.card.ink
             font.family: box.card.fontFamily
-            font.pixelSize: 22
+            font.pixelSize: text.length > 5 ? 15 : 22
             font.weight: Font.Bold
             font.features: { "tnum": 1 }
-            inputMethodHints: Qt.ImhDigitsOnly
-            validator: IntValidator { bottom: -9999; top: 9999 }
+            validator: RegularExpressionValidator { regularExpression: /[0-9+]{0,11}/ }
             activeFocusOnTab: true
             selectByMouse: true
             clip: true

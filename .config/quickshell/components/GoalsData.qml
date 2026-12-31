@@ -39,11 +39,13 @@ Item {
 
     // Picks up midnight, the other screens and edits from the terminal
     Timer {
-        interval: 60000
         repeat: true
         triggeredOnStart: true
         running: store.isLive
-        onTriggered: store.run(["get"])
+        onTriggered: {
+            interval = 60050 - Date.now() % 60000;    // on the minute, so a new day starts at 00:00
+            store.run(["get"]);
+        }
     }
 
     Timer {
