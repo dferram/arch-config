@@ -28,6 +28,7 @@ DECK_FILE = DATA_DIR / "photo_decks.json"
 DECK_LOCK = DATA_DIR / "photo_decks.lock"
 HIDDEN_FILE = DATA_DIR / "photos_hidden.json"
 HIDDEN_LOCK = DATA_DIR / "photos_hidden.lock"
+PINTEREST_DIR = DATA_DIR / "pinterest"    # one folder per board, kept by pinterest.py
 NOTES_FILE = DATA_DIR / "notes.json"
 GRID_FILE = DATA_DIR / "grid_positions.json"
 
@@ -294,13 +295,18 @@ def list_user_albums():
         dirs[:] = sorted([d for d in dirs if not d.startswith('.')])
         p = Path(root)
         
-        direct_imgs = sum(1 for f in files if Path(f).suffix in IMAGE_EXTS)
+        images = sorted(f for f in files if Path(f).suffix in IMAGE_EXTS)
+        direct_imgs = len(images)
+        cover = str(p / images[0]) if images else ""
         
         # Calculate recursive total count
         sub_count = 0
         for sub_root, sub_dirs, sub_files in os.walk(p, followlinks=True):
             sub_dirs[:] = [sd for sd in sub_dirs if not sd.startswith('.')]
-            sub_count += sum(1 for sf in sub_files if Path(sf).suffix in IMAGE_EXTS)
+            sub_images = [sf for sf in sub_files if Path(sf).suffix in IMAGE_EXTS]
+            sub_count += len(sub_images)
+            if not cover and sub_images:
+                cover = str(Path(sub_root) / min(sub_images))
             
         if sub_count > 0:
             if p == pics:
@@ -324,8 +330,26 @@ def list_user_albums():
                 "path": str(p.resolve()),
                 "count": direct_imgs,
                 "totalCount": sub_count,
+                "cover": cover,
                 "depth": depth,
                 "hasChildren": len(dirs) > 0
+            })
+
+    for board in PINTEREST_DIR.glob("*/"):
+        try:
+            images = sorted(f for f in board.iterdir() if f.suffix in IMAGE_EXTS)
+        except OSError:    # removed meanwhile
+            continue
+        if images:
+            albums.append({
+                "name": f"Pinterest › {board.name}",
+                "shortName": board.name,
+                "path": str(board.resolve()),
+                "count": len(images),
+                "totalCount": len(images),
+                "cover": str(images[0]),
+                "depth": 1,
+                "hasChildren": False
             })
 
     # Sort albums naturally so hierarchy is clean and logical

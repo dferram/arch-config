@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
@@ -57,7 +56,11 @@ Item {
     property int lastActiveInterval: 30
     property string fitMode: "crop" // "crop" (PreserveAspectCrop) or "fit" (PreserveAspectFit)
     property string albumSearchText: ""
-    property bool multiSelectMode: true
+    // A board link in the search box turns into the button that adds it
+    readonly property bool isBoardLink: /(^|\/\/|\.)(pinterest\.[a-z.]+\/|pin\.it\/)/i.test(albumSearchText.trim())
+    property string boardError: ""
+    readonly property bool addingBoard: addBoardProc.running
+    onAlbumSearchTextChanged: boardError = ""
     property int activeTab: 0 // 0 = Albums, 1 = Playback
     readonly property bool isPaused: intervalSecs <= 0
 
@@ -95,19 +98,13 @@ Item {
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + escaped + "' > '" + root.captionCachePath + "'"]);
     }
 
-    function currentPhotoRaw() {
-        return (root.currentPhoto || "").replace(/^file:\/\//, "");
+    // A "#" or "?" in a name would cut the URL short
+    function fileUrl(path) {
+        return "file://" + encodeURI(path.replace(/^file:\/\//, "")).replace(/#/g, "%23").replace(/\?/g, "%3F");
     }
 
-    function getFilteredAlbums() {
-        let list = root.availableAlbums || [];
-        let q = root.albumSearchText.trim().toLowerCase();
-        if (!q) return list;
-        return list.filter(a => {
-            let n = (a.name || "").toLowerCase();
-            let s = (a.shortName || "").toLowerCase();
-            return n.indexOf(q) !== -1 || s.indexOf(q) !== -1;
-        });
+    function currentPhotoRaw() {
+        return (root.currentPhoto || "").replace(/^file:\/\//, "");
     }
 
     // Smooth Crossfade State
@@ -122,12 +119,6 @@ Item {
             // Preserve current photo if already loaded instead of randomizing a new one
             if (root.currentPhotoRaw() === "" && !loadAlbumProc.running) {
                 loadAlbumProc.running = true;
-            }
-        } else {
-            capTitleInput.focus = false;
-            capSubInput.focus = false;
-            if (root.wrapper && root.wrapper.overlay && root.wrapper.overlay.requestsKeyboardFocus !== undefined) {
-                root.wrapper.overlay.requestsKeyboardFocus = false;
             }
         }
     }
@@ -170,7 +161,7 @@ Item {
         }
         if (!root.activePhoto) {
             root.activePhoto = p;
-            imgA.source = p;
+            imgA.source = root.fileUrl(p);
             root.useImageA = true;
             return;
         }
@@ -178,10 +169,10 @@ Item {
 
         root.activePhoto = p;
         if (root.useImageA) {
-            imgB.source = p;
+            imgB.source = root.fileUrl(p);
             root.useImageA = false;
         } else {
-            imgA.source = p;
+            imgA.source = root.fileUrl(p);
             root.useImageA = true;
         }
     }
@@ -218,6 +209,36 @@ Item {
                 } catch(e) {}
             }
         }
+    }
+
+    Process {
+        id: addBoardProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const d = JSON.parse(text);
+                    if (d.error) {
+                        root.boardError = d.error;
+                        return;
+                    }
+                    if (root.isBoardLink) picker.clearSearch();
+                    root.setFolder(d.folder);
+                    loadAlbumsListProc.running = false;
+                    loadAlbumsListProc.running = true;
+                } catch (e) {
+                    root.boardError = "Pinterest did not answer";
+                }
+            }
+        }
+    }
+
+    // New pins of the boards on show
+    Timer {
+        interval: 1800000
+        repeat: true
+        triggeredOnStart: true
+        running: root.isLive && root.activeFolders.some(f => f.indexOf("/desktop-widgets/pinterest/") !== -1)
+        onTriggered: Quickshell.execDetached(["python3", Quickshell.shellPath("scripts/pinterest.py"), "sync"])
     }
 
     // Dedicated process for choosing album folder
@@ -397,6 +418,13 @@ Item {
                 } catch(e) {}
             }
         }
+    }
+
+    function addBoard() {
+        if (addBoardProc.running) return;
+        boardError = "";
+        addBoardProc.command = ["python3", Quickshell.shellPath("scripts/pinterest.py"), "add", albumSearchText.trim()];
+        addBoardProc.running = true;
     }
 
     function openAlbumPicker() {
@@ -712,7 +740,7 @@ Item {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "Click to choose albums"
+            text: "Double-click to choose albums"
             color: theme.textMuted
             font.family: theme.fontFamily
             font.pixelSize: 11
@@ -728,7 +756,9 @@ Item {
         interval: 230
         repeat: false
         onTriggered: {
-            if (!root.selectorOpen) root.nextPhoto();
+            if (root.selectorOpen) return;
+            root.nextPhoto();
+            if (autoRotateTimer.running) autoRotateTimer.restart();    // a full turn for the new photo
         }
     }
 
@@ -738,8 +768,6 @@ Item {
         idleCursor: Qt.ArrowCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         z: 2
-
-        property bool dismissedMenu: false
 
         onPressed: (mouse) => {
             if (mouse.button === Qt.RightButton) {
@@ -762,21 +790,12 @@ Item {
 
         onReleased: (mouse) => {
             if (mouse.button !== Qt.LeftButton) return;
-            dismissedMenu = false;
-            if (dragged) {
+            if (dragged || root.menuOpen) {
                 root.menuOpen = false;
-            } else if (root.menuOpen) {
-                root.menuOpen = false;
-                dismissedMenu = true;
             } else {
                 // Single click advances photo
                 if (!root.selectorOpen) singleClickTimer.restart();
             }
-        }
-
-        onTapped: (mouse) => {
-            if (dismissedMenu) return;
-            if (!loadAlbumProc.running) loadAlbumProc.running = true;
         }
     }
 
@@ -893,867 +912,11 @@ Item {
         }
     }
 
-    // =========================================================================
-    // Apple Sonoma Quick Switcher & Customizer Sheet
-    // =========================================================================
-    Rectangle {
-        id: selectorSheet
+    PhotoPicker {
+        id: picker
         anchors.fill: parent
-        radius: root.radius
-        color: Qt.rgba(0.045, 0.048, 0.075, 0.92)
-        border.color: Qt.rgba(255, 255, 255, 0.14)
-        border.width: 1
+        radius: root.isRetro ? 6 : root.radius
         z: 10
-        clip: true
-        visible: opacity > 0.01
-        opacity: root.selectorOpen ? 1.0 : 0.0
-        scale: root.selectorOpen ? 1.0 : 0.96
-
-        Behavior on opacity {
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-        }
-        Behavior on scale {
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            onClicked: (mouse) => mouse.accepted = true
-        }
-
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 13
-            spacing: 9
-
-            // 1. Clean Header: Album Title + Quick Pause Pill + Close Button
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 26
-                spacing: 8
-
-                Rectangle {
-                    Layout.preferredWidth: 26
-                    Layout.preferredHeight: 26
-                    radius: 8
-                    color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.20)
-                    border.color: Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.35)
-                    border.width: 1
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰄀"
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 13
-                        color: theme.blueLight != "" ? theme.blueLight : theme.blue
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: root.albumName + (root.photoSubfolder ? " • " + root.photoSubfolder : "")
-                        color: "#ffffff"
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        font.bold: true
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: root.totalPhotos > 0
-                            ? ("Photo " + (root.currentIndex + 1) + " of " + root.totalPhotos + (root.isPaused ? " • Paused" : ""))
-                            : "No photos selected"
-                        color: root.isPaused ? "#ff9f0a" : theme.textDim
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        elide: Text.ElideRight
-                    }
-                }
-
-                // Quick Pause / Play Toggle Pill right in header (never changes current photo!)
-                Rectangle {
-                    Layout.preferredHeight: 24
-                    Layout.preferredWidth: hdrPauseRow.implicitWidth + 14
-                    radius: 12
-                    color: root.isPaused ? Qt.rgba(255, 159, 10, 0.24) : (hdrPauseMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
-                    border.color: root.isPaused ? "#ff9f0a" : Qt.rgba(255, 255, 255, 0.14)
-                    border.width: 1
-
-                    Row {
-                        id: hdrPauseRow
-                        anchors.centerIn: parent
-                        spacing: 4
-
-                        Text {
-                            text: root.isPaused ? "󰐊" : "󰏤"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 10
-                            color: root.isPaused ? "#ff9f0a" : theme.textSub
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Text {
-                            text: root.isPaused ? "Resume" : "Pause"
-                            color: root.isPaused ? "#ffffff" : theme.textSub
-                            font.family: theme.fontFamily
-                            font.pixelSize: 9
-                            font.weight: Font.DemiBold
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-
-                    MouseArea {
-                        id: hdrPauseMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.togglePause()
-                    }
-                }
-
-                // Close Button
-                Rectangle {
-                    Layout.preferredWidth: 24
-                    Layout.preferredHeight: 24
-                    radius: 12
-                    color: closeHover.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.06)
-                    border.color: Qt.rgba(255, 255, 255, 0.10)
-                    border.width: 1
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰅖"
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 11
-                        color: closeHover.containsMouse ? "#ffffff" : theme.textDim
-                    }
-
-                    MouseArea {
-                        id: closeHover
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.selectorOpen = false
-                    }
-                }
-            }
-
-            // 2. Apple Sonoma Segmented Tab Control (Albums | Playback)
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 28
-                radius: 9
-                color: Qt.rgba(1, 1, 1, 0.05)
-                border.color: Qt.rgba(255, 255, 255, 0.08)
-                border.width: 1
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 3
-                    spacing: 4
-
-                    Repeater {
-                        model: [
-                            { "idx": 0, "label": "Albums", "icon": "󰉋" },
-                            { "idx": 1, "label": "Playback & Size", "icon": "󰒓" }
-                        ]
-                        delegate: Rectangle {
-                            required property var modelData
-                            readonly property bool isAct: root.activeTab === modelData.idx
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 6
-                            color: isAct ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.34) : (tabMa.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
-                            border.color: isAct ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.60) : "transparent"
-                            border.width: 1
-
-                            Row {
-                                anchors.centerIn: parent
-                                spacing: 5
-                                Text {
-                                    text: modelData.icon
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 11
-                                    color: isAct ? "#ffffff" : theme.textDim
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-                                Text {
-                                    text: modelData.label
-                                    color: isAct ? "#ffffff" : theme.textSub
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 10
-                                    font.weight: isAct ? Font.Bold : Font.Medium
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-                            }
-
-                            MouseArea {
-                                id: tabMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.activeTab = modelData.idx
-                            }
-                        }
-                    }
-                }
-            }
-
-            // =================================================================
-            // TAB 0: ALBUMS & SUBFOLDERS (Spacious, searchable pool)
-            // =================================================================
-            ColumnLayout {
-                visible: root.activeTab === 0
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                spacing: 8
-
-                // Search Bar + Quick Actions Row
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 28
-                        radius: 8
-                        color: Qt.rgba(1, 1, 1, 0.06)
-                        border.color: filterInput.activeFocus ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : Qt.rgba(255, 255, 255, 0.10)
-                        border.width: 1
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 9
-                            anchors.rightMargin: 7
-                            spacing: 6
-
-                            Text {
-                                text: "󰍉"
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 12
-                                color: theme.textDim
-                            }
-
-                            TextInput {
-                                id: filterInput
-                                Layout.fillWidth: true
-                                color: theme.text
-                                font.family: theme.fontFamily
-                                font.pixelSize: 10
-                                selectByMouse: true
-                                clip: true
-                                onTextChanged: root.albumSearchText = text
-
-                                Text {
-                                    anchors.fill: parent
-                                    verticalAlignment: Text.AlignVCenter
-                                    text: "Search " + root.availableAlbums.length + " albums..."
-                                    color: theme.textDim
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 10
-                                    visible: !filterInput.text && !filterInput.activeFocus
-                                }
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: 16
-                                Layout.preferredHeight: 16
-                                radius: 8
-                                color: clrHover.containsMouse ? theme.surfaceActive : "transparent"
-                                visible: filterInput.text.length > 0
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰅖"
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 9
-                                    color: theme.textDim
-                                }
-
-                                MouseArea {
-                                    id: clrHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        filterInput.text = "";
-                                        root.albumSearchText = "";
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Open current photo in Dolphin
-                    Rectangle {
-                        Layout.preferredWidth: 28
-                        Layout.preferredHeight: 28
-                        radius: 8
-                        color: dolphMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06)
-                        border.color: Qt.rgba(255, 255, 255, 0.10)
-                        border.width: 1
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰝰"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 13
-                            color: theme.textSub
-                        }
-
-                        MouseArea {
-                            id: dolphMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.openDolphin()
-                        }
-                    }
-                }
-
-                // Multi-Select & All Photos Toolbar
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-
-                    Rectangle {
-                        implicitHeight: 22
-                        implicitWidth: multiSelectRow.implicitWidth + 14
-                        radius: 11
-                        color: root.multiSelectMode ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28) : Qt.rgba(1, 1, 1, 0.06)
-                        border.color: root.multiSelectMode ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : Qt.rgba(255, 255, 255, 0.10)
-                        border.width: 1
-
-                        Row {
-                            id: multiSelectRow
-                            anchors.centerIn: parent
-                            spacing: 5
-                            Rectangle {
-                                width: 6; height: 6; radius: 3
-                                color: root.multiSelectMode ? "#30d158" : theme.textDim
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                            Text {
-                                text: "Multi-Select"
-                                font.family: theme.fontFamily
-                                font.pixelSize: 9
-                                font.weight: Font.DemiBold
-                                color: root.multiSelectMode ? "#ffffff" : theme.textDim
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.multiSelectMode = !root.multiSelectMode
-                        }
-                    }
-
-                    Rectangle {
-                        id: allPhotosBtn
-                        implicitHeight: 22
-                        implicitWidth: allPhotosText.implicitWidth + 14
-                        radius: 11
-                        readonly property bool isAllPhotos: root.activeFolders.length === 1 && root.activeFolders[0].split("/").pop() === "Pictures"
-                        color: allPhotosBtn.isAllPhotos ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.28) : Qt.rgba(1, 1, 1, 0.06)
-                        border.color: allPhotosBtn.isAllPhotos ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : Qt.rgba(255, 255, 255, 0.10)
-                        border.width: 1
-
-                        Text {
-                            id: allPhotosText
-                            anchors.centerIn: parent
-                            text: "All Photos"
-                            font.family: theme.fontFamily
-                            font.pixelSize: 9
-                            font.weight: Font.Medium
-                            color: allPhotosBtn.isAllPhotos ? "#ffffff" : theme.textSub
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.setFolder(Quickshell.env("HOME") + "/Pictures")
-                        }
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    Text {
-                        text: root.activeFolders.length + " selected"
-                        color: theme.blueLight != "" ? theme.blueLight : theme.blue
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.weight: Font.DemiBold
-                    }
-                }
-
-                // Spacious Scrollable Album Chips Pool
-                Flickable {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    contentWidth: width
-                    contentHeight: albumFlow.implicitHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    Flow {
-                        id: albumFlow
-                        width: parent.width
-                        spacing: 6
-
-                        Repeater {
-                            model: root.getFilteredAlbums()
-                            delegate: Rectangle {
-                                required property var modelData
-                                readonly property bool isSelected: root.activeFolders.indexOf(modelData.path) !== -1
-                                readonly property bool isSubfolder: modelData.depth > 1
-
-                                height: 26
-                                width: Math.min(chipRow.implicitWidth + 16, albumFlow.width)
-                                radius: 13
-                                color: isSelected
-                                    ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.34)
-                                    : (chipHover.containsMouse ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(1, 1, 1, 0.06))
-                                border.color: isSelected
-                                    ? (theme.blueLight != "" ? theme.blueLight : theme.blue)
-                                    : (chipHover.containsMouse ? Qt.rgba(255, 255, 255, 0.20) : Qt.rgba(255, 255, 255, 0.09))
-                                border.width: 1
-
-                                Behavior on color { ColorAnimation { duration: 120 } }
-
-                                Row {
-                                    id: chipRow
-                                    anchors.centerIn: parent
-                                    spacing: 5
-
-                                    Rectangle {
-                                        width: 6
-                                        height: 6
-                                        radius: 3
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        color: isSelected ? "#30d158" : (isSubfolder ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.7) : Qt.rgba(1, 1, 1, 0.25))
-                                    }
-
-                                    Text {
-                                        text: modelData.name
-                                        color: isSelected ? "#ffffff" : theme.text
-                                        font.family: theme.fontFamily
-                                        font.pixelSize: 10
-                                        font.weight: isSelected ? Font.Bold : Font.Normal
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        elide: Text.ElideMiddle
-                                        width: Math.min(implicitWidth, albumFlow.width - 60)
-                                    }
-
-                                    Text {
-                                        text: String(root.recursive ? modelData.totalCount : modelData.count)
-                                        color: isSelected ? Qt.rgba(1, 1, 1, 0.80) : theme.textDim
-                                        font.family: theme.fontFamily
-                                        font.pixelSize: 9
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: chipHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: (mouse) => {
-                                        if (root.multiSelectMode || (mouse.modifiers & Qt.ControlModifier)) {
-                                            root.toggleAlbum(modelData.path);
-                                        } else {
-                                            root.setFolder(modelData.path);
-                                        }
-                                    }
-                                    onDoubleClicked: root.setFolder(modelData.path)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // =================================================================
-            // TAB 1: PLAYBACK & SIZE SETTINGS
-            // =================================================================
-            Flickable {
-                visible: root.activeTab === 1
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                contentWidth: width
-                contentHeight: playbackCol.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-
-                Column {
-                    id: playbackCol
-                    width: parent.width
-                    spacing: 10
-
-                    // Widget Size
-                    Column {
-                        width: parent.width
-                        spacing: 5
-                        Text {
-                            text: "WIDGET SIZE"
-                            color: theme.textDim
-                            font.family: theme.fontFamily
-                            font.pixelSize: 9
-                            font.weight: Font.Bold
-                            font.letterSpacing: 0.6
-                        }
-                        Row {
-                            width: parent.width
-                            spacing: 6
-                            Repeater {
-                                model: [
-                                    { "label": "1×1 Small", "c": 1, "r": 1 },
-                                    { "label": "2×1 Wide",  "c": 2, "r": 1 },
-                                    { "label": "2×2 Large", "c": 2, "r": 2 }
-                                ]
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    width: (parent.width - 12) / 3
-                                    height: 28
-                                    radius: 8
-                                    readonly property bool isActive: (root.wrapper && Math.round(root.wrapper.colSpan) === modelData.c && Math.round(root.wrapper.rowSpan) === modelData.r)
-                                    color: isActive ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.36) : (szHover.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06))
-                                    border.color: isActive ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : Qt.rgba(255, 255, 255, 0.10)
-                                    border.width: 1
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: modelData.label
-                                        color: isActive ? "#ffffff" : theme.textSub
-                                        font.family: theme.fontFamily
-                                        font.pixelSize: 10
-                                        font.weight: isActive ? Font.Bold : Font.Normal
-                                    }
-
-                                    MouseArea {
-                                        id: szHover
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.setWidgetSize(modelData.c, modelData.r)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Playback Options
-                    Column {
-                        width: parent.width
-                        spacing: 5
-                        Text {
-                            text: "DISPLAY & ORDER"
-                            color: theme.textDim
-                            font.family: theme.fontFamily
-                            font.pixelSize: 9
-                            font.weight: Font.Bold
-                            font.letterSpacing: 0.6
-                        }
-                        Row {
-                            width: parent.width
-                            spacing: 6
-
-                            Rectangle {
-                                width: (parent.width - 12) / 3
-                                height: 28
-                                radius: 8
-                                color: root.recursive ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.32) : (recHover.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06))
-                                border.color: root.recursive ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : Qt.rgba(255, 255, 255, 0.10)
-                                border.width: 1
-
-                                Row {
-                                    anchors.centerIn: parent
-                                    spacing: 4
-                                    Text { text: "󰉋"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: root.recursive ? "#ffffff" : theme.textDim; anchors.verticalCenter: parent.verticalCenter }
-                                    Text { text: root.recursive ? "Subfolders" : "Top Only"; color: root.recursive ? "#ffffff" : theme.textSub; font.family: theme.fontFamily; font.pixelSize: 9; font.weight: root.recursive ? Font.Bold : Font.Normal; anchors.verticalCenter: parent.verticalCenter }
-                                }
-                                MouseArea { id: recHover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleRecursive() }
-                            }
-
-                            Rectangle {
-                                width: (parent.width - 12) / 3
-                                height: 28
-                                radius: 8
-                                color: root.shuffle ? Qt.rgba(0.95, 0.60, 0.10, 0.28) : (shufHover.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06))
-                                border.color: root.shuffle ? "#ff9f0a" : Qt.rgba(255, 255, 255, 0.10)
-                                border.width: 1
-
-                                Row {
-                                    anchors.centerIn: parent
-                                    spacing: 4
-                                    Text { text: root.shuffle ? "󰒟" : "󰑋"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: root.shuffle ? "#ff9f0a" : theme.textDim; anchors.verticalCenter: parent.verticalCenter }
-                                    Text { text: root.shuffle ? "Shuffle" : "In Order"; color: root.shuffle ? "#ffffff" : theme.textSub; font.family: theme.fontFamily; font.pixelSize: 9; font.weight: root.shuffle ? Font.Bold : Font.Normal; anchors.verticalCenter: parent.verticalCenter }
-                                }
-                                MouseArea { id: shufHover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleShuffle() }
-                            }
-
-                            Rectangle {
-                                id: fitBtn
-                                width: (parent.width - 12) / 3
-                                height: 28
-                                radius: 8
-                                readonly property bool isFit: root.fitMode === "fit"
-                                color: fitBtn.isFit ? Qt.rgba(0.2, 0.8, 0.4, 0.28) : (fitHover.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06))
-                                border.color: fitBtn.isFit ? "#30d158" : Qt.rgba(255, 255, 255, 0.10)
-                                border.width: 1
-
-                                Row {
-                                    anchors.centerIn: parent
-                                    spacing: 4
-                                    Text { text: fitBtn.isFit ? "󰊓" : "󰹑"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: fitBtn.isFit ? "#30d158" : theme.textDim; anchors.verticalCenter: parent.verticalCenter }
-                                    Text { text: fitBtn.isFit ? "Fit" : "Crop"; color: fitBtn.isFit ? "#ffffff" : theme.textSub; font.family: theme.fontFamily; font.pixelSize: 9; font.weight: fitBtn.isFit ? Font.Bold : Font.Normal; anchors.verticalCenter: parent.verticalCenter }
-                                }
-                                MouseArea { id: fitHover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.setFit(fitBtn.isFit ? "crop" : "fit") }
-                            }
-                        }
-                    }
-
-                    // Rotation Interval
-                    Column {
-                        width: parent.width
-                        spacing: 5
-                        Text {
-                            text: "ROTATION"
-                            color: theme.textDim
-                            font.family: theme.fontFamily
-                            font.pixelSize: 9
-                            font.weight: Font.Bold
-                            font.letterSpacing: 0.6
-                        }
-                        Row {
-                            width: parent.width
-                            spacing: 6
-                            Repeater {
-                                model: [
-                                    { "label": "15s", "sec": 15 },
-                                    { "label": "30s", "sec": 30 },
-                                    { "label": "1m",  "sec": 60 },
-                                    { "label": "5m",  "sec": 300 },
-                                    { "label": "Pause", "sec": 0 }
-                                ]
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    width: (parent.width - 24) / 5
-                                    height: 26
-                                    radius: 7
-                                    readonly property bool isSelected: root.intervalSecs === modelData.sec
-                                    readonly property bool isPauseBtn: modelData.sec === 0
-                                    color: isSelected
-                                        ? (isPauseBtn ? Qt.rgba(255, 159, 10, 0.28) : Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.36))
-                                        : (intHover.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06))
-                                    border.color: isSelected
-                                        ? (isPauseBtn ? "#ff9f0a" : (theme.blueLight != "" ? theme.blueLight : theme.blue))
-                                        : Qt.rgba(255, 255, 255, 0.10)
-                                    border.width: 1
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: modelData.label
-                                        color: isSelected ? "#ffffff" : theme.textSub
-                                        font.family: theme.fontFamily
-                                        font.pixelSize: 9
-                                        font.weight: isSelected ? Font.Bold : Font.Normal
-                                    }
-
-                                    MouseArea {
-                                        id: intHover
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.setIntervalSec(modelData.sec)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Current Photo Quick Bar
-                    Rectangle {
-                        width: parent.width
-                        height: 36
-                        radius: 9
-                        color: Qt.rgba(1, 1, 1, 0.04)
-                        border.color: Qt.rgba(255, 255, 255, 0.08)
-                        border.width: 1
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 8
-                            spacing: 6
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: root.photoFilename || "No photo"
-                                color: theme.textSub
-                                font.family: theme.fontFamily
-                                font.pixelSize: 9
-                                elide: Text.ElideMiddle
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 12
-                                color: pPrevMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
-                                Text { anchors.centerIn: parent; text: "󰒮"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: "#ffffff" }
-                                MouseArea { id: pPrevMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.prevPhoto() }
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 12
-                                color: pNextMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
-                                Text { anchors.centerIn: parent; text: "󰒭"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; color: "#ffffff" }
-                                MouseArea { id: pNextMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.nextPhoto() }
-                            }
-                        }
-                    }
-
-                    // Optional Caption Editor (Title & Subtitle)
-                    Column {
-                        width: parent.width
-                        spacing: 5
-
-                        RowLayout {
-                            width: parent.width
-                            Text {
-                                Layout.fillWidth: true
-                                text: "CAPTION (OPTIONAL)"
-                                color: theme.textDim
-                                font.family: theme.fontFamily
-                                font.pixelSize: 9
-                                font.weight: Font.Bold
-                                font.letterSpacing: 0.6
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: capToggleTxt.implicitWidth + 14
-                                Layout.preferredHeight: 18
-                                radius: 9
-                                color: root.showCaption ? Qt.rgba(theme.blue.r, theme.blue.g, theme.blue.b, 0.34) : Qt.rgba(1, 1, 1, 0.08)
-                                border.width: 1
-                                border.color: root.showCaption ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : Qt.rgba(1, 1, 1, 0.12)
-
-                                Text {
-                                    id: capToggleTxt
-                                    anchors.centerIn: parent
-                                    text: root.showCaption ? "Visible" : "Hidden"
-                                    color: root.showCaption ? "#ffffff" : theme.textDim
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 8
-                                    font.weight: Font.Bold
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        root.showCaption = !root.showCaption;
-                                        root.saveCaption();
-                                    }
-                                }
-                            }
-                        }
-
-                        Row {
-                            width: parent.width
-                            spacing: 6
-
-                            Rectangle {
-                                width: (parent.width - 6) * 0.62
-                                height: 26
-                                radius: 7
-                                color: Qt.rgba(1, 1, 1, 0.06)
-                                border.width: 1
-                                border.color: capTitleInput.activeFocus ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : Qt.rgba(1, 1, 1, 0.10)
-
-                                TextInput {
-                                    id: capTitleInput
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    color: "#ffffff"
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 10
-                                    clip: true
-                                    text: root.captionTitle
-                                    onTextEdited: {
-                                        root.captionTitle = text;
-                                        if (text.trim() !== "" && !root.showCaption) root.showCaption = true;
-                                        root.saveCaption();
-                                    }
-                                    onActiveFocusChanged: {
-                                        if (root.wrapper && root.wrapper.overlay && root.wrapper.overlay.requestsKeyboardFocus !== undefined) {
-                                            root.wrapper.overlay.requestsKeyboardFocus = (capTitleInput.activeFocus || capSubInput.activeFocus);
-                                        }
-                                    }
-                                    Text {
-                                        anchors.fill: parent
-                                        verticalAlignment: Text.AlignVCenter
-                                        text: "Title (e.g. Mascotas)"
-                                        color: theme.textDim
-                                        font.family: theme.fontFamily
-                                        font.pixelSize: 9
-                                        visible: capTitleInput.text === "" && !capTitleInput.activeFocus
-                                    }
-                                }
-                            }
-
-                            Rectangle {
-                                width: (parent.width - 6) * 0.38
-                                height: 26
-                                radius: 7
-                                color: Qt.rgba(1, 1, 1, 0.06)
-                                border.width: 1
-                                border.color: capSubInput.activeFocus ? (theme.blueLight != "" ? theme.blueLight : theme.blue) : Qt.rgba(1, 1, 1, 0.10)
-
-                                TextInput {
-                                    id: capSubInput
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    color: "#ffffff"
-                                    font.family: theme.fontFamily
-                                    font.pixelSize: 10
-                                    clip: true
-                                    text: root.captionSubtitle
-                                    onTextEdited: {
-                                        root.captionSubtitle = text;
-                                        if (text.trim() !== "" && !root.showCaption) root.showCaption = true;
-                                        root.saveCaption();
-                                    }
-                                    onActiveFocusChanged: {
-                                        if (root.wrapper && root.wrapper.overlay && root.wrapper.overlay.requestsKeyboardFocus !== undefined) {
-                                            root.wrapper.overlay.requestsKeyboardFocus = (capTitleInput.activeFocus || capSubInput.activeFocus);
-                                        }
-                                    }
-                                    Text {
-                                        anchors.fill: parent
-                                        verticalAlignment: Text.AlignVCenter
-                                        text: "Year / Sub"
-                                        color: theme.textDim
-                                        font.family: theme.fontFamily
-                                        font.pixelSize: 9
-                                        visible: capSubInput.text === "" && !capSubInput.activeFocus
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        photo: root
     }
 }
