@@ -79,7 +79,7 @@ argument listed takes none.
 | `hypr-reminders` | Reminders and calendar backend and daemon. Data in `~/.local/share/hypr-reminders/`. Also stores the clock popup timers. | `list [--date] [--category] [--all]`, `add <title> [--date --time --category --notes --photo --repeat --repeat-days --repeat-until --logo]`, `edit <id> …`, `toggle <id>`, `delete <id>`, `categories`, `add-category <name> [--color --icon]`, `timers-list`, `timers-save --data <json>`, `sync [--dry-run]`, `gcal-status`, `sync-nba [--days N]`, `sync-f1`, `check`, `daemon` |
 | `hypr-screentime` | Screen time tracker. Listens on the Hyprland event socket; data in `~/.local/share/hypr-screentime/` (`screentime.db`, `stats.json`), rules in `~/.config/hypr-screentime/rules.json`. | no argument or `daemon` runs the tracker; `stats [--json]`; `gui` |
 | `hypr-screentime-gui` | Screen time dashboard, a GTK 3 + WebKit2 window (Super + T). | |
-| `ai-notify` | Notification hook for AI coding CLIs; drops repeats inside 10 s. | `claude [event]`, `devin [event]`, `codex <json>`, `deck\|antigravity\|agy [event]`; the payload is read from stdin |
+| `ai-notify` | Notification hook for AI coding CLIs; drops repeats inside 10 s. The title names the agent and the project folder, plus "needs you" for an approval or question; the body shows when the pointer is over the card. | `claude [event]`, `devin [event]`, `codex <json>`, `deck\|antigravity\|agy [event]`; the payload is read from stdin |
 
 ### Terminal tools
 
@@ -130,7 +130,7 @@ The shell runs these with `python3` and reads JSON from stdout.
 | Script | Purpose | Arguments | Used by |
 |---|---|---|---|
 | `agent-status.py` | Lists running AI agent sessions by executable, without reading their arguments or prompts. | none (status), `focus <pid>`, `kill <pid>`, `focus-browser <target>`, `focus-deck <id>`, `close-deck-pane <pane[:port]>` | `DesktopAgentWidget`, clock popup AI Agents page, `LockContext` |
-| `agy-state-hook.py` | Hook for Antigravity state changes; reads the payload from stdin and keeps state in `/tmp/agy_state`. | `running` or `idle` | external hook |
+| `agy-state-hook.py` | Hook for Antigravity state changes; reads the payload from stdin and keeps state in `/tmp/agy_state`. On `idle` it notifies; the title ends in "failed" on an error and "stopped" on a step or token limit, and a cancelled run is silent. | `running` or `idle` | external hook |
 | `ai-quota.py` | Quota left per AI provider (Devin, Claude, Codex, Antigravity), read from the credentials and logs the CLIs already keep. Caches a summary only, in `~/.cache/quickshell-ai-quota.json`. | `--force` skips the cache, `--notify` notifies when a low quota resets | `DesktopDeckQuotaWidget`; `shell.qml` polls it every 5 minutes with both flags |
 | `app-launcher-scanner.py` | Indexes `.desktop` applications with launch frecency. | none (list), `launch <desktop id> <exec> <terminal true\|false>` | `AppLauncher` |
 | `battery-details.py` | Battery health and telemetry from `/sys/class/power_supply`. | | `BatteryWidget`, `DesktopBatteryWidget` |
@@ -147,6 +147,7 @@ The shell runs these with `python3` and reads JSON from stdout.
 | `goals.py` | Habit log, weekly plan, evening steps and savings, in `~/.local/share/desktop-widgets/goals.json`. | `get`, `sync`, `toggle`, `toggle-month`, `savings-set`, `savings-period`, `savings-month` | the goal widgets |
 | `leetcode-stats.py` | Public LeetCode profile and the daily challenge; 30-minute cache. | `get` or `fetch`, `[username]` | `DesktopLeetcodeWidget` |
 | `macros.py` | Calories and macros per day, in `~/.local/share/desktop-widgets/macros.json`. | `get`, `set <date> <kcal> <protein> <carbs> <fat>`, `add <kcal> <protein> <carbs> <fat>`, `goal <kcal> <protein> <carbs> <fat>`, `goal off` | `DesktopMacrosWidget` |
+| `pinterest.py` | Public Pinterest boards as photo albums in `~/.local/share/desktop-widgets/pinterest/`; no account needed. | `add <board link>`, `sync`, `remove <album name>` | `DesktopPhotoWidget` |
 | `peripherals-status.py` | Detects the external monitor, mouse and the Terport TR69N keyboard, and reads the keyboard's LED configuration (read-only). | | `DesktopSetupWidget` |
 | `spectrum.py` | 24-band stereo spectrum from `pw-record` for the media visualiser. Needs `numpy`. | | `MediaWidget`, `DesktopMediaWidget` |
 | `stocks-feed.py` | Stocks (Yahoo Finance chart API), crypto (Coinbase Exchange) and FX (frankfurter.app), no API key. | | `DesktopStocksWidget` |
@@ -167,7 +168,7 @@ extra sites and `hide` drops found ones, by URL or name. A malformed file is ign
 
 ## Tests
 
-The unit tests cover `agent-status.py`, `ai-quota.py`, `ci-status.py`, `git_repos.py`,
+The unit tests cover `ai-notify`, `agy-state-hook.py`, `agent-status.py`, `ai-quota.py`, `ci-status.py`, `git_repos.py`,
 `deploy-status.py`, `health-status.py`, the git modes of `dev-env-status.py` and the photo hiding in `desktop-widgets-helper.py`. `tests/_load.py` loads a hyphenated script as
 a module. GitHub Actions runs them on every push (`.github/workflows/checks.yml`), together with
 `.github/lint.sh`, which checks the syntax of every script, Lua and QML file. Run them from the repo root:
@@ -180,6 +181,7 @@ python3 -m unittest discover -s .config/quickshell/scripts/tests -t .config/quic
 |---|---|
 | `tests/test_frame_pixels.py` | Reading pixels of a frozen frame, edges, other formats. |
 | `tests/test_agent_status.py` | Matching processes to sessions, uptime formatting. |
+| `tests/test_ai_notify.py` | Notification titles of `ai-notify` and `agy-state-hook.py`. |
 | `tests/test_ai_quota.py` | Time parsing, pool building, provider rows, reset notifications, cache privacy. |
 | `tests/test_ci_status.py` | Remote URL parsing, run states, sorting, cache and error handling. |
 | `tests/test_deploy_status.py` | Site states, offline handling, notifications, config file, Azure host discovery. |
@@ -189,6 +191,7 @@ python3 -m unittest discover -s .config/quickshell/scripts/tests -t .config/quic
 | `tests/test_wallpaper.py` | `hypr-wallpaper`: when hyprpaper swaps, every monitor, the restart fallback. |
 | `tests/test_repo.py` | Quotes and signatures, widget gallery and catalog, icons, script paths, executable bits. |
 | `../components/tests/tst_logic.qml` | `DayClock.js`, `ReminderUtils.js` and `PomodoroLogic.js`, with `qmltestrunner`. |
+| `tests/test_pinterest.py` | Board links, album updates, pins taken off, errors, image hosts. |
 | `tests/test_photo_hiding.py` | Hide, restore last, restore all; image files are never deleted. |
 
 ## Conventions

@@ -974,7 +974,7 @@ Item {
     Rectangle {
         id: dockFrame
         height: 28
-        implicitWidth: wsRow.implicitWidth + (root.isRetro ? 0 : 8)
+        implicitWidth: wsRow.implicitWidth
         anchors.verticalCenter: parent.verticalCenter
         radius: root.isRetro ? 6 : theme.radiusSmall
         color: "transparent"
@@ -1058,7 +1058,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
 
                     Behavior on width {
-                        NumberAnimation { duration: 750; easing.type: Easing.InOutQuart }
+                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                     }
 
                     // iOS 6 app tile background: muted dark accent gradient — the pill itself is the tile
@@ -1118,11 +1118,11 @@ Item {
                     border.width: root.isRetro ? 0 : 1
                     clip: true
 
-                    Behavior on color { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
-                    Behavior on border.color { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+                    Behavior on color { ColorAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on border.color { ColorAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
                     scale: (!root.isRetro && wsMouse.containsMouse) ? 1.03 : 1.0
-                    Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+                    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
                     // Luminous glowing bottom capsule indicator for active workspace
                     Rectangle {
@@ -1137,7 +1137,7 @@ Item {
                         color: (root.isRetro && root.isLight) ? "#ffffff" : (wsPill.isFocused ? theme.blueLight : theme.blue)
 
                         Behavior on width {
-                            NumberAnimation { duration: 750; easing.type: Easing.InOutQuart }
+                            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                         }
                     }
 
@@ -1158,7 +1158,7 @@ Item {
                         visible: wsPill.hasClients && wsPill.iconSource !== "" && !wsPill.imageError
 
                         scale: wsPill.iconIsWide ? 1.0 : (wsPill.isFocused ? 1.08 : (wsMouse.containsMouse ? 1.05 : 1.0))
-                        Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+                        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
                         onStatusChanged: {
                             if (status === Image.Error) {
@@ -1243,14 +1243,14 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
 
                         scale: wsPill.isFocused ? 1.06 : 1.0
-                        Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+                        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                     }
 
                     // 3. Multi-window Badge (dot marker when more than 1 window is open)
                     Rectangle {
                         visible: wsPill.clientCount > 1
                         scale: wsPill.clientCount > 1 ? 1.0 : 0.0
-                        Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+                        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
                         anchors.top: parent.top
                         anchors.right: parent.right
@@ -1269,7 +1269,7 @@ Item {
                         id: termBadge
                         visible: wsPill.isTerminalClient
                         scale: wsPill.isTerminalClient ? 1.0 : 0.0
-                        Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+                        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
                         anchors.bottom: parent.bottom
                         anchors.left: wsPill.iconIsWide ? undefined : parent.left

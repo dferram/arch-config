@@ -841,6 +841,8 @@ ShellRoot {
                 property string currentPopup: ""
                 readonly property bool isLight: shell.widgetColorMode === "light"
                 readonly property bool isRetro: shell.widgetTheme === "retro"
+                readonly property int islandPadding: isRetro ? 0 : 10
+                readonly property int pillGap: isRetro ? 7 : 14
 
                 function togglePopup(id) {
                     if (currentPopup === id) {
@@ -923,7 +925,7 @@ ShellRoot {
                     anchors.leftMargin: barWindow.isRetro ? 8 : 0
                     anchors.verticalCenter: parent.verticalCenter
                     height: parent.height
-                    width: leftSection.implicitWidth + (barWindow.isRetro ? 0 : 14)
+                    width: leftSection.implicitWidth + 2 * barWindow.islandPadding
                     radius: theme.barRadius
                     color: barWindow.isRetro ? "transparent" : theme.bgGlass
                     border.color: barWindow.isRetro ? (barWindow.isLight ? "#43648f" : "#475569") : theme.border
@@ -952,7 +954,7 @@ ShellRoot {
                         id: leftSection
                         z: 1
                         anchors.centerIn: parent
-                        spacing: barWindow.isRetro ? 7 : 10
+                        spacing: barWindow.pillGap
 
                         HostBadge {
                             parentWindow: barWindow
@@ -960,26 +962,11 @@ ShellRoot {
                             onTogglePopup: (id) => barWindow.togglePopup(id)
                         }
 
-                        // Subtle divider (glass)
-                        Row {
-                            visible: !barWindow.isRetro
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 0
-                            Rectangle { width: 1; height: 16; color: theme.borderSubtle }
-                        }
-
                         WorkspacesWidget {
                             anchors.verticalCenter: parent.verticalCenter
                             targetScreen: barWindow.screen ? barWindow.screen : modelData
                             isLight: barWindow.isLight
                             isRetro: barWindow.isRetro
-                        }
-
-                        Row {
-                            visible: !barWindow.isRetro
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 0
-                            Rectangle { width: 1; height: 16; color: theme.borderSubtle }
                         }
 
                         MediaWidget {
@@ -1006,7 +993,7 @@ ShellRoot {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.verticalCenter: parent.verticalCenter
                     height: parent.height
-                    width: centerSection.implicitWidth + (barWindow.isRetro ? 0 : 20)
+                    width: centerSection.implicitWidth + 2 * barWindow.islandPadding
                     radius: theme.barRadius
                     color: barWindow.isRetro ? "transparent" : theme.bgGlass
                     border.color: barWindow.isRetro ? (barWindow.isLight ? "#43648f" : "#475569") : theme.border
@@ -1071,7 +1058,7 @@ ShellRoot {
                     anchors.rightMargin: barWindow.isRetro ? 8 : 0
                     anchors.verticalCenter: parent.verticalCenter
                     height: parent.height
-                    width: rightSection.implicitWidth + (barWindow.isRetro ? 0 : 20)
+                    width: rightSection.implicitWidth + 2 * barWindow.islandPadding
                     radius: theme.barRadius
                     color: barWindow.isRetro ? "transparent" : theme.bgGlass
                     border.color: barWindow.isRetro ? (barWindow.isLight ? "#43648f" : "#475569") : theme.border
@@ -1100,7 +1087,7 @@ ShellRoot {
                         id: rightSection
                         z: 1
                         anchors.centerIn: parent
-                        spacing: barWindow.isRetro ? 7 : 14
+                        spacing: barWindow.pillGap
 
                         SysResourceWidget {
                             parentWindow: barWindow

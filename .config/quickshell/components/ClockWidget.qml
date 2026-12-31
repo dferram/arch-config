@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
@@ -93,21 +92,10 @@ Item {
                "</svg>";
     }
 
-    property string calendarIconUri: {
-        let col = theme.urlColor(theme.blueLight);
-        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='" + col + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" +
-               "<rect x='3' y='4' width='18' height='18' rx='2'/><line x1='16' x2='16' y1='2' y2='6'/><line x1='8' x2='8' y1='2' y2='6'/><line x1='3' x2='21' y1='10' y2='10'/>" +
-               "</svg>";
-    }
-
-
-    // Dynamic Island — live feeds for the option tiles
-    property int homeIdx: 0
     // For the page components, which cannot see ids in this file
     readonly property date now: clock.date
     readonly property bool popupVisible: popup.visible
     property alias photoPicker: photoPickerProc
-    property int homeDir: 1
 
     // Dynamic Island data feeds — GitHub contributions + running AI agents
     property int ghTodayCount: 0
@@ -122,7 +110,6 @@ Item {
     property var ghHeat: []
     property string ghMonthName: ""
     property int ghMonthCount: 0
-    property var ghWeek: []
     property var agentsList: []
 
     Process {
@@ -159,7 +146,6 @@ Item {
                     root.ghHeat = mdays.map(x => ({ c: x.row, r: x.col - first, level: x.level, future: !!x.isFuture, today: !!x.isToday }));
                     root.ghMonthCount = mdays.reduce((n, x) => n + (x.isFuture ? 0 : (x.count || 0)), 0);
                     root.ghMonthName = mon ? ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][mon - 1] : "";
-                    root.ghWeek = ti >= 0 ? days.slice(Math.max(0, ti - 6), ti + 1).map(x => x.level) : [];
                 } catch(e) {}
             }
         }
@@ -209,128 +195,6 @@ Item {
         return Paths.icons + "devin-desktop.png";
     }
 
-    function agentTileIconUri() {
-        for (let k = 0; k < root.agentsList.length; k++) {
-            let a = root.agentsList[k];
-            let st = (a.state || "").toLowerCase();
-            if (st.indexOf("work") === -1 && st.indexOf("run") === -1) continue;
-            return root.agentIconUri(a);
-        }
-        if (root.agentsList.length > 0) return root.agentIconUri(root.agentsList[0]);
-        return Paths.icons + "devin-desktop.png";
-    }
-
-    readonly property var nextEvent: {
-        let _dep = clock.date;   // re-evaluate on each clock tick
-        if (!allReminders) return null;
-        let now = new Date();
-        let races = Object.keys(root.f1Calendar || {}).map(ds => ({
-            title: root.f1Calendar[ds].raceName || "Grand Prix", date: ds, time: root.f1Calendar[ds].time || "", category: "F1"
-        }));
-        let top = ReminderUtils.upcoming(races.concat(allReminders), now, 14)[0];
-        if (!top) return null;
-        let d = ReminderUtils.toDate(top);
-        let off = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
-        let day = off === 0 ? "Today" : (off === 1 ? "Tomorrow" : Qt.formatDate(d, "MMM d"));
-        return { title: top.title || "Event", when: day + (top.all_day ? "" : (top.time ? " \u00b7 " + top.time : "")), category: top.category || "", notes: top.notes || "", logo: top.logo || "" };
-    }
-
-    function homeTileTitle(i) { return ["Calendar", "Weather", "Timers", "GitHub", "AI Agents"][i]; }
-    function homeTileIcon(i) {
-        if (i === 0) return root.calendarIconUri;
-        if (i === 1) return root.weatherService ? root.weatherService.weatherIconUri : "";
-        if (i === 2) return root.timerIconUri;
-        if (i === 3) return Paths.icons + "github.svg";
-        return root.agentTileIconUri();
-    }
-    function homeTilePrimary(i) {
-        if (i === 0) return root.nextEvent ? root.nextEvent.title : "No upcoming events";
-        if (i === 1) return (root.weatherService && root.weatherService.currentTemp !== "--")
-            ? (root.weatherService.shortDesc || "Weather")
-            : "Loading weather\u2026";
-        if (i === 2) {
-            if (root.timerService) {
-                for (let k = 0; k < root.timerService.timers.length; k++) {
-                    let t = root.timerService.timers[k];
-                    if (t.running) return t.label;
-                }
-            }
-            return "Quick timer";
-        }
-        if (i === 3) {
-            if (root.ghPrs.length > 0)
-                return root.ghPrsCount + " open PR" + (root.ghPrsCount === 1 ? "" : "s");
-            if (root.ghTodayCount > 0)
-                return root.ghTodayCount + " contribution" + (root.ghTodayCount === 1 ? "" : "s") + " today";
-            return "All repos clean";
-        }
-        if (root.agentsList.length === 0) return "No agents running";
-        let names = [];
-        for (let k = 0; k < root.agentsList.length; k++) {
-            let n = root.agentsList[k].name || "Agent";
-            if (names.indexOf(n) === -1) names.push(n);
-        }
-        return names.join(" + ") + " running";
-    }
-
-    function homeTileSecondary(i) {
-        if (i === 1) {
-            let ws = root.weatherService;
-            return (ws && ws.currentTemp !== "--" && ws.currentCity) ? "Weather \u00b7 " + ws.currentCity : "Weather";
-        }
-        if (i === 3 && root.ghPrs.length > 0)
-            return "GitHub \u00b7 " + root.ghPrs[0].repo + " #" + root.ghPrs[0].number + " \u00b7 " + root.ghPrs[0].ago;
-        return root.homeTileTitle(i);
-    }
-
-    function homeTileFigure(i) {
-        if (i === 0) {
-            if (!root.nextEvent) return "";
-            let parts = root.nextEvent.when.split(" \u00b7 ");
-            return parts.length > 1 ? parts[1] : parts[0];
-        }
-        if (i === 1) return (root.weatherService && root.weatherService.currentTemp !== "--")
-            ? root.weatherService.currentTemp + "\u00b0"
-            : "";
-        if (i === 2) {
-            if (root.timerService) {
-                for (let k = 0; k < root.timerService.timers.length; k++) {
-                    let t = root.timerService.timers[k];
-                    if (t.running) return root.timerService.formatDuration(root.timerService.getRemainingSec(t));
-                }
-            }
-            return "20:00";
-        }
-        if (i === 4) return root.agentsList.length > 0 ? String(root.agentsList.length) : "";
-        return "";
-    }
-
-    function homeTileCaption(i) {
-        if (i === 0) {
-            if (!root.nextEvent) return "";
-            let parts = root.nextEvent.when.split(" \u00b7 ");
-            return parts.length > 1 ? parts[0] : "All day";
-        }
-        if (i === 1) {
-            let ws = root.weatherService;
-            return (ws && ws.lowTemp !== "--" && ws.highTemp !== "--")
-                ? "↓" + ws.lowTemp + "°  ↑" + ws.highTemp + "°"
-                : "";
-        }
-        if (i === 2) return root.homeTilePrimary(i) !== "Quick timer" ? "left" : "";
-        if (i === 3) return root.ghStreak > 0 ? root.ghStreak + "-day streak" : (root.ghWeek.length > 0 ? "this week" : "");
-        return root.agentsList.length > 0 ? (root.agentsList.length === 1 ? "session" : "sessions") : "";
-    }
-
-    function homeTileAccent(i) {
-        if (i === 0) return root.nextEvent ? root.getCategoryColor(root.nextEvent.category, root.nextEvent.title) : theme.blueLight;
-        if (i === 1) return theme.blueLight;
-        if (i === 2) return theme.blue;
-        if (i === 3) return "#8b949e";
-        if (root.agentsList.length > 0) return root.agentStateColor(root.agentsList[0].state);
-        return theme.textDim;
-    }
-
     // Pill in the top bar (Pure clean time & date text, plus live timer SVG + countdown if running)
     BarPill {
         id: pill
@@ -342,7 +206,7 @@ Item {
         subText: ""
         accentColor: (root.timerService && root.timerService.finishedCount > 0) ? theme.red : theme.blue
         active: root.activePopupId === "clock"
-        customPadding: 12
+        customPadding: 10
 
         onClicked: {
             if (root.activePopupId === "clock" && !root.hoverPinned) { root.hoverPinned = true; return; }
@@ -1251,7 +1115,7 @@ Item {
 
                 Text {
                     anchors.centerIn: parent
-                    text: ["Today", "Calendar", "Timers", "Weather", "GitHub", "AI Agents"][pageSwipe.currentIndex]
+                    text: ["Calendar", "Timers", "Weather", "GitHub", "AI Agents"][pageSwipe.currentIndex]
                     color: "#ffffff"
                     font.family: theme.fontFamily
                     font.pixelSize: 16
@@ -1300,7 +1164,7 @@ Item {
                                 let dx = Math.abs(event.pixelDelta.x) > 0 ? event.pixelDelta.x : event.angleDelta.x;
                                 let dy = Math.abs(event.pixelDelta.y) > 0 ? event.pixelDelta.y : event.angleDelta.y;
                                 if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10 && !swipeCooldown.running) {
-                                    if (dx < 0 && pageSwipe.currentIndex < 5) {
+                                    if (dx < 0 && pageSwipe.currentIndex < 4) {
                                         pageSwipe.currentIndex += 1;
                                         swipeCooldown.start();
                                     } else if (dx > 0 && pageSwipe.currentIndex > 0) {
@@ -1320,7 +1184,7 @@ Item {
                             property int currentIndex: 0
                             property int lastIndex: 0
                             property int swipeDir: 1
-                            implicitHeight: currentIndex === 0 ? homeCol.implicitHeight : (currentIndex === 1 ? calendarTabCol.implicitHeight : (currentIndex === 2 ? timersTabCol.implicitHeight : (currentIndex === 3 ? wxTabCol.implicitHeight : (currentIndex === 4 ? ghTabCol.implicitHeight : agentsTabCol.implicitHeight))))
+                            implicitHeight: [calendarTabCol, timersTabCol, wxTabCol, ghTabCol, agentsTabCol][currentIndex].implicitHeight
 
                             onCurrentIndexChanged: {
                                 swipeDir = currentIndex >= lastIndex ? 1 : -1;
@@ -1328,217 +1192,12 @@ Item {
                                 mainScroll.returnToBounds();
                             }
 
-                            // PAGE 0: DYNAMIC ISLAND HOME — flat option capsule (drag laterally to cycle, click to open)
-                            Item {
-                                id: homePageItem
-                                width: pageSwipe.width
-                                implicitHeight: homeCol.implicitHeight
-                                visible: pageSwipe.currentIndex === 0
-
-                            // Lateral slide-in when this page becomes current
-                            onVisibleChanged: if (visible) { x = 46 * pageSwipe.swipeDir; opacity = 0; enterHome.restart(); }
-                            ParallelAnimation {
-                                id: enterHome
-                                NumberAnimation { target: homePageItem; property: "x"; to: 0; duration: 300; easing.type: Easing.OutCubic }
-                                NumberAnimation { target: homePageItem; property: "opacity"; to: 1; duration: 300; easing.type: Easing.OutCubic }
-                            }
-                                Column {
-                                    id: homeCol
-                                    width: parent.width
-                                    spacing: 4
-
-                                    // Active option content — accent-tinted plate (plain grouped card in Retro)
-                                    Item {
-                                        width: homeCol.width
-                                        implicitHeight: 76
-
-                                        Rectangle {
-                                            id: homePlate
-                                            anchors.fill: parent
-                                            radius: 12
-                                            property color acc: root.homeTileAccent(root.homeIdx)
-                                            readonly property bool retro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
-                                            // The gradient child draws the border when visible; its stops are translucent, so drawing it twice would show
-                                            border.width: retro ? 1 : 0
-                                            border.color: retro ? theme.borderSubtle : Qt.rgba(acc.r, acc.g, acc.b, homeTileMa.containsMouse ? 0.42 : 0.22)
-                                            Behavior on border.color { ColorAnimation { duration: 160 } }
-                                            color: retro ? (homeTileMa.containsMouse ? theme.surfaceHover : theme.surface) : "transparent"
-                                            Gradient {
-                                                id: homePlateGrad
-                                                orientation: Gradient.Horizontal
-                                                GradientStop { position: 0.0; color: Qt.rgba(homePlate.acc.r, homePlate.acc.g, homePlate.acc.b, homeTileMa.containsMouse ? 0.24 : 0.17) }
-                                                GradientStop { position: 0.55; color: Qt.rgba(homePlate.acc.r, homePlate.acc.g, homePlate.acc.b, 0.05) }
-                                                GradientStop { position: 1.0; color: Qt.rgba(homePlate.acc.r, homePlate.acc.g, homePlate.acc.b, 0.02) }
-                                            }
-
-                                            // Gradient in its own item: clearing a gradient on a translucent Rectangle leaves a hole after a live theme switch
-                                            Rectangle {
-                                                visible: !homePlate.retro
-                                                anchors.fill: parent
-                                                radius: parent.radius
-                                                gradient: homePlateGrad
-                                                border.width: 1
-                                                border.color: parent.border.color
-                                            }
-                                        }
-
-                                        RowLayout {
-                                            id: homeContentRow
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 14
-                                            anchors.rightMargin: 12
-                                            spacing: 12
-
-                                            Rectangle {
-                                                id: homeIconBox
-                                                Layout.preferredWidth: 46
-                                                Layout.preferredHeight: 46
-                                                Layout.alignment: Qt.AlignVCenter
-                                                radius: 12
-                                                property color acc: root.homeTileAccent(root.homeIdx)
-                                                color: "transparent"
-                                                gradient: Gradient {
-                                                    GradientStop { position: 0.0; color: Qt.rgba(homeIconBox.acc.r, homeIconBox.acc.g, homeIconBox.acc.b, 0.34) }
-                                                    GradientStop { position: 1.0; color: Qt.rgba(homeIconBox.acc.r, homeIconBox.acc.g, homeIconBox.acc.b, 0.10) }
-                                                }
-                                                border.color: Qt.rgba(acc.r, acc.g, acc.b, 0.55)
-                                                border.width: 1
-                                                clip: true
-
-                                                ReminderCategoryIcon {
-                                                    visible: root.homeIdx === 0 && !!root.nextEvent
-                                                    anchors.centerIn: parent
-                                                    boxSize: 26
-                                                    category: root.nextEvent ? (root.nextEvent.category || "") : ""
-                                                    title: root.nextEvent ? (root.nextEvent.title || "") : ""
-                                                    notes: root.nextEvent ? (root.nextEvent.notes || "") : ""
-                                                    logo: root.nextEvent ? (root.nextEvent.logo || "") : ""
-                                                }
-
-                                                Image {
-                                                    visible: !(root.homeIdx === 0 && !!root.nextEvent)
-                                                    anchors.centerIn: parent
-                                                    width: 24
-                                                    height: 24
-                                                    source: root.homeTileIcon(root.homeIdx)
-                                                    fillMode: Image.PreserveAspectFit
-                                                    smooth: true
-                                                    mipmap: true
-                                                }
-                                            }
-
-                                            Column {
-                                                Layout.fillWidth: true
-                                                Layout.preferredWidth: 0
-                                                Layout.alignment: Qt.AlignVCenter
-                                                spacing: 3
-
-                                                Text {
-                                                    width: parent.width
-                                                    text: root.homeTilePrimary(root.homeIdx)
-                                                    color: theme.text
-                                                    font.family: theme.fontFamily
-                                                    font.pixelSize: 15
-                                                    font.weight: Font.DemiBold
-                                                    elide: Text.ElideRight
-                                                }
-                                                Text {
-                                                    width: parent.width
-                                                    text: root.homeTileSecondary(root.homeIdx)
-                                                    color: theme.textMuted
-                                                    font.family: theme.fontFamily
-                                                    font.pixelSize: 12
-                                                    font.weight: Font.Medium
-                                                    elide: Text.ElideRight
-                                                }
-                                            }
-
-                                            Column {
-                                                id: homeGlance
-                                                Layout.alignment: Qt.AlignVCenter
-                                                spacing: 3
-                                                visible: root.homeTileFigure(root.homeIdx) !== "" || root.homeTileCaption(root.homeIdx) !== ""
-
-                                                Text {
-                                                    anchors.right: parent.right
-                                                    visible: text !== ""
-                                                    text: root.homeTileFigure(root.homeIdx)
-                                                    color: theme.text
-                                                    font.family: theme.fontFamily
-                                                    font.pixelSize: 20
-                                                    font.weight: Font.DemiBold
-                                                    font.features: { "tnum": 1 }
-                                                }
-                                                Row {
-                                                    anchors.right: parent.right
-                                                    spacing: 3
-                                                    visible: root.homeIdx === 3 && root.ghWeek.length > 0
-
-                                                    Repeater {
-                                                        model: root.ghWeek
-                                                        Rectangle {
-                                                            width: 10
-                                                            height: 10
-                                                            radius: 3
-                                                            color: root.ghLevelColor(modelData, false)
-                                                            border.width: index === root.ghWeek.length - 1 ? 1 : 0
-                                                            border.color: Qt.rgba(theme.text.r, theme.text.g, theme.text.b, 0.7)
-                                                        }
-                                                    }
-                                                }
-                                                Text {
-                                                    anchors.right: parent.right
-                                                    visible: text !== ""
-                                                    text: root.homeTileCaption(root.homeIdx)
-                                                    color: theme.textMuted
-                                                    font.family: theme.fontFamily
-                                                    font.pixelSize: 11
-                                                    font.weight: Font.Medium
-                                                }
-                                            }
-
-                                            Image {
-                                                Layout.preferredWidth: 16
-                                                Layout.preferredHeight: 16
-                                                Layout.alignment: Qt.AlignVCenter
-                                                opacity: homeTileMa.containsMouse ? 0.9 : 0.45
-                                                Behavior on opacity { NumberAnimation { duration: 140 } }
-                                                sourceSize: Qt.size(32, 32)
-                                                source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='" + theme.urlColor(theme.textDim) + "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m9 6 6 6-6 6'/></svg>"
-                                            }
-                                        }
-
-                                        ParallelAnimation {
-                                            id: homeSlide
-                                            NumberAnimation { target: homeContentRow; property: "x"; to: 0; duration: 260; easing.type: Easing.OutCubic }
-                                            NumberAnimation { target: homeContentRow; property: "opacity"; to: 1; duration: 260; easing.type: Easing.OutCubic }
-                                        }
-
-                                        // Horizontal swipe cycles options; a short press opens the page
-                                        MouseArea {
-                                            id: homeTileMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            property real pressX: 0
-                                            onPressed: pressX = mouse.x
-                                            onReleased: {
-                                                let d = mouse.x - pressX;
-                                                if (d < -24 && root.homeIdx < 4) { root.homeDir = 1; root.homeIdx += 1; return; }
-                                                if (d > 24 && root.homeIdx > 0) { root.homeDir = -1; root.homeIdx -= 1; return; }
-                                                if (Math.abs(d) < 8) pageSwipe.currentIndex = [1, 3, 2, 4, 5][root.homeIdx];
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
                             // PAGE 0: CALENDAR & EVENTS
                             Item {
                                 id: calPageItem
                                 width: pageSwipe.width
                                 implicitHeight: calendarTabCol.implicitHeight
-                                visible: pageSwipe.currentIndex === 1
+                                visible: pageSwipe.currentIndex === 0
 
                             // Lateral slide-in when this page becomes current
                             onVisibleChanged: if (visible) { x = 46 * pageSwipe.swipeDir; opacity = 0; enterCal.restart(); }
@@ -1560,7 +1219,7 @@ Item {
                                 id: tmrPageItem
                                 width: pageSwipe.width
                                 implicitHeight: timersTabCol.implicitHeight
-                                visible: pageSwipe.currentIndex === 2
+                                visible: pageSwipe.currentIndex === 1
 
                             // Lateral slide-in when this page becomes current
                             onVisibleChanged: if (visible) { x = 46 * pageSwipe.swipeDir; opacity = 0; enterTmr.restart(); }
@@ -1582,7 +1241,7 @@ Item {
                                 id: wxPageItem
                                 width: pageSwipe.width
                                 implicitHeight: wxTabCol.implicitHeight
-                                visible: pageSwipe.currentIndex === 3
+                                visible: pageSwipe.currentIndex === 2
 
                             // Lateral slide-in when this page becomes current
                             onVisibleChanged: if (visible) { x = 46 * pageSwipe.swipeDir; opacity = 0; enterWx.restart(); }
@@ -1598,12 +1257,12 @@ Item {
                                     theme: theme
                                 }
                             }
-                            // PAGE 5: GITHUB — today's contributions, streak and open PRs
+                            // PAGE 3: GITHUB — today's contributions, streak and open PRs
                             Item {
                                 id: ghPageItem
                                 width: pageSwipe.width
                                 implicitHeight: ghTabCol.implicitHeight
-                                visible: pageSwipe.currentIndex === 4
+                                visible: pageSwipe.currentIndex === 3
 
                             onVisibleChanged: if (visible) { x = 46 * pageSwipe.swipeDir; opacity = 0; enterGh.restart(); ghTabCol.reveal(); }
                             ParallelAnimation {
@@ -1618,12 +1277,12 @@ Item {
                                     theme: theme
                                 }
                             }
-                            // PAGE 6: AI AGENTS — running agent sessions
+                            // PAGE 4: AI AGENTS — running agent sessions
                             Item {
                                 id: agentsPageItem
                                 width: pageSwipe.width
                                 implicitHeight: agentsTabCol.implicitHeight
-                                visible: pageSwipe.currentIndex === 5
+                                visible: pageSwipe.currentIndex === 4
 
                             onVisibleChanged: if (visible) { x = 46 * pageSwipe.swipeDir; opacity = 0; enterAg.restart(); }
                             ParallelAnimation {
@@ -1641,16 +1300,16 @@ Item {
                         } // end pageSwipe
                     } // end pageContainer wrapper Item
 
-                    // Minimalist Page Dots Indicator (Home / Calendar / Timers / Weather / Media / GitHub / Agents)
+                    // Minimalist Page Dots Indicator (Calendar / Timers / Weather / GitHub / Agents)
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter
                         spacing: 6
 
                         Repeater {
-                            model: 6
+                            model: 5
                             Rectangle {
                                 property bool isCur: pageSwipe.currentIndex === index
-                                property bool hasAlert: index === 2 && !!(root.timerService && root.timerService.finishedCount > 0)
+                                property bool hasAlert: index === 1 && !!(root.timerService && root.timerService.finishedCount > 0)
                                 width: isCur ? 16 : 5
                                 height: 4
                                 radius: 2

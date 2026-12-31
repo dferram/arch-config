@@ -75,8 +75,8 @@ The contents are the same in both skins.
 | Left | `components/WorkspacesWidget.qml` | Workspaces of this monitor, each with an emblem. |
 | Left | `components/MediaWidget.qml` | Media pill, only while a player has a track. |
 | Centre | `components/ClockWidget.qml` | Clock pill, with a timer badge when a timer runs or has finished. |
-| Right | `components/SysResourceWidget.qml` | CPU and RAM. |
-| Right | `components/StorageWidget.qml` | Disk use. |
+| Right | `components/SysResourceWidget.qml` | CPU icon; turns red and shows the reading after two readings in a row at CPU 85 % or RAM 88 %, or five at 100 °C. |
+| Right | `components/StorageWidget.qml` | Disk icon; turns red and shows the use when the root disk is 88 % full. |
 | Right | `components/BluetoothWidget.qml` | Bluetooth state and connected device. |
 | Right | `components/WifiWidget.qml` | Wi-Fi state and SSID. |
 | Right | `components/BatteryWidget.qml` | Battery level. |
@@ -90,8 +90,9 @@ background closes it.
 
 Workspaces 1–5 belong to the laptop panel and 6–10 to the external monitor; each
 bar shows only the workspaces that live on its monitor. When the laptop panel is
-disabled (lid shut), the remaining monitor takes over 1–5. A click focuses the
-workspace through `hyprctl dispatch` with Lua syntax.
+disabled (lid shut), the remaining monitor takes over 1–5. Clicks on a workspace
+are disabled: switching is by keyboard or by scrolling over the workspaces, which
+goes through `hyprctl dispatch` with Lua syntax.
 
 `hypr-clients` supplies the windows of each workspace. The emblem of a workspace
 is chosen from the window class and title. The rules cover these kinds:
@@ -113,14 +114,14 @@ combining accents.
 
 | Popup id | Opened from | Contents |
 |---|---|---|
-| `host` | Host badge | Kernel, uptime, package count, compositor (from `hypr-telemetry`), pending updates (`checkupdates`), Night Light switch with a warmth slider (`hypr-night-mode`), Standby Clock, Settings, Full Reload. |
+| `host` | Host badge | Uptime, tiles for Night light (with a warmth slider), Standby clock, Updates (`checkupdates`) and Settings, then processor, memory, kernel and package count (from `hypr-telemetry`), Reload shell. |
 | `media` | Media pill | Cover art backdrop, track, platform chip, transport controls, seek bar, audio visualiser (`scripts/spectrum.py`). Colours come from the cover (`hypr-media-palette`). |
-| `clock` | Clock pill | Six pages; see [Clock popup](#clock-popup). |
-| `resources` | CPU/RAM pill | Processor and memory meters, the top processes with a Close button each, Open btop. Data from `hypr-resources`. |
-| `storage` | Storage pill | Total capacity, SSD temperature, mounted volumes (click to open), unmounted partitions, File Manager and Disk Usage buttons. Data from `scripts/disk-partitions.py`. |
-| `bluetooth` | Bluetooth pill | Power switch, scan, device list with type, battery and address, connect, pair and unpair, Manage BT. Backend: `hypr-bluetooth`. |
-| `wifi` | Wi-Fi pill | Power switch, scan, network list, password prompt, IPv4, gateway and security of the current link, Manage Wi-Fi (`nmtui` in a `kitty` window). Backend: `scripts/wifi-details.py` and `scripts/wifi-connect.py`. |
-| `battery` | Battery pill | Level, time remaining, power rate, health, charge limit, and the power profile buttons Saver, Balanced and Perf. Data from `scripts/battery-details.py`. |
+| `clock` | Clock pill | Five pages; see [Clock popup](#clock-popup). |
+| `resources` | CPU/RAM pill | CPU, memory and temperature gauges, CPU of the last 4 minutes, three top processes (click one for Close process), Open btop. Data from `hypr-resources`. |
+| `storage` | Storage pill | Usage bar of the root disk (click to open), the other mounted volumes, SSD temperature, unmounted partitions, Files and Disk usage buttons. Data from `scripts/disk-partitions.py`. |
+| `bluetooth` | Bluetooth pill | Power switch and status, devices with their type (click one for Connect, Disconnect or Pair, Forget and its address), Scan and Settings. Backend: `hypr-bluetooth`. |
+| `wifi` | Wi-Fi pill | Power switch and status, IP address (click to copy) and security of the current link, password prompt, other networks, Scan, Disconnect and Settings (`nmtui` in a `kitty` window). Backend: `scripts/wifi-details.py` and `scripts/wifi-connect.py`. |
+| `battery` | Battery pill | Battery drawing with level and time left, health, cycles and charge limit tiles, and the power profile control Saver, Balanced and Performance. Data from `scripts/battery-details.py`. |
 
 ## Clock popup
 
@@ -129,12 +130,11 @@ title of the current page.
 
 | Index | Page | Contents | Source |
 |---|---|---|---|
-| 0 | Today | Tiles for Calendar, Weather, Timers, GitHub and AI Agents, each with a one-line summary; a tile opens its page. | the other pages' data |
-| 1 | Calendar | Month grid, Today / previous / next, Mexican holidays, reminders of the selected day; add, edit, complete and delete reminders, with category, repeat, notes and photo. | `hypr-reminders` (`list`, `add`, `edit`, `toggle`, `delete`, `categories`, `add-category`) |
-| 2 | Timers | Pomodoro dial: Focus (25 min), Short break (5), Long break (15) and Custom; play/pause, reset (again to clear), +1 min, and the next step when a phase ends (long break after 4 focus sessions, never automatic). Today's focus count; extra timers and up to 3 recents below. Custom has a wheel, label and sound. A finished timer sends a critical notification and plays its sound. | `sharedTimerService` in `shell.qml`, saved with `hypr-reminders timers-save` |
-| 3 | Weather | Current conditions and the next hours. | `components/ClockWeatherPage.qml`, fed by `WeatherService` (`scripts/weather-fetch.py`, every 30 minutes) |
-| 4 | GitHub | Profile, contributions today, streak, month heat map, open pull requests. | `components/ClockGithubPage.qml`, fed by `scripts/github-contributions.py` |
-| 5 | AI Agents | Running agent sessions, or "No agents running". | `components/ClockAgentsPage.qml`, fed by `scripts/agent-status.py` |
+| 0 | Calendar | Month grid, Today / previous / next, Mexican holidays, reminders of the selected day; add, edit, complete and delete reminders, with category, repeat, notes and photo. | `hypr-reminders` (`list`, `add`, `edit`, `toggle`, `delete`, `categories`, `add-category`) |
+| 1 | Timers | Pomodoro dial: Focus (25 min), Short break (5), Long break (15) and Custom; play/pause, reset (again to clear), +1 min, and the next step when a phase ends (long break after 4 focus sessions, never automatic). Today's focus count; extra timers and up to 3 recents below. Custom has a wheel, label and sound. A finished timer sends a critical notification and plays its sound. | `sharedTimerService` in `shell.qml`, saved with `hypr-reminders timers-save` |
+| 2 | Weather | Current conditions and the next hours. | `components/ClockWeatherPage.qml`, fed by `WeatherService` (`scripts/weather-fetch.py`, every 30 minutes) |
+| 3 | GitHub | Profile, contributions today, streak, month heat map, open pull requests. | `components/ClockGithubPage.qml`, fed by `scripts/github-contributions.py` |
+| 4 | AI Agents | Running agent sessions, or "No agents running". | `components/ClockAgentsPage.qml`, fed by `scripts/agent-status.py` |
 
 ## Desktop widgets
 
@@ -172,7 +172,7 @@ the default span in the gallery (columns × rows).
 | `media` | Now Playing | `DesktopMediaWidget.qml` | 2×1 | MPRIS, `hypr-media-palette`, `hypr-media-art`, `scripts/spectrum.py`. |
 | `reminders` | Reminders | `DesktopRemindersWidget.qml` | 1×1 | `hypr-reminders list`, every 30 s. Two views. |
 | `notes` | Quick Notes | `DesktopNotesWidget.qml` | 2×1 | `desktop-widgets-helper.py notes-get` / `notes-save`. |
-| `photo1`, `photo2`, … | Photos | `DesktopPhotoWidget.qml` | 2×2 | `desktop-widgets-helper.py photos-*`. Any number of instances; the gallery key is `photo`. |
+| `photo1`, `photo2`, … | Photos | `DesktopPhotoWidget.qml` | 2×2 | `desktop-widgets-helper.py photos-*`. Any number of instances; the gallery key is `photo`. A public Pinterest board is an album too: paste its link in the search box of the album picker (`PhotoPicker.qml`, opened with a double click; there a click adds or takes out an album and a double click leaves only that one). `scripts/pinterest.py` downloads it (refreshed every 30 minutes). |
 | `f1` | Formula 1 | `DesktopF1Widget.qml` | 2×1 | `desktop-widgets-helper.py f1-data`. |
 | `nba` | NBA Hub | `DesktopNbaWidget.qml` | 2×1 | `desktop-widgets-helper.py nba-data`, every minute. |
 | `github` | GitHub Wall | `DesktopGithubWidget.qml` | 2×1 | `scripts/github-contributions.py`, every 30 minutes. |
@@ -286,6 +286,10 @@ and its config in `.config/mako/` is unused.
 
 - Cards appear at the top right, at most four at a time. Body text, markup and
   actions are supported.
+- A card is one line: icon, summary (up to two lines), time and close button.
+  The body shows under the summary (up to four lines) while the pointer is over
+  the card, and the dismiss timer is paused until the pointer leaves. Without a
+  summary, the body takes its place.
 - The border beam, tint and icon of a card depend on the sender (AI agents,
   messaging apps, Google apps, Spotify, YouTube, GitHub, calendar categories,
   battery, system).
@@ -430,6 +434,7 @@ Every file in `components/`.
 | File | Role |
 |---|---|
 | `DesktopWidgetsOverlay.qml` | Widget layer: grid, registration, edit bar, gallery. |
+| `PhotoPicker.qml`, `PhotoSegments.qml`, `PhotoInput.qml` | Album grid and settings over a photo widget. |
 | `GridWidgetWrapper.qml` | Places one widget on the grid; drag, resize, delete, the Glass finish. |
 | `DesktopAgendaWidget.qml`, `DesktopAgentWidget.qml`, `DesktopBatteryWidget.qml`, `DesktopBlocksWidget.qml`, `DesktopCalendarWidget.qml`, `DesktopCiWidget.qml`, `DesktopClockWidget.qml`, `DesktopDeckQuotaWidget.qml`, `DesktopDeploysWidget.qml`, `DesktopDevPortsWidget.qml`, `DesktopDoomsdayWidget.qml`, `DesktopEveningWidget.qml`, `DesktopF1Widget.qml`, `DesktopFriendlySpideyWidget.qml`, `DesktopGithubPrWidget.qml`, `DesktopGithubWidget.qml`, `DesktopGitWorkspaceWidget.qml`, `DesktopHabitsWidget.qml`, `DesktopHealthWidget.qml`, `DesktopLeetcodeWidget.qml`, `DesktopMacrosWidget.qml`, `DesktopMediaWidget.qml`, `DesktopNbaWidget.qml`, `DesktopNotesWidget.qml`, `DesktopNsqkWidget.qml`, `DesktopPhotoWidget.qml`, `DesktopQuoteWidget.qml`, `DesktopRemindersWidget.qml`, `DesktopRivalsDoomWidget.qml`, `DesktopSavingsWidget.qml`, `DesktopScreenTimeWidget.qml`, `DesktopSecretWarsWidget.qml`, `DesktopSetupWidget.qml`, `DesktopSpiderVerseWidget.qml`, `DesktopStocksWidget.qml`, `DesktopTechQroWidget.qml`, `DesktopWeatherWidget.qml`, `DesktopWorkoutsWidget.qml` | The widgets; see [Registered widgets](#registered-widgets). |
 | `CiStateStore.js` | Last CI state per repo, shared by all screens so a failure notifies once. |
@@ -451,6 +456,15 @@ Every file in `components/`.
 | `WidgetThemeBackdrop.qml` | Widget background for both skins; uses `RetroWidgetChrome` in Retro. |
 | `WidgetSkeleton.qml`, `SkeletonBlock.qml` | First-load placeholder of the desktop widgets that wait for data (`rows`, `table`, `cards`, `grid`, `hero` or custom blocks), with one shared light sweep per skeleton. |
 | `PopupThemeBackdrop.qml` | Background of bar popups in Retro, with the 44 px header. |
+| `PopupPalette.qml` | Colours shared by the pieces of the `host`, `resources`, `storage`, `battery`, `wifi` and `bluetooth` popups. |
+| `PopupHeader.qml` | Tinted icon tile, title and subtitle, with room for a switch. |
+| `PopupGroup.qml`, `PopupRow.qml` | Soft surface with an optional title, and its label and value rows. |
+| `PopupButton.qml` | Buttons at the foot of those popups. |
+| `PopupGauge.qml`, `PopupSpark.qml` | Round gauge and history line of the `resources` popup. |
+| `PopupStat.qml` | Figure tile of the `battery` popup. |
+| `PopupTile.qml` | Control tile of the `host` popup. |
+| `PopupLink.qml` | Quiet text button inside expanded rows. |
+| `PopupSwitch.qml` | Glass on/off switch of the `wifi` and `bluetooth` popups. |
 | `RetroMetalButton.qml` | Raised button for Retro; flat in Glass. |
 | `RetroSwitch.qml` | iOS 6 ON/OFF switch. |
 | `RetroWell.qml` | Inset panel for lists inside Retro popups. |

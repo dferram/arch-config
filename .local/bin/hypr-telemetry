@@ -63,7 +63,7 @@ def get_telemetry():
         "pkgs": f"{pkgs} pkgs",
         "cpu": cpu,
         "ram": ram,
-        "host": "HUAWEI MateBook 14",
+        "host": "HUAWEI MateBook D16",
         "user": f"{user}@{hostname}",
         "wm": "Hyprland Wayland"
     }

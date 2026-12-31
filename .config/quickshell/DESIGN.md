@@ -189,11 +189,13 @@ Green `#30d158`, yellow `#ffd60a`, orange `#ff9f0a`, red `#ff453a`, violet `#bf5
 
 ## Layout
 
-- **Glass bar:** three floating islands, 6 px from the top and 12 px from each side, 34 px tall.
+- **Glass bar:** three floating islands, 6 px from the top and 12 px from each side, 34 px tall, with 10 px inside each end of an island, 14 px between pills and no dividers. Animations of the bar take 220 ms with `OutCubic`.
 - **Retro bar:** one full-width iOS 6 navigation bar attached to the top edge, 36 px tall, with no margins and no rounded corners. The clock is the centered title, the workspaces are a segmented control, and the other widgets are bordered bar buttons. Don't bring the islands back in Retro.
 - The desktop widget grid is 6 columns by 4 rows with a 16 px gap. Its side margin is 12 px so widget edges line up with the bar, its top margin is 56 px and its bottom margin 12 px.
-- Bar popups are 280–390 px wide (the power menu is 170 px). Content sits in grouped cards with 14 px side margins and 10 px spacing.
-- Retro rows are 32–42 px tall with no inner radius.
+- The Arch, system, storage, battery, Wi-Fi and Bluetooth popups follow the iOS Control Center: 280 px wide, 14 px margins in Glass, 12 px sides in Retro, 12 px between blocks.
+- Each starts with a 36 px tinted icon tile with title and subtitle (`PopupHeader`), shows one graphic (gauges and history line, usage bar, battery, tiles) and groups rows on a soft surface (`PopupGroup`: white at 5.5 % with radius 12 in Glass, the grouped card in Retro). Rows are 30 px with 12 px text; the actions at the foot are 32 px buttons (`PopupButton`).
+- The other bar popups are 280–390 px wide (the power menu is 170 px), with 14 px side margins and 10 px spacing.
+- Retro rows of the other popups are 32–42 px tall with no inner radius.
 - Utility apps (Display, Sounds) open as **small centered floating windows** (Hyprland rules in `../hypr/hyprland.lua`).
 
 ## Elevation & Depth
@@ -215,12 +217,12 @@ Green `#30d158`, yellow `#ffd60a`, orange `#ff9f0a`, red `#ff453a`, violet `#bf5
 1. `PopupThemeBackdrop { retroHeaderHeight: 44 }`. It is masked with `OpacityMask`, so no square corners stick out.
 2. A **44 px nav bar** with a **centered white bold title (16px)**, e.g. `"Wi-Fi"`, `"Calendar"`, `"Storage"`.
 3. An optional compact `RetroMetalButton` on the right (`Scan`, `Refresh`, `Open`), with white text and radius 6.
-4. Grouped cards below, with 14 px side margins and 10 px spacing.
+4. Grouped cards below (see Layout for margins and spacing).
 5. If the content scrolls (`Flickable`), the nav bar must sit **outside** the Flickable so it stays pinned.
 6. Popups open on hover and stay open while the pointer is inside. Keep the `HoverHandler { id: popupHover }` on the card that contains all the content; a hover `MouseArea` underneath loses the pointer to any child button.
 
 ### Toggles
-Use `RetroSwitch.qml` (the iOS 6 ON/OFF pill) inside a grouped row: label on the left, switch on the right. Don't add separate "Turn X off" buttons.
+Use `RetroSwitch.qml` (the iOS 6 ON/OFF pill) inside a grouped row: label on the left, switch on the right. Don't add separate "Turn X off" buttons. In the Glass Wi-Fi and Bluetooth popups the switch is `PopupSwitch.qml`, at the right of the title.
 
 ### Desktop widgets
 - Every Retro card is drawn by `RetroWidgetChrome`: a pinstriped body (the same stripes as the bar popups), a 2 px rim with an inner bevel, slotted screws, and an optional glossy header. Don't paint a per-widget Retro background; make the widget root transparent in Retro and put the chrome behind the content.

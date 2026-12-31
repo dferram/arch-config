@@ -89,11 +89,11 @@ Rectangle {
         color: Qt.rgba(1, 1, 1, root.isLight ? 0.45 : 0.18)
     }
 
-    Behavior on color { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
-    Behavior on border.color { ColorAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+    Behavior on color { ColorAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on border.color { ColorAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
     scale: mouseArea.pressed ? 0.95 : (mouseArea.containsMouse ? 1.025 : 1.0)
-    Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
+    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
     Row {
         id: contentRow
