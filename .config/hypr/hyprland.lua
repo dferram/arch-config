@@ -624,14 +624,6 @@ hl.layer_rule({
     no_anim = true,
 })
 
--- Wallpaper rotation: hyprpaper recreates its layer on each swap; fade it
--- instead of the harsh hard-cut (needs ipc wallpaper/reload, not a service
--- restart, and force_default_wallpaper/disable_hyprland_logo stay off).
-hl.layer_rule({
-    match     = { namespace = "hyprpaper" },
-    animation = "fade",
-})
-
 -- Hyprland-run windowrule
 hl.window_rule({
     name  = "move-hyprland-run",
