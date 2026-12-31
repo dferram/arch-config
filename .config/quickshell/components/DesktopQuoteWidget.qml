@@ -2,8 +2,9 @@ import QtQuick
 import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
+import "../theme"
 
-// One quote per day, in file order. A tap shows the next one; tomorrow starts from its own quote.
+// One quote per day, in file order. A tap shows the next one, which stays; tomorrow follows from it.
 GoalsCard {
     id: root
 
@@ -15,10 +16,16 @@ GoalsCard {
 
     property var quotes: []
     property int dayNumber: today()
-    property int skipped: 0
-    readonly property var quote: quotes.length > 0 ? quotes[(dayNumber + skipped) % quotes.length] : null
+    property var chosen: ({ day: 0, index: 0 })    // the quote of that day; the others count from it
+    property bool chosenLoaded: false
+    readonly property int index: quotes.length > 0 ? (chosen.index + Math.max(0, dayNumber - chosen.day)) % quotes.length : 0
+    readonly property var quote: quotes.length > 0 && chosenLoaded ? quotes[index] : null
 
-    onDayNumberChanged: skipped = 0
+    function showNext() {
+        if (!quote) return;
+        chosen = { day: dayNumber, index: (index + 1) % quotes.length };
+        chosenFile.setText(JSON.stringify(chosen));
+    }
 
     function today() {
         let d = new Date();
@@ -43,6 +50,25 @@ GoalsCard {
         }
     }
 
+    // On disk: the widget is unloaded on every change of workspace
+    FileView {
+        id: chosenFile
+        path: Paths.home + "/.local/share/desktop-widgets/quote.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const saved = JSON.parse(text());
+                if (Number.isInteger(saved.day) && Number.isInteger(saved.index) && saved.index >= 0) root.chosen = saved;
+            } catch (e) {
+                console.warn("quote.json:", e);
+            }
+            root.chosenLoaded = true;
+        }
+        onLoadFailed: root.chosenLoaded = true
+    }
+
     Timer {
         interval: 60000
         repeat: true
@@ -53,7 +79,7 @@ GoalsCard {
 
     WidgetDragArea {
         idleCursor: Qt.PointingHandCursor
-        onTapped: if (!root.editing) root.skipped++
+        onTapped: if (!root.editing) root.showNext()
     }
 
     GoalsGroup {
