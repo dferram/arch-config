@@ -43,6 +43,7 @@ Item {
         if (dc !== "") return dc;
         if (/\baws\b/.test(titleLow)) return "file://" + Quickshell.shellPath("icons/aws.svg");
         if (titleLow.indexOf("leetcode") !== -1) return "file://" + Quickshell.shellPath("icons/leetcode.svg");
+        if (ReminderUtils.isPlantCare(title)) return "file://" + Quickshell.shellPath("icons/plant.svg");
         if (isMarvel) return Paths.shellIcons + "marvel.svg";
         if (isF1) return Paths.icons + "f1.svg";
         if (isCP) return Paths.icons + "cp.svg";

@@ -1,13 +1,15 @@
 import QtQuick
-import QtQuick.Layouts
+import QtQuick.Shapes
 import "DayClock.js" as DayClock
 
-// Counts down to the next cutoff of the evening: stop working, phone off, in bed.
+// Countdown to the next step of the evening, over the steps themselves:
+// a ring in Glass, an iPod-style timer over a grouped table in Retro.
 GoalsCard {
     id: root
 
     implicitWidth: 460
     implicitHeight: 438
+    retroTitle: next ? next.name + " in" : ""
 
     property var now: new Date()
     readonly property var steps: goals.status ? goals.status.evening : []
@@ -21,8 +23,9 @@ GoalsCard {
         let previous = steps[(Math.max(0, nextIndex) + steps.length - 1) % steps.length];
         return DayClock.until(next.time, DayClock.secs(previous.time)) || 86400;
     }
+    readonly property real progress: 1 - Math.min(1, remaining / span)
     readonly property color amber: isLight ? "#b45309" : "#ffa94d"
-    readonly property var icons: ({ "work": "󰌢", "phone": "󰄜", "bed": "󰋣" })
+    readonly property var icons: ({ "work": "󰌢", "phone": "󰄜", "bed": "󰋣", "heart": "󰋑" })
 
     GoalsData {
         id: goals
@@ -37,87 +40,104 @@ GoalsCard {
         onTriggered: root.now = new Date()
     }
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 16
-        anchors.bottomMargin: 20
-        spacing: 12
-        visible: root.next !== null
+    Item {
+        id: ring
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 30
+        width: 250
+        height: 250
+        visible: !root.isRetro && root.next !== null
 
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 190
-            radius: root.wellRadius
-            color: root.isLight ? "#fdf3e3" : "#1f1810"
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeWidth: 10
+                strokeColor: root.track
+                fillColor: "transparent"
+                PathAngleArc { centerX: 125; centerY: 125; radiusX: 118; radiusY: 118; startAngle: 0; sweepAngle: 360 }
+            }
+            ShapePath {
+                strokeWidth: 10
+                strokeColor: root.amber
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                PathAngleArc { centerX: 125; centerY: 125; radiusX: 118; radiusY: 118; startAngle: -90; sweepAngle: Math.max(0.1, 360 * root.progress) }
+            }
+        }
+
+        Column {
+            anchors.centerIn: parent
+            spacing: 2
 
             Text {
-                id: moon
-                x: 20
-                anchors.verticalCenter: heading.verticalCenter
-                text: "󰖔"
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.next ? root.icons[root.next.icon] || "" : ""
                 color: root.amber
                 font.family: "GeistMono Nerd Font Propo"
-                font.pixelSize: 21
+                font.pixelSize: 26
             }
             Text {
-                id: heading
-                anchors.left: moon.right
-                anchors.leftMargin: 10
-                y: 20
-                text: "Wind down"
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: DayClock.clock(root.remaining)
                 color: root.ink
                 font.family: root.fontFamily
-                font.pixelSize: 18
-                font.weight: Font.DemiBold
-            }
-            Text {
-                anchors.right: parent.right
-                anchors.rightMargin: 20
-                anchors.baseline: heading.baseline
-                text: root.next ? "Until " + root.next.time : ""
-                color: root.inkMuted
-                font.family: root.fontFamily
-                font.pixelSize: 17
-            }
-
-            Text {
-                id: caption
-                x: 20
-                anchors.top: heading.bottom
-                anchors.topMargin: 14
-                text: root.next ? root.next.name + " in" : ""
-                color: root.inkMuted
-                font.family: root.fontFamily
-                font.pixelSize: 17
-            }
-            Text {
-                x: 20
-                anchors.top: caption.bottom
-                text: DayClock.clock(root.remaining)
-                color: root.amber
-                font.family: root.fontFamily
-                font.pixelSize: 46
+                font.pixelSize: 44
                 font.weight: Font.Bold
                 font.features: { "tnum": 1 }
             }
-
-            Rectangle {
-                x: 20
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 20
-                width: parent.width - 40
-                height: 5
-                radius: 2.5
-                color: root.isLight ? "#f0dfc4" : "#33291c"
-
-                Rectangle {
-                    width: parent.width * (1 - Math.min(1, root.remaining / root.span))
-                    height: parent.height
-                    radius: 2.5
-                    color: root.amber
-                }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.next ? root.next.name : ""
+                color: root.inkMuted
+                font.family: root.fontFamily
+                font.pixelSize: 16
             }
         }
+    }
+
+    RetroWell {
+        id: timer
+        visible: root.isRetro && root.next !== null
+        x: 14
+        y: 14
+        width: parent.width - 28
+        height: 142
+        isRetro: true
+        isLight: root.isLight
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 8
+            text: DayClock.clock(root.remaining)
+            color: root.ink
+            font.family: root.fontFamily
+            font.pixelSize: 76
+            font.weight: Font.Bold
+            font.features: { "tnum": 1 }
+        }
+        RetroProgressBar {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 14
+            height: 18
+            isRetro: true
+            isLight: root.isLight
+            level: 1
+            value: root.progress * 100
+        }
+    }
+
+    GoalsGroup {
+        id: table
+        visible: timer.visible
+        x: 14
+        y: 168
+        width: parent.width - 28
+        height: parent.height - y - 14
+        card: root
 
         Repeater {
             model: root.steps
@@ -126,37 +146,108 @@ GoalsCard {
                 id: row
                 required property var modelData
                 required property int index
-                readonly property bool past: root.nextIndex === -1 || index < root.nextIndex
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                opacity: past ? 0.45 : 1
+                readonly property bool isNext: index === Math.max(0, root.nextIndex)
+                readonly property color ink: isNext ? "#ffffff" : root.ink
+                width: parent.width
+                height: parent.height / root.steps.length
+                y: index * height
+                opacity: root.nextIndex !== -1 && index < root.nextIndex ? 0.45 : 1
 
+                GoalsGroup {
+                    visible: row.isNext
+                    anchors.fill: parent
+                    card: root
+                    fill: "#4c74ab"
+                    radius: 0
+                    topLeftRadius: row.index === 0 ? table.radius : 0
+                    topRightRadius: topLeftRadius
+                    bottomLeftRadius: row.index === root.steps.length - 1 ? table.radius : 0
+                    bottomRightRadius: bottomLeftRadius
+                }
+                Rectangle {
+                    visible: row.index > 0 && !row.isNext && row.index !== Math.max(0, root.nextIndex) + 1
+                    x: 1
+                    width: parent.width - 2
+                    height: 1
+                    color: root.divider
+                }
                 Text {
-                    x: 8
+                    x: 14
+                    width: 24
+                    anchors.verticalCenter: parent.verticalCenter
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.icons[row.modelData.icon] || ""
+                    color: row.isNext ? "#ffffff" : root.inkMuted
+                    font.family: "GeistMono Nerd Font Propo"
+                    font.pixelSize: 21
+                }
+                Text {
+                    x: 50
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: row.modelData.name
+                    color: row.ink
+                    font.family: root.fontFamily
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.modelData.time
-                    color: root.inkMuted
+                    color: row.isNext ? "#ffffff" : root.inkMuted
                     font.family: root.fontFamily
-                    font.pixelSize: 18
+                    font.pixelSize: 16
+                    font.features: { "tnum": 1 }
+                }
+            }
+        }
+    }
+
+    Row {
+        visible: !root.isRetro
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 26
+
+        Repeater {
+            model: root.steps
+
+            delegate: Column {
+                id: step
+                required property var modelData
+                required property int index
+                readonly property bool isNext: index === Math.max(0, root.nextIndex)
+                width: (root.width - 28) / root.steps.length
+                spacing: 4
+                opacity: root.nextIndex !== -1 && index < root.nextIndex ? 0.55 : 1
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: root.icons[step.modelData.icon] || ""
+                    color: step.isNext ? root.amber : root.inkMuted
+                    font.family: "GeistMono Nerd Font Propo"
+                    font.pixelSize: 24
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: step.modelData.time
+                    color: root.ink
+                    font.family: root.fontFamily
+                    font.pixelSize: 17
+                    font.weight: Font.DemiBold
                     font.features: { "tnum": 1 }
                 }
                 Text {
-                    x: 82
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.icons[row.modelData.icon] || ""
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: step.modelData.name
                     color: root.inkMuted
-                    font.family: "GeistMono Nerd Font Propo"
-                    font.pixelSize: 20
-                }
-                Text {
-                    x: 122
-                    width: parent.width - 130
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: row.modelData.name
-                    color: root.ink
                     font.family: root.fontFamily
-                    font.pixelSize: 18
-                    font.weight: Font.DemiBold
+                    font.pixelSize: 12
                     elide: Text.ElideRight
                 }
             }

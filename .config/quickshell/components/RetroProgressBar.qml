@@ -9,18 +9,18 @@ Item {
     property real value: 0            // 0..100
     property bool isRetro: false
     property bool isLight: false
-    property int level: 0             // 0 = blue, 1 = amber, 2 = red
+    property int level: 0             // 0 = blue, 1 = amber, 2 = red, 3 = green
     property real flatRadius: 2.5
     property color flatTrackColor: "transparent"
     property color flatFillStart: "#334155"
     property color flatFillEnd: "#0f172a"
 
     readonly property real clamped: Math.min(100, Math.max(0, value))
-    readonly property color fTop:  level === 2 ? "#f69e92" : level === 1 ? "#f2c26e" : "#9ebae0"
-    readonly property color fMidA: level === 2 ? "#dd6254" : level === 1 ? "#e09a3e" : "#6e93c2"
-    readonly property color fMidB: level === 2 ? "#cb4638" : level === 1 ? "#cf852e" : "#5b81b3"
-    readonly property color fBot:  level === 2 ? "#a23327" : level === 1 ? "#a8661d" : "#4c70a1"
-    readonly property color fEdge: level === 2 ? "#7c241c" : level === 1 ? "#6e4712" : "#32527e"
+    readonly property color fTop:  level === 3 ? "#a9dd9f" : level === 2 ? "#f69e92" : level === 1 ? "#f2c26e" : "#9ebae0"
+    readonly property color fMidA: level === 3 ? "#6dbd62" : level === 2 ? "#dd6254" : level === 1 ? "#e09a3e" : "#6e93c2"
+    readonly property color fMidB: level === 3 ? "#55a84a" : level === 2 ? "#cb4638" : level === 1 ? "#cf852e" : "#5b81b3"
+    readonly property color fBot:  level === 3 ? "#3b8233" : level === 2 ? "#a23327" : level === 1 ? "#a8661d" : "#4c70a1"
+    readonly property color fEdge: level === 3 ? "#2a5e25" : level === 2 ? "#7c241c" : level === 1 ? "#6e4712" : "#32527e"
 
     implicitWidth: 100
     implicitHeight: isRetro ? 14 : 6

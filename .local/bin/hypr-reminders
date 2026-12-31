@@ -367,6 +367,7 @@ def claude_icon():
 
 
 ICON_AWS = str(QS_ICONS_DIR / "aws.svg") if (QS_ICONS_DIR / "aws.svg").exists() else ICON_REMINDER
+ICON_PLANT = str(QS_ICONS_DIR / "plant.svg") if (QS_ICONS_DIR / "plant.svg").exists() else ICON_REMINDER
 ICON_LEETCODE = str(QS_ICONS_DIR / "leetcode.svg") if (QS_ICONS_DIR / "leetcode.svg").exists() else ICON_REMINDER
 
 def play_sound(sound_name="message"):
@@ -463,6 +464,8 @@ def check_and_notify(reminders=None):
             icon_to_use = ICON_AWS
         elif "leetcode" in rem_title_low:
             icon_to_use = ICON_LEETCODE
+        elif re.search(r"\b(water|check)\b.*\bplants?\b|\bplants?\b.*\bwater\b", rem_title_low):
+            icon_to_use = ICON_PLANT
         elif is_f1:
             icon_to_use = ICON_F1
         elif is_nba:

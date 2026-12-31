@@ -387,6 +387,7 @@ Rectangle {
                                     case "marvel": return Paths.shellIcons + "marvel.svg";
                                     case "aws": return "file://" + Quickshell.shellPath("icons/aws.svg");
                                     case "leetcode": return "file://" + Quickshell.shellPath("icons/leetcode.svg");
+                                    case "plants": return "file://" + Quickshell.shellPath("icons/plant.svg");
                                     case "f1": return Paths.icons + "f1.svg";
                                     case "colgate": return Paths.icons + "cp.svg";
                                     case "school": return Paths.icons + "troyanos.svg";

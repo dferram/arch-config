@@ -10,13 +10,12 @@ would end a recurring reminder.
   goals.py get
   goals.py sync                       log accepted LeetCode problems, then get
   goals.py toggle <habit> <date|today|yesterday>
-  goals.py log-week <habit>          log today, or an earlier day of this week if today is logged
-  goals.py toggle-month <YYYY-MM>
-  goals.py rest                       turn today's workout blocks off or back on
+  goals.py toggle-month <YYYY-MM>    count the current month before it ends
   goals.py savings-set <amount per month> <percent of pay>
+  goals.py savings-period <YYYY-MM> <YYYY-MM>
+  goals.py savings-month <YYYY-MM> <amount>     for a month that differs
 """
 
-import calendar
 import fcntl
 import json
 import math
@@ -36,18 +35,24 @@ DEFAULTS = {
     "habits": [
         {"id": "leetcode", "name": "LeetCode", "title": "LeetCode practice", "category": "Course",
          "per_week": 7, "leetcode_user": "dferram"},
-        {"id": "aws", "name": "AWS Cloud Architect", "title": "AWS Cloud Architect", "category": "Course",
+        {"id": "aws", "name": "AWS", "title": "AWS Cloud Architect", "category": "Course",
          "per_week": 7},
-        {"id": "workout", "name": "Workout", "title": "Workout", "category": "Sport", "per_week": 3},
+        {"id": "read", "name": "Reading", "title": "Read 15 minutes", "category": "Personal", "per_week": 7},
+        {"id": "workout", "name": "Workouts", "title": "Workout", "category": "Sport", "per_week": 4},
+        {"id": "basketball", "name": "Basketball", "title": "Basketball", "category": "Sport", "per_week": 1},
     ],
+    # Monday to Sunday; a workout in the calendar replaces the one planned for that day
+    "plan": ["Upper A", "Basketball", "Cindy", "Basketball", "Upper B", "Lower", "Basketball"],
+    "optional": [6],  # days of the plan that are fine to skip, Monday is 0
     "evening": [
-        {"time": "18:30", "name": "Stop working", "icon": "work"},
-        {"time": "22:00", "name": "Phone off", "icon": "phone"},
-        {"time": "23:00", "name": "In bed", "icon": "bed"},
+        {"time": "19:00", "name": "Stop working", "icon": "work"},
+        {"time": "20:00", "name": "Be present", "icon": "heart"},
+        {"time": "21:30", "name": "Phone off", "note": "read", "icon": "phone"},
+        {"time": "22:00", "name": "In bed", "icon": "bed"},
     ],
     "log": {},
-    "rest_days": [],
-    "savings": {"monthly": 0, "percent": 0, "months": []},
+    # "amounts" holds the months that got something other than "monthly"
+    "savings": {"monthly": 0, "percent": 0, "start": "2027-01", "end": "2027-12", "months": [], "amounts": {}},
 }
 
 
@@ -55,7 +60,10 @@ def load_state():
     # A damaged file must raise: falling back to the defaults would erase the log on the next save.
     if not GOALS_FILE.exists():
         return json.loads(json.dumps(DEFAULTS))
-    return {**json.loads(json.dumps(DEFAULTS)), **json.loads(GOALS_FILE.read_text(encoding="utf-8"))}
+    defaults = json.loads(json.dumps(DEFAULTS))
+    state = {**defaults, **json.loads(GOALS_FILE.read_text(encoding="utf-8"))}
+    state["savings"] = {**defaults["savings"], **state["savings"]}
+    return state
 
 
 @contextmanager
@@ -126,28 +134,31 @@ def status(state, today):
         })
 
     savings = state["savings"]
+    amount = lambda key: savings["amounts"].get(key, savings["monthly"])
     months = [{
-        "key": f"{year}-{m:02d}",
-        "label": calendar.month_abbr[m],
-        "name": calendar.month_name[m],
-        "done": f"{year}-{m:02d}" in savings["months"],
-        "open": date(year, m, 1) <= today,
-    } for m in range(1, 13)]
-    saved = sum(m["done"] for m in months)
+        "key": key,
+        # A month counts once it ends; "months" lists the ones logged before that
+        "done": key in savings["months"] or key < today.isoformat()[:7],
+    } for key in month_range(savings["start"], savings["end"])]
     return {
         "year": year,
         "habits": habits,
+        "plan": state["plan"],
+        "optional": state["optional"],
         "evening": sorted(state["evening"], key=lambda e: e["time"]),
-        "rest_today": today.isoformat() in state["rest_days"],
         "savings": {
             "monthly": savings["monthly"],
             "percent": savings["percent"],
             "months": months,
-            "months_saved": saved,
-            "saved": saved * savings["monthly"],
-            "goal": 12 * savings["monthly"],
+            "saved": sum(amount(m["key"]) for m in months if m["done"]),
+            "goal": sum(amount(m["key"]) for m in months),
         },
     }
+
+
+def month_range(start, end):
+    first, last = (int(k[:4]) * 12 + int(k[5:]) - 1 for k in (start, end))
+    return [f"{m // 12}-{m % 12 + 1:02d}" for m in range(first, last + 1)]
 
 
 def toggle(items, value):
@@ -208,23 +219,13 @@ def main(args):
             if day > date.today():
                 sys.exit("That day has not happened yet")
             toggle(state["log"].setdefault(habit_id, []), day.isoformat())
-    elif command == "log-week":
-        with edit_state() as state:
-            check_habit(state, args[1])
-            log = state["log"].setdefault(args[1], [])
-            free = [d.isoformat() for d in this_week(date.today()) if d.isoformat() not in log]
-            if free:
-                toggle(log, free[-1])
-    elif command == "rest":
-        with edit_state() as state:
-            toggle(state["rest_days"], date.today().isoformat())
     elif command == "toggle-month":
         month = date.fromisoformat(args[1] + "-01")
         if month > date.today():
             sys.exit("That month has not started yet")
         with edit_state() as state:
-            if month.year != state["year"]:
-                sys.exit(f"Not a month of {state['year']}")
+            if args[1] not in month_range(state["savings"]["start"], state["savings"]["end"]):
+                sys.exit("That month is outside the savings period")
             toggle(state["savings"]["months"], args[1])
     elif command == "savings-set":
         monthly, percent = float(args[1]), float(args[2])
@@ -232,6 +233,18 @@ def main(args):
             sys.exit("Amount and percent must be numbers")
         with edit_state() as state:
             state["savings"].update(monthly=monthly, percent=percent)
+    elif command == "savings-period":
+        start, end = (date.fromisoformat(a + "-01").isoformat()[:7] for a in args[1:3])
+        if start > end:
+            sys.exit("The period ends before it starts")
+        with edit_state() as state:
+            state["savings"].update(start=start, end=end)
+    elif command == "savings-month":
+        key, value = date.fromisoformat(args[1] + "-01").isoformat()[:7], float(args[2])
+        if not math.isfinite(value):
+            sys.exit("Amount must be a number")
+        with edit_state() as state:
+            state["savings"]["amounts"][key] = value
     elif command != "get":
         sys.exit(__doc__)
     print(json.dumps(status(load_state(), date.today()), ensure_ascii=False))

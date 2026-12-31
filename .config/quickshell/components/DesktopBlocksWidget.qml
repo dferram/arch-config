@@ -3,20 +3,22 @@ import Quickshell.Io
 import "../theme"
 import "DayClock.js" as DayClock
 
-// What should I be doing? The current block of today's calendar, and what follows.
+// What should I be doing? The current work, tech or workout block of the calendar, and what follows.
 GoalsCard {
     id: root
 
     implicitWidth: 460
     implicitHeight: 211
+    retroTitle: untilLabel
+    readonly property string untilLabel: until >= 0 ? "Until " + hhmm(until) : "Rest of the day"
 
     property var now: new Date()
-    property var events: []
+    property var blocks: []
+    readonly property var shownCategories: ["Sport", "Colgate-Palmolive", "Course", "Projects", "Free Lance", "Workshops", "Community", "School", "Escuela"]
+    // Tech that is filed under another category, such as LeetCode under Personal
+    readonly property var techTitle: /leetcode|\baws\b|software|\bcod(e|ing)\b|script|cloud|linux|raspberry|hackathon/i
     property bool loaded: false
     readonly property int nowSecs: DayClock.secondsOf(now)
-    readonly property bool resting: !!goals.status && goals.status.rest_today
-    readonly property bool hasWorkout: events.some(isWorkout)
-    readonly property var blocks: events.filter(e => !(resting && isWorkout(e)))
     // Of two blocks at once, the one that started last
     readonly property var current: blocks.filter(b => start(b) <= nowSecs && nowSecs < end(b)).pop() || null
     readonly property var next: blocks.find(b => start(b) > nowSecs) || null
@@ -31,7 +33,7 @@ GoalsCard {
 
     function start(e) { return DayClock.secs(e.time); }
     function end(e) { return start(e) + (e.duration_min || 60) * 60; }
-    function isWorkout(e) { return e.category === "Sport"; }
+    function isShown(e) { return shownCategories.includes(e.category) || techTitle.test(e.title); }
     function hhmm(s) { return DayClock.clock(s % 86400).slice(0, -3).padStart(5, "0"); }
 
     GoalsData {
@@ -44,7 +46,7 @@ GoalsCard {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    root.events = JSON.parse(text).filter(e => !e.all_day && e.time)
+                    root.blocks = JSON.parse(text).filter(e => !e.all_day && !e.done && e.time && root.isShown(e))
                         .sort((a, b) => root.start(a) - root.start(b));
                     root.loaded = true;
                 } catch (e) {
@@ -74,65 +76,45 @@ GoalsCard {
         onTriggered: root.now = new Date()
     }
 
+    GoalsGroup {
+        visible: root.isRetro && root.loaded
+        anchors.fill: parent
+        anchors.margins: 12
+        card: root
+
+        Repeater {
+            model: root.phone ? 2 : 1
+            delegate: Rectangle {
+                required property int index
+                x: 1
+                y: parent.height - (index + 1) * 36
+                width: parent.width - 2
+                height: 1
+                color: root.divider
+            }
+        }
+    }
+
     Item {
         anchors.fill: parent
         anchors.leftMargin: 26
         anchors.rightMargin: 26
-        anchors.topMargin: 22
-        anchors.bottomMargin: 22
+        anchors.topMargin: root.isRetro ? 12 : 22
+        anchors.bottomMargin: root.isRetro ? 20 : 22
         visible: root.loaded
 
         Item {
             id: top
             width: parent.width
-            height: 30
+            height: root.isRetro ? 0 : 30
+            visible: !root.isRetro
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.until >= 0 ? "Until " + root.hhmm(root.until) : "Rest of the day"
+                text: root.untilLabel
                 color: root.inkMuted
                 font.family: root.fontFamily
                 font.pixelSize: 17
-            }
-
-            Text {
-                anchors.right: toggle.left
-                anchors.rightMargin: 14
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.hasWorkout
-                text: "Workout today"
-                color: root.ink
-                font.family: root.fontFamily
-                font.pixelSize: 16
-                font.weight: Font.DemiBold
-            }
-
-            Rectangle {
-                id: toggle
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.hasWorkout
-                width: 50
-                height: 30
-                radius: 15
-                color: root.resting ? root.track : "#f5c02e"
-                Behavior on color { ColorAnimation { duration: 160 } }
-
-                Rectangle {
-                    x: root.resting ? 3 : parent.width - width - 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 24
-                    height: 24
-                    radius: 12
-                    color: "#ffffff"
-                    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                }
-
-                WidgetDragArea {
-                    anchors.margins: -6
-                    idleCursor: Qt.PointingHandCursor
-                    onTapped: if (!root.editing) goals.run(["rest"])
-                }
             }
         }
 
@@ -160,7 +142,7 @@ GoalsCard {
                 text: root.current ? root.current.title : "Free time"
                 color: root.ink
                 font.family: root.fontFamily
-                font.pixelSize: 32
+                font.pixelSize: root.isRetro ? 28 : 32
                 font.weight: Font.Bold
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: 20
@@ -173,7 +155,7 @@ GoalsCard {
             anchors.bottom: parent.bottom
             columns: 2
             columnSpacing: 20
-            rowSpacing: 5
+            rowSpacing: root.isRetro ? 17 : 5
 
             Text {
                 text: root.next ? "Then " + root.next.time : "Then"

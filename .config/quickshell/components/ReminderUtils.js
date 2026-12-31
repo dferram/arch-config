@@ -91,6 +91,7 @@ function categoryKey(cat, title, notes, logo) {
     // Brand logos picked from the title, whatever the category
     if (/\baws\b/.test(t)) return "aws";
     if (t.indexOf("leetcode") !== -1) return "leetcode";
+    if (isPlantCare(t)) return "plants";
     if (c === "marvel" || hay.indexOf("doomsday") !== -1 || hay.indexOf("marvel") !== -1) return "marvel";
     if (c === "f1" || hay.indexOf("formula 1") !== -1 || hay.indexOf("formula1") !== -1 || hay.indexOf("grand prix") !== -1) return "f1";
     if (c === "nba" || c === "basketball" || hay.indexOf("nba") !== -1 || hay.indexOf("basketball") !== -1) {
@@ -117,6 +118,11 @@ function categoryKey(cat, title, notes, logo) {
         return "community";
     }
     return "";
+}
+
+// "plant" alone could be a factory
+function isPlantCare(title) {
+    return /\b(water|check)\b.*\bplants?\b|\bplants?\b.*\bwater\b/i.test(title || "");
 }
 
 function categoryColor(cat, title) {

@@ -859,6 +859,25 @@ PanelWindow {
             }
         }
 
+        // Goals: macros
+        GridWidgetWrapper {
+            id: itemMacros
+            overlay: desktopWindow
+            widgetKey: "macros"
+            Loader {
+                anchors.fill: parent
+                active: itemMacros.opacity > 0.001
+                sourceComponent: Component {
+                    DesktopMacrosWidget {
+                        anchors.fill: parent
+                        isLive: itemMacros.isLive
+                        widgetTheme: desktopWindow.widgetTheme
+                        widgetColorMode: desktopWindow.widgetColorMode
+                    }
+                }
+            }
+        }
+
         // Goals: quote of the day
         GridWidgetWrapper {
             id: itemQuote
@@ -1458,6 +1477,7 @@ PanelWindow {
                     { "key": "evening",   "name": "Wind Down",    "icon": "󰖔", "span": "2x2", "c": 2, "r": 2 },
                     { "key": "blocks",    "name": "Time Blocks",  "icon": "󰥔", "span": "2x1", "c": 2, "r": 1 },
                     { "key": "savings",   "name": "Savings",      "icon": "󰇁", "span": "2x1", "c": 2, "r": 1 },
+                    { "key": "macros",    "name": "Macros",       "icon": "󰉚", "span": "2x1", "c": 2, "r": 1 },
                     { "key": "quote",     "name": "Daily Quote",  "icon": "󰝗", "span": "2x1", "c": 2, "r": 1 },
                     { "key": "agents",    "name": "AI Agents",    "icon": "󰚩", "span": "1x1", "c": 1, "r": 1 },
                     { "key": "deck_quota", "name": "AI Usage",     "icon": "󰓅", "span": "1x1", "c": 1, "r": 1 },
@@ -1522,6 +1542,7 @@ PanelWindow {
                         "evening":   ["#fbbf6b", "#b45309", "#ffffff"],
                         "blocks":    ["#fde047", "#a16207", "#ffffff"],
                         "savings":   ["#34d399", "#047857", "#ffffff"],
+                        "macros":    ["#2dd4bf", "#0f766e", "#ffffff"],
                         "quote":     ["#fbfbfb", "#dfe3e8", "#3a3a3c"],
                         "agents":    ["#a78bfa", "#5b21b6", "#ffffff"],
                         "deck_quota":["#67e8f9", "#0e7490", "#ffffff"],

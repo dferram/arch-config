@@ -1194,6 +1194,7 @@ PanelWindow {
                         case "marvel": return Paths.icons + "marvel.svg";
                         case "aws": return Paths.icons + "aws.svg";
                         case "leetcode": return Paths.icons + "leetcode.svg";
+                        case "plants": return "file://" + Quickshell.shellPath("icons/plant.svg");
                         case "f1": return Paths.icons + "f1.svg";
                         case "nba": case "nba-finals": case "nba-playin": case "nba-playoffs": return Paths.icons + "nba.svg";
                         case "colgate": return Paths.icons + "cp.svg";

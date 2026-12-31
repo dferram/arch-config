@@ -153,6 +153,8 @@ above the wallpaper and behind windows, once per screen.
 - On workspaces that have widgets the wallpaper is blurred behind them
   (`WidgetWallpaperBlur.qml`); `~/.cache/quickshell-widget-wallpaper-blur` = `off`,
   or Settings → Displays → Widget Wallpaper Blur, turns it off.
+- The same file dissolves from one wallpaper to the next, on every workspace while
+  the widgets are on. hyprpaper alone changes it in one frame.
 - Two widgets cannot overlap; a move or resize onto an occupied cell is refused.
 
 ### Registered widgets
@@ -182,11 +184,12 @@ the default span in the gallery (columns × rows).
 | `devports` | Dev Ports | `DesktopDevPortsWidget.qml` | 1×1 | `scripts/dev-env-status.py ports`, every 10 s; can kill a port or stop a container. |
 | `leetcode` | LeetCode | `DesktopLeetcodeWidget.qml` | 1×1 | `scripts/leetcode-stats.py`, every 30 minutes. |
 | `agenda` | Today Agenda | `DesktopAgendaWidget.qml` | 1×1 | `hypr-reminders list --date <day>`, every minute. |
-| `habits` | Habits | `DesktopHabitsWidget.qml` | 2×1 | `scripts/goals.py`. A tile per habit; a click logs today or takes it back. Accepted LeetCode problems are logged on their own, every 30 minutes. |
-| `workouts` | Workouts | `DesktopWorkoutsWidget.qml` | 2×1 | `scripts/goals.py`. A frame per weekly session, from the same log; starts over on Monday. |
-| `evening` | Wind Down | `DesktopEveningWidget.qml` | 2×2 | Countdown to the next time in `evening` of `goals.json`. |
-| `blocks` | Time Blocks | `DesktopBlocksWidget.qml` | 2×1 | `hypr-reminders list --date <today>`, every minute: the current block, the next one and the phone cutoff. The switch hides today's workouts from this widget only; the calendar and its notifications stay. |
-| `savings` | Savings | `DesktopSavingsWidget.qml` | 2×1 | `scripts/goals.py`. The ring marks the month as set aside; a click on the figures hides the amounts. Set them with `goals.py savings-set <amount> <percent>`. |
+| `habits` | Habits | `DesktopHabitsWidget.qml` | 2×1 | `scripts/goals.py`. A tile per daily habit with its streak and the days of this week; a click logs today or takes it back. Accepted LeetCode problems are logged on their own, every 30 minutes. |
+| `workouts` | Workouts | `DesktopWorkoutsWidget.qml` | 2×1 | Today's session and the week. Each day takes the `Sport` or basketball event of the calendar, or else `plan` in `goals.json`; the days in `optional` show dimmed. The check logs today through `scripts/goals.py`; a click on an earlier day logs that one. |
+| `evening` | Wind Down | `DesktopEveningWidget.qml` | 2×2 | Countdown to the next step in `evening` of `goals.json`. |
+| `blocks` | Time Blocks | `DesktopBlocksWidget.qml` | 2×1 | `hypr-reminders list --date <today>`, every minute: the current work, tech or workout block, the next one and the phone cutoff. |
+| `savings` | Savings | `DesktopSavingsWidget.qml` | 2×1 | `scripts/goals.py`. Each month adds itself when it ends; a click on the figures hides the amounts. Set them with `goals.py savings-set`, `savings-period` and `savings-month`. |
+| `macros` | Macros | `DesktopMacrosWidget.qml` | 2×1 | `scripts/macros.py`. Calories left today, with bars for carbs, protein and fat. A click opens a form that adds to the day; without calories, they come from the grams, and a negative number corrects a mistake. Set the targets with `macros.py goal 2400 150 280 70` (calories, protein, carbs, fat). Kept in `~/.local/share/desktop-widgets/macros.json`. |
 | `quote` | Daily Quote | `DesktopQuoteWidget.qml` | 2×1 | `assets/quotes.json`, one per day in file order; a click shows the next. Signed with `assets/signatures/`. |
 | `agents` | AI Agents | `DesktopAgentWidget.qml` | 1×1 | `scripts/agent-status.py`, every 10 s. |
 | `deck_quota` | AI Usage | `DesktopDeckQuotaWidget.qml` | 1×1 | `scripts/ai-quota.py`, every minute. |
@@ -200,9 +203,11 @@ the default span in the gallery (columns × rows).
 | `stocks` | Markets | `DesktopStocksWidget.qml` | 2×1 | `scripts/stocks-feed.py`, every 5 minutes. |
 | `technews` | Tech & QRO | `DesktopTechQroWidget.qml` | 2×1 | `scripts/tech-qro-feed.py`, every 15 minutes. |
 
-The goal widgets share `GoalsCard.qml`, `GoalsCheck.qml` and `GoalsData.qml`. Their
+The goal widgets share `GoalsCard.qml`, `GoalsCheck.qml`, `GoalsData.qml`, `GoalsNumberField.qml` and, in Retro, `GoalsGroup.qml` (the grouped card and its glossy pressed state). Their
 habits, times, log and savings are in `~/.local/share/desktop-widgets/goals.json`, outside
 the repo. The log is per date and does not touch the reminders.
+
+The signature of Ayrton Senna is by Cookieman1.1.1 on Wikimedia Commons (CC BY-SA 4.0).
 
 ### Editing the grid
 
@@ -426,7 +431,7 @@ Every file in `components/`.
 |---|---|
 | `DesktopWidgetsOverlay.qml` | Widget layer: grid, registration, edit bar, gallery. |
 | `GridWidgetWrapper.qml` | Places one widget on the grid; drag, resize, delete, the Glass finish. |
-| `DesktopAgendaWidget.qml`, `DesktopAgentWidget.qml`, `DesktopBatteryWidget.qml`, `DesktopBlocksWidget.qml`, `DesktopCalendarWidget.qml`, `DesktopCiWidget.qml`, `DesktopClockWidget.qml`, `DesktopDeckQuotaWidget.qml`, `DesktopDeploysWidget.qml`, `DesktopDevPortsWidget.qml`, `DesktopDoomsdayWidget.qml`, `DesktopEveningWidget.qml`, `DesktopF1Widget.qml`, `DesktopFriendlySpideyWidget.qml`, `DesktopGithubPrWidget.qml`, `DesktopGithubWidget.qml`, `DesktopGitWorkspaceWidget.qml`, `DesktopHabitsWidget.qml`, `DesktopHealthWidget.qml`, `DesktopLeetcodeWidget.qml`, `DesktopMediaWidget.qml`, `DesktopNbaWidget.qml`, `DesktopNotesWidget.qml`, `DesktopNsqkWidget.qml`, `DesktopPhotoWidget.qml`, `DesktopQuoteWidget.qml`, `DesktopRemindersWidget.qml`, `DesktopRivalsDoomWidget.qml`, `DesktopSavingsWidget.qml`, `DesktopScreenTimeWidget.qml`, `DesktopSecretWarsWidget.qml`, `DesktopSetupWidget.qml`, `DesktopSpiderVerseWidget.qml`, `DesktopStocksWidget.qml`, `DesktopTechQroWidget.qml`, `DesktopWeatherWidget.qml`, `DesktopWorkoutsWidget.qml` | The widgets; see [Registered widgets](#registered-widgets). |
+| `DesktopAgendaWidget.qml`, `DesktopAgentWidget.qml`, `DesktopBatteryWidget.qml`, `DesktopBlocksWidget.qml`, `DesktopCalendarWidget.qml`, `DesktopCiWidget.qml`, `DesktopClockWidget.qml`, `DesktopDeckQuotaWidget.qml`, `DesktopDeploysWidget.qml`, `DesktopDevPortsWidget.qml`, `DesktopDoomsdayWidget.qml`, `DesktopEveningWidget.qml`, `DesktopF1Widget.qml`, `DesktopFriendlySpideyWidget.qml`, `DesktopGithubPrWidget.qml`, `DesktopGithubWidget.qml`, `DesktopGitWorkspaceWidget.qml`, `DesktopHabitsWidget.qml`, `DesktopHealthWidget.qml`, `DesktopLeetcodeWidget.qml`, `DesktopMacrosWidget.qml`, `DesktopMediaWidget.qml`, `DesktopNbaWidget.qml`, `DesktopNotesWidget.qml`, `DesktopNsqkWidget.qml`, `DesktopPhotoWidget.qml`, `DesktopQuoteWidget.qml`, `DesktopRemindersWidget.qml`, `DesktopRivalsDoomWidget.qml`, `DesktopSavingsWidget.qml`, `DesktopScreenTimeWidget.qml`, `DesktopSecretWarsWidget.qml`, `DesktopSetupWidget.qml`, `DesktopSpiderVerseWidget.qml`, `DesktopStocksWidget.qml`, `DesktopTechQroWidget.qml`, `DesktopWeatherWidget.qml`, `DesktopWorkoutsWidget.qml` | The widgets; see [Registered widgets](#registered-widgets). |
 | `CiStateStore.js` | Last CI state per repo, shared by all screens so a failure notifies once. |
 | `ReminderUtils.js` | Reminder helpers: `occursOnDate`, `toDate`, `categoryKey`, `categoryColor`, `contrastTextColor`. |
 | `ReminderCategoryIcon.qml` | Icon and colour of a reminder category. |

@@ -520,6 +520,7 @@ Item {
         if (cLow === "free lance" || cLow === "free-lance" || cLow === "freelance") return { source: codeIconUri("#84cc16"), width: 13, height: 13 };
         if (cLow === "cumpleaños" || cLow === "cumpleanos" || cLow === "birthday" || cLow === "birthdays" || tLow.indexOf("cumpleaños") !== -1 || tLow.indexOf("cumpleanos") !== -1 || tLow.indexOf("birthday") !== -1) return { source: birthdayIconUri(), width: 13, height: 13 };
         if (cLow === "friends" || cLow === "amigos" || tLow.indexOf("friends") !== -1 || tLow.indexOf("amigos") !== -1) return { source: friendsIconUri(), width: 13, height: 13 };
+        if (ReminderUtils.isPlantCare(title)) return { source: "file://" + Quickshell.shellPath("icons/plant.svg"), width: 14, height: 14 };
         if (cLow === "personal") return { source: personalIconUri(), width: 13, height: 13 };
         if (cLow === "workshops" || cLow === "workshop") return { source: workshopsIconUri(), width: 13, height: 13 };
         if (cLow === "community") return { source: resolveCommunityLogo(logoKey, title, notes), width: 13, height: 13 };

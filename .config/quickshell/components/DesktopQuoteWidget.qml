@@ -9,6 +9,9 @@ GoalsCard {
 
     implicitWidth: 460
     implicitHeight: 211
+    retroTitle: "Quote of the Day"
+    readonly property int side: isRetro ? 26 : 28
+    readonly property int bottomGap: isRetro ? 18 : 14
 
     property var quotes: []
     property int dayNumber: today()
@@ -53,20 +56,27 @@ GoalsCard {
         onTapped: if (!root.editing) root.skipped++
     }
 
+    GoalsGroup {
+        visible: root.isRetro
+        anchors.fill: parent
+        anchors.margins: 12
+        card: root
+    }
+
     Text {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.bottom: author.top
-        anchors.leftMargin: 28
-        anchors.rightMargin: 28
-        anchors.topMargin: 18
+        anchors.bottom: signature.top
+        anchors.leftMargin: root.side
+        anchors.rightMargin: root.side
+        anchors.topMargin: 14
         anchors.bottomMargin: 6
         text: root.quote ? "“" + root.quote.text + "”" : ""
         color: root.ink
         font.family: serif.name
         font.italic: true
-        font.pixelSize: 28
+        font.pixelSize: root.isRetro ? 25 : 28
         fontSizeMode: Text.Fit
         minimumPixelSize: 17
         wrapMode: Text.WordWrap
@@ -76,13 +86,13 @@ GoalsCard {
 
     // White strokes, painted with the ink of the skin
     Image {
-        id: author
+        id: signature
         anchors.left: parent.left
-        anchors.leftMargin: 28
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 18
+        anchors.leftMargin: root.side
+        anchors.bottom: author.top
+        anchors.bottomMargin: 5
         width: 180
-        height: 46
+        height: root.isRetro ? 34 : 42
         source: root.quote ? "file://" + Quickshell.shellPath("assets/signatures/" + root.quote.signature) : ""
         sourceSize: Qt.size(540, 138)
         fillMode: Image.PreserveAspectFit
@@ -90,5 +100,17 @@ GoalsCard {
         opacity: 0.85
         layer.enabled: root.isLight
         layer.effect: ColorOverlay { color: root.ink }
+    }
+
+    Text {
+        id: author
+        anchors.left: parent.left
+        anchors.leftMargin: root.side
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.bottomGap
+        text: root.quote ? root.quote.author : ""
+        color: root.inkMuted
+        font.family: root.fontFamily
+        font.pixelSize: 11
     }
 }

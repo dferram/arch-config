@@ -1,27 +1,16 @@
 import QtQuick
 
-// Round check of the goal widgets: an empty ring until it is done.
-Rectangle {
+// Check of the goal widgets: gray until it is done.
+Text {
     id: check
     required property var card
+    required property color tint
     property bool done: false
+    property bool hovered: false
 
-    implicitWidth: 26
-    implicitHeight: 26
-    radius: width / 2
-    color: done ? "#ff4b4b" : "transparent"
-    border.width: done ? 0 : 2.5
-    border.color: card.ink
-
+    text: "󰄬"
+    color: done ? tint : card.inkMuted
+    opacity: done || hovered ? 1 : 0.45
+    font.family: "GeistMono Nerd Font Propo"
     Behavior on color { ColorAnimation { duration: 140 } }
-
-    Text {
-        anchors.centerIn: parent
-        text: "󰄬"
-        font.family: "GeistMono Nerd Font Propo"
-        font.pixelSize: 16
-        color: "#1b1b1d"
-        scale: check.done ? 1 : 0
-        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-    }
 }

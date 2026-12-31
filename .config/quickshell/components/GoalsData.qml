@@ -2,9 +2,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Runs scripts/goals.py and keeps its latest answer.
+// Runs a goals script and keeps its latest answer.
 Item {
     id: store
+    property string script: "goals.py"
     property bool isLive: true
     property bool syncs: false        // also log accepted LeetCode problems
     property var status: null
@@ -16,7 +17,7 @@ Item {
     }
     function next() {
         if (proc.running || queue.length === 0) return;
-        proc.command = ["python3", Quickshell.shellPath("scripts/goals.py")].concat(queue[0]);
+        proc.command = ["python3", Quickshell.shellPath("scripts/" + script)].concat(queue[0]);
         queue = queue.slice(1);
         proc.running = true;
     }
@@ -30,7 +31,7 @@ Item {
                 try {
                     store.status = JSON.parse(text);
                 } catch (e) {
-                    console.warn("goals.py:", e);
+                    console.warn(store.script + ":", e);
                 }
             }
         }
