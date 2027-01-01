@@ -14,6 +14,7 @@ would end a recurring reminder.
   goals.py savings-set <amount per month> <percent of pay>
   goals.py savings-period <YYYY-MM> <YYYY-MM>
   goals.py savings-month <YYYY-MM> <amount>     for a month that differs
+  goals.py savings-adjust <amount>          correction added to the saved total
 """
 
 import fcntl
@@ -53,7 +54,7 @@ DEFAULTS = {
     ],
     "log": {},
     # "amounts" holds the months that got something other than "monthly"
-    "savings": {"monthly": 0, "percent": 0, "start": "2027-01", "end": "2027-12", "months": [], "amounts": {}},
+    "savings": {"monthly": 0, "percent": 0, "start": "2027-01", "end": "2027-12", "months": [], "amounts": {}, "adjust": 0},
 }
 
 
@@ -151,7 +152,7 @@ def status(state, today):
             "monthly": savings["monthly"],
             "percent": savings["percent"],
             "months": months,
-            "saved": sum(amount(m["key"]) for m in months if m["done"]),
+            "saved": savings.get("adjust", 0) + sum(amount(m["key"]) for m in months if m["done"]),
             "goal": sum(amount(m["key"]) for m in months),
         },
     }
@@ -246,6 +247,12 @@ def main(args):
             sys.exit("Amount must be a number")
         with edit_state() as state:
             state["savings"]["amounts"][key] = value
+    elif command == "savings-adjust":
+        delta = float(args[1])
+        if not math.isfinite(delta):
+            sys.exit("Amount must be a number")
+        with edit_state() as state:
+            state["savings"]["adjust"] = delta
     elif command != "get":
         sys.exit(__doc__)
     print(json.dumps(status(load_state(), date.today()), ensure_ascii=False))

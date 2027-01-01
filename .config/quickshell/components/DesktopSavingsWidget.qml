@@ -22,10 +22,6 @@ GoalsCard {
 
     readonly property color green: isLight ? "#15803d" : "#4ade80"
 
-    function monthName(key) {
-        return Qt.locale("en_US").toString(new Date(key.slice(0, 4), key.slice(5) - 1, 1), "MMMM yyyy");
-    }
-
     WidgetDragArea {
         idleCursor: Qt.PointingHandCursor
         onTapped: if (!root.editing) root.hideAmounts = !root.hideAmounts
@@ -87,7 +83,7 @@ GoalsCard {
         Text {
             id: goal
             anchors.bottom: parent.bottom
-            text: root.savings ? root.money(root.savings.goal) + " by " + root.monthName(root.savings.months[root.savings.months.length - 1].key) : ""
+            text: root.savings ? root.money(root.savings.goal) : ""
             color: root.inkMuted
             font.family: root.fontFamily
             font.pixelSize: 15

@@ -65,6 +65,13 @@ class GoalsTest(unittest.TestCase):
         self.assertEqual(self.goals.status(state, date(2027, 1, 3))["savings"]["saved"], 240)
         self.assertEqual([m["key"] for m in savings["months"]], ["2026-11", "2026-12", "2027-01", "2027-02"])
 
+    def test_savings_adjust_moves_saved_not_the_goal(self):
+        self.run_command("savings-set", "100", "50")
+        self.run_command("savings-period", "2020-01", "2020-03")
+        savings = self.run_command("savings-adjust", "25")["savings"]
+        self.assertEqual((savings["saved"], savings["goal"]), (325, 300))
+        self.assertEqual(self.run_command("savings-adjust", "-40")["savings"]["saved"], 260)
+
     def test_damaged_file_is_not_overwritten(self):
         self.goals.DATA_DIR.mkdir(parents=True)
         self.goals.GOALS_FILE.write_text("{")
