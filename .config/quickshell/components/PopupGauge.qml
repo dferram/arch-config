@@ -9,7 +9,7 @@ Column {
     property string text: ""
     property string label: ""
     property color tint
-    property real size: 72
+    property real size: card.isRetro ? 72 : 68
     property bool animate: true
 
     width: size
@@ -37,14 +37,14 @@ Column {
                 PathAngleArc { centerX: dial.width / 2; centerY: dial.width / 2; radiusX: dial.r; radiusY: dial.r; startAngle: 135; sweepAngle: 270 }
             }
             ShapePath {
-                strokeWidth: gauge.card.isRetro ? 7 : 6
+                strokeWidth: gauge.card.isRetro ? 7 : 4
                 strokeColor: gauge.card.isRetro ? (gauge.card.isLight ? "#c9d3df" : "#121b29") : gauge.card.track
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
                 PathAngleArc { centerX: dial.width / 2; centerY: dial.width / 2; radiusX: dial.r; radiusY: dial.r; startAngle: 135; sweepAngle: 270 }
             }
             ShapePath {
-                strokeWidth: 6
+                strokeWidth: gauge.card.isRetro ? 6 : 4
                 strokeColor: gauge.value > 0 ? gauge.tint : "transparent"
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
@@ -57,8 +57,8 @@ Column {
             text: gauge.text
             color: gauge.card.ink
             font.family: gauge.card.fontFamily
-            font.pixelSize: 16
-            font.weight: Font.Bold
+            font.pixelSize: gauge.card.isRetro ? 16 : 13
+            font.weight: gauge.card.isRetro ? Font.Bold : Font.DemiBold
             font.features: { "tnum": 1 }
         }
     }
@@ -68,6 +68,6 @@ Column {
         text: gauge.label
         color: gauge.card.inkMuted
         font.family: gauge.card.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: gauge.card.isRetro ? 11 : 10
     }
 }

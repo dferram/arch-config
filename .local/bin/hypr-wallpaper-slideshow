@@ -71,21 +71,32 @@ PY
 }
 
 while true; do
+    if [ ! -f "$CONF" ] && [ ! -f "${CONF}.bak" ]; then
+        sleep 60
+        continue
+    fi
+    if [ -f "$CONF" ] && command -v jq >/dev/null 2>&1; then
+        jq_state="$(jq -r 'if (.enabled == true) and ((.list // []) | length > 0) then "ACTIVE" else "IDLE" end' "$CONF" 2>/dev/null)"
+        if [ "$jq_state" = "IDLE" ]; then
+            sleep 60
+            continue
+        fi
+    fi
     out="$(step 2>/dev/null)"
     case "$out" in
         APPLY*)
             mins="$(printf '%s' "$out" | cut -d'|' -f2)"
             path="$(printf '%s' "$out" | cut -d'|' -f3-)"
-            [ -n "$path" ] && [ -f "$path" ] && "$ROTATE" "$path" >/dev/null 2>&1 &
+            [ -n "$path" ] && [ -f "$path" ] && "$ROTATE" "$path" >/dev/null 2>&1 9>&- &
             [[ "$mins" =~ ^[0-9]+$ ]] || mins=15
             sleep "$(( mins * 60 ))"
             ;;
         IDLE*)
             secs="$(printf '%s' "$out" | cut -d'|' -f2)"
-            sleep "${secs:-30}"
+            sleep "${secs:-60}"
             ;;
         *)
-            sleep 30
+            sleep 60
             ;;
     esac
 done

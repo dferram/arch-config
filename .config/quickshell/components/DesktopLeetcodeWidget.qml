@@ -404,7 +404,7 @@ Rectangle {
                         color: root.lcAmber
 
                         SequentialAnimation on opacity {
-                            running: root.isLoading
+                            running: root.isLoading && root.isLive
                             loops: Animation.Infinite
                             NumberAnimation { from: 0.25; to: 1.0; duration: 400 }
                             NumberAnimation { from: 1.0; to: 0.25; duration: 400 }

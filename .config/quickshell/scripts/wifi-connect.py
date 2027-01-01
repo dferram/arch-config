@@ -4,6 +4,7 @@ wifi-connect.py: Connect or disconnect Wi-Fi cleanly via NetworkManager.
 Outputs a single JSON object to stdout for Quickshell's WifiWidget.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -168,7 +169,7 @@ def main():
 
     action = sys.argv[1]
     target = sys.argv[2]
-    password = sys.argv[3] if len(sys.argv) >= 4 else None
+    password = sys.argv[3] if len(sys.argv) >= 4 else os.environ.get("WIFI_PASSWORD")
 
     try:
         if action == "connect":

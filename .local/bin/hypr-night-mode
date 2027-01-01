@@ -11,6 +11,7 @@ Usage:
 """
 
 import glob
+import os
 import socket
 import sys
 import subprocess
@@ -39,7 +40,13 @@ def get_temp():
 
 
 def sunset_socket():
-    hits = glob.glob("/run/user/1000/hypr/*/.hyprsunset.sock")
+    xdg = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    his = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    if his:
+        cand = f"{xdg}/hypr/{his}/.hyprsunset.sock"
+        if os.path.exists(cand):
+            return cand
+    hits = glob.glob(f"{xdg}/hypr/*/.hyprsunset.sock")
     return hits[0] if hits else None
 
 

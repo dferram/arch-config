@@ -5,7 +5,7 @@ Wants=pipewire.service wireplumber.service filter-chain.service
 
 [Service]
 Type=simple
-ExecStart=/home/ferram/.local/bin/headphone-jack-autoswitch
+ExecStart=%h/.local/bin/headphone-jack-autoswitch
 Restart=always
 RestartSec=3
 

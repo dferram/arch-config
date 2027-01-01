@@ -11,6 +11,8 @@ import re
 import json
 import time
 import fcntl
+import tempfile
+import threading
 import calendar
 import argparse
 import subprocess
@@ -46,6 +48,20 @@ DEFAULT_CATEGORIES = {
     "Community": {"color": "#f59e0b", "icon": "users"},
     "Bean": {"color": "#d98a3c", "icon": "dog"}
 }
+
+def _atomic_write_text(path: Path, text: str):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
 
 def ensure_data():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -87,7 +103,7 @@ def add_category(name, color="#38bdf8", icon="tag"):
         except Exception:
             custom = {}
     custom[name] = {"color": color, "icon": icon}
-    CATEGORIES_FILE.write_text(json.dumps(custom, indent=2, ensure_ascii=False), encoding="utf-8")
+    _atomic_write_text(CATEGORIES_FILE, json.dumps(custom, indent=2, ensure_ascii=False))
     return load_categories()
 
 def load_reminders():
@@ -100,9 +116,14 @@ def load_reminders():
 
 def save_reminders(reminders):
     ensure_data()
-    temp_file = DATA_FILE.with_suffix(".tmp")
-    temp_file.write_text(json.dumps(reminders, indent=2, ensure_ascii=False), encoding="utf-8")
-    temp_file.replace(DATA_FILE)
+    DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
+    lock_path = DATA_FILE.with_suffix(".lock")
+    with open(lock_path, "w") as lock_fp:
+        fcntl.flock(lock_fp.fileno(), fcntl.LOCK_EX)
+        try:
+            _atomic_write_text(DATA_FILE, json.dumps(reminders, indent=2, ensure_ascii=False))
+        finally:
+            fcntl.flock(lock_fp.fileno(), fcntl.LOCK_UN)
 
 def normalize_repeat(rep):
     val = (rep or "none").strip().lower()
@@ -370,19 +391,33 @@ ICON_AWS = str(QS_ICONS_DIR / "aws.svg") if (QS_ICONS_DIR / "aws.svg").exists() 
 ICON_PLANT = str(QS_ICONS_DIR / "plant.svg") if (QS_ICONS_DIR / "plant.svg").exists() else ICON_REMINDER
 ICON_LEETCODE = str(QS_ICONS_DIR / "leetcode.svg") if (QS_ICONS_DIR / "leetcode.svg").exists() else ICON_REMINDER
 
+def _reap_sound(proc):
+    try:
+        proc.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        try:
+            proc.kill()
+            proc.wait(timeout=2)
+        except Exception:
+            pass
+    except Exception:
+        pass
+
 def play_sound(sound_name="message"):
     for ext in [".oga", ".wav", ".ogg", ".mp3"]:
         custom_sound = Path.home() / ".local" / "share" / "sounds" / f"{sound_name}{ext}"
         if custom_sound.exists():
             try:
-                subprocess.Popen(["pw-play", str(custom_sound)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                proc = subprocess.Popen(["pw-play", str(custom_sound)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                threading.Thread(target=_reap_sound, args=(proc,), daemon=True).start()
                 return
             except Exception:
                 pass
     sound_path = Path("/usr/share/sounds/freedesktop/stereo") / f"{sound_name}.oga"
     if sound_path.exists():
         try:
-            subprocess.Popen(["pw-play", str(sound_path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            proc = subprocess.Popen(["pw-play", str(sound_path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            threading.Thread(target=_reap_sound, args=(proc,), daemon=True).start()
         except Exception:
             pass
 
@@ -402,6 +437,51 @@ def save_timers(timers):
     temp_file = TIMERS_FILE.with_suffix(".tmp")
     temp_file.write_text(json.dumps(timers, indent=2, ensure_ascii=False), encoding="utf-8")
     temp_file.replace(TIMERS_FILE)
+
+
+def classify_sport(rem) -> str:
+    raw_title = (rem.get("title") or "").strip()
+    notes = (rem.get("notes") or "").strip()
+    cat_low = (rem.get("category") or "").lower().strip()
+    rem_title_low = raw_title.lower()
+    title_low = f"{raw_title} {notes}".lower()
+    if cat_low == "f1" or re.search(r"\bf1\b", title_low) or "formula 1" in title_low or "formula1" in title_low or "grand prix" in title_low:
+        return "f1"
+    if cat_low in ("nba", "basketball") or re.search(r"\bnba\b", title_low) or "basketball" in title_low:
+        return "nba"
+    if (re.search(r"\b(soccer|football|futbol|fútbol|nfl|mlb|nhl|ufc|boxing|tennis|champions league|world cup|liga mx|super bowl)\b", title_low)
+            or re.search(r"\b(partido|match|game day|kickoff|tip-off)\b", rem_title_low)
+            or (cat_low in ("sport", "sports", "deporte", "deportes")
+                and re.search(r"(\s@\s|\bvs\.?\b|\bgame\b|\bpartido\b|\bplayoffs?\b)", title_low))):
+        return "match"
+    if cat_low in ("sport", "sports", "deporte", "deportes", "gym", "fitness", "workout") or re.search(r"\b(workout|gym|crossfit|cardio|running|pilates|yoga)\b", rem_title_low):
+        return "workout"
+    return ""
+
+
+def format_reminder_title(rem, mins_left=0, due=False) -> str:
+    raw_title = (rem.get("title") or "Reminder").strip()
+    cat_low = (rem.get("category") or "").lower().strip()
+    rem_title_low = raw_title.lower()
+    sport = classify_sport(rem)
+    if not due:
+        time_label = f"{mins_left} min"
+        return f"{raw_title} in {time_label}" if sport else f"Reminder in {time_label}: {raw_title}"
+    if sport == "f1":
+        if re.search(r"\b(fp[123]|practice|qualifying|quali|shootout)\b", rem_title_low):
+            return f"Green light: {raw_title}"
+        return f"Lights out: {raw_title}"
+    if sport == "nba":
+        if re.search(r"(\s@\s|\bvs\.?\b|\bgame\b|\bpartido\b|\bfinals?\b|\bplayoffs?\b|\bplay-in\b)", rem_title_low):
+            return f"Tip-off: {raw_title}"
+        return raw_title
+    if sport == "match":
+        if re.search(r"\b(soccer|football|futbol|fútbol|liga mx|champions league|world cup)\b", f"{cat_low} {rem_title_low}"):
+            return f"Kickoff: {raw_title}"
+        return f"Game time: {raw_title}"
+    if sport == "workout":
+        return raw_title
+    return f"Event Due: {raw_title}"
 
 
 def check_and_notify(reminders=None):
@@ -449,8 +529,9 @@ def check_and_notify(reminders=None):
         title_low = (rem.get("title", "") + " " + rem.get("notes", "")).lower()
         cat_low = (rem.get("category", "")).lower().strip()
         logo_low = (rem.get("logo", "")).lower().strip()
-        is_f1 = (cat_low == "f1") or ("f1" in title_low) or ("formula 1" in title_low) or ("grand prix" in title_low)
-        is_nba = (cat_low == "nba") or bool(re.search(r"\bnba\b", title_low))
+        sport_kind = classify_sport(rem)
+        is_f1 = (sport_kind == "f1")
+        is_nba = (sport_kind == "nba")
         is_sara = (cat_low == "sara") or ("sara" in title_low)
         is_marvel = (cat_low == "marvel") or ("doomsday" in title_low) or ("marvel" in title_low)
         is_cp = cat_low in ("colgate-palmolive", "colgate") or ("colgate" in title_low)
@@ -495,9 +576,8 @@ def check_and_notify(reminders=None):
         # 5 minutes before notification (between 0 and 310 seconds before event)
         if 0 <= diff_seconds <= 310 and not already_5min:
             mins_left = max(1, int(round(diff_seconds / 60)))
-            time_label = f"{mins_left} min" if mins_left > 1 else "1 min"
-            title = f"Reminder in {time_label}: {rem.get('title')}"
-            body = f"Category: {rem.get('category', 'Personal')} | Time: {t_str}"
+            title = format_reminder_title(rem, mins_left=mins_left, due=False)
+            body = f"{rem.get('category', 'Personal')} · {t_str}"
             if rem.get("notes"):
                 body += f"\nNote: {rem['notes']}"
             try:
@@ -522,8 +602,8 @@ def check_and_notify(reminders=None):
 
         # Exactly at due time (between -60 and 45 seconds)
         elif -60 <= diff_seconds <= 45 and not already_due:
-            title = f"Event Due: {rem.get('title')}"
-            body = f"Category: {rem.get('category', 'Personal')} | {t_str}"
+            title = format_reminder_title(rem, due=True)
+            body = f"{rem.get('category', 'Personal')} · {t_str}"
             if rem.get("notes"):
                 body += f"\n{rem['notes']}"
             try:
@@ -1433,13 +1513,20 @@ def sync_f1_races():
     return added
 
 def run_daemon():
+    state_dir = Path.home() / ".local" / "state"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    _lock_fp = open(state_dir / "hypr-reminders-daemon.lock", "w")
+    try:
+        fcntl.flock(_lock_fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit(0)
     print("Starting hypr-reminders notification & Google Calendar sync daemon...", flush=True)
-    last_sync_ts = 0.0
-    last_nba_ts = 0.0
-    last_f1_ts = 0.0
     sync_interval = 180.0  # 3 minutes
     nba_sync_interval = 6 * 3600.0  # 6 hours
     f1_sync_interval = 12 * 3600.0  # 12 hours
+    last_sync_ts = -sync_interval
+    last_nba_ts = -nba_sync_interval
+    last_f1_ts = -f1_sync_interval
     while True:
         now_ts = time.monotonic()
         if now_ts - last_nba_ts >= nba_sync_interval:

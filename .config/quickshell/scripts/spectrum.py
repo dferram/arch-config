@@ -129,6 +129,10 @@ def spawn_capture(use_parec: bool):
         if len(first) == BYTE_COUNT:
             return p, first
         p.kill()
+        try:
+            p.wait(timeout=1.0)
+        except Exception:
+            pass
     except Exception:
         pass
     return None, b""
@@ -203,6 +207,10 @@ def main() -> None:
                     alt, _first = spawn_capture(True)
                     if alt is not None:
                         proc.kill()  # may be write-blocked on the unread pipe; SIGTERM can stall
+                        try:
+                            proc.wait(timeout=1.0)
+                        except Exception:
+                            pass
                         proc = alt
                         using_parec = True
                     silent_frames = 0
@@ -263,6 +271,7 @@ def main() -> None:
     finally:
         try:
             proc.kill()
+            proc.wait(timeout=1.0)
         except Exception:
             pass
 

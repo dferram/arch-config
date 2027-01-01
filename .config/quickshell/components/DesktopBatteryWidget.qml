@@ -25,10 +25,15 @@ Rectangle {
     border.width: widgetTheme === "retro" ? 0 : 1
     clip: true
 
-    // Battery telemetry
-    property int fallbackPercent: 100
-    property string fallbackStatus: "Discharging"
-    property real powerNow: 0.0
+    // Battery telemetry (delegated to shared telemetryService when wired)
+    property var telemetryService: null
+    property int _localFallbackPercent: 100
+    property string _localFallbackStatus: "Discharging"
+    property real _localPowerNow: 0.0
+
+    readonly property int fallbackPercent: root.telemetryService ? root.telemetryService.batCapacity : root._localFallbackPercent
+    readonly property string fallbackStatus: root.telemetryService ? root.telemetryService.batStatus : root._localFallbackStatus
+    readonly property real powerNow: root.telemetryService ? root.telemetryService.batPowerNow : root._localPowerNow
 
     property real currentPercent: {
         if (UPower.displayDevice && UPower.displayDevice.ready && UPower.displayDevice.percentage > 0) {
@@ -101,24 +106,25 @@ Rectangle {
 
         onTapped: (mouse) => {
             root.cycleViewMode();
-            if (!sysfsProc.running) sysfsProc.running = true;
+            if (root.telemetryService) root.telemetryService.refreshBattery();
+            else if (!sysfsProc.running) sysfsProc.running = true;
         }
     }
 
-    // Telemetry process from quickshell battery-details.py
+    // Telemetry process from quickshell battery-details.py (fallback when telemetryService is not wired)
     Process {
         id: sysfsProc
         command: ["python3", Quickshell.shellPath("scripts/battery-details.py")]
-        running: root.isLive
+        running: !root.telemetryService && root.isLive
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 let txt = text.trim();
                 if (!txt) return;
                 try {
                     let d = JSON.parse(txt);
-                    if (d.capacity !== undefined && d.capacity > 0) root.fallbackPercent = d.capacity;
-                    if (d.status) root.fallbackStatus = d.status;
-                    if (d.power_now_w !== undefined) root.powerNow = d.power_now_w;
+                    if (d.capacity !== undefined && d.capacity > 0) root._localFallbackPercent = d.capacity;
+                    if (d.status) root._localFallbackStatus = d.status;
+                    if (d.power_now_w !== undefined) root._localPowerNow = d.power_now_w;
                 } catch(e) {}
             }
         }
@@ -127,15 +133,16 @@ Rectangle {
     Timer {
         interval: 10000
         repeat: true
-        running: root.isLive
+        running: !root.telemetryService && root.isLive
         onTriggered: {
             if (root.isLive) sysfsProc.running = true;
         }
     }
 
     onIsLiveChanged: {
-        if (isLive && !sysfsProc.running) {
-            sysfsProc.running = true;
+        if (isLive) {
+            if (root.telemetryService) root.telemetryService.refreshBattery();
+            else if (!sysfsProc.running) sysfsProc.running = true;
         }
     }
 

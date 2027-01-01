@@ -28,8 +28,11 @@ set_opacity() {
     printf '# Written by kitty-opacity (Super + Shift + O). Do not edit.\nbackground_opacity %s\n' "$val" > "$tmp"
     mv -f "$tmp" "$OPACITY_CONF"
 
-    for sock in /tmp/kitty-rc*; do
-        if [[ -S "$sock" ]]; then
+    local sock runtime_dir="${XDG_RUNTIME_DIR:-/tmp}"
+    local -A seen=()
+    for sock in "$runtime_dir"/kitty-rc* /tmp/kitty-rc*; do
+        if [[ -S "$sock" && -z "${seen[$sock]+x}" ]]; then
+            seen["$sock"]=1
             kitty @ --to "unix:${sock}" set-background-opacity --all "$val" >/dev/null 2>&1 || true
         fi
     done

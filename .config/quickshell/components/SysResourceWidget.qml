@@ -12,6 +12,7 @@ Item {
     }
 
     required property var parentWindow
+    property var telemetryService: null
     property string activePopupId: ""
     signal togglePopup(string id)
 
@@ -31,10 +32,25 @@ Item {
     // Popup outro: keep the surface mapped ~450ms so the close anim plays
     readonly property bool popupOpen: root.activePopupId === "resources"
     property bool popupOutro: false
-    onPopupOpenChanged: if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
+    property bool _reportedPopupOpen: false
+    onPopupOpenChanged: {
+        if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
+        if (root.telemetryService && root.popupOpen !== root._reportedPopupOpen) {
+            root._reportedPopupOpen = root.popupOpen;
+            root.telemetryService.setPopupOpen("resources", root.popupOpen);
+        }
+    }
+    Component.onDestruction: {
+        if (root.telemetryService && root._reportedPopupOpen) {
+            root._reportedPopupOpen = false;
+            root.telemetryService.setPopupOpen("resources", false);
+        }
+    }
     Timer { id: outroTimer; interval: 450; onTriggered: root.popupOutro = false }
 
     readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+    readonly property bool barActive: (root.parentWindow && root.parentWindow.barActive !== undefined) ? root.parentWindow.barActive : true
+    onBarActiveChanged: if (barActive && !root.telemetryService) root.refreshTelemetry()
 
     PopupPalette {
         id: skin
@@ -45,44 +61,56 @@ Item {
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
 
-    // Telemetry state
-    property int cpuPct: 0
-    property int ramPct: 0
-    property real ramUsed: 0.0
-    property real ramTotal: 0.0
-    property int tempC: 0
-    property var topProcs: []
-    property string fetchError: ""
+    // Telemetry state (delegated to shared telemetryService when wired)
+    property int _localCpuPct: 0
+    property int _localRamPct: 0
+    property real _localRamUsed: 0.0
+    property real _localRamTotal: 0.0
+    property int _localTempC: 0
+    property var _localTopProcs: []
+    property string _localFetchError: ""
+    property bool _localAlert: false
+    property int hotPolls: 0
+    property int calmPolls: 0
+    property var _localHistory: []
+    property double lastSample: 0
+    property string _localAlertLabel: ""
+
+    readonly property int cpuPct: root.telemetryService ? root.telemetryService.cpuPct : root._localCpuPct
+    readonly property int ramPct: root.telemetryService ? root.telemetryService.ramPct : root._localRamPct
+    readonly property real ramUsed: root.telemetryService ? root.telemetryService.ramUsed : root._localRamUsed
+    readonly property real ramTotal: root.telemetryService ? root.telemetryService.ramTotal : root._localRamTotal
+    readonly property int tempC: root.telemetryService ? root.telemetryService.tempC : root._localTempC
+    readonly property var topProcs: root.telemetryService ? root.telemetryService.topProcs : root._localTopProcs
+    readonly property string fetchError: root.telemetryService ? root.telemetryService.resError : root._localFetchError
 
     readonly property string alertText: {
         if (root.cpuPct >= 85) return root.cpuPct + "%";
         if (root.ramPct >= 88) return "RAM " + root.ramPct + "%";
-        if (root.tempC >= 100) return root.tempC + "°";
         return "";
     }
-    // One busy moment must not make the icon blink, and heat has to last longer than load
-    property bool alert: false
-    property int hotPolls: 0
-    property int heatPolls: 0
-    property int calmPolls: 0
+    // One busy moment must not make the icon blink
+    readonly property bool alert: root.telemetryService ? root.telemetryService.resAlert : root._localAlert
     // CPU of the last 4 minutes, one sample every 6 s at most
-    property var history: []
-    property double lastSample: 0
+    readonly property var history: root.telemetryService ? root.telemetryService.cpuHistory : root._localHistory
     // Keeps the last reading on screen through the calm polls before the alert clears
-    property string alertLabel: ""
+    readonly property string alertLabel: root.telemetryService ? root.telemetryService.resAlertLabel : root._localAlertLabel
 
-    function countPoll(load, heat) {
+    function countPoll(load) {
         root.hotPolls = load ? root.hotPolls + 1 : 0;
-        root.heatPolls = heat ? root.heatPolls + 1 : 0;
-        root.calmPolls = load || heat ? 0 : root.calmPolls + 1;
-        if (root.hotPolls >= 2 || root.heatPolls >= 5) root.alert = true;
-        else if (root.calmPolls >= 5) root.alert = false;
+        root.calmPolls = load ? 0 : root.calmPolls + 1;
+        if (root.hotPolls >= 2) root._localAlert = true;
+        else if (root.calmPolls >= 5) root._localAlert = false;
 
-        if (!root.alert) root.alertLabel = "";
-        else if (root.alertText !== "") root.alertLabel = root.alertText;
+        if (!root._localAlert) root._localAlertLabel = "";
+        else if (root.alertText !== "") root._localAlertLabel = root.alertText;
     }
 
     function refreshTelemetry() {
+        if (root.telemetryService) {
+            root.telemetryService.refreshResources();
+            return;
+        }
         if (!resProc.running) {
             resProc.running = true;
         }
@@ -93,52 +121,53 @@ Item {
             refreshTelemetry();
         } else {
             root.hoverPinned = false;
+            root.showProcesses = false;
             root.expandedProcPid = -1;
         }
     }
 
-    // Fetch resources
+    // Fetch resources (fallback when telemetryService is not wired)
     Process {
         id: resProc
-        command: [Quickshell.env("HOME") + "/.local/bin/hypr-resources"]
-        running: true
+        command: [Paths.bin + "hypr-resources"]
+        running: !root.telemetryService
         stdout: StdioCollector {
             onStreamFinished: {
                 let txt = text.trim();
                 if (!txt) {
-                    root.countPoll(false, false);
+                    root.countPoll(false);
                     return;
                 }
                 try {
                     let d = JSON.parse(txt);
-                    root.fetchError = "";
-                    root.cpuPct = d.cpu || 0;
-                    root.ramPct = d.ram_pct || 0;
-                    root.ramUsed = d.ram_used || 0;
-                    root.ramTotal = d.ram_total || 0;
-                    root.tempC = d.temp || 0;
-                    if (Array.isArray(d.top_procs)) root.topProcs = d.top_procs;
+                    root._localFetchError = "";
+                    root._localCpuPct = d.cpu || 0;
+                    root._localRamPct = d.ram_pct || 0;
+                    root._localRamUsed = d.ram_used || 0;
+                    root._localRamTotal = d.ram_total || 0;
+                    root._localTempC = d.temp || 0;
+                    if (Array.isArray(d.top_procs)) root._localTopProcs = d.top_procs;
                     if (Date.now() - root.lastSample >= 5900) {
                         root.lastSample = Date.now();
-                        root.history = root.history.concat(root.cpuPct).slice(-40);
+                        root._localHistory = root._localHistory.concat(root._localCpuPct).slice(-40);
                     }
-                    root.countPoll(root.cpuPct >= 85 || root.ramPct >= 88, root.tempC >= 100);
+                    root.countPoll(root._localCpuPct >= 85 || root._localRamPct >= 88);
                 } catch (e) {
-                    root.fetchError = "Could not parse system telemetry.";
-                    root.countPoll(false, false);
+                    root._localFetchError = "Could not parse system telemetry.";
+                    root.countPoll(false);
                 }
             }
         }
         onExited: (exitCode) => {
-            if (exitCode !== 0 && root.fetchError === "") {
-                root.fetchError = "Telemetry service unavailable.";
+            if (exitCode !== 0 && root._localFetchError === "") {
+                root._localFetchError = "Telemetry service unavailable.";
             }
         }
     }
 
     Timer {
         interval: root.activePopupId === "resources" ? 2000 : 6000
-        running: true
+        running: !root.telemetryService && root.barActive
         repeat: true
         onTriggered: root.refreshTelemetry()
     }
@@ -148,7 +177,7 @@ Item {
 
     property color statusColor: {
         if (root.cpuPct >= 85 || root.ramPct >= 88) return theme.red;
-        if (root.cpuPct >= 60 || root.ramPct >= 75 || root.tempC >= 82) return theme.peach;
+        if (root.cpuPct >= 60 || root.ramPct >= 75) return theme.peach;
         return root.normalAccent;
     }
 
@@ -183,6 +212,7 @@ Item {
         onExited: hoverClose.restart()
     }
 
+    property bool showProcesses: false
     property int expandedProcPid: -1
 
     function isCoreSystemProc(name) {
@@ -262,40 +292,61 @@ Item {
                     readonly property var busiest: root.topProcs[0]
                     width: parent.width
                     card: skin
-                    icon: root.iconUri("#ffffff")
+                    icon: root.isRetro ? root.iconUri("#ffffff") : root.iconUri(skin.accentLight)
                     tint: "#5e5ce6"
                     title: "System"
                     navTitle: "System"
-                    subtitle: busiest && busiest.cpu >= 10 ? busiest.name + " is using " + Math.round(busiest.cpu) + "%" : "All quiet"
+                    subtitle: busiest && busiest.cpu >= 10 ? busiest.name + " · " + Math.round(busiest.cpu) + "%" : "All quiet"
                 }
 
                 Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 18
+                    width: parent.width
+                    spacing: 0
 
-                    PopupGauge {
-                        card: skin
-                        animate: root.popupOpen
-                        value: root.cpuPct / 100
-                        text: root.cpuPct + "%"
-                        label: "CPU"
-                        tint: root.cpuPct >= 85 ? skin.danger : "#7d7aff"
+                    Item {
+                        width: parent.width / 3
+                        height: cpuGauge.implicitHeight
+
+                        PopupGauge {
+                            id: cpuGauge
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            card: skin
+                            animate: root.popupOpen
+                            value: root.cpuPct / 100
+                            text: root.cpuPct + "%"
+                            label: "CPU"
+                            tint: root.cpuPct >= 85 ? skin.danger : skin.accentLight
+                        }
                     }
-                    PopupGauge {
-                        card: skin
-                        animate: root.popupOpen
-                        value: root.ramPct / 100
-                        text: root.ramUsed.toFixed(1) + " GB"
-                        label: "Memory"
-                        tint: root.ramPct >= 88 ? skin.danger : "#7d7aff"
+                    Item {
+                        width: parent.width / 3
+                        height: memGauge.implicitHeight
+
+                        PopupGauge {
+                            id: memGauge
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            card: skin
+                            animate: root.popupOpen
+                            value: root.ramPct / 100
+                            text: root.ramUsed.toFixed(1) + " GB"
+                            label: "Memory"
+                            tint: root.ramPct >= 88 ? skin.danger : skin.accentLight
+                        }
                     }
-                    PopupGauge {
-                        card: skin
-                        animate: root.popupOpen
-                        value: root.tempC / 110
-                        text: root.tempC + "°"
-                        label: "Temp"
-                        tint: root.tempC >= 100 ? skin.danger : "#7d7aff"
+                    Item {
+                        width: parent.width / 3
+                        height: tempGauge.implicitHeight
+
+                        PopupGauge {
+                            id: tempGauge
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            card: skin
+                            animate: root.popupOpen
+                            value: root.tempC / 110
+                            text: root.tempC + "°"
+                            label: "Temp"
+                            tint: root.tempC >= 100 ? skin.danger : skin.accentLight
+                        }
                     }
                 }
 
@@ -303,14 +354,22 @@ Item {
                     visible: root.history.length >= 3
                     width: parent.width
                     card: skin
+                    framed: true
 
                     PopupSpark {
                         width: parent.width
                         card: skin
                         samples: root.history
-                        tint: "#7d7aff"
-                        caption: "CPU, last 4 minutes"
+                        tint: skin.accentLight
+                        caption: root.isRetro ? "CPU, last 4 minutes" : "CPU · 4 min"
                     }
+                }
+
+                Rectangle {
+                    visible: !root.isRetro && root.fetchError === "" && root.topProcs.length > 0 && root.history.length < 3
+                    width: parent.width
+                    height: 1
+                    color: skin.divider
                 }
 
                 Text {
@@ -327,11 +386,51 @@ Item {
                     visible: root.fetchError === "" && root.topProcs.length > 0
                     width: parent.width
                     card: skin
-                    title: "Processes"
+
+                    PopupRow {
+                        width: parent.width
+                        card: skin
+                        divided: false
+                        label: "Processes"
+                        value: String(Math.min(3, root.topProcs.length))
+                        muted: true
+                        clickable: true
+                        trailing: procChevronComp
+                        onClicked: {
+                            root.showProcesses = !root.showProcesses;
+                            if (!root.showProcesses) root.expandedProcPid = -1;
+                        }
+
+                        Component {
+                            id: procChevronComp
+
+                            Item {
+                                width: 16
+                                height: 16
+
+                                Image {
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 10
+                                    height: 10
+                                    sourceSize.width: 20
+                                    sourceSize.height: 20
+                                    smooth: true
+                                    rotation: root.showProcesses ? 180 : 0
+                                    Behavior on rotation { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                    source: "data:image/svg+xml;utf8," +
+                                            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='" +
+                                            theme.urlColor(skin.inkMuted) +
+                                            "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>" +
+                                            "<polyline points='6 9 12 15 18 9'/></svg>"
+                                }
+                            }
+                        }
+                    }
 
                     Repeater {
                         // A count, so a poll updates the rows instead of rebuilding them
-                        model: Math.min(3, root.topProcs.length)
+                        model: root.showProcesses ? Math.min(3, root.topProcs.length) : 0
 
                         delegate: Column {
                             id: proc
@@ -344,7 +443,7 @@ Item {
                             PopupRow {
                                 width: parent.width
                                 card: skin
-                                divided: proc.index > 0
+                                divided: true
                                 label: proc.info.name
                                 value: proc.info.cpu.toFixed(1) + "%"
                                 clickable: proc.info.pid !== undefined

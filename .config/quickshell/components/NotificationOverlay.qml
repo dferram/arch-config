@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -24,8 +23,12 @@ PanelWindow {
         right: 14
     }
 
-    implicitWidth: 330
-    implicitHeight: Math.max(1, notifCol.childrenRect.height + 8)
+    readonly property int minCardWidth: 104
+    readonly property int maxCompactWidth: 256
+
+    implicitWidth: maxCompactWidth + 12
+    implicitHeight: Math.max(1, notifCol.implicitHeight + 12)
+    mask: Region { item: notifCol }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     visible: notifModel.count > 0
@@ -82,18 +85,15 @@ PanelWindow {
         removeNotifEntry(id);
     }
 
-    Process {
-        id: dndStatusProc
-        command: [Paths.bin + "hypr-dnd", "status"]
-        running: true
-        stdout: StdioCollector {
-            onTextChanged: {
-                let lines = text.trim().split("\n");
-                if (lines.length > 0) {
-                    let last = lines[lines.length - 1].trim();
-                    notifWindow.isDndOn = (last === "on");
-                }
-            }
+    FileView {
+        id: dndStateView
+        path: Paths.home + "/.local/state/hypr-dnd"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            let last = text().trim();
+            notifWindow.isDndOn = (last === "on");
         }
     }
 
@@ -101,6 +101,7 @@ PanelWindow {
         id: notifSoundProc
     }
 
+    property var externalSoundConfig: null
     property var notifSoundConfig: ({
         "f1": Paths.sounds + "f1.oga",
         "cal_colgate": "",
@@ -124,20 +125,10 @@ PanelWindow {
         "default": ""
     })
 
-    Process {
-        id: soundCfgProc
-        command: ["cat", Quickshell.env("HOME") + "/.config/hypr/notification-sounds.json"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    let parsed = JSON.parse(text);
-                    if (parsed && typeof parsed === "object") {
-                        notifWindow.notifSoundConfig = parsed;
-                    }
-                } catch(e) {}
-            }
-        }
+    function activeSoundConfig() {
+        return (notifWindow.externalSoundConfig && Object.keys(notifWindow.externalSoundConfig).length > 0)
+            ? notifWindow.externalSoundConfig
+            : notifWindow.notifSoundConfig;
     }
 
     property real lastSoundTime: 0
@@ -145,11 +136,12 @@ PanelWindow {
     // Empty or missing keys inherit the fallback chain: cal_* -> cal_general -> default.
     // Explicit "none" mutes that category.
     function playNotifSound(categoryKey) {
-        let path = notifSoundConfig[categoryKey];
+        const cfg = notifWindow.activeSoundConfig();
+        let path = cfg[categoryKey];
         if ((path === undefined || path === "") && categoryKey.indexOf("cal_") === 0 && categoryKey !== "cal_general") {
-            path = notifSoundConfig["cal_general"];
+            path = cfg["cal_general"];
         }
-        if (path === undefined || path === "") path = notifSoundConfig["default"];
+        if (path === undefined || path === "") path = cfg["default"];
         if (!path || path === "none") return;
         let now = Date.now();
         if (now - lastSoundTime < 1500) return;
@@ -176,24 +168,6 @@ PanelWindow {
         if (s.indexOf("health") !== -1 || s.indexOf("doctor") !== -1) return "cal_health";
         if (s.indexOf("personal") !== -1) return "cal_personal";
         return "cal_general";
-    }
-
-    Timer {
-        interval: 4000
-        running: true
-        repeat: true
-        onTriggered: {
-            if (!soundCfgProc.running) soundCfgProc.running = true;
-        }
-    }
-
-    Timer {
-        interval: 1500
-        running: true
-        repeat: true
-        onTriggered: {
-            if (!dndStatusProc.running) dndStatusProc.running = true;
-        }
     }
 
     NotificationServer {
@@ -333,7 +307,10 @@ PanelWindow {
                     incomingApp.includes("claude") || incomingApp.includes("codex") ||
                     incomingApp.includes("chatgpt") || incomingApp.includes("gemini") ||
                     incomingApp.includes("opencode") || incomingApp === "deck" ||
-                    incomingSum.includes("antigravity") || incomingSum.includes("agente") || incomingSum.includes("agent");
+                    incomingApp === "ai usage" ||
+                    incomingSum.includes("antigravity") || incomingSum.includes("agente") || incomingSum.includes("agent") ||
+                    incomingSum.includes("limits refreshed") || incomingSum.includes("limit reset") ||
+                    incomingSum.includes("reset · ");
 
                 let isCalendarOrF1Alert = incomingApp.includes("remind") || incomingSum.includes("remind") ||
                     incomingApp.includes("calendar") || incomingSum.includes("calendar") ||
@@ -362,7 +339,10 @@ PanelWindow {
                                incomingApp.includes("claude") || incomingApp.includes("codex") ||
                                incomingApp.includes("chatgpt") || incomingApp.includes("gemini") ||
                                incomingApp.includes("opencode") || incomingApp === "deck" ||
-                               incomingSum.includes("antigravity") || incomingSum.includes("agente") || incomingSum.includes("agent");
+                               incomingApp === "ai usage" ||
+                               incomingSum.includes("antigravity") || incomingSum.includes("agente") || incomingSum.includes("agent") ||
+                               incomingSum.includes("limits refreshed") || incomingSum.includes("limit reset") ||
+                               incomingSum.includes("reset · ");
 
             let isSocialNotif = isWhatsAppAlert || incomingApp.includes("instagram") || incomingSum.includes("instagram") ||
                                 incomingApp.includes("telegram") || incomingApp.includes("discord");
@@ -398,7 +378,8 @@ PanelWindow {
                     // resolve through the canonical category map, then fall back to cal_general.
                     let slug = notifCat.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
                     let directKey = slug !== "" ? ("cal_" + slug) : "";
-                    if (directKey !== "" && notifWindow.notifSoundConfig[directKey] !== undefined) {
+                    const cfg = notifWindow.activeSoundConfig();
+                    if (directKey !== "" && cfg[directKey] !== undefined) {
                         notifWindow.playNotifSound(directKey);
                     } else {
                         notifWindow.playNotifSound(notifWindow.calSoundKey(notifCat, incomingSum, notifBody));
@@ -531,15 +512,17 @@ PanelWindow {
                 expireTimeout: expireTimeout,
                 notifImage: notifImage,
                 hintCategory: hintCategory,
-                metaContext: metaContextStr,
-                timeStr: Qt.formatTime(new Date(), "HH:mm")
+                metaContext: metaContextStr
             });
         }
     }
 
-    Column {
+    ColumnLayout {
         id: notifCol
-        width: parent.width
+        anchors.top: parent.top
+        anchors.topMargin: 2
+        anchors.right: parent.right
+        anchors.rightMargin: 2
         spacing: 8
 
         Repeater {
@@ -558,30 +541,41 @@ PanelWindow {
                 required property string notifImage
                 required property string hintCategory
                 required property string metaContext
-                required property string timeStr
 
                 readonly property int lifeDurationMs: 5500
+                readonly property real cardRadius: notifWindow.isRetro ? 10 : theme.radiusLarge
 
-                width: notifCol.width
-                implicitHeight: Math.max(48, contentRow.implicitHeight + 20)
-                height: implicitHeight
-                Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-
-                readonly property bool hovered: cardHover.hovered || closeMouse.containsMouse
-                onHoveredChanged: {
-                    if (hovered) expireTimer.stop();
-                    else if (!cardDismissAnim.running) expireTimer.restart();
+                TextMetrics {
+                    id: headlineMetrics
+                    text: card.summary || card.bodyText
+                    font.family: theme.fontFamily
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
                 }
 
-                HoverHandler { id: cardHover }
+                readonly property real chromeWidth: 54
+                readonly property real compactWidth: Math.max(
+                    notifWindow.minCardWidth,
+                    Math.min(notifWindow.maxCompactWidth, Math.ceil(headlineMetrics.advanceWidth) + chromeWidth)
+                )
+                readonly property real cardHeight: Math.max(44, contentRow.implicitHeight + 16)
+
+                Layout.alignment: Qt.AlignRight
+                Layout.preferredWidth: compactWidth
+                Layout.minimumWidth: compactWidth
+                Layout.maximumWidth: compactWidth
+                implicitHeight: cardHeight
+                Layout.preferredHeight: cardHeight
+                Layout.minimumHeight: cardHeight
+                Layout.maximumHeight: cardHeight
 
                 opacity: 0.0
-                scale: 0.95
-                transform: Translate { id: cardSlide; x: 24 }
+                scale: 0.96
+                transform: Translate { id: cardSlide; x: 20 }
 
                 Component.onCompleted: {
                     notifEntrance.start();
-                    if (!card.hovered) expireTimer.start();
+                    expireTimer.start();
                 }
 
                 Component.onDestruction: {
@@ -599,16 +593,16 @@ PanelWindow {
 
                 ParallelAnimation {
                     id: notifEntrance
-                    NumberAnimation { target: card; property: "opacity"; from: 0.0; to: 1.0; duration: 500; easing.type: Easing.OutCubic }
-                    NumberAnimation { target: card; property: "scale"; from: 0.95; to: 1.0; duration: 500; easing.type: Easing.OutCubic }
-                    NumberAnimation { target: cardSlide; property: "x"; from: 24; to: 0; duration: 500; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: card; property: "opacity"; from: 0.0; to: 1.0; duration: 320; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: card; property: "scale"; from: 0.96; to: 1.0; duration: 320; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: cardSlide; property: "x"; from: 20; to: 0; duration: 320; easing.type: Easing.OutCubic }
                 }
 
                 ParallelAnimation {
                     id: cardDismissAnim
-                    NumberAnimation { target: card; property: "opacity"; to: 0.0; duration: 250; easing.type: Easing.InCubic }
-                    NumberAnimation { target: cardSlide; property: "x"; to: 28; duration: 250; easing.type: Easing.InCubic }
-                    NumberAnimation { target: card; property: "scale"; to: 0.95; duration: 250; easing.type: Easing.InCubic }
+                    NumberAnimation { target: card; property: "opacity"; from: 1.0; to: 0.0; duration: 200; easing.type: Easing.InCubic }
+                    NumberAnimation { target: cardSlide; property: "x"; from: 0; to: 24; duration: 200; easing.type: Easing.InCubic }
+                    NumberAnimation { target: card; property: "scale"; from: 1.0; to: 0.96; duration: 200; easing.type: Easing.InCubic }
                     onFinished: {
                         notifWindow.dismissNotif(card.notifId);
                     }
@@ -848,10 +842,20 @@ PanelWindow {
                             };
                         }
 
+                        if (fullTxt.includes("sport") || fullTxt.includes("deporte") || fullTxt.includes("workout") || fullTxt.includes("gym") || fullTxt.includes("fitness") || fullTxt.includes("soccer")) {
+                            return {
+                                primary: "#84cc16",
+                                secondary: "#65a30d",
+                                accent: "#a3e635",
+                                isAntigravity: false,
+                                isNightLight: false
+                            };
+                        }
+
                         return {
-                            primary: "#06b6d4",
-                            secondary: "#3b82f6",
-                            accent: "#a855f7",
+                            primary: theme.blue,
+                            secondary: theme.blueLight,
+                            accent: theme.blueDeep,
                             isAntigravity: false,
                             isNightLight: false
                         };
@@ -1188,7 +1192,7 @@ PanelWindow {
                     }
 
                     if (palette.isAntigravity) {
-                        return "file://" + Quickshell.env("HOME") + "/.local/share/icons/antigravity.png";
+                        return Paths.shellIcons + "antigravity.png";
                     }
 
                     // Devin official desktop logo
@@ -1196,14 +1200,19 @@ PanelWindow {
                         return Paths.icons + "devin-desktop.png";
                     }
 
-                    // ChatGPT / OpenAI Codex
-                    if (lowerApp.includes("chatgpt") || ctx.includes("chatgpt") || lowerApp.includes("codex") || ctx.includes("codex") || ctx.includes("openai")) {
+                    // OpenAI Codex
+                    if (lowerApp.includes("codex") || ctx.includes("codex")) {
+                        return Paths.shellIcons + "codex.svg";
+                    }
+
+                    // ChatGPT / OpenAI
+                    if (lowerApp.includes("chatgpt") || ctx.includes("chatgpt") || ctx.includes("openai")) {
                         return Paths.icons + "chatgpt.svg";
                     }
 
                     // Claude
                     if (lowerApp.includes("claude") || ctx.includes("claude") || ctx.includes("anthropic")) {
-                        return Paths.icons + Season.claudeIcon;
+                        return Paths.shellIcons + Season.claudeIcon;
                     }
 
                     // deck agent multiplexer
@@ -1344,6 +1353,7 @@ PanelWindow {
                 Item {
                     id: borderBeamLayer
                     anchors.fill: parent
+                    anchors.margins: -2
                     z: 10
                     opacity: 1.0
 
@@ -1359,7 +1369,7 @@ PanelWindow {
                         duration: 2400
                         easing.type: Easing.Linear
                         loops: Animation.Infinite
-                        running: true
+                        running: card.visible && notifWindow.visible
                     }
 
                     Canvas {
@@ -1373,6 +1383,8 @@ PanelWindow {
                         onWidthChanged: requestPaint()
                         onHeightChanged: requestPaint()
                         onCol1Changed: requestPaint()
+                        onCol2Changed: requestPaint()
+                        onCol3Changed: requestPaint()
 
                         function pointAt(dist, rw, rh, rad) {
                             let lTop = Math.max(0, rw - 2 * rad);
@@ -1426,46 +1438,58 @@ PanelWindow {
                             if (w <= 4 || h <= 4) return;
                             ctx.clearRect(0, 0, w, h);
 
-                            let pad = 1.0;
+                            let pad = 3.0;
                             let rw = w - pad * 2;
                             let rh = h - pad * 2;
-                            let rad = Math.min(notifWindow.isRetro ? 10 : theme.windowRadius, rw * 0.5, rh * 0.5);
+                            let rad = Math.min(card.cardRadius, rw * 0.5, rh * 0.5);
                             let perim = 2 * Math.max(0, rw - 2 * rad) + 2 * Math.max(0, rh - 2 * rad) + 2 * Math.PI * rad;
                             if (perim <= 0) return;
 
                             let headDist = borderBeamLayer.beamProgress * perim;
                             let trailLen = perim * 0.28;
-                            let steps = 20;
-
-                            ctx.lineWidth = 2.6;
-                            ctx.lineCap = "round";
-
-                            for (let i = 0; i < steps; i++) {
-                                let t0 = i / steps;
-                                let t1 = (i + 1) / steps;
-                                let p0 = pointAt(headDist - (1 - t0) * trailLen, rw, rh, rad);
-                                let p1 = pointAt(headDist - (1 - t1) * trailLen, rw, rh, rad);
-
-                                let r, g, b;
-                                if (t1 < 0.5) {
-                                    let k = t1 * 2.0;
-                                    r = col3.r + (col2.r - col3.r) * k;
-                                    g = col3.g + (col2.g - col3.g) * k;
-                                    b = col3.b + (col2.b - col3.b) * k;
-                                } else {
-                                    let k = (t1 - 0.5) * 2.0;
-                                    r = col2.r + (col1.r - col2.r) * k;
-                                    g = col2.g + (col1.g - col2.g) * k;
-                                    b = col2.b + (col1.b - col2.b) * k;
-                                }
-                                let alpha = Math.pow(t1, 1.4);
-
-                                ctx.strokeStyle = Qt.rgba(r, g, b, alpha);
-                                ctx.beginPath();
-                                ctx.moveTo(pad + p0.x, pad + p0.y);
-                                ctx.lineTo(pad + p1.x, pad + p1.y);
-                                ctx.stroke();
+                            let samples = 24;
+                            let pts = [];
+                            for (let i = 0; i <= samples; i++) {
+                                let t = i / samples;
+                                pts.push(pointAt(headDist - (1 - t) * trailLen, rw, rh, rad));
                             }
+
+                            let tailPt = pts[0];
+                            let headPt = pts[pts.length - 1];
+                            if (Math.hypot(headPt.x - tailPt.x, headPt.y - tailPt.y) < 0.5) return;
+
+                            function tracePath() {
+                                ctx.beginPath();
+                                ctx.moveTo(pad + pts[0].x, pad + pts[0].y);
+                                for (let i = 1; i < pts.length; i++) {
+                                    ctx.lineTo(pad + pts[i].x, pad + pts[i].y);
+                                }
+                            }
+
+                            ctx.lineCap = "round";
+                            ctx.lineJoin = "round";
+
+                            // Pass 1: soft outer glow
+                            let glowGrad = ctx.createLinearGradient(pad + tailPt.x, pad + tailPt.y, pad + headPt.x, pad + headPt.y);
+                            glowGrad.addColorStop(0.0, Qt.rgba(col3.r, col3.g, col3.b, 0.0));
+                            glowGrad.addColorStop(0.25, Qt.rgba(col3.r, col3.g, col3.b, 0.05));
+                            glowGrad.addColorStop(0.60, Qt.rgba(col2.r, col2.g, col2.b, 0.13));
+                            glowGrad.addColorStop(1.0, Qt.rgba(col1.r, col1.g, col1.b, 0.22));
+                            ctx.lineWidth = 3.6;
+                            ctx.strokeStyle = glowGrad;
+                            tracePath();
+                            ctx.stroke();
+
+                            // Pass 2: crisp continuous core
+                            let coreGrad = ctx.createLinearGradient(pad + tailPt.x, pad + tailPt.y, pad + headPt.x, pad + headPt.y);
+                            coreGrad.addColorStop(0.0, Qt.rgba(col3.r, col3.g, col3.b, 0.0));
+                            coreGrad.addColorStop(0.20, Qt.rgba(col3.r, col3.g, col3.b, 0.22));
+                            coreGrad.addColorStop(0.55, Qt.rgba(col2.r, col2.g, col2.b, 0.65));
+                            coreGrad.addColorStop(1.0, Qt.rgba(col1.r, col1.g, col1.b, 1.0));
+                            ctx.lineWidth = 2.2;
+                            ctx.strokeStyle = coreGrad;
+                            tracePath();
+                            ctx.stroke();
                         }
                     }
                 }
@@ -1473,7 +1497,7 @@ PanelWindow {
                 // 2. Base Subtle Border (Specular Liquid Glass hairline)
                 Rectangle {
                     anchors.fill: parent
-                    radius: notifWindow.isRetro ? 10 : theme.windowRadius
+                    radius: card.cardRadius
                     color: "transparent"
                     border.color: notifWindow.isRetro
                         ? (notifWindow.isLight ? Qt.rgba(0, 0, 0, 0.22) : Qt.rgba(255, 255, 255, 0.16))
@@ -1485,7 +1509,7 @@ PanelWindow {
                 Rectangle {
                     visible: !!(card.palette && card.palette.isF1)
                     anchors.fill: parent
-                    radius: theme.windowRadius
+                    radius: card.cardRadius
                     color: "transparent"
                     border.color: "#E10600"
                     border.width: 1.5
@@ -1503,7 +1527,7 @@ PanelWindow {
                 Rectangle {
                     visible: !!(card.palette && card.palette.isNba)
                     anchors.fill: parent
-                    radius: theme.windowRadius
+                    radius: card.cardRadius
                     color: "transparent"
                     border.color: "#1d428a"
                     border.width: 1.5
@@ -1513,7 +1537,7 @@ PanelWindow {
                     visible: !!(card.palette && card.palette.isNba)
                     anchors.fill: parent
                     anchors.margins: 2
-                    radius: Math.max(0, theme.windowRadius - 2)
+                    radius: Math.max(0, card.cardRadius - 2)
                     color: "transparent"
                     border.color: "#c9082a"
                     border.width: 1
@@ -1525,7 +1549,7 @@ PanelWindow {
                     id: cardInner
                     anchors.fill: parent
                     anchors.margins: 1.5
-                    radius: notifWindow.isRetro ? 9 : Math.max(0, theme.windowRadius - 1)
+                    radius: Math.max(0, card.cardRadius - 1.5)
                     color: notifWindow.isRetro ? (notifWindow.isLight ? "#cfd8e4" : "#1a2636") : theme.popupBg
                     clip: true
 
@@ -1548,7 +1572,10 @@ PanelWindow {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: notifWindow.isRetro ? parent.height * 0.48 : parent.height
-                        radius: notifWindow.isRetro ? 0 : parent.radius
+                        topLeftRadius: parent.radius
+                        topRightRadius: parent.radius
+                        bottomLeftRadius: notifWindow.isRetro ? 0 : parent.radius
+                        bottomRightRadius: notifWindow.isRetro ? 0 : parent.radius
                         gradient: Gradient {
                             GradientStop { position: 0.0; color: notifWindow.isRetro ? Qt.rgba(1, 1, 1, notifWindow.isLight ? 0.68 : 0.24) : Qt.rgba(1, 1, 1, 0.09) }
                             GradientStop { position: 0.50; color: notifWindow.isRetro ? Qt.rgba(1, 1, 1, notifWindow.isLight ? 0.28 : 0.08) : Qt.rgba(1, 1, 1, 0.015) }
@@ -1559,7 +1586,12 @@ PanelWindow {
                     MouseArea {
                         id: mouseArea
                         anchors.fill: parent
-                        onClicked: {
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: (mouse) => {
+                            if (mouse.button === Qt.RightButton) {
+                                card.dismissCard();
+                                return;
+                            }
                             let raw = notifWindow.getNotif(card.notifId);
                             let invoked = false;
                             if (raw) {
@@ -1584,9 +1616,9 @@ PanelWindow {
                         anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        // cardInner is inset 1.5: this keeps 10 px from the card edge
-                        anchors.margins: 8.5
-                        spacing: 10
+                        // cardInner is inset 1.5: this keeps 8 px from the card edge
+                        anchors.margins: 6.5
+                        spacing: 9
 
                         readonly property real headHeight: Math.max(28, headline.implicitHeight)
 
@@ -1663,77 +1695,20 @@ PanelWindow {
                         }
 
                         // Text Content
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignTop
-                            spacing: 2
-
-                            Text {
-                                id: headline
-                                text: card.summary || card.bodyText
-                                color: theme.text
-                                font.family: theme.fontFamily
-                                font.pixelSize: 13
-                                font.weight: Font.DemiBold
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: contentRow.headHeight
-                                verticalAlignment: Text.AlignVCenter
-                                wrapMode: Text.Wrap
-                                maximumLineCount: 2
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                text: card.bodyText
-                                color: theme.textMuted
-                                font.family: theme.fontFamily
-                                font.pixelSize: 12
-                                Layout.fillWidth: true
-                                wrapMode: Text.Wrap
-                                maximumLineCount: 4
-                                elide: Text.ElideRight
-                                visible: card.hovered && card.summary !== "" && card.bodyText !== ""
-                            }
-                        }
-
                         Text {
-                            text: card.timeStr || Qt.formatTime(new Date(), "HH:mm")
-                            color: theme.textDim
+                            id: headline
+                            text: card.summary || card.bodyText
+                            color: theme.text
                             font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            Layout.alignment: Qt.AlignTop
-                            Layout.topMargin: (contentRow.headHeight - implicitHeight) / 2
-                        }
-
-                        // Discreet close button
-                        Rectangle {
-                            Layout.preferredWidth: 16
-                            Layout.preferredHeight: 16
-                            Layout.alignment: Qt.AlignTop
-                            Layout.topMargin: (contentRow.headHeight - 16) / 2
-                            radius: 8
-                            color: closeMouse.containsMouse ? theme.surfaceActive : "transparent"
-                            scale: closeMouse.pressed ? 0.88 : (closeMouse.containsMouse ? 1.15 : 1.0)
-                            Behavior on scale { NumberAnimation { duration: 750; easing.type: Easing.InOutQuart } }
-                            Behavior on color { ColorAnimation { duration: 150 } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "×"
-                                color: closeMouse.containsMouse ? theme.text : theme.textDim
-                                font.pixelSize: 13
-                                anchors.verticalCenterOffset: -1
-                            }
-
-                            MouseArea {
-                                id: closeMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    card.dismissCard();
-                                }
-                            }
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredHeight: contentRow.headHeight
+                            verticalAlignment: Text.AlignVCenter
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
                         }
                     }
                 }

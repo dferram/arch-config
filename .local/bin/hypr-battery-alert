@@ -10,7 +10,9 @@ import os
 import sys
 import time
 import signal
+import shutil
 import subprocess
+import threading
 import json
 import fcntl
 from pathlib import Path
@@ -119,24 +121,45 @@ def enforce_charge_limit():
     if read_charge_limit() in (None, CHARGE_LIMIT):
         return
     # Off first: UPower may still believe it is on and skip the write.
-    for state in ("false", "true"):
-        subprocess.run(["busctl", "call", "org.freedesktop.UPower", "/org/freedesktop/UPower/devices/battery_BAT0",
-                        "org.freedesktop.UPower.Device", "EnableChargeThreshold", "b", state],
-                       stdout=subprocess.DEVNULL, timeout=10, check=True)
-    print(f"[hypr-battery-alert] Charge limit restored to {read_charge_limit()}%", flush=True)
+    try:
+        for state in ("false", "true"):
+            subprocess.run(["busctl", "call", "org.freedesktop.UPower", "/org/freedesktop/UPower/devices/battery_BAT0",
+                            "org.freedesktop.UPower.Device", "EnableChargeThreshold", "b", state],
+                           stdout=subprocess.DEVNULL, timeout=10, check=True)
+        print(f"[hypr-battery-alert] Charge limit restored to {read_charge_limit()}%", flush=True)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
+        sys.stderr.write(f"[hypr-battery-alert] Failed to enforce charge limit: {exc}\n")
+
+
+def _reap_proc(proc):
+    try:
+        proc.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        try:
+            proc.kill()
+            proc.wait(timeout=2)
+        except Exception:
+            pass
+    except Exception:
+        pass
 
 
 def play_sound(sound_path):
     """Play alert sound asynchronously via paplay / pw-play / canberra-gtk-play."""
     if not sound_path or not os.path.exists(sound_path):
         return
+    cmd = None
+    if shutil.which("paplay"):
+        cmd = ["paplay", sound_path]
+    elif shutil.which("pw-play"):
+        cmd = ["pw-play", sound_path]
+    elif shutil.which("canberra-gtk-play"):
+        cmd = ["canberra-gtk-play", "-f", sound_path]
+    if not cmd:
+        return
     try:
-        if subprocess.call(["which", "paplay"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
-            subprocess.Popen(["paplay", sound_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        elif subprocess.call(["which", "pw-play"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
-            subprocess.Popen(["pw-play", sound_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        elif subprocess.call(["which", "canberra-gtk-play"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
-            subprocess.Popen(["canberra-gtk-play", "-f", sound_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        threading.Thread(target=_reap_proc, args=(proc,), daemon=True).start()
     except Exception:
         pass
 
@@ -212,7 +235,9 @@ def set_power_profile(profile: str, notify: bool = True):
 
 def daemon_loop():
     """Main daemon loop monitoring battery percentage and power profile."""
-    _lock_fp = open(Path.home() / ".local/state/hypr-battery-alert.lock", "w")
+    state_dir = Path.home() / ".local/state"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    _lock_fp = open(state_dir / "hypr-battery-alert.lock", "w")
     try:
         fcntl.flock(_lock_fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:

@@ -160,26 +160,6 @@ def read_processes(proc_root=Path('/proc')):
     return processes
 
 
-def _browser_running(processes):
-    has_proc = any(Path(p['exe']).name.lower() in BROWSER_EXES for p in processes.values())
-    if not has_proc:
-        return False
-    # Require at least one mapped browser window in Hyprland so background helpers
-    # or closed-browser sessions don't keep showing stale browser agents.
-    try:
-        raw = subprocess.check_output(['hyprctl', 'clients', '-j'], text=True, timeout=1.5)
-        clients = json.loads(raw)
-        for c in clients:
-            if c.get('mapped') is False or c.get('hidden') is True:
-                continue
-            cls = (c.get('class') or c.get('initialClass') or '').lower()
-            if any(b in cls for b in BROWSER_EXES):
-                return True
-        return False
-    except Exception:
-        return has_proc
-
-
 def _strings_in(data):
     for m in ASCII_RUN.finditer(data):
         yield m.group().decode('ascii', 'replace')
@@ -189,7 +169,7 @@ def _strings_in(data):
 
 def browser_agent_tabs(processes):
     """Detect currently open browser-based agent windows/tabs from Hyprland."""
-    if not _browser_running(processes):
+    if not any(Path(p['exe']).name.lower() in BROWSER_EXES for p in processes.values()):
         return []
     try:
         raw = subprocess.check_output(['hyprctl', 'clients', '-j'], text=True, timeout=1.5)
@@ -256,7 +236,8 @@ def focus_browser(cls_substr=''):
 
 def get_agy_status():
     import time
-    state_dir = Path('/tmp/agy_state')
+    runtime_dir = Path(os.environ.get('XDG_RUNTIME_DIR', '/tmp')) / 'agy_state'
+    state_dir = runtime_dir if runtime_dir.exists() else Path('/tmp/agy_state')
     if not state_dir.exists():
         return None
     latest_state = None
@@ -900,18 +881,20 @@ def main():
     try:
         processes = read_processes()
         deck_pids = _deck_server_pids(processes)
-        # Every deck instance binds its own API port (4777+); probe the whole
-        # range so panes from secondary decks are not missed.
-        port_map = _deck_api_ports(deck_pids)
         deck_states = []
         covered_deck_pids = set()
-        for port in range(DECK_API_PORT_START, DECK_API_PORT_END):
-            st = fetch_deck_state(f'http://127.0.0.1:{port}/api/state')
-            if st:
-                st['_port'] = port
-                deck_states.append(st)
-                owner = port_map.get(port)
-                covered_deck_pids.update(deck_pids if owner is None else {owner})
+        if deck_pids:
+            # Every deck instance binds its own API port (4777+); probe only
+            # discovered ports, falling back to the range if socket lookup fails.
+            port_map = _deck_api_ports(deck_pids)
+            ports_to_probe = sorted(port_map) if port_map else range(DECK_API_PORT_START, DECK_API_PORT_END)
+            for port in ports_to_probe:
+                st = fetch_deck_state(f'http://127.0.0.1:{port}/api/state')
+                if st:
+                    st['_port'] = port
+                    deck_states.append(st)
+                    owner = port_map.get(port)
+                    covered_deck_pids.update(deck_pids if owner is None else {owner})
         agents = summarize(processes, covered_deck_pids)
         agents += browser_agent_tabs(processes)
         now = time.time()

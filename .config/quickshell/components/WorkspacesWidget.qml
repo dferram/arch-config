@@ -8,8 +8,11 @@ import "../theme"
 Item {
     id: root
 
+    property var parentWindow: null
     property bool isLight: false
     property bool isRetro: false
+    readonly property bool barActive: (root.parentWindow && root.parentWindow.barActive !== undefined) ? root.parentWindow.barActive : true
+    onBarActiveChanged: if (barActive) root.refreshClients()
     Theme {
         id: theme
         isLight: root.isLight
@@ -911,7 +914,6 @@ Item {
                     // Ignore transient parsing issues
                 }
             }
-            onTextChanged: handleOutput(text)
             onStreamFinished: handleOutput(text)
         }
     }
@@ -938,8 +940,8 @@ Item {
 
     // Periodic safety check
     Timer {
-        interval: 5000
-        running: true
+        interval: 30000
+        running: root.barActive
         repeat: true
         onTriggered: root.refreshClients()
     }

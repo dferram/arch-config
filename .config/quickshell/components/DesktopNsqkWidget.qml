@@ -228,7 +228,7 @@ Rectangle {
     // Read reminders from backend hypr-reminders
     Process {
         id: readRemindersProc
-        command: [Quickshell.env("HOME") + "/.local/bin/hypr-reminders", "list"]
+        command: [Paths.bin + "hypr-reminders", "list"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {

@@ -334,13 +334,12 @@ Scope {
     }
     property date now: sysClock.date
 
-    // Agent processes are sampled only while locked. No prompt/title content is read.
+    // Agent processes are sampled only on explicit refresh (IPC). No prompt/title content is read.
     property var agents: []
     property bool agentsAvailable: false
     function refreshAgents() {
         if (!agentProc.running) agentProc.running = true;
     }
-    Component.onCompleted: refreshAgents()
     Process {
         id: agentProc
         // shellPath stays on disk across reloads; resolvedUrl may use qs-vfs:.
@@ -362,12 +361,6 @@ Scope {
                 }
             }
         }
-    }
-    Timer {
-        interval: 5000
-        repeat: true
-        running: ctx.locked
-        onTriggered: ctx.refreshAgents()
     }
 
     // Calendar reminders (same store as the bar clock popup) + current wallpaper.

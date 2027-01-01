@@ -19,29 +19,31 @@ Item {
     Rectangle {
         visible: area.containsMouse
         anchors.fill: parent
-        anchors.leftMargin: -6
-        anchors.rightMargin: -6
+        anchors.leftMargin: row.card.isRetro ? -6 : -7
+        anchors.rightMargin: row.card.isRetro ? -6 : -7
         anchors.topMargin: 2
         anchors.bottomMargin: 1
-        radius: 6
-        color: row.card.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.07)
+        radius: row.card.isRetro ? 6 : 7
+        color: row.card.isRetro
+            ? (row.card.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.07))
+            : Qt.rgba(1, 1, 1, 0.06)
     }
 
     Rectangle {
         visible: row.divided
         width: parent.width
         height: 1
-        color: !row.card.isRetro ? Qt.rgba(1, 1, 1, 0.07) : (row.card.isLight ? "#e2e6ec" : "#233042")
+        color: row.card.divider
     }
 
     Text {
         id: glyphText
         anchors.verticalCenter: parent.verticalCenter
-        width: row.glyph !== "" ? 24 : 0
+        width: row.glyph !== "" ? 22 : 0
         text: row.glyph
         color: row.card.inkMuted
         font.family: "GeistMono Nerd Font Propo"
-        font.pixelSize: 15
+        font.pixelSize: 14
     }
 
     Text {
@@ -58,6 +60,7 @@ Item {
 
     Loader {
         id: trailingItem
+        z: 1
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         sourceComponent: row.trailing
@@ -69,7 +72,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: Math.min(implicitWidth, row.width * 0.65)
         text: row.value
-        color: row.danger ? row.card.danger : row.card.inkMuted
+        color: row.danger ? row.card.danger : (row.muted ? row.card.inkMuted : (row.card.isRetro ? row.card.inkMuted : Qt.rgba(1, 1, 1, 0.80)))
         elide: Text.ElideRight
         font.family: row.card.fontFamily
         font.pixelSize: 12

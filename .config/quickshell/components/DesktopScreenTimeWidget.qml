@@ -60,7 +60,7 @@ Rectangle {
         command: [Paths.bin + "hypr-screentime", "stats", "--json"]
         running: false
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 root.lastFetchMs = Date.now();
                 let txt = text.trim();
                 if (!txt) return;

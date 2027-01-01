@@ -1,5 +1,4 @@
 import QtQuick
-import "../theme"
 
 // Glass on/off switch of a bar popup.
 Item {
@@ -7,22 +6,19 @@ Item {
     required property var card
     property bool checked: false
     property bool busy: false
-    property color tint: theme.blue
+    property color tint: sw.card.accent
     signal toggled()
 
     implicitWidth: 34
     implicitHeight: 20
     opacity: busy ? 0.55 : 1.0
 
-    Theme {
-        id: theme
-        isLight: sw.card.isLight
-    }
-
     Rectangle {
         anchors.fill: parent
         radius: 10
         color: sw.checked ? sw.tint : sw.card.track
+        border.width: sw.checked ? 0 : 1
+        border.color: sw.card.hairline
         Behavior on color { ColorAnimation { duration: 120 } }
 
         Rectangle {

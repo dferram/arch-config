@@ -5,12 +5,12 @@ Wants=pipewire.service wireplumber.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/amixer -c 0 sset "Auto-Mute Mode" Disabled
-ExecStart=/usr/bin/amixer -c 0 sset "Headphone" unmute
-ExecStart=/usr/bin/amixer -c 0 sset "Speaker" unmute
-ExecStart=/usr/bin/amixer -c 0 sset "Speaker" 100%
-ExecStart=/usr/bin/amixer -c 0 sset "Master" unmute
-ExecStart=/usr/bin/amixer -c 0 sset "Master" 100%
+ExecStart=/usr/bin/amixer -c sofhdadsp sset "Auto-Mute Mode" Disabled
+ExecStart=/usr/bin/amixer -c sofhdadsp sset "Headphone" unmute
+ExecStart=/usr/bin/amixer -c sofhdadsp sset "Speaker" unmute
+ExecStart=/usr/bin/amixer -c sofhdadsp sset "Speaker" 100%%
+ExecStart=/usr/bin/amixer -c sofhdadsp sset "Master" unmute
+ExecStart=/usr/bin/amixer -c sofhdadsp sset "Master" 100%%
 RemainAfterExit=yes
 
 [Install]

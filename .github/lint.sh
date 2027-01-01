@@ -17,13 +17,25 @@ check() {
 }
 
 while IFS= read -r file; do
+    [ -e "$file" ] || [ -L "$file" ] || continue
+    if [ -L "$file" ] && [ ! -e "$file" ]; then
+        failed=1
+        echo "FAIL $file (broken symlink)"
+        continue
+    fi
     case "$file" in
         *.qml) check "$file" "$QMLLINT" ;;
         *.lua) check "$file" luac -p ;;
         *.py) check "$file" python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' ;;
+        *.json) check "$file" python3 -c 'import json, sys; json.load(open(sys.argv[1], encoding="utf-8"))' ;;
         *)
-            case "$(head -c 64 "$file" | tr -d '\0' | head -n 1)" in
+            shebang="$(head -c 64 "$file" | tr -d '\0' | head -n 1)"
+            case "$shebang" in
                 '#!'*python*) check "$file" python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' ;;
+                '#!/bin/sh'|'#!/bin/sh '*|'#!/usr/bin/env sh'|'#!/usr/bin/env sh '*)
+                    check "$file" sh -n
+                    if command -v shellcheck >/dev/null; then check "$file" shellcheck --severity=error; fi
+                    ;;
                 '#!'*sh*)
                     check "$file" bash -n
                     if command -v shellcheck >/dev/null; then check "$file" shellcheck --severity=error; fi

@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import "HeroIcons.js" as HeroIcons
+import "MediaLogic.js" as MediaLogic
 import "../theme"
 
 Rectangle {
@@ -38,6 +39,7 @@ Rectangle {
     readonly property bool isLight: widgetColorMode === "light"
     readonly property bool isRetro: widgetTheme === "retro"
     property bool isLive: (parent && parent.isLive !== undefined) ? parent.isLive : true
+    property var mediaService: null
     property bool spectrumRespawn: true
 
     WidgetThemeBackdrop {
@@ -99,142 +101,48 @@ Rectangle {
     readonly property string trackTitle: activePlayer ? (activePlayer.trackTitle || "No Media Playing") : "No Media Playing"
     readonly property string trackArtist: activePlayer ? (activePlayer.trackArtist || "Idle") : "Music Player Ready"
     readonly property string trackAlbum: activePlayer ? (activePlayer.trackAlbum || "") : ""
-    readonly property bool isChristmasSong: {
-        if (!activePlayer || trackTitle === "No Media Playing") return false;
-        let hay = (trackTitle + " " + trackArtist + " " + trackAlbum).toLowerCase();
-        const keywords = [
-            "christmas", "navidad", "navideñ", "xmas", "santa", "jingle",
-            "mistletoe", "silent night", "noche de paz", "let it snow",
-            "winter wonderland", "rudolph", "frosty", "grinch", "sleigh",
-            "rockin' around", "holly jolly", "villancico", "campana sobre campana",
-            "burrito sabanero", "peces en el", "marimorena", "carol of the bells",
-            "silver bells", "o holy night", "deck the halls", "joy to the world",
-            "little drummer boy", "away in a manger", "noel", "happy xmas",
-            "underneath the tree", "it's beginning to look"
-        ];
-        for (let i = 0; i < keywords.length; i++) {
-            if (hay.indexOf(keywords[i]) !== -1) return true;
+    readonly property bool isChristmasSong: activePlayer && MediaLogic.isChristmasTrack(trackTitle, trackArtist, trackAlbum)
+    readonly property bool isPolarExpress: activePlayer && MediaLogic.isPolarExpressTrack(trackTitle, trackArtist, trackAlbum)
+    readonly property bool shouldResolvePoster: !root.isNativeArtPlatform
+    readonly property var serviceArtEntry: (root.mediaService && root.hasActiveMedia)
+        ? root.mediaService.getPaletteEntry(root.rawArtUrl, root.trackTitle, root.trackAlbum, root.shouldResolvePoster)
+        : null
+    readonly property string serviceSearchedArt: root.mediaService
+        ? root.mediaService.getHiResArt(root.rawArtUrl, root.trackTitle)
+        : ""
+    readonly property var servicePaletteEntry: {
+        if (!root.mediaService || !root.hasActiveMedia) return null;
+        if (root.trackArtUrl !== "" && root.trackArtUrl !== root.rawArtUrl && root.serviceSearchedArt !== "") {
+            let hi = root.mediaService.getPaletteEntry(root.trackArtUrl, root.trackTitle, root.trackAlbum, false);
+            if (hi) return hi;
         }
-        return false;
+        return root.serviceArtEntry;
     }
-    readonly property bool isPolarExpress: {
-        if (!activePlayer || trackTitle === "No Media Playing") return false;
-        let hay = (trackTitle + " " + trackArtist + " " + trackAlbum).toLowerCase();
-        return hay.indexOf("polar express") !== -1 || hay.indexOf("expreso polar") !== -1;
-    }
-    property bool artIsFallbackIcon: false
-    property string resolvedFallbackArtUrl: ""
-    readonly property string rawArtUrl: {
-        if (!activePlayer) return "";
-        // Browser players dump a tiny thumb to /tmp — when xesam:url carries
-        // the YouTube watch URL the canonical ytimg thumb is far sharper
-        // (sddefault always exists; getResolvedArtUrl upgrades to maxres).
-        try {
-            const meta = activePlayer.metadata;
-            const xu = meta ? (meta["xesam:url"] || "").toString() : "";
-            const m = /(?:youtube\.com\/watch\?[^ ]*v=|youtu\.be\/|youtube\.com\/(?:shorts|embed)\/)([A-Za-z0-9_-]{6,20})/.exec(xu);
-            if (m) return "https://i.ytimg.com/vi/" + m[1] + "/sddefault.jpg";
-        } catch(e) {}
-        let u = "";
-        try {
-            if (activePlayer.trackArtUrl) u = activePlayer.trackArtUrl.toString();
-        } catch(e) {}
-        if (!u && activePlayer.metadata && activePlayer.metadata["mpris:artUrl"]) {
-            try {
-                u = activePlayer.metadata["mpris:artUrl"].toString();
-            } catch(e) {}
-        }
-        return (u || "").trim();
-    }
+
+    property bool _localArtIsFallbackIcon: false
+    property string _localResolvedFallbackArtUrl: ""
+    readonly property bool artIsFallbackIcon: root.mediaService
+        ? (root.serviceArtEntry ? root.serviceArtEntry.artIsFallbackIcon : false)
+        : root._localArtIsFallbackIcon
+    readonly property string resolvedFallbackArtUrl: root.mediaService
+        ? (root.serviceArtEntry ? root.serviceArtEntry.resolvedFallbackArtUrl : "")
+        : root._localResolvedFallbackArtUrl
+    readonly property string rawArtUrl: MediaLogic.extractRawArtUrl(activePlayer)
     property var platformCache: ({})
     property var playerPlatformCache: ({})
 
     function detectPlayerPlatform(p) {
         if (!p) return "";
-        let tTitle = (p.trackTitle || "").toLowerCase().trim();
-        let tArtist = (p.trackArtist || "").toLowerCase().trim();
-        let ident = (p.identity || "").toLowerCase().trim();
-        let dEntry = (p.desktopEntry || "").toLowerCase().trim();
-        let dbName = (p.dbusName || "").toLowerCase().trim();
-        let art = rawArtUrl.toLowerCase().trim();
-        let url = (p.metadata && p.metadata["xesam:url"])
-            ? p.metadata["xesam:url"].toString().toLowerCase().trim()
-            : "";
-        let cacheKey = (dbName || ident || "player") + "::" + tTitle + "::" + tArtist;
-
-        if (ident.includes("stremio") || dEntry.includes("stremio") || dbName.includes("stremio") || art.includes("metahub.space")) {
-            platformCache[cacheKey] = "stremio";
-            if (dbName) playerPlatformCache[dbName] = "stremio";
-            return "stremio";
-        }
-        if (ident === "spotify" || dEntry === "spotify" || dbName.includes(".spotify") || art.includes("scdn.co") || url.includes("spotify.com") || tTitle.includes("spotify") || tArtist.includes("spotify")) {
-            platformCache[cacheKey] = "spotify";
-            if (dbName) playerPlatformCache[dbName] = "spotify";
-            return "spotify";
-        }
-        if (ident.includes("soundcloud") || url.includes("soundcloud.com") || art.includes("sndcdn.com") || tTitle.includes("soundcloud") || tArtist.includes("soundcloud")) {
-            platformCache[cacheKey] = "soundcloud";
-            if (dbName) playerPlatformCache[dbName] = "soundcloud";
-            return "soundcloud";
-        }
-        if (ident.includes("youtube") || url.includes("youtube.com") || url.includes("youtu.be") || art.includes("ytimg.com") || art.includes("ggpht.com") || tTitle.includes("youtube") || tArtist.includes("youtube")) {
-            platformCache[cacheKey] = "youtube";
-            if (dbName) playerPlatformCache[dbName] = "youtube";
-            return "youtube";
-        }
-        if (ident.includes("netflix") || url.includes("netflix.com") || tTitle.includes("netflix") || tArtist.includes("netflix")) return "netflix";
-        if (ident.includes("disney") || url.includes("disneyplus.com") || tTitle.includes("disney") || tArtist.includes("disney")) return "disney";
-        if (ident.includes("prime") || url.includes("primevideo.com") || url.includes("amazon.com/video") || tTitle.includes("prime video") || tArtist.includes("prime video")) return "prime";
-        if (ident.includes("hbo") || url.includes("max.com") || url.includes("hbomax.com") || tTitle.includes("hbo max") || tArtist.includes("hbo max")) return "hbomax";
-
-        // Browser heuristics (Chromium/Firefox expose generic identity & empty xesam:url)
-        if (ident.includes("chromium") || ident.includes("chrome") || ident.includes("firefox") ||
-            ident.includes("brave") || ident.includes("edge") || ident.includes("zen") || ident.includes("browser")) {
-            try {
-                if (typeof Hyprland !== "undefined" && Hyprland.toplevels && Hyprland.toplevels.values) {
-                    let toplevels = Hyprland.toplevels.values;
-                    for (let i = 0; i < toplevels.length; i++) {
-                        let wTitle = (toplevels[i].title || "").toLowerCase();
-                        if (wTitle.includes("hbo max") || wTitle.includes("max.com") || wTitle.includes("hbomax.com")) {
-                            platformCache[cacheKey] = "hbomax";
-                            if (dbName) playerPlatformCache[dbName] = "hbomax";
-                            return "hbomax";
-                        }
-                        if (wTitle.includes("soundcloud")) {
-                            platformCache[cacheKey] = "soundcloud";
-                            if (dbName) playerPlatformCache[dbName] = "soundcloud";
-                            return "soundcloud";
-                        }
-                        if (wTitle.includes("youtube") || wTitle.includes("youtu.be")) {
-                            if (tTitle.length > 2) {
-                                let cleanTrack = tTitle.replace(/[^a-z0-9\s]/g, " ").trim();
-                                let words = cleanTrack.split(/\s+/).filter(function(w) { return w.length >= 3; });
-                                for (let k = 0; k < words.length; k++) {
-                                    if (wTitle.includes(words[k])) {
-                                        platformCache[cacheKey] = "youtube";
-                                        if (dbName) playerPlatformCache[dbName] = "youtube";
-                                        return "youtube";
-                                    }
-                                }
-                            }
-                            if (tArtist.length > 2 && wTitle.includes(tArtist)) {
-                                platformCache[cacheKey] = "youtube";
-                                if (dbName) playerPlatformCache[dbName] = "youtube";
-                                return "youtube";
-                            }
-                        }
-                    }
+        let toplevelTitles = [];
+        try {
+            if (typeof Hyprland !== "undefined" && Hyprland.toplevels && Hyprland.toplevels.values) {
+                let toplevels = Hyprland.toplevels.values;
+                for (let i = 0; i < toplevels.length; i++) {
+                    toplevelTitles.push(toplevels[i].title || "");
                 }
-            } catch(e) {}
-
-            if (platformCache[cacheKey]) return platformCache[cacheKey];
-            if (dbName && playerPlatformCache[dbName]) return playerPlatformCache[dbName];
-        }
-
-        // Generic fallback — any MPRIS player reporting a track shows as "media"
-        if (tTitle.length > 0) return "media";
-
-        return "";
+            }
+        } catch(e) {}
+        return MediaLogic.detectPlatform(p, rawArtUrl, toplevelTitles, platformCache, playerPlatformCache, false);
     }
 
     readonly property string currentPlatform: detectPlayerPlatform(activePlayer)
@@ -246,47 +154,13 @@ Rectangle {
     readonly property bool isPrimeVideo: currentPlatform === "prime"
     readonly property bool isHboMax: currentPlatform === "hbomax"
     readonly property bool isStremio: currentPlatform === "stremio"
-    readonly property bool isF1: {
-        let t = (trackTitle + " " + trackArtist + " " + trackAlbum).toLowerCase();
-        let kws = ["formula 1", "formula1", "formula one", "f1 tv", "f1tv", "grand prix", "fia f1", "motorsport", "red bull racing", "scuderia ferrari", "mercedes amg f1", "checo perez", "max verstappen", "lewis hamilton", "fernando alonso", "qualifying", "f1:", "f1 -", "- f1", "| f1", "f1 live"];
-        for (let i = 0; i < kws.length; i++) {
-            if (t.indexOf(kws[i]) !== -1) return true;
-        }
-        return /(?:^|[\s\-_/|(\[])f1(?:$|[\s\-_/|)\].:])/i.test(t);
-    }
-    readonly property bool isNba: {
-        let t = (trackTitle + " " + trackArtist + " " + trackAlbum).toLowerCase();
-        let kws = ["nba", "basketball", "nba league pass", "nba tv", "nbatv", "nba.com", "national basketball association", "nba playoffs", "nba finals", "nba highlights", "lakers", "golden state warriors", "boston celtics", "chicago bulls", "dallas mavericks"];
-        for (let i = 0; i < kws.length; i++) {
-            if (t.indexOf(kws[i]) !== -1) return true;
-        }
-        return /(?:^|[\s\-_/|(\[])nba(?:$|[\s\-_/|)\].:])/i.test(t);
-    }
-    readonly property bool isSpiderMan: {
-        let t = (trackTitle + " " + trackArtist + " " + trackAlbum).toLowerCase();
-        let kws = ["spider-man", "spiderman", "spider man", "spider.man", "spider_man", "hombre araña", "hombre arana", "peter parker", "miles morales", "spider-verse", "spiderverse", "tu amigo y vecino"];
-        for (let i = 0; i < kws.length; i++) {
-            if (t.indexOf(kws[i]) !== -1) return true;
-        }
-        return false;
-    }
+    readonly property bool isF1: MediaLogic.isF1Track(trackTitle, trackArtist, trackAlbum)
+    readonly property bool isNba: MediaLogic.isNbaTrack(trackTitle, trackArtist, trackAlbum)
+    readonly property bool isSpiderMan: MediaLogic.isSpiderManTrack(trackTitle, trackArtist, trackAlbum)
     // Spider-Verse film content specifically (Into/Across/Beyond the Spider-Verse + Spider-Society cast)
-    readonly property bool isSpiderVerse: {
-        let t = (trackTitle + " " + trackArtist + " " + trackAlbum).toLowerCase();
-        let kws = ["spider-verse", "spiderverse", "spider verse", "into the spider", "across the spider", "beyond the spider", "miles morales", "gwen stacy", "spider-gwen", "spider gwen", "spider-punk", "spider punk", "hobie brown", "pavitr", "spider-ham", "spider-noir", "spider noir", "peni parker", "miguel o'hara", "miguel ohara", "spider-society", "spider society"];
-        for (let i = 0; i < kws.length; i++) {
-            if (t.indexOf(kws[i]) !== -1) return true;
-        }
-        return false;
-    }
+    readonly property bool isSpiderVerse: MediaLogic.isSpiderVerseTrack(trackTitle, trackArtist, trackAlbum)
     // Which Spider-Verse film the current media references: "into" | "across" | "beyond" | ""
-    readonly property string spiderVerseFilm: {
-        let t = (trackTitle + " " + trackArtist + " " + trackAlbum).toLowerCase();
-        if (t.indexOf("beyond the spider") !== -1) return "beyond";
-        if (t.indexOf("across the spider") !== -1) return "across";
-        if (t.indexOf("into the spider") !== -1) return "into";
-        return "";
-    }
+    readonly property string spiderVerseFilm: MediaLogic.spiderVerseFilmOf(trackTitle, trackArtist, trackAlbum)
     // Title art per film — anything else Spider-Verse tears the red Miles spider
     readonly property string spiderVerseArtUri: {
         if (spiderVerseFilm === "beyond") return "file://" + Quickshell.shellPath("assets/beyond-spiderverse-bg.jpg");
@@ -294,10 +168,7 @@ Rectangle {
         if (spiderVerseFilm === "into") return "file://" + Quickshell.shellPath("assets/into-spiderverse-logo.png");
         return "file://" + Quickshell.shellPath("assets/miles-spider-graffiti.png");
     }
-    readonly property bool isDoomsday: {
-        let t = (trackTitle + " " + trackArtist + " " + trackAlbum);
-        return /\bdoom\b|doomsday|doctor\s+doom|dr\.?\s*doom/i.test(t);
-    }
+    readonly property bool isDoomsday: MediaLogic.isDoomsdayTrack(trackTitle, trackArtist, trackAlbum)
 
     readonly property string playerBrandName: {
         if (isF1) return "Formula 1";
@@ -381,8 +252,14 @@ Rectangle {
     readonly property bool hasActiveMedia: activePlayer !== null && (activePlayer.trackTitle || "").trim() !== ""
 
     function checkDesktopArt() {
-        artIsFallbackIcon = false;
-        resolvedFallbackArtUrl = "";
+        if (root.mediaService) {
+            if (root.hasActiveMedia) {
+                root.mediaService.requestPalette(root.rawArtUrl, root.trackTitle, root.trackAlbum, root.shouldResolvePoster);
+            }
+            return;
+        }
+        _localArtIsFallbackIcon = false;
+        _localResolvedFallbackArtUrl = "";
         if (!hasActiveMedia) {
             artCheckProc.running = false;
             return;
@@ -406,17 +283,28 @@ Rectangle {
         }
     }
     onHasActiveMediaChanged: checkDesktopArt()
-    onRawArtUrlChanged: { checkDesktopArt(); searchedArtUrl = ""; maybeSearchHiResArt(); }
-    onTrackTitleChanged: checkDesktopArt()
+    onRawArtUrlChanged: {
+        checkDesktopArt();
+        if (!root.mediaService) _localSearchedArtUrl = "";
+        maybeSearchHiResArt();
+    }
+    onTrackTitleChanged: { checkDesktopArt(); maybeSearchHiResArt(); }
+    onTrackAlbumChanged: checkDesktopArt()
     onCurrentPlatformChanged: maybeSearchHiResArt()
+    onMediaServiceChanged: { checkDesktopArt(); maybeSearchHiResArt(); updatePalette(); }
 
     // Hi-res art search — chromium hands MPRIS a ~150px thumb under /tmp and
     // no xesam:url, so when the platform is YouTube ask yt-dlp for the real
     // video thumbnail by title. Async; the tmp thumb shows until it lands.
-    property string searchedArtUrl: ""
+    property string _localSearchedArtUrl: ""
+    readonly property string searchedArtUrl: root.mediaService ? root.serviceSearchedArt : root._localSearchedArtUrl
     property string searchedArtForKey: ""
 
     function maybeSearchHiResArt() {
+        if (root.mediaService) {
+            root.mediaService.requestHiResArt(root.rawArtUrl, root.trackTitle, root.currentPlatform);
+            return;
+        }
         if (root.rawArtUrl.indexOf("file:///tmp/") !== 0) return;
         if (root.currentPlatform !== "youtube") return;
         const title = (root.trackTitle || "").trim();
@@ -434,7 +322,7 @@ Rectangle {
         stdout: StdioCollector {
             onStreamFinished: {
                 const first = (text || "").trim().split("\n")[0].trim();
-                if (/^https?:\/\//.test(first)) root.searchedArtUrl = first;
+                if (/^https?:\/\//.test(first)) root._localSearchedArtUrl = first;
             }
         }
     }
@@ -445,11 +333,11 @@ Rectangle {
                 if (!root.hasActiveMedia) return;
                 let res = text.trim();
                 if (res === "FALLBACK_BROWSER_ICON") {
-                    root.artIsFallbackIcon = true;
-                    root.resolvedFallbackArtUrl = "";
+                    root._localArtIsFallbackIcon = true;
+                    root._localResolvedFallbackArtUrl = "";
                 } else if (res.startsWith("ART:")) {
-                    root.artIsFallbackIcon = true;
-                    root.resolvedFallbackArtUrl = res.substring(4).trim();
+                    root._localArtIsFallbackIcon = true;
+                    root._localResolvedFallbackArtUrl = res.substring(4).trim();
                 }
             }
         }
@@ -457,28 +345,14 @@ Rectangle {
     Component.onCompleted: checkDesktopArt()
     readonly property bool isCinemaMode: isStremio || isNetflix || isDisney || isPrimeVideo || isHboMax
     readonly property bool isVideoMode: isYouTube || isCinemaMode
-    readonly property bool isSeries: {
-        if (!isCinemaMode) return false;
-        let t = trackTitle + " " + trackAlbum;
-        return /\(\s*\d+\s*x\s*\d+\s*\)/i.test(t) || /\bs\d{1,2}\s*e\d{1,2}\b/i.test(t) || /\b(temporada|season|ep\.?|episode|episodio)\b/i.test(t);
-    }
+    readonly property bool isSeries: MediaLogic.isSeriesTrack(isCinemaMode, trackTitle, trackAlbum)
 
     property real currentPosition: 0
     property real trackLength: 0
     property bool isDraggingSeek: false
 
     function formatTime(seconds) {
-        if (isNaN(seconds) || seconds <= 0) return "0:00";
-        let total = Math.floor(seconds);
-        let hrs = Math.floor(total / 3600);
-        let mins = Math.floor((total % 3600) / 60);
-        let secs = total % 60;
-        let sSecs = (secs < 10 ? "0" : "") + secs;
-        if (hrs > 0) {
-            let sMins = (mins < 10 ? "0" : "") + mins;
-            return hrs + ":" + sMins + ":" + sSecs;
-        }
-        return mins + ":" + sSecs;
+        return MediaLogic.formatTime(seconds);
     }
 
     function updateTrackLength() {
@@ -577,17 +451,29 @@ Rectangle {
     readonly property string trackArtUrl: artIsFallbackIcon ? resolvedFallbackArtUrl : (searchedArtUrl !== "" ? searchedArtUrl : rawArtUrl)
 
     // Dynamic album-art color palette (hypr-media-palette → 3 colors)
-    property color dynamicAlbumColor: "#e2e8f0"
-    property color dynamicAlbumColorSecondary: "#cbd5e1"
-    property color dynamicAlbumColorAccent: "#94a3b8"
-    property bool hasDynamicPalette: false
+    property color _localDynamicAlbumColor: "#e2e8f0"
+    property color _localDynamicAlbumColorSecondary: "#cbd5e1"
+    property color _localDynamicAlbumColorAccent: "#94a3b8"
+    property bool _localHasDynamicPalette: false
+    readonly property color dynamicAlbumColor: root.mediaService
+        ? (root.servicePaletteEntry && root.servicePaletteEntry.hasDynamicPalette ? root.servicePaletteEntry.color1 : "#e2e8f0")
+        : root._localDynamicAlbumColor
+    readonly property color dynamicAlbumColorSecondary: root.mediaService
+        ? (root.servicePaletteEntry && root.servicePaletteEntry.hasDynamicPalette ? root.servicePaletteEntry.color2 : "#cbd5e1")
+        : root._localDynamicAlbumColorSecondary
+    readonly property color dynamicAlbumColorAccent: root.mediaService
+        ? (root.servicePaletteEntry && root.servicePaletteEntry.hasDynamicPalette ? root.servicePaletteEntry.color3 : "#94a3b8")
+        : root._localDynamicAlbumColorAccent
+    readonly property bool hasDynamicPalette: root.mediaService
+        ? (root.servicePaletteEntry ? root.servicePaletteEntry.hasDynamicPalette : false)
+        : root._localHasDynamicPalette
 
     property color albumColorPrimary: {
         if (root.isDoomsday) return "#10b981";
         if (root.isPolarExpress) return "#f59e0b";
         if (root.isChristmasSong) return "#ef4444";
         if (trackArtUrl !== "" && hasDynamicPalette) return dynamicAlbumColor;
-        return (theme.blueLight != "" ? theme.blueLight : theme.blue);
+        return (theme.blueLight !== "" ? theme.blueLight : theme.blue);
     }
     property color albumColorSecondary: (trackArtUrl !== "" && hasDynamicPalette && !root.isChristmasSong && !root.isDoomsday) ? dynamicAlbumColorSecondary : Qt.lighter(albumColorPrimary, 1.25)
     property color albumColorAccent: (trackArtUrl !== "" && hasDynamicPalette && !root.isChristmasSong && !root.isDoomsday) ? dynamicAlbumColorAccent : Qt.lighter(albumColorSecondary, 1.35)
@@ -609,52 +495,43 @@ Rectangle {
                     if (ln.startsWith("#")) colorLines.push(ln);
                 }
                 if (colorLines.length >= 3) {
-                    root.dynamicAlbumColor = colorLines[0];
-                    root.dynamicAlbumColorSecondary = colorLines[1];
-                    root.dynamicAlbumColorAccent = colorLines[2];
-                    root.hasDynamicPalette = true;
+                    root._localDynamicAlbumColor = colorLines[0];
+                    root._localDynamicAlbumColorSecondary = colorLines[1];
+                    root._localDynamicAlbumColorAccent = colorLines[2];
+                    root._localHasDynamicPalette = true;
                 }
             }
-            onTextChanged: parsePalette(text)
             onStreamFinished: parsePalette(text)
         }
     }
 
     function updatePalette() {
         let art = root.trackArtUrl;
+        if (root.mediaService) {
+            if (root.hasActiveMedia && art !== "" && art !== root.rawArtUrl && root.serviceSearchedArt !== "") {
+                root.mediaService.requestPalette(art, root.trackTitle, root.trackAlbum, false);
+            }
+            return;
+        }
         if (art && art !== "") {
             if (paletteProc.running) paletteProc.running = false;
             paletteProc.command = [Paths.bin + "hypr-media-palette", art, root.trackTitle, root.trackAlbum];
             paletteProc.running = true;
         } else {
-            root.hasDynamicPalette = false;
-            root.dynamicAlbumColor = "#e2e8f0";
-            root.dynamicAlbumColorSecondary = "#cbd5e1";
-            root.dynamicAlbumColorAccent = "#94a3b8";
+            root._localHasDynamicPalette = false;
+            root._localDynamicAlbumColor = "#e2e8f0";
+            root._localDynamicAlbumColorSecondary = "#cbd5e1";
+            root._localDynamicAlbumColorAccent = "#94a3b8";
         }
     }
     onTrackArtUrlChanged: updatePalette()
 
     function getResolvedArtUrl(url) {
-        if (!url) return "";
-        if (url.startsWith("https://i.scdn.co/image/")) {
-            let id = url.substring(url.lastIndexOf("/") + 1).split("?")[0];
-            if (id) return "file://" + Paths.home + "/.cache/spotify-covers/" + id + ".jpg";
-        }
-        // YouTube/MPRIS thumbnails ship low-res (default/mqdefault ~120-320px) —
-        // request the max-res variant; the Image falls back on error.
-        if (/^(https?:)?\/\/(i\d*\.)?ytimg\.com\//.test(url)) {
-            return url.replace(/\/(default|mqdefault|hqdefault|sddefault|maxresdefault)(\d*)(\.(jpg|jpeg|webp|png))/,
-                               "/maxresdefault$2$3");
-        }
-        // Google-hosted art (YouTube Music / ggpht) carries a =w60-h60 size
-        // suffix — bump it to hi-res.
-        if (/googleusercontent\.com\//.test(url) || /ggpht\.com\//.test(url)) {
-            if (/=w\d+/.test(url))
-                return url.replace(/=w\d+(-h\d+)?(-[a-z0-9]+)*$/i, "=w1200-h1200");
-            return url.replace(/=s\d+(-[a-z0-9]+)*$/i, "=s1200");
-        }
-        return url;
+        return MediaLogic.getResolvedArtUrl(url, Paths.home);
+    }
+
+    function isLogoArtwork(url, isWide) {
+        return MediaLogic.isLogoArtwork(root.isStremio, root.resolvedFallbackArtUrl, root.isSpiderMan, root.isSpiderVerse, url, isWide);
     }
 
     // Warm Golden Christmas Glow for The Polar Express
@@ -856,7 +733,7 @@ Rectangle {
         Timer {
             interval: 55
             repeat: true
-            running: steamCanvas.visible
+            running: steamCanvas.visible && root.isLive
             onTriggered: {
                 steamCanvas.tick++;
                 let arr = steamCanvas.puffs;
@@ -970,7 +847,7 @@ Rectangle {
             Timer {
                 interval: 50
                 repeat: true
-                running: (root.isChristmasSong || root.isPolarExpress) && mediaSnowWrap.visible
+                running: (root.isChristmasSong || root.isPolarExpress) && mediaSnowWrap.visible && root.isLive
                 onTriggered: {
                     if (mediaSnowCanvas.flakes.length === 0) mediaSnowCanvas.initFlakes();
                     let list = mediaSnowCanvas.flakes;
@@ -1289,22 +1166,24 @@ Rectangle {
                 Image {
                     id: artImg
                     anchors.fill: parent
-                    anchors.margins: root.isStremio ? 8 : 0
+                    anchors.margins: isLogoArt ? 8 : 0
                     property bool useFallbackArt: false
+                    property bool isWideArt: false
                     property string trackedArtUrl: root.trackArtUrl
-                    onTrackedArtUrlChanged: useFallbackArt = false
+                    readonly property bool isLogoArt: root.isLogoArtwork(trackedArtUrl, isWideArt)
+                    onTrackedArtUrlChanged: { useFallbackArt = false; isWideArt = false; }
                     source: useFallbackArt ? root.trackArtUrl : root.getResolvedArtUrl(root.trackArtUrl)
                     // Fit Stremio/Spider-Man logos completely; crop YouTube thumbnails & album covers full-bleed
-                    fillMode: (root.resolvedFallbackArtUrl === "" && ((root.isSpiderMan && !root.isSpiderVerse) || root.isStremio))
-                        ? Image.PreserveAspectFit
-                        : Image.PreserveAspectCrop
+                    fillMode: isLogoArt ? Image.PreserveAspectFit : Image.PreserveAspectCrop
                     asynchronous: true
                     cache: true
                     mipmap: true
                     smooth: true
 
                     onStatusChanged: {
-                        if (status === Image.Error && !useFallbackArt) {
+                        if (status === Image.Ready) {
+                            isWideArt = implicitHeight > 0 && (implicitWidth / implicitHeight) > 2.6;
+                        } else if (status === Image.Error && !useFallbackArt) {
                             useFallbackArt = true;
                         }
                     }
@@ -1546,7 +1425,7 @@ Rectangle {
                     Timer {
                         interval: 45
                         repeat: true
-                        running: root.isChristmasSong && visualizerBox.visible
+                        running: root.isChristmasSong && visualizerBox.visible && root.isLive
                         onTriggered: barsRow.twinklePhase += 0.16
                     }
 
@@ -1960,17 +1839,26 @@ Rectangle {
 
         Image {
             anchors.fill: parent
+            anchors.leftMargin: isLogoArt ? 24 : 0
+            anchors.rightMargin: isLogoArt ? 24 : 0
+            anchors.topMargin: isLogoArt ? 18 : 0
+            anchors.bottomMargin: isLogoArt ? 18 : 0
             property bool useFallbackArt: false
+            property bool isWideArt: false
             property string trackedArtUrl: root.trackArtUrl
-            onTrackedArtUrlChanged: useFallbackArt = false
+            readonly property bool isLogoArt: root.isLogoArtwork(trackedArtUrl, isWideArt)
+            onTrackedArtUrlChanged: { useFallbackArt = false; isWideArt = false; }
             source: useFallbackArt ? root.trackArtUrl : root.getResolvedArtUrl(root.trackArtUrl)
-            fillMode: Image.PreserveAspectCrop
+            fillMode: isLogoArt ? Image.PreserveAspectFit : Image.PreserveAspectCrop
             asynchronous: true
             smooth: true
-            opacity: 0.16
+            mipmap: true
+            opacity: isLogoArt ? 0.22 : 0.16
 
             onStatusChanged: {
-                if (status === Image.Error && !useFallbackArt) {
+                if (status === Image.Ready) {
+                    isWideArt = implicitHeight > 0 && (implicitWidth / implicitHeight) > 2.6;
+                } else if (status === Image.Error && !useFallbackArt) {
                     useFallbackArt = true;
                 }
             }

@@ -16,6 +16,8 @@ Item {
     }
 
     required property var parentWindow
+    readonly property bool barActive: (root.parentWindow && root.parentWindow.barActive !== undefined) ? root.parentWindow.barActive : true
+    onBarActiveChanged: if (barActive && !loadRemindersProc.running) loadRemindersProc.running = true
     property string activePopupId: ""
     property var timerService: null
     property var weatherService: null
@@ -64,7 +66,7 @@ Item {
         command: ["uptime", "-p"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 let txt = text.trim();
                 if (txt.startsWith("up ")) txt = txt.substring(3);
                 root.uptimeStr = txt;
@@ -74,7 +76,7 @@ Item {
 
     Timer {
         interval: 60000
-        running: true
+        running: root.barActive && root.activePopupId === "clock"
         repeat: true
         onTriggered: uptimeProc.running = true
     }
@@ -191,7 +193,7 @@ Item {
 
     function agentIconUri(a) {
         if (a && a.name === "Devin") return Paths.icons + "devin-desktop.png";
-        if (a && a.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + (a.icon === "claude.png" ? Season.claudeIcon : a.icon);
+        if (a && a.icon) return Paths.icons + (a.icon === "claude.png" ? Season.claudeIcon : a.icon);
         return Paths.icons + "devin-desktop.png";
     }
 
@@ -413,7 +415,7 @@ Item {
         command: [Paths.bin + "hypr-reminders", "categories"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 let txt = text.trim();
                 if (!txt || !txt.startsWith("[")) return;
                 try {
@@ -496,7 +498,7 @@ Item {
         command: ["python3", Quickshell.shellPath("scripts/desktop-widgets-helper.py"), "f1-calendar"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 let txt = text.trim();
                 if (!txt || !txt.startsWith("{")) return;
                 try {
@@ -509,8 +511,8 @@ Item {
     }
 
     Timer {
-        interval: 60000
-        running: true
+        interval: 3600000
+        running: root.barActive
         repeat: true
         onTriggered: {
             if (!loadF1CalendarProc.running) loadF1CalendarProc.running = true;
@@ -527,7 +529,7 @@ Item {
         id: photoPickerProc
         command: ["zenity", "--file-selection", "--title=Select Reminder Photo", "--file-filter=Images (*.png *.jpg *.jpeg *.webp *.svg) | *.png *.jpg *.jpeg *.webp *.svg"]
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 let p = text.trim();
                 if (p) calendarTabCol.form.formPhoto = p;
             }
@@ -542,7 +544,7 @@ Item {
         command: [Paths.bin + "hypr-reminders", "list"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 let txt = text.trim();
                 if (!txt) return;
                 try {
@@ -556,17 +558,22 @@ Item {
 
     Timer {
         interval: root.activePopupId === "clock" ? 10000 : 60000
-        running: true
+        running: root.barActive
         repeat: true
         onTriggered: {
             if (!loadRemindersProc.running) loadRemindersProc.running = true;
         }
     }
     onActivePopupIdChanged: {
-        if (activePopupId === "clock" && !loadRemindersProc.running) {
-            loadRemindersProc.running = true;
+        if (activePopupId === "clock") {
+            if (!loadRemindersProc.running) loadRemindersProc.running = true;
+            if (!uptimeProc.running) uptimeProc.running = true;
+            if ((!root.f1Calendar || Object.keys(root.f1Calendar).length === 0) && !loadF1CalendarProc.running) {
+                loadF1CalendarProc.running = true;
+            }
+        } else {
+            root.hoverPinned = false;
         }
-        if (activePopupId !== "clock") root.hoverPinned = false;
     }
 
     function reloadReminders() {

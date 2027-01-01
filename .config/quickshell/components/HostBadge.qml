@@ -27,15 +27,15 @@ Item {
     implicitWidth: pill.implicitWidth
 
     // Official Arch Linux accurate SVG scaled to match standard icon size
-    property string archSvgUri: {
-        let col = theme.urlColor("#ffffff");
-        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><g transform='translate(13.1, 12) scale(0.78) translate(-10.15, -12.1)'><path d='M11.39.605C10.376 3.092 9.764 4.72 8.635 7.132c.693.734 1.543 1.589 2.923 2.554-1.484-.61-2.496-1.224-3.252-1.86C6.86 10.842 4.596 15.138 0 23.395c3.612-2.085 6.412-3.37 9.021-3.862a6.61 6.61 0 01-.171-1.547l.003-.115c.058-2.315 1.261-4.095 2.687-3.973 1.426.12 2.534 2.096 2.478 4.409a6.52 6.52 0 01-.146 1.243c2.58.505 5.352 1.787 8.914 3.844-.702-1.293-1.33-2.459-1.929-3.57-.943-.73-1.926-1.682-3.933-2.713 1.38.359 2.367.772 3.137 1.234-6.09-11.334-6.582-12.84-8.67-17.74z' fill='" + col + "'/></g></svg>";
+    function archUri(color, tx) {
+        let col = theme.urlColor(color);
+        let shiftX = tx !== undefined ? tx : 13.1;
+        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><g transform='translate(" + shiftX + ", 12) scale(0.78) translate(-10.15, -12.1)'><path d='M11.39.605C10.376 3.092 9.764 4.72 8.635 7.132c.693.734 1.543 1.589 2.923 2.554-1.484-.61-2.496-1.224-3.252-1.86C6.86 10.842 4.596 15.138 0 23.395c3.612-2.085 6.412-3.37 9.021-3.862a6.61 6.61 0 01-.171-1.547l.003-.115c.058-2.315 1.261-4.095 2.687-3.973 1.426.12 2.534 2.096 2.478 4.409a6.52 6.52 0 01-.146 1.243c2.58.505 5.352 1.787 8.914 3.844-.702-1.293-1.33-2.459-1.929-3.57-.943-.73-1.926-1.682-3.933-2.713 1.38.359 2.367.772 3.137 1.234-6.09-11.334-6.582-12.84-8.67-17.74z' fill='" + col + "'/></g></svg>";
     }
 
-    property string archPillSvgUri: {
-        let col = theme.urlColor(root.activePopupId === "host" ? "#ffffff" : theme.blue);
-        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none'><g transform='translate(14.0, 12) scale(0.78) translate(-10.15, -12.1)'><path d='M11.39.605C10.376 3.092 9.764 4.72 8.635 7.132c.693.734 1.543 1.589 2.923 2.554-1.484-.61-2.496-1.224-3.252-1.86C6.86 10.842 4.596 15.138 0 23.395c3.612-2.085 6.412-3.37 9.021-3.862a6.61 6.61 0 01-.171-1.547l.003-.115c.058-2.315 1.261-4.095 2.687-3.973 1.426.12 2.534 2.096 2.478 4.409a6.52 6.52 0 01-.146 1.243c2.58.505 5.352 1.787 8.914 3.844-.702-1.293-1.33-2.459-1.929-3.57-.943-.73-1.926-1.682-3.933-2.713 1.38.359 2.367.772 3.137 1.234-6.09-11.334-6.582-12.84-8.67-17.74z' fill='" + col + "'/></g></svg>";
-    }
+    property string archSvgUri: archUri("#ffffff")
+    property string archHeaderSvgUri: archUri(skin.accentLight)
+    property string archPillSvgUri: archUri(root.activePopupId === "host" ? "#ffffff" : theme.blue, 14.0)
 
     // Telemetry state
     property string kernelVer: "Linux"
@@ -153,7 +153,7 @@ Item {
         command: [Paths.bin + "hypr-telemetry"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 let txt = text.trim();
                 if (!txt) return;
                 try {
@@ -257,104 +257,13 @@ Item {
                 PopupHeader {
                     width: parent.width
                     card: skin
-                    icon: root.archSvgUri
+                    icon: root.isRetro ? root.archSvgUri : root.archHeaderSvgUri
                     tint: "#1793d1"
                     title: "Arch Linux"
                     navTitle: "Arch Linux"
-                    subtitle: root.uptimeStr !== "" ? "Up " + root.uptimeStr : ""
-                }
-
-                Grid {
-                    id: tiles
-                    readonly property real cell: (width - 8) / 2
-                    width: parent.width
-                    columns: 2
-                    spacing: 8
-
-                    PopupTile {
-                        width: tiles.cell
-                        card: skin
-                        glyph: "󰖔"
-                        label: "Night light"
-                        detail: root.nightOn ? "On, " + root.nightTemp + "K" : "Off"
-                        active: root.nightOn
-                        onClicked: nightToggleProc.running = true
-                    }
-                    PopupTile {
-                        width: tiles.cell
-                        card: skin
-                        glyph: "󰅐"
-                        label: "Standby clock"
-                        detail: root.standbyActive ? "On" : "Off"
-                        onClicked: {
-                            root.togglePopup("");
-                            Quickshell.execDetached(["qs", "ipc", "call", "standby", "activate"]);
-                        }
-                    }
-                    PopupTile {
-                        width: tiles.cell
-                        card: skin
-                        glyph: "󰚰"
-                        label: "Updates"
-                        detail: root.checkingUpdates ? "Checking…" : (root.pendingUpdates > 0 ? root.pendingUpdates + " available" : "Up to date")
-                        onClicked: {
-                            root.togglePopup("");
-                            Quickshell.execDetached(["kitty", "-e", "bash", "-c", "paru -Syu; read -p 'Press Enter to close...'"]);
-                        }
-                    }
-                    PopupTile {
-                        width: tiles.cell
-                        card: skin
-                        glyph: "󰒓"
-                        label: "Settings"
-                        onClicked: {
-                            root.togglePopup("");
-                            Quickshell.execDetached([Paths.bin + "settings"]);
-                        }
-                    }
-                }
-
-                // Night light warmth
-                Rectangle {
-                    id: warmth
-                    visible: root.nightOn
-                    width: parent.width
-                    height: 22
-                    radius: 11
-                    border.width: 1
-                    border.color: root.isRetro ? skin.line : theme.borderSubtle
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: "#ea580c" }
-                        GradientStop { position: 0.55; color: "#f59e0b" }
-                        GradientStop { position: 1.0; color: "#cbd5e1" }
-                    }
-
-                    Rectangle {
-                        width: 18
-                        height: 18
-                        radius: 9
-                        anchors.verticalCenter: parent.verticalCenter
-                        x: 2 + Math.round((root.nightTemp - root.nightTempMin)
-                            / (root.nightTempMax - root.nightTempMin)
-                            * (warmth.width - width - 4))
-                        color: "#ffffff"
-                        border.color: "#94a3b8"
-                        border.width: 1
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        function applyX(mx) {
-                            let ratio = Math.max(0, Math.min(1, mx / warmth.width));
-                            let t = root.nightTempMin + ratio * (root.nightTempMax - root.nightTempMin);
-                            root.nightTemp = Math.round(t / 50) * 50;
-                            nightTempDebounce.restart();
-                        }
-                        onPressed: (m) => applyX(m.x)
-                        onPositionChanged: (m) => { if (pressed) applyX(m.x); }
-                    }
+                    subtitle: root.isRetro
+                        ? (root.uptimeStr !== "" ? "Up " + root.uptimeStr : root.cpuModel)
+                        : (root.cpuModel + (root.uptimeStr !== "" ? " · Up " + root.uptimeStr : ""))
                 }
 
                 PopupGroup {
@@ -364,10 +273,128 @@ Item {
                     PopupRow {
                         width: parent.width
                         card: skin
-                        glyph: "󰌢"
-                        label: "Machine"
-                        value: root.cpuModel
+                        divided: false
+                        glyph: "󰖔"
+                        label: "Night light"
+                        value: root.nightOn ? root.nightTemp + "K" : ""
+                        muted: true
+                        clickable: true
+                        trailing: nightSwitchComp
+                        onClicked: nightToggleProc.running = true
+
+                        Component {
+                            id: nightSwitchComp
+
+                            Item {
+                                width: (root.isRetro ? 68 : 34) + 8
+                                height: root.isRetro ? 26 : 20
+
+                                RetroSwitch {
+                                    visible: root.isRetro
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    checked: root.nightOn
+                                    onToggled: nightToggleProc.running = true
+                                }
+                                PopupSwitch {
+                                    visible: !root.isRetro
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    card: skin
+                                    tint: skin.accent
+                                    checked: root.nightOn
+                                    onToggled: nightToggleProc.running = true
+                                }
+                            }
+                        }
                     }
+
+                    // Night light warmth
+                    Item {
+                        visible: root.nightOn
+                        width: parent.width
+                        height: 28
+
+                        Rectangle {
+                            id: warmth
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: 14
+                            radius: 7
+                            border.width: 1
+                            border.color: root.isRetro ? skin.line : skin.hairline
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: "#ea580c" }
+                                GradientStop { position: 0.55; color: "#f59e0b" }
+                                GradientStop { position: 1.0; color: "#cbd5e1" }
+                            }
+
+                            Rectangle {
+                                width: 14
+                                height: 14
+                                radius: 7
+                                y: 0
+                                x: Math.round((root.nightTemp - root.nightTempMin)
+                                    / (root.nightTempMax - root.nightTempMin)
+                                    * (warmth.width - width))
+                                color: "#ffffff"
+                                border.color: Qt.rgba(0, 0, 0, 0.25)
+                                border.width: 1
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                function applyX(mx) {
+                                    let ratio = Math.max(0, Math.min(1, mx / warmth.width));
+                                    let t = root.nightTempMin + ratio * (root.nightTempMax - root.nightTempMin);
+                                    root.nightTemp = Math.round(t / 50) * 50;
+                                    nightTempDebounce.restart();
+                                }
+                                onPressed: (m) => applyX(m.x)
+                                onPositionChanged: (m) => { if (pressed) applyX(m.x); }
+                            }
+                        }
+                    }
+
+                    PopupRow {
+                        width: parent.width
+                        card: skin
+                        divided: true
+                        glyph: "󰅐"
+                        label: "Standby clock"
+                        value: root.standbyActive ? "On" : "Off"
+                        muted: !root.standbyActive
+                        clickable: true
+                        onClicked: {
+                            root.togglePopup("");
+                            Quickshell.execDetached(["qs", "ipc", "call", "standby", "activate"]);
+                        }
+                    }
+
+                    PopupRow {
+                        width: parent.width
+                        card: skin
+                        divided: true
+                        glyph: "󰚰"
+                        label: "Updates"
+                        value: root.checkingUpdates ? "Checking…" : (root.pendingUpdates > 0 ? root.pendingUpdates + " available" : "Up to date")
+                        muted: root.pendingUpdates === 0
+                        clickable: true
+                        onClicked: {
+                            root.togglePopup("");
+                            Quickshell.execDetached(["kitty", "-e", "bash", "-c", "paru -Syu; read -p 'Press Enter to close...'"]);
+                        }
+                    }
+                }
+
+                PopupGroup {
+                    width: parent.width
+                    card: skin
+                    title: "System"
+
                     PopupRow {
                         width: parent.width
                         card: skin
@@ -395,6 +422,14 @@ Item {
                     width: parent.width
                     spacing: 8
 
+                    PopupButton {
+                        card: skin
+                        label: "Settings"
+                        onClicked: {
+                            root.togglePopup("");
+                            Quickshell.execDetached([Paths.bin + "settings"]);
+                        }
+                    }
                     PopupButton {
                         card: skin
                         label: "Reload shell"

@@ -16,6 +16,7 @@ import "../theme"
 Item {
     id: root
     required property LockContext ctx
+    property var mediaService: null
     property string screenName: ""
 
     Theme { id: theme; isLight: root.isLight }
@@ -30,6 +31,7 @@ Item {
             width: 330
             height: 330
             parentWindow: null
+            mediaService: root.mediaService
             embedded: true
             embeddedActive: false
             modelOnly: true
@@ -220,7 +222,7 @@ Item {
     CrossfadeImage {
         id: wallOnly
         anchors.fill: parent
-        source: root.ctx.wallpaperUrl
+        source: root.ctx.wallpaperMode ? root.ctx.wallpaperUrl : ""
         fillMode: Image.PreserveAspectCrop
         fadeDuration: 1100
         opacity: (root.ctx.wallpaperMode && status === Image.Ready) ? 1.0 : 0.0
@@ -252,7 +254,7 @@ Item {
             anchors.fill: parent
             source: root.ctx.wallpaperUrl
             fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(4096, 4096)
+            sourceSize: Qt.size(Math.max(1, Math.round(width * Screen.devicePixelRatio)), Math.max(1, Math.round(height * Screen.devicePixelRatio)))
             visible: false
         }
         MultiEffect {

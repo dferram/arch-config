@@ -4,10 +4,15 @@
 import datetime
 import json
 import os
+import sys
+import tempfile
 import time
 import urllib.request
+from pathlib import Path
 
-GEO_CACHE = "/tmp/quickshell-weather-geo.json"
+GEO_CACHE = Path.home() / ".cache" / "quickshell-weather-geo.json"
+WEATHER_CACHE = Path.home() / ".cache" / "quickshell-weather.json"
+CACHE_TTL = 600
 DEFAULT_GEO = {"city": "Santiago de Queretaro", "lat": 20.5881, "lon": -100.3881}
 
 # WMO weather code -> (wttr.in WWO code string, English description)
@@ -43,6 +48,32 @@ WMO_MAP = {
 }
 
 
+def _write_json_atomic(path, data):
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+            os.replace(tmp, path)
+        except Exception:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+    except OSError:
+        pass
+
+
+def load_weather_cache():
+    try:
+        data = json.loads(WEATHER_CACHE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
 def fetch_json(url, timeout=4):
     req = urllib.request.Request(url, headers={"User-Agent": "quickshell-weather/1.0"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -51,11 +82,10 @@ def fetch_json(url, timeout=4):
 
 def get_geo():
     try:
-        if os.path.exists(GEO_CACHE) and (time.time() - os.path.getmtime(GEO_CACHE)) < 21600:
-            with open(GEO_CACHE, "r", encoding="utf-8") as f:
-                cached = json.load(f)
-                if "lat" in cached and "lon" in cached:
-                    return cached
+        if GEO_CACHE.exists() and (time.time() - GEO_CACHE.stat().st_mtime) < 21600:
+            cached = json.loads(GEO_CACHE.read_text(encoding="utf-8"))
+            if "lat" in cached and "lon" in cached:
+                return cached
     except Exception:
         pass
 
@@ -67,11 +97,7 @@ def get_geo():
                 "lat": float(data["latitude"]),
                 "lon": float(data["longitude"]),
             }
-            try:
-                with open(GEO_CACHE, "w", encoding="utf-8") as f:
-                    json.dump(geo, f)
-            except Exception:
-                pass
+            _write_json_atomic(GEO_CACHE, geo)
             return geo
     except Exception:
         pass
@@ -170,9 +196,24 @@ def fetch_open_meteo():
 
 
 def main():
+    force = "--force" in sys.argv
+    cached = load_weather_cache()
+    cached_data = (
+        cached.get("data")
+        if isinstance(cached, dict)
+        and isinstance(cached.get("data"), dict)
+        and cached["data"].get("current_condition")
+        else None
+    )
+    fetched_at = cached.get("fetchedAt", 0) if isinstance(cached, dict) else 0
+    if not force and cached_data is not None and isinstance(fetched_at, (int, float)) and time.time() - fetched_at < CACHE_TTL:
+        print(json.dumps(cached_data))
+        return
+
     try:
         wttr = fetch_json("https://wttr.in/?format=j1", timeout=4)
         if isinstance(wttr, dict) and wttr.get("current_condition"):
+            _write_json_atomic(WEATHER_CACHE, {"fetchedAt": time.time(), "data": wttr})
             print(json.dumps(wttr))
             return
     except Exception:
@@ -180,9 +221,15 @@ def main():
 
     try:
         fallback = fetch_open_meteo()
-        print(json.dumps(fallback))
+        if isinstance(fallback, dict) and fallback.get("current_condition"):
+            _write_json_atomic(WEATHER_CACHE, {"fetchedAt": time.time(), "data": fallback})
+            print(json.dumps(fallback))
+            return
     except Exception:
         pass
+
+    if cached_data is not None:
+        print(json.dumps(cached_data))
 
 
 if __name__ == "__main__":

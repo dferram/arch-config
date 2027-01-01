@@ -4,10 +4,17 @@ Sources (no API key): Yahoo Finance chart API (stocks), Coinbase Exchange (crypt
 frankfurter.app (FX, ECB rates).
 """
 import json
+import os
 import sys
+import tempfile
+import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
+from pathlib import Path
+
+CACHE = Path.home() / ".cache" / "quickshell-stocks.json"
+CACHE_TTL = 180
 
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) quickshell-widgets"}
 
@@ -80,7 +87,42 @@ def fetch_fx(base):
         return None
 
 
+def load_cache():
+    try:
+        data = json.loads(CACHE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def save_cache(data):
+    try:
+        CACHE.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=CACHE.parent, prefix=CACHE.name, suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+            os.replace(tmp, CACHE)
+        except Exception:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+    except OSError:
+        pass
+
+
 def main():
+    force = "--force" in sys.argv
+    cached = load_cache()
+    cached_data = cached.get("data") if isinstance(cached, dict) and isinstance(cached.get("data"), dict) else None
+    has_cached = bool(cached_data and (cached_data.get("stocks") or cached_data.get("fx")))
+    fetched_at = cached.get("fetchedAt", 0) if isinstance(cached, dict) else 0
+    if not force and has_cached and isinstance(fetched_at, (int, float)) and time.time() - fetched_at < CACHE_TTL:
+        print(json.dumps(cached_data))
+        return
+
     out = {"stocks": [], "fx": [], "ts": datetime.now().strftime("%H:%M")}
     with ThreadPoolExecutor(max_workers=10) as ex:
         stock_futs = [ex.submit(fetch_stock, s, n, l) for s, n, l in STOCKS]
@@ -98,12 +140,15 @@ def main():
             r = fut.result()
             if r:
                 out["fx"].append(r)
-    print(json.dumps(out))
+
+    if out["stocks"] or out["fx"]:
+        save_cache({"fetchedAt": time.time(), "data": out})
+        print(json.dumps(out))
+    elif has_cached:
+        print(json.dumps({**cached_data, "stale": True}))
+    else:
+        print(json.dumps(out))
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception as e:
-        print(json.dumps({"stocks": [], "fx": [], "error": str(e)}))
-        sys.exit(0)
+    main()

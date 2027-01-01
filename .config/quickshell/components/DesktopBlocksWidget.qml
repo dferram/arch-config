@@ -120,7 +120,7 @@ GoalsCard {
         visible: root.loaded
 
         Item {
-            id: top
+            id: topRow
             width: parent.width
             height: root.isRetro ? 0 : 30
             visible: !root.isRetro
@@ -135,7 +135,7 @@ GoalsCard {
         }
 
         Row {
-            anchors.top: top.bottom
+            anchors.top: topRow.bottom
             anchors.bottom: rows.top
             width: parent.width
             spacing: 14

@@ -309,17 +309,17 @@ Rectangle {
                                     Item {
                                         id: tick
                                         required property int modelData
-                                        readonly property string state: modelData < 0 ? "down" : (modelData > 2000 ? "slow" : "up")
+                                        readonly property string checkState: modelData < 0 ? "down" : (modelData > 2000 ? "slow" : "up")
                                         width: 3
                                         height: 10
 
                                         Rectangle {
                                             anchors.bottom: parent.bottom
                                             width: parent.width
-                                            height: tick.state === "up" ? 5 : 10
+                                            height: tick.checkState === "up" ? 5 : 10
                                             radius: 1
-                                            color: root.stateColor(tick.state)
-                                            opacity: tick.state === "up" ? 0.6 : 1
+                                            color: root.stateColor(tick.checkState)
+                                            opacity: tick.checkState === "up" ? 0.6 : 1
                                         }
                                     }
                                 }

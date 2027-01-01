@@ -8,6 +8,7 @@ import re
 import sqlite3
 import struct
 import urllib.parse
+from pathlib import Path
 
 KNOWN_TOOLS = (
     "devin", "codex", "openai-codex", "agy", "antigravity", "gemini", "claude",
@@ -60,7 +61,11 @@ def get_terminal_colgate_context(pid):
             pass
     return False
 
+_children_cache = {}
+
 def get_children(pid):
+    if pid in _children_cache:
+        return _children_cache[pid]
     pids = set()
     for child_path in glob.glob(f"/proc/{pid}/task/*/children"):
         try:
@@ -69,7 +74,9 @@ def get_children(pid):
                     pids.add(int(p))
         except Exception:
             pass
-    return list(pids)
+    res = list(pids)
+    _children_cache[pid] = res
+    return res
 
 def inspect_process(pid):
     try:
@@ -179,7 +186,6 @@ def get_stremio_now_playing():
 
 def get_chromium_title_url_maps():
     """Map browser page titles to URLs across Chromium/Chrome/Brave profiles."""
-    events = []
     profile_globs = (
         "~/.config/chromium/*",
         "~/.config/google-chrome/*",
@@ -191,67 +197,115 @@ def get_chromium_title_url_maps():
             if os.path.isdir(path):
                 profile_dirs.append(path)
 
+    hist_paths = []
+    session_files = []
+    fingerprint = []
+
     for prof_dir in profile_dirs:
         hist_path = os.path.join(prof_dir, "History")
         if os.path.isfile(hist_path):
             try:
-                con = sqlite3.connect(f"file:{hist_path}?immutable=1", uri=True)
-                rows = con.execute(
-                    "SELECT last_visit_time, title, url FROM urls "
-                    "WHERE title != '' AND url != '' "
-                    "ORDER BY last_visit_time DESC LIMIT 1500"
-                ).fetchall()
-                con.close()
-                for idx, (lvt, title, url) in enumerate(rows):
-                    ts = (lvt / 1_000_000.0) - 11644473600.0 if lvt else 0.0
-                    events.append((ts, -idx, title, url))
-            except Exception:
+                st = os.stat(hist_path)
+                hist_paths.append(hist_path)
+                fingerprint.append([hist_path, int(st.st_mtime_ns), st.st_size])
+                wal_path = hist_path + "-wal"
+                if os.path.isfile(wal_path):
+                    wst = os.stat(wal_path)
+                    fingerprint.append([wal_path, int(wst.st_mtime_ns), wst.st_size])
+            except OSError:
                 pass
 
         sess_dir = os.path.join(prof_dir, "Sessions")
         if not os.path.isdir(sess_dir):
             continue
-        session_files = []
-        tabs_files = sorted(glob.glob(os.path.join(sess_dir, "Tabs_*")), key=os.path.getmtime)[-2:]
-        sess_files = sorted(glob.glob(os.path.join(sess_dir, "Session_*")), key=os.path.getmtime)[-3:]
+        try:
+            tabs_files = sorted(glob.glob(os.path.join(sess_dir, "Tabs_*")), key=os.path.getmtime)[-2:]
+        except OSError:
+            tabs_files = []
+        try:
+            sess_files = sorted(glob.glob(os.path.join(sess_dir, "Session_*")), key=os.path.getmtime)[-3:]
+        except OSError:
+            sess_files = []
         for fpath in tabs_files:
-            session_files.append((fpath, 1))
-        for fpath in sess_files:
-            session_files.append((fpath, 6))
-
-        for fpath, target_cmd in session_files:
             try:
-                mtime = os.path.getmtime(fpath)
-                with open(fpath, "rb") as sf:
-                    data = sf.read()
-                if data[:4] != b"SNSS":
-                    continue
-                pos = 8
-                seq = 0
-                while pos + 2 <= len(data):
-                    size = struct.unpack_from("<H", data, pos)[0]
-                    pos += 2
-                    if size == 0 or pos + size > len(data):
-                        break
-                    cmd = data[pos]
-                    payload = data[pos + 1 : pos + size]
-                    pos += size
-                    if cmd == target_cmd and len(payload) >= 16:
-                        _, _, _, url_len = struct.unpack_from("<IIII", payload, 0)
-                        if 0 < url_len < len(payload) - 16:
-                            url = payload[16 : 16 + url_len].decode("utf-8", "ignore")
-                            t_off = 16 + ((url_len + 3) & ~3)
-                            if t_off + 4 <= len(payload):
-                                title_chars = struct.unpack_from("<I", payload, t_off)[0]
-                                t_start = t_off + 4
-                                t_end = t_start + title_chars * 2
-                                if t_end <= len(payload):
-                                    title = payload[t_start:t_end].decode("utf-16-le", "ignore")
-                                    if title and url:
-                                        events.append((mtime, seq, title, url))
-                                        seq += 1
-            except Exception:
+                st = os.stat(fpath)
+                session_files.append((fpath, 1, st.st_mtime))
+                fingerprint.append([fpath, int(st.st_mtime_ns), st.st_size])
+            except OSError:
                 pass
+        for fpath in sess_files:
+            try:
+                st = os.stat(fpath)
+                session_files.append((fpath, 6, st.st_mtime))
+                fingerprint.append([fpath, int(st.st_mtime_ns), st.st_size])
+            except OSError:
+                pass
+
+    fingerprint.sort()
+
+    cache_path = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / f"hypr-clients-browser-{os.getuid()}.json"
+    try:
+        if cache_path.is_file():
+            with open(cache_path, "r", encoding="utf-8") as cf:
+                cached = json.load(cf)
+            if (
+                isinstance(cached, dict)
+                and cached.get("sig") == fingerprint
+                and isinstance(cached.get("exact"), dict)
+                and isinstance(cached.get("norm"), dict)
+            ):
+                return cached["exact"], cached["norm"]
+    except Exception:
+        pass
+
+    events = []
+    for hist_path in hist_paths:
+        try:
+            con = sqlite3.connect(f"file:{hist_path}?immutable=1", uri=True)
+            rows = con.execute(
+                "SELECT last_visit_time, title, url FROM urls "
+                "WHERE title != '' AND url != '' "
+                "ORDER BY last_visit_time DESC LIMIT 1500"
+            ).fetchall()
+            con.close()
+            for idx, (lvt, title, url) in enumerate(rows):
+                ts = (lvt / 1_000_000.0) - 11644473600.0 if lvt else 0.0
+                events.append((ts, -idx, title, url))
+        except Exception:
+            pass
+
+    for fpath, target_cmd, mtime in session_files:
+        try:
+            with open(fpath, "rb") as sf:
+                data = sf.read()
+            if data[:4] != b"SNSS":
+                continue
+            pos = 8
+            seq = 0
+            while pos + 2 <= len(data):
+                size = struct.unpack_from("<H", data, pos)[0]
+                pos += 2
+                if size == 0 or pos + size > len(data):
+                    break
+                cmd = data[pos]
+                payload = data[pos + 1 : pos + size]
+                pos += size
+                if cmd == target_cmd and len(payload) >= 16:
+                    _, _, _, url_len = struct.unpack_from("<IIII", payload, 0)
+                    if 0 < url_len < len(payload) - 16:
+                        url = payload[16 : 16 + url_len].decode("utf-8", "ignore")
+                        t_off = 16 + ((url_len + 3) & ~3)
+                        if t_off + 4 <= len(payload):
+                            title_chars = struct.unpack_from("<I", payload, t_off)[0]
+                            t_start = t_off + 4
+                            t_end = t_start + title_chars * 2
+                            if t_end <= len(payload):
+                                title = payload[t_start:t_end].decode("utf-16-le", "ignore")
+                                if title and url:
+                                    events.append((mtime, seq, title, url))
+                                    seq += 1
+        except Exception:
+            pass
 
     def is_auth_callback_url(url):
         u = (url or "").lower()
@@ -273,10 +327,22 @@ def get_chromium_title_url_maps():
     exact_map = {}
     norm_map = {}
     for ts, seq, title, url in ranked_events:
-        rank = (0 if is_auth_callback_url(url) else 1, ts, seq)
-        exact_map[title] = (rank, url)
+        rank = [0 if is_auth_callback_url(url) else 1, ts, seq]
+        exact_map[title] = [rank, url]
         norm = re.sub(r"^\(\d+\)\s+", "", title)
-        norm_map[norm] = (rank, url)
+        norm_map[norm] = [rank, url]
+
+    tmp_cache = cache_path.with_suffix(f".{os.getpid()}.tmp")
+    try:
+        with open(tmp_cache, "w", encoding="utf-8") as cf:
+            json.dump({"sig": fingerprint, "exact": exact_map, "norm": norm_map}, cf)
+        os.replace(tmp_cache, cache_path)
+    except Exception:
+        try:
+            tmp_cache.unlink(missing_ok=True)
+        except Exception:
+            pass
+
     return exact_map, norm_map
 
 

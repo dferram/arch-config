@@ -87,8 +87,10 @@ def fetch_prs(username, token=""):
     url = f"https://api.github.com/search/issues?q={q}&sort=updated&order=desc&per_page=8"
     prs = []
     open_count = 0
+    ok = False
     try:
         data = api_get(url, token=token)
+        ok = True
         for item in data.get("items", []):
             repo_url = item.get("repository_url", "")
             parts = repo_url.split("/")
@@ -118,7 +120,7 @@ def fetch_prs(username, token=""):
             })
     except Exception as e:
         sys.stderr.write(f"PR fetch error: {e}\n")
-    return open_count, prs
+    return open_count, prs, ok
 
 
 def api_url_to_web(api_url, full_repo):
@@ -148,14 +150,16 @@ def fetch_notifications_or_activity(username, token=""):
                     "ago": format_relative_age(n.get("updated_at", "")),
                     "url": api_url_to_web(subj.get("url", ""), full_repo)
                 })
-            return True, len(notifs), notifs
+            return True, len(notifs), notifs, True
         except Exception as e:
             sys.stderr.write(f"Notif fetch error: {e}\n")
 
     # Fallback without PAT: public user + received events stream
     events_out = []
+    ok = False
     try:
         items = api_get(f"https://api.github.com/users/{username}/events/public?per_page=10")
+        ok = True
         for ev in items[:8]:
             etype = ev.get("type", "")
             repo_full = (ev.get("repo") or {}).get("name", "")
@@ -195,7 +199,7 @@ def fetch_notifications_or_activity(username, token=""):
             })
     except Exception as e:
         sys.stderr.write(f"Events fetch error: {e}\n")
-    return bool(token), 0, events_out
+    return bool(token), 0, events_out, ok
 
 
 def get_activity(username, force=False):
@@ -212,8 +216,14 @@ def get_activity(username, force=False):
         except Exception:
             pass
 
-    open_pr_count, prs = fetch_prs(username, token=token)
-    has_token, unread_count, notifs = fetch_notifications_or_activity(username, token=token)
+    open_pr_count, prs, prs_ok = fetch_prs(username, token=token)
+    has_token, unread_count, notifs, notifs_ok = fetch_notifications_or_activity(username, token=token)
+
+    if not prs_ok and not notifs_ok and cache_file.exists():
+        try:
+            return json.loads(cache_file.read_text())
+        except Exception:
+            pass
 
     result = {
         "username": username,
@@ -226,7 +236,10 @@ def get_activity(username, force=False):
     }
 
     try:
-        cache_file.write_text(json.dumps(result, indent=2))
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = cache_file.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(result, indent=2))
+        os.replace(tmp, cache_file)
     except Exception:
         pass
     return result

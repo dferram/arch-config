@@ -11,7 +11,7 @@ MouseArea {
     readonly property var wrapper: {
         let p = area.parent;
         while (p) {
-            if (p.overlay !== undefined && p.startDrag !== undefined) return p;
+            if (p.startDrag !== undefined && p.overlay !== undefined) return p;
             if (p.wrapperRef !== undefined) return p.wrapperRef;
             p = p.parent;
         }

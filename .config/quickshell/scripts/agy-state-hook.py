@@ -2,10 +2,11 @@
 import sys
 import json
 import os
+import re
 import subprocess
 import time
 
-STATE_DIR = "/tmp/agy_state"
+STATE_DIR = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "agy_state")
 
 
 def notify_idle(payload: dict) -> None:
@@ -63,7 +64,8 @@ def main():
     except Exception:
         payload = {}
 
-    conversation_id = payload.get("conversationId", "unknown")
+    raw_id = payload.get("conversationId", "unknown")
+    conversation_id = re.sub(r"[^A-Za-z0-9_.-]", "_", str(raw_id)).replace("..", "_").strip(".") or "unknown"
 
     os.makedirs(STATE_DIR, exist_ok=True)
     state_file = os.path.join(STATE_DIR, f"{conversation_id}.json")
@@ -74,9 +76,11 @@ def main():
         "conversation_id": conversation_id,
     }
 
-    # Write state
-    with open(state_file, "w") as f:
+    # Write state atomically
+    tmp_file = f"{state_file}.{os.getpid()}.tmp"
+    with open(tmp_file, "w") as f:
         json.dump(state_data, f)
+    os.replace(tmp_file, state_file)
 
     if event == "idle":
         notify_idle(payload)

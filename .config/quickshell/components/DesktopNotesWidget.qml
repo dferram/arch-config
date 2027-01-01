@@ -90,7 +90,7 @@ Rectangle {
         command: ["python3", Quickshell.shellPath("scripts/desktop-widgets-helper.py"), "notes-get"]
         running: true
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 let txt = text.trim();
                 if (!txt) return;
                 try {

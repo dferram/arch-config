@@ -18,7 +18,7 @@ bind 'set colored-stats on' 2>/dev/null
 export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/run/user/$UID}/ssh-agent.socket"
 
 # --- Bash Line Editor (Visual Suggestions & Color) ---
-[ -f ~/.local/share/blesh/ble.sh ] && source ~/.local/share/blesh/ble.sh
+[ -f ~/.local/share/blesh/ble.sh ] && source ~/.local/share/blesh/ble.sh --noattach
 
 # --- Command Aliases ---
 if command -v eza &>/dev/null; then
@@ -249,3 +249,6 @@ _check_honatu_workspace() {
 }
 [[ "$PROMPT_COMMAND" != *_check_honatu_workspace* ]] && \
     PROMPT_COMMAND="_check_honatu_workspace${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+
+# Attach ble.sh after all prompt/completion/hook setup
+[[ ! ${BLE_VERSION-} ]] || ble-attach

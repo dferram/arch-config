@@ -12,6 +12,7 @@ Item {
     }
 
     required property var parentWindow
+    property var telemetryService: null
     property string activePopupId: ""
     signal togglePopup(string id)
 
@@ -31,10 +32,25 @@ Item {
     // Popup outro: keep the surface mapped ~450ms so the close anim plays
     readonly property bool popupOpen: root.activePopupId === "wifi"
     property bool popupOutro: false
-    onPopupOpenChanged: if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
+    property bool _reportedPopupOpen: false
+    onPopupOpenChanged: {
+        if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
+        if (root.telemetryService && root.popupOpen !== root._reportedPopupOpen) {
+            root._reportedPopupOpen = root.popupOpen;
+            root.telemetryService.setPopupOpen("wifi", root.popupOpen);
+        }
+    }
+    Component.onDestruction: {
+        if (root.telemetryService && root._reportedPopupOpen) {
+            root._reportedPopupOpen = false;
+            root.telemetryService.setPopupOpen("wifi", false);
+        }
+    }
     Timer { id: outroTimer; interval: 450; onTriggered: root.popupOutro = false }
 
     readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+    readonly property bool barActive: (root.parentWindow && root.parentWindow.barActive !== undefined) ? root.parentWindow.barActive : true
+    onBarActiveChanged: if (barActive && !root.telemetryService) root.refreshTelemetry()
 
     PopupPalette {
         id: skin
@@ -46,17 +62,32 @@ Item {
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
 
-    // Internal state from wifi-details.py
-    property bool isConnected: false
-    property bool isSystemConnecting: false
-    property bool wifiRadioOn: true
-    property string currentSsid: "Disconnected"
-    property string band: ""
-    property int signalPercent: 0
-    property string currentIp: "No IP"
-    property string deviceInterface: "wlp0s20f3"
-    property string securityType: "None"
-    property var nearbyNetworks: []
+    // Internal state from wifi-details.py (delegated to telemetryService when wired)
+    property bool _localIsConnected: false
+    property bool _localIsSystemConnecting: false
+    property bool _localWifiRadioOn: true
+    property string _localCurrentSsid: "Disconnected"
+    property string _localBand: ""
+    property string _localLinkRate: ""
+    property int _localSignalPercent: 0
+    property string _localCurrentIp: "No IP"
+    property string _localDeviceInterface: "wlp0s20f3"
+    property string _localSecurityType: "None"
+    property var _localNearbyNetworks: []
+
+    readonly property bool isConnected: root.telemetryService ? root.telemetryService.wifiConnected : root._localIsConnected
+    readonly property bool isSystemConnecting: root.telemetryService ? root.telemetryService.wifiSystemConnecting : root._localIsSystemConnecting
+    readonly property bool wifiRadioOn: root.telemetryService ? root.telemetryService.wifiRadioOn : root._localWifiRadioOn
+    readonly property string currentSsid: root.telemetryService ? root.telemetryService.wifiSsid : root._localCurrentSsid
+    readonly property string band: root.telemetryService ? root.telemetryService.wifiBand : root._localBand
+    readonly property string linkRate: root.telemetryService ? root.telemetryService.wifiLinkRate : root._localLinkRate
+    readonly property int signalPercent: root.telemetryService ? root.telemetryService.wifiSignalPercent : root._localSignalPercent
+    readonly property string signalQuality: root.signalPercent >= 75 ? "Excellent" : (root.signalPercent >= 50 ? "Good" : (root.signalPercent >= 30 ? "Fair" : "Weak"))
+    readonly property color signalTint: root.signalPercent < 30 ? skin.danger : (root.signalPercent < 50 ? theme.peach : skin.accentLight)
+    readonly property string currentIp: root.telemetryService ? root.telemetryService.wifiIp : root._localCurrentIp
+    readonly property string deviceInterface: root.telemetryService ? root.telemetryService.wifiDevice : root._localDeviceInterface
+    readonly property string securityType: root.telemetryService ? root.telemetryService.wifiSecurity : root._localSecurityType
+    readonly property var nearbyNetworks: root.telemetryService ? root.telemetryService.wifiNearby : root._localNearbyNetworks
     property bool isCopied: false
     property bool isScanning: false
 
@@ -70,6 +101,10 @@ Item {
     readonly property bool busy: isConnecting || toggleProc.running
 
     function refreshTelemetry() {
+        if (root.telemetryService) {
+            root.telemetryService.refreshWifi();
+            return;
+        }
         if (!wifiProc.running) wifiProc.running = true;
     }
 
@@ -78,11 +113,8 @@ Item {
         root.connectResultHandled = false;
         root.isConnecting = true;
         root.connectingSsid = ssid;
-        if (password !== null && password !== undefined) {
-            connectProc.command = ["python3", Quickshell.shellPath("scripts/wifi-connect.py"), "connect", ssid, password];
-        } else {
-            connectProc.command = ["python3", Quickshell.shellPath("scripts/wifi-connect.py"), "connect", ssid];
-        }
+        connectProc.environment = (password !== null && password !== undefined) ? ({ WIFI_PASSWORD: password }) : ({});
+        connectProc.command = ["python3", Quickshell.shellPath("scripts/wifi-connect.py"), "connect", ssid];
         connectProc.running = true;
     }
 
@@ -92,6 +124,7 @@ Item {
         root.connectResultHandled = false;
         root.isConnecting = true;
         root.connectingSsid = root.currentSsid;
+        connectProc.environment = ({});
         connectProc.command = ["python3", Quickshell.shellPath("scripts/wifi-connect.py"), "disconnect", root.deviceInterface];
         connectProc.running = true;
     }
@@ -149,27 +182,28 @@ Item {
                "</svg>";
     }
 
-    // Telemetry process
+    // Telemetry process (fallback when telemetryService is not wired)
     Process {
         id: wifiProc
         command: ["python3", Quickshell.shellPath("scripts/wifi-details.py")]
-        running: true
+        running: !root.telemetryService
         stdout: StdioCollector {
             onStreamFinished: {
                 let raw = text.trim();
                 if (!raw) return;
                 try {
                     let d = JSON.parse(raw);
-                    root.isConnected = !!d.connected;
-                    root.isSystemConnecting = !!d.connecting;
-                    root.wifiRadioOn = d.radioOn !== undefined ? d.radioOn : true;
-                    root.currentSsid = d.ssid || "Disconnected";
-                    root.band = d.band || "";
-                    root.signalPercent = d.signal || 0;
-                    root.currentIp = d.ip || "No IP";
-                    root.deviceInterface = d.device || "wlp0s20f3";
-                    root.securityType = d.security || "None";
-                    root.nearbyNetworks = d.nearby || [];
+                    root._localIsConnected = !!d.connected;
+                    root._localIsSystemConnecting = !!d.connecting;
+                    root._localWifiRadioOn = d.radioOn !== undefined ? d.radioOn : true;
+                    root._localCurrentSsid = d.ssid || "Disconnected";
+                    root._localBand = d.band || "";
+                    root._localLinkRate = d.rate || "";
+                    root._localSignalPercent = d.signal || 0;
+                    root._localCurrentIp = d.ip || "No IP";
+                    root._localDeviceInterface = d.device || "wlp0s20f3";
+                    root._localSecurityType = d.security || "None";
+                    root._localNearbyNetworks = d.nearby || [];
                 } catch (e) {
                     console.warn("Error parsing wifi-details:", e);
                 }
@@ -180,7 +214,7 @@ Item {
     // Refresh every 5 seconds
     Timer {
         interval: root.activePopupId === "wifi" ? 4000 : 15000
-        running: true
+        running: !root.telemetryService && root.barActive
         repeat: true
         onTriggered: root.refreshTelemetry()
     }
@@ -239,6 +273,7 @@ Item {
             }
         }
         onExited: (exitCode) => {
+            connectProc.environment = ({});
             if (!root.connectResultHandled && exitCode !== 0) {
                 root.actionError = "Could not complete Wi-Fi action.";
             }
@@ -384,13 +419,13 @@ Item {
                 PopupHeader {
                     width: parent.width
                     card: skin
-                    icon: root.iconUri("#ffffff")
+                    icon: root.isRetro ? root.iconUri("#ffffff") : root.iconUri(root.wifiRadioOn ? skin.accentLight : skin.inkMuted)
                     tint: root.wifiRadioOn ? "#0a84ff" : "#6b7280"
                     title: root.isConnected ? root.currentSsid : "Wi-Fi"
                     navTitle: "Wi-Fi"
                     subtitle: root.isConnecting ? "Connecting to " + root.connectingSsid + "…"
                               : root.isSystemConnecting ? "Connecting to " + root.currentSsid + "…"
-                              : root.isConnected ? root.signalPercent + "%" + (root.band !== "" ? ", " + root.band : "")
+                              : root.isConnected ? (root.band !== "" ? root.band + (root.linkRate !== "" ? " · " + root.linkRate : "") : (root.linkRate !== "" ? root.linkRate : "Connected"))
                               : root.wifiRadioOn ? "Not connected" : "Off"
 
                     RetroSwitch {
@@ -402,10 +437,65 @@ Item {
                     PopupSwitch {
                         visible: !root.isRetro
                         card: skin
-                        tint: "#0a84ff"
+                        tint: skin.accent
                         checked: root.wifiRadioOn
                         busy: root.busy
                         onToggled: root.toggleRadio()
+                    }
+                }
+
+                Column {
+                    visible: root.isConnected
+                    width: parent.width
+                    spacing: 6
+
+                    Item {
+                        width: parent.width
+                        height: sigLabel.implicitHeight
+
+                        Text {
+                            id: sigLabel
+                            text: "Signal · " + root.signalQuality
+                            color: skin.inkMuted
+                            font.family: skin.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                        }
+                        Text {
+                            anchors.right: parent.right
+                            text: root.signalPercent + "%"
+                            color: root.signalPercent < 50 ? root.signalTint : skin.ink
+                            font.family: skin.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            font.features: { "tnum": 1 }
+                        }
+                    }
+
+                    Rectangle {
+                        visible: !root.isRetro
+                        width: parent.width
+                        height: 6
+                        radius: 3
+                        color: skin.track
+
+                        Rectangle {
+                            width: Math.max(6, parent.width * Math.min(100, root.signalPercent) / 100)
+                            height: parent.height
+                            radius: 3
+                            color: root.signalTint
+                            Behavior on width { enabled: root.popupOpen; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+                        }
+                    }
+
+                    RetroProgressBar {
+                        visible: root.isRetro
+                        width: parent.width
+                        height: 14
+                        isRetro: true
+                        isLight: theme.isLight
+                        value: root.signalPercent
+                        tint: root.signalTint
                     }
                 }
 
@@ -441,6 +531,7 @@ Item {
                     visible: root.passwordPromptSsid !== ""
                     width: parent.width
                     card: skin
+                    framed: true
 
                     Column {
                         width: parent.width
@@ -525,10 +616,11 @@ Item {
                     visible: root.wifiRadioOn && others.length > 0
                     width: parent.width
                     card: skin
-                    title: "Other networks"
+                    title: "Networks"
 
                     Flickable {
-                        width: parent.width
+                        x: root.isRetro ? 0 : -7
+                        width: parent.width + (root.isRetro ? 0 : 14)
                         height: Math.min(contentHeight, 5 * 30)
                         contentHeight: networkList.implicitHeight
                         clip: true
@@ -536,7 +628,8 @@ Item {
 
                         Column {
                             id: networkList
-                            width: parent.width
+                            x: root.isRetro ? 0 : 7
+                            width: parent.width - (root.isRetro ? 0 : 14)
 
                             Repeater {
                                 // A count, so a poll updates the rows instead of rebuilding them
@@ -551,7 +644,8 @@ Item {
                                     card: skin
                                     glyph: network.signal >= 65 ? "󰤨" : network.signal >= 40 ? "󰤥" : "󰤢"
                                     label: network.ssid
-                                    value: connecting ? "Connecting…" : ""
+                                    value: connecting ? "Connecting…" : (network.signal > 0 ? network.signal + "%" : "")
+                                    muted: !connecting
                                     trailing: connecting ? null : glyphs
                                     clickable: !root.busy
                                     onClicked: {
@@ -564,12 +658,19 @@ Item {
                                     Component {
                                         id: glyphs
 
-                                        Text {
-                                            visible: netRow.network.security !== "Open"
-                                            text: "󰌾"
-                                            color: skin.inkMuted
-                                            font.family: "GeistMono Nerd Font Propo"
-                                            font.pixelSize: 12
+                                        Item {
+                                            width: 16
+                                            height: 16
+
+                                            Text {
+                                                visible: netRow.network.security !== "Open"
+                                                anchors.right: parent.right
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "󰌾"
+                                                color: skin.inkMuted
+                                                font.family: "GeistMono Nerd Font Propo"
+                                                font.pixelSize: 12
+                                            }
                                         }
                                     }
                                 }

@@ -6,6 +6,7 @@ tracks launch frecency, and provides fast lookup and launching.
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -59,8 +60,10 @@ def record_launch(desktop_id: str) -> None:
     history[desktop_id] = entry
     try:
         os.makedirs(os.path.dirname(HISTORY_FILE), exist_ok=True)
-        with open(HISTORY_FILE, "w", encoding="utf-8") as fp:
+        tmp = f"{HISTORY_FILE}.{os.getpid()}.tmp"
+        with open(tmp, "w", encoding="utf-8") as fp:
             json.dump(history, fp, indent=2)
+        os.replace(tmp, HISTORY_FILE)
     except Exception:
         pass
 
@@ -165,11 +168,17 @@ def launch_app(desktop_file, exec_cmd, terminal=False):
     desktop_id = os.path.basename(desktop_file) if desktop_file else ""
     record_launch(desktop_id)
 
-    if terminal and exec_cmd:
+    args = []
+    if exec_cmd:
+        try:
+            args = shlex.split(exec_cmd)
+        except ValueError:
+            args = []
+
+    if terminal and args:
         try:
             subprocess.Popen(
-                f"kitty -e {exec_cmd}",
-                shell=True,
+                ["kitty", "-e", *args],
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
@@ -195,13 +204,12 @@ def launch_app(desktop_file, exec_cmd, terminal=False):
         except Exception:
             pass
 
-    if not exec_cmd:
+    if not args:
         return False
 
     try:
         subprocess.Popen(
-            exec_cmd,
-            shell=True,
+            args,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,

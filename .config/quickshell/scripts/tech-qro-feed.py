@@ -6,12 +6,18 @@ plus top Hacker News stories as JSON for DesktopTechQroWidget.qml.
 """
 
 import json
-
+import os
 import re
-
+import sys
+import tempfile
+import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from pathlib import Path
+
+CACHE = Path.home() / ".cache" / "quickshell-tech-qro.json"
+CACHE_TTL = 900
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) QuickshellTechWidget/1.0"}
 
@@ -296,14 +302,56 @@ def get_events():
     return unique[:10]
 
 
+def load_cache():
+    try:
+        data = json.loads(CACHE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def save_cache(data):
+    try:
+        CACHE.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=CACHE.parent, prefix=CACHE.name, suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False)
+            os.replace(tmp, CACHE)
+        except Exception:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+    except OSError:
+        pass
+
+
 def main():
+    force = "--force" in sys.argv
+    cached = load_cache()
+    cached_data = cached.get("data") if isinstance(cached, dict) and isinstance(cached.get("data"), dict) else None
+    fetched_at = cached.get("fetchedAt", 0) if isinstance(cached, dict) else 0
+    if not force and cached_data is not None and isinstance(fetched_at, (int, float)) and time.time() - fetched_at < CACHE_TTL:
+        print(json.dumps(cached_data, ensure_ascii=False))
+        return
+
     with ThreadPoolExecutor(max_workers=2) as ex:
         f_ev = ex.submit(get_events)
         f_hn = ex.submit(get_hacker_news, 10)
         events = f_ev.result()
         hn = f_hn.result()
 
-    print(json.dumps({"events": events, "qro": events, "hn": hn}, ensure_ascii=False))
+    payload = {"events": events, "qro": events, "hn": hn}
+    has_live = bool(hn) or any(not str(e.get("sortDate", "")).startswith("9999-") for e in events)
+    if has_live:
+        save_cache({"fetchedAt": time.time(), "data": payload})
+        print(json.dumps(payload, ensure_ascii=False))
+    elif cached_data is not None:
+        print(json.dumps({**cached_data, "stale": True}, ensure_ascii=False))
+    else:
+        print(json.dumps(payload, ensure_ascii=False))
 
 
 if __name__ == "__main__":

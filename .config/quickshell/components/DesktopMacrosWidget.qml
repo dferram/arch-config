@@ -421,7 +421,7 @@ GoalsCard {
                 spacing: 4
 
                 Repeater {
-                    model: Math.floor(chart.width / 8)
+                    model: Math.max(0, Math.floor(chart.width / 8))
                     delegate: Rectangle { width: 4; height: 1; color: root.inkMuted; opacity: 0.55 }
                 }
             }

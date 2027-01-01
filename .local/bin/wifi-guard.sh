@@ -14,8 +14,9 @@ link_bad() {
 }
 
 while sleep 30; do
-  con=$(nmcli -t -f NAME,TYPE connection show --active 2>/dev/null | awk -F: '$2=="802-11-wireless"{print $1; exit}')
-  ssid=$(nmcli -t -f IN-USE,SSID device wifi list 2>/dev/null | awk -F: '$1=="*"{print $2; exit}')
+  con=$(nmcli -t -f TYPE,NAME connection show --active 2>/dev/null | sed -n 's/^802-11-wireless://p' | head -1 | sed 's/\\:/:/g; s/\\\\/\\/g')
+  ssid_esc=$(nmcli -t -f IN-USE,SSID device wifi list --rescan no 2>/dev/null | sed -n 's/^\*://p' | head -1)
+  ssid=$(printf '%s' "$ssid_esc" | sed 's/\\:/:/g; s/\\\\/\\/g')
   if [ -z "$con" ] || [ -z "$ssid" ]; then fails=0; continue; fi
 
   if link_bad; then fails=$((fails+1)); else fails=0; fi
@@ -23,12 +24,13 @@ while sleep 30; do
   fails=0
 
   nmcli device wifi rescan >/dev/null 2>&1; sleep 4
-  list=$(nmcli -t -f IN-USE,BSSID,SSID,FREQ,SIGNAL device wifi list 2>/dev/null | sed 's/\\:/-/g')
-  cur_sig=$(echo "$list" | awk -F: '$1=="*"{print $5+0}')
-  best=$(echo "$list" | awk -F: -v s="$ssid" '$3==s && $4+0>5000 && $1!="*" {print $5+0, $2}' | sort -rn | head -1)
-  bsig=${best%% *}; bmac=$(echo "${best##* }" | tr '-' ':')
-  if [ -n "$bmac" ] && [ -n "$bsig" ] && [ "$bsig" -ge $((cur_sig+10)) ]; then
-    nmcli connection modify "$con" 802-11-wireless.bssid "$bmac" \
-      && nmcli -w 20 connection up "$con"
+  ssid_norm=$(printf '%s' "$ssid_esc" | sed 's/\\:/\x1f/g')
+  list=$(nmcli -t -f IN-USE,BSSID,FREQ,SIGNAL,SSID device wifi list --rescan no 2>/dev/null | sed 's/\\:/\x1f/g')
+  cur_sig=$(printf '%s\n' "$list" | awk -F: '$1=="*"{print $4+0; exit}')
+  best=$(printf '%s\n' "$list" | awk -F: -v s="$ssid_norm" '$5==s && $3+0>5000 && $1!="*" {print $4+0, $2}' | sort -rn | head -1)
+  bsig=${best%% *}; bmac=$(printf '%s' "${best##* }" | tr '\037' ':')
+  if [ -n "$cur_sig" ] && [ -n "$bmac" ] && [ -n "$bsig" ] && [ "$bsig" -ge $((cur_sig+10)) ]; then
+    nmcli connection modify "$con" 802-11-wireless.bssid "" >/dev/null 2>&1 || true
+    nmcli -w 20 dev wifi connect "$ssid" bssid "$bmac"
   fi
 done

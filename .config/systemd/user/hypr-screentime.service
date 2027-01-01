@@ -6,7 +6,7 @@ ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
 Type=simple
-ExecStart=/home/ferram/.local/bin/hypr-screentime
+ExecStart=%h/.local/bin/hypr-screentime
 Restart=always
 RestartSec=3
 

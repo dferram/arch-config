@@ -11,9 +11,9 @@ Rectangle {
 
     implicitHeight: 28
     radius: card.isRetro ? 6 : 8
-    color: card.field
-    border.width: card.isRetro ? 1 : 0
-    border.color: card.line
+    color: card.isRetro ? card.field : (card.subtleFill !== undefined ? card.subtleFill : Qt.rgba(1, 1, 1, 0.045))
+    border.width: 1
+    border.color: card.isRetro ? card.line : (card.hairline !== undefined ? card.hairline : Qt.rgba(1, 1, 1, 0.10))
 
     Row {
         id: row
@@ -31,10 +31,15 @@ Rectangle {
                 height: row.height
 
                 Rectangle {
+                    readonly property color activeTint: control.card.accent !== undefined ? control.card.accent : Qt.rgba(1, 1, 1, 1)
                     visible: !control.card.isRetro
                     anchors.fill: parent
                     radius: 6
-                    color: option.active ? Qt.rgba(1, 1, 1, 0.20) : (area.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : "transparent")
+                    color: option.active
+                        ? (control.card.accent !== undefined ? Qt.rgba(activeTint.r, activeTint.g, activeTint.b, 0.22) : Qt.rgba(1, 1, 1, 0.14))
+                        : (area.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
+                    border.width: option.active ? 1 : 0
+                    border.color: control.card.accent !== undefined ? Qt.rgba(activeTint.r, activeTint.g, activeTint.b, 0.50) : Qt.rgba(1, 1, 1, 0.18)
                     Behavior on color { ColorAnimation { duration: 120 } }
                 }
                 GoalsGroup {

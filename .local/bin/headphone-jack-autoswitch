@@ -14,7 +14,7 @@ import threading
 import fcntl
 from pathlib import Path
 
-CARD = "0"
+CARD = "sofhdadsp"
 CARD_NAME = "alsa_card.pci-0000_00_1f.3-platform-skl_hda_dsp_generic"
 HEADPHONES_PROFILE = "HiFi (HDMI1, HDMI2, HDMI3, Headphones, Mic1)"
 SPEAKER_PROFILE = "HiFi (HDMI1, HDMI2, HDMI3, Mic1, Speaker)"
@@ -318,7 +318,7 @@ def monitor_bluetooth_and_usb():
             )
             for raw_line in proc.stdout:
                 line = raw_line.strip().lower()
-                if "sink" in line or "server" in line:
+                if ("'new'" in line or "'remove'" in line) and ("on sink #" in line or "on card #" in line):
                     try:
                         out = subprocess.check_output(["pactl", "list", "sinks", "short"], stderr=subprocess.DEVNULL).decode()
                         active_sinks = set()
@@ -378,7 +378,9 @@ def main():
             return
 
     # Daemon mode: single-instance guard (flock lives for the process lifetime)
-    _lock_fp = open(Path.home() / ".local/state/headphone-jack-autoswitch.lock", "w")
+    state_dir = Path.home() / ".local/state"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    _lock_fp = open(state_dir / "headphone-jack-autoswitch.lock", "w")
     try:
         fcntl.flock(_lock_fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
@@ -389,6 +391,7 @@ def main():
     bt_thread.start()
 
     # In daemon mode: If ALSA jack detection transitions to ON, auto switch.
+    jack_lock = threading.Lock()
     current_plugged = is_headphone_plugged()
 
     # Ensure Auto-Mute is disabled and route correctly on startup
@@ -419,13 +422,14 @@ def main():
                 for line in iter(proc.stdout.readline, ''):
                     if "Headphone Jack" in line or "numid=8" in line:
                         time.sleep(0.05)
-                        plugged = is_headphone_plugged()
-                        if plugged != current_plugged:
-                            current_plugged = plugged
-                            if plugged:
-                                switch_to_headphones()
-                            else:
-                                switch_to_speaker()
+                        with jack_lock:
+                            plugged = is_headphone_plugged()
+                            if plugged != current_plugged:
+                                current_plugged = plugged
+                                if plugged:
+                                    switch_to_headphones()
+                                else:
+                                    switch_to_speaker()
             except Exception:
                 time.sleep(1)
             finally:
@@ -442,18 +446,19 @@ def main():
 
     while True:
         try:
-            time.sleep(2.0)
-            plugged = is_headphone_plugged()
-            if plugged != current_plugged:
-                current_plugged = plugged
-                if plugged:
-                    switch_to_headphones()
-                else:
-                    switch_to_speaker()
+            time.sleep(30.0)
+            with jack_lock:
+                plugged = is_headphone_plugged()
+                if plugged != current_plugged:
+                    current_plugged = plugged
+                    if plugged:
+                        switch_to_headphones()
+                    else:
+                        switch_to_speaker()
         except KeyboardInterrupt:
             break
         except Exception:
-            time.sleep(2.0)
+            time.sleep(5.0)
 
 if __name__ == "__main__":
     main()

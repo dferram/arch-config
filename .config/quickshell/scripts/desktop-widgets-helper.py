@@ -1528,7 +1528,6 @@ def get_f1_calendar():
             pass
 
     import urllib.request
-    from datetime import datetime
 
     events = {}
     try:
@@ -1599,8 +1598,11 @@ def get_f1_calendar():
         }
 
     try:
-        with open(cache_file, "w", encoding="utf-8") as f:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = cache_file.with_suffix(".tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"_timestamp": datetime.now().timestamp(), "payload": events}, f, ensure_ascii=False)
+        os.replace(tmp, cache_file)
     except Exception:
         pass
 

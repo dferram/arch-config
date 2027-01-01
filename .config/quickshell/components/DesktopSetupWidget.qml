@@ -80,7 +80,7 @@ Rectangle {
     Component.onCompleted: refreshStatus()
 
     Timer {
-        interval: 2500
+        interval: 8000
         repeat: true
         running: root.isLive
         onTriggered: root.refreshStatus()

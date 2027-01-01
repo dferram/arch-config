@@ -144,7 +144,7 @@ Rectangle {
         }
     }
 
-    readonly property color accentCol: theme.blueLight != "" ? theme.blueLight : theme.blue
+    readonly property color accentCol: theme.blueLight !== "" ? theme.blueLight : theme.blue
     readonly property bool isRetro: root.widgetTheme === "retro"
 
     // Retro card: shared chrome with the stitched leather strip on top
@@ -550,13 +550,16 @@ Rectangle {
 
             // Large Category Logo Badge (iOS 6 Glossy Squircle in Retro)
             Item {
-                width: spotlightView.badgeSize
-                height: spotlightView.badgeSize
+                id: logoContainer
+                readonly property bool showLogoBadge: root.isRetro
+                readonly property int iconDrawSize: showLogoBadge ? Math.round(spotlightView.badgeSize * 0.66) : (spotlightView.longTitle ? 38 : 48)
+                width: showLogoBadge ? spotlightView.badgeSize : (spotlightIcon.isMarvel ? Math.round(iconDrawSize * 1.15) : iconDrawSize)
+                height: showLogoBadge ? spotlightView.badgeSize : ((spotlightIcon.isMarvel || spotlightIcon.isF1 || spotlightIcon.isCP) ? Math.round(iconDrawSize * 0.72) : iconDrawSize)
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: root.isRetro ? Math.round(width / 4) : width / 2
-                    visible: !(spotlightView.isFirstCP && !root.isLight)
+                    radius: Math.round(width / 4)
+                    visible: logoContainer.showLogoBadge
                     color: spotlightView.isFirstCP
                         ? "#dc2626"
                         : (root.isLight ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.07))
@@ -579,8 +582,9 @@ Rectangle {
                 }
 
                 ReminderCategoryIcon {
+                    id: spotlightIcon
                     anchors.centerIn: parent
-                    boxSize: (spotlightView.isFirstCP && !root.isLight) ? Math.round(spotlightView.badgeSize * 0.83) : Math.round(spotlightView.badgeSize * 0.66)
+                    boxSize: logoContainer.iconDrawSize
                     category: spotlightView.firstItem ? (spotlightView.firstItem.category || "") : ""
                     title: spotlightView.firstItem ? (spotlightView.firstItem.title || "") : ""
                     notes: spotlightView.firstItem ? (spotlightView.firstItem.notes || "") : ""
@@ -732,10 +736,10 @@ Rectangle {
 
         SkeletonBlock {
             skeleton: remSpotSkeleton
-            y: parent.height - 135
-            width: 60
-            height: 60
-            radius: 15
+            y: root.isRetro ? parent.height - 135 : parent.height - 123
+            width: root.isRetro ? 60 : 48
+            height: root.isRetro ? 60 : 48
+            radius: root.isRetro ? 15 : 10
         }
 
         SkeletonBlock {

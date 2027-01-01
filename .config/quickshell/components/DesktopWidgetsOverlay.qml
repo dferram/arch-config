@@ -73,7 +73,8 @@ PanelWindow {
         } catch (e) {}
         return false;
     }
-    readonly property bool shouldBeLive: enabled && !isOccludedByOpaque
+    property bool locked: false
+    readonly property bool shouldBeLive: enabled && !locked && !isOccludedByOpaque
 
     // Any MPRIS player currently playing Spider-Verse film content → countdown widget goes into hype mode
     readonly property bool spiderVerseMediaPlaying: {
@@ -124,6 +125,8 @@ PanelWindow {
     property string widgetTheme: "glass"
     // Global unified widget color mode: "dark" or "light" (applies to both Glass and Retro)
     property string widgetColorMode: "dark"
+    property var mediaService: null
+    property var telemetryService: null
 
     function setWidgetTheme(mode) {
         if (mode !== "glass" && mode !== "retro") return;
@@ -509,6 +512,7 @@ PanelWindow {
                     DesktopBatteryWidget {
                         anchors.fill: parent
                         isLive: itemBattery.isLive
+                        telemetryService: desktopWindow.telemetryService
                         widgetTheme: desktopWindow.widgetTheme
                         widgetColorMode: desktopWindow.widgetColorMode
                     }
@@ -584,6 +588,7 @@ PanelWindow {
                     DesktopMediaWidget {
                         anchors.fill: parent
                         isLive: itemMedia.isLive
+                        mediaService: desktopWindow.mediaService
                         widgetTheme: desktopWindow.widgetTheme
                         widgetColorMode: desktopWindow.widgetColorMode
                     }

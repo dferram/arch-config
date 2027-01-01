@@ -9,7 +9,7 @@ Item {
     property bool danger: false
     signal clicked()
 
-    implicitHeight: 32
+    implicitHeight: card.isRetro ? 32 : 30
     width: {
         const count = parent ? Math.max(1, parent.visibleChildren.length) : 1;
         return parent ? (parent.width - 8 * (count - 1)) / count : 0;
@@ -19,8 +19,10 @@ Item {
     Rectangle {
         visible: !button.card.isRetro
         anchors.fill: parent
-        radius: 9
-        color: Qt.rgba(1, 1, 1, area.containsMouse ? 0.14 : 0.08)
+        radius: 8
+        color: area.containsMouse ? Qt.rgba(1, 1, 1, 0.11) : button.card.subtleFill
+        border.width: 1
+        border.color: area.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : button.card.hairline
     }
 
     RetroMetalButton {

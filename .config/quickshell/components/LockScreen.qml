@@ -14,6 +14,7 @@ Scope {
 
     // WlSessionLock gives no change signal when it unlocks, so the state is kept here
     property bool engaged: false
+    property var mediaService: null
     function engage() {
         sessionLock.locked = true;
         engaged = sessionLock.locked;
@@ -67,6 +68,7 @@ Scope {
             LockSurface {
                 anchors.fill: parent
                 ctx: lockContext
+                mediaService: root.mediaService
                 screenName: (lockSurfaceWindow.screen && lockSurfaceWindow.screen.name) ? lockSurfaceWindow.screen.name : ""
             }
         }

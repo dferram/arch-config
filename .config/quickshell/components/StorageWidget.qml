@@ -12,6 +12,7 @@ Item {
     }
 
     required property var parentWindow
+    property var telemetryService: null
     property string activePopupId: ""
     signal togglePopup(string id)
 
@@ -31,10 +32,25 @@ Item {
     // Popup outro: keep the surface mapped ~450ms so the close anim plays
     readonly property bool popupOpen: root.activePopupId === "storage"
     property bool popupOutro: false
-    onPopupOpenChanged: if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
+    property bool _reportedPopupOpen: false
+    onPopupOpenChanged: {
+        if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
+        if (root.telemetryService && root.popupOpen !== root._reportedPopupOpen) {
+            root._reportedPopupOpen = root.popupOpen;
+            root.telemetryService.setPopupOpen("storage", root.popupOpen);
+        }
+    }
+    Component.onDestruction: {
+        if (root.telemetryService && root._reportedPopupOpen) {
+            root._reportedPopupOpen = false;
+            root.telemetryService.setPopupOpen("storage", false);
+        }
+    }
     Timer { id: outroTimer; interval: 450; onTriggered: root.popupOutro = false }
 
     readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+    readonly property bool barActive: (root.parentWindow && root.parentWindow.barActive !== undefined) ? root.parentWindow.barActive : true
+    onBarActiveChanged: if (barActive && !root.telemetryService) root.refreshStorage()
 
     PopupPalette {
         id: skin
@@ -45,20 +61,36 @@ Item {
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
 
-    // Reactive storage state
-    property var partitionsList: []
+    // Reactive storage state (delegated to shared telemetryService when wired)
+    property var _localPartitionsList: []
+    property real _localRootUsedGb: 0.0
+    property real _localRootTotalGb: 0.0
+    property real _localRootFreeGb: 0.0
+    property int _localRootPct: 0
+    property int _localDriveTempC: 0
+    property string _localDriveType: ""
+    property real _localTotalDiskGb: 0.0
+    property string _localFetchError: ""
+
+    readonly property var partitionsList: root.telemetryService ? root.telemetryService.partitionsList : root._localPartitionsList
     readonly property var mountedPartitions: partitionsList.filter(p => p.is_mounted)
     readonly property var unmountedPartitions: partitionsList.filter(p => !p.is_mounted)
-    property real rootUsedGb: 0.0
-    property real rootTotalGb: 0.0
-    property real rootFreeGb: 0.0
-    property int rootPct: 0
+    readonly property real rootUsedGb: root.telemetryService ? root.telemetryService.rootUsedGb : root._localRootUsedGb
+    readonly property real rootTotalGb: root.telemetryService ? root.telemetryService.rootTotalGb : root._localRootTotalGb
+    readonly property real rootFreeGb: root.telemetryService ? root.telemetryService.rootFreeGb : root._localRootFreeGb
+    readonly property int rootPct: root.telemetryService ? root.telemetryService.rootPct : root._localRootPct
     readonly property bool alert: root.rootPct >= 88
-    property int driveTempC: 0
-    property string fetchError: ""
+    readonly property int driveTempC: root.telemetryService ? root.telemetryService.driveTempC : root._localDriveTempC
+    readonly property string driveType: root.telemetryService ? root.telemetryService.driveType : root._localDriveType
+    readonly property real totalDiskGb: root.telemetryService ? root.telemetryService.totalDiskGb : root._localTotalDiskGb
+    readonly property string fetchError: root.telemetryService ? root.telemetryService.storageError : root._localFetchError
     property bool showUnmounted: false
 
     function refreshStorage() {
+        if (root.telemetryService) {
+            root.telemetryService.refreshStorage();
+            return;
+        }
         if (!diskProc.running) {
             diskProc.running = true;
         }
@@ -69,39 +101,42 @@ Item {
             refreshStorage();
         } else {
             root.hoverPinned = false;
+            root.showUnmounted = false;
         }
     }
 
-    // Fetch disk storage details
+    // Fetch disk storage details (fallback when telemetryService is not wired)
     Process {
         id: diskProc
         command: ["python3", Quickshell.shellPath("scripts/disk-partitions.py")]
-        running: true
+        running: !root.telemetryService
         stdout: StdioCollector {
             onStreamFinished: {
                 let txt = text.trim();
                 if (!txt) return;
                 try {
                     let d = JSON.parse(txt);
-                    root.fetchError = d.error || "";
-                    if (d.drive_temp_c !== undefined) root.driveTempC = d.drive_temp_c;
+                    root._localFetchError = d.error || "";
+                    if (d.drive_temp_c !== undefined) root._localDriveTempC = d.drive_temp_c;
+                    if (d.drive_type) root._localDriveType = d.drive_type;
+                    if (d.total_disk_gb !== undefined) root._localTotalDiskGb = d.total_disk_gb;
                     if (d.root) {
-                        root.rootUsedGb = d.root.used_gb || 0;
-                        root.rootTotalGb = d.root.total_gb || 0;
-                        root.rootFreeGb = d.root.free_gb || 0;
-                        root.rootPct = d.root.pct || 0;
+                        root._localRootUsedGb = d.root.used_gb || 0;
+                        root._localRootTotalGb = d.root.total_gb || 0;
+                        root._localRootFreeGb = d.root.free_gb || 0;
+                        root._localRootPct = d.root.pct || 0;
                     }
                     if (Array.isArray(d.partitions)) {
-                        root.partitionsList = d.partitions;
+                        root._localPartitionsList = d.partitions;
                     }
                 } catch (e) {
-                    root.fetchError = "Could not read disk telemetry.";
+                    root._localFetchError = "Could not read disk telemetry.";
                 }
             }
         }
         onExited: (exitCode) => {
-            if (exitCode !== 0 && root.fetchError === "") {
-                root.fetchError = "Storage monitor failed to run.";
+            if (exitCode !== 0 && root._localFetchError === "") {
+                root._localFetchError = "Storage monitor failed to run.";
             }
         }
     }
@@ -109,7 +144,7 @@ Item {
     // Refresh every 15 seconds
     Timer {
         interval: root.activePopupId === "storage" ? 10000 : 60000
-        running: true
+        running: !root.telemetryService && root.barActive
         repeat: true
         onTriggered: root.refreshStorage()
     }
@@ -222,16 +257,30 @@ Item {
                 PopupHeader {
                     width: parent.width
                     card: skin
-                    icon: root.iconUri("#ffffff")
+                    icon: root.isRetro ? root.iconUri("#ffffff") : root.iconUri(skin.accentLight)
                     tint: "#bf5af2"
                     title: "Storage"
                     navTitle: "Storage"
-                    subtitle: root.rootTotalGb > 0 ? Math.round(root.rootFreeGb) + " GB free of " + Math.round(root.rootTotalGb) + " GB" : "Reading disks…"
+                    subtitle: root.isRetro
+                        ? (root.rootTotalGb > 0 ? Math.round(root.rootFreeGb) + " GB free of " + Math.round(root.rootTotalGb) + " GB" : "Reading disks…")
+                        : (root.driveType !== ""
+                            ? root.driveType + (root.totalDiskGb > 0 ? " · " + Math.round(root.totalDiskGb) + " GB" : "")
+                            : (root.rootTotalGb > 0 ? Math.round(root.rootFreeGb) + " GB free of " + Math.round(root.rootTotalGb) + " GB" : "Reading disks…"))
+
+                    Text {
+                        visible: !root.isRetro && root.rootTotalGb > 0
+                        text: root.rootPct + "%"
+                        color: root.rootPct >= 88 ? skin.danger : skin.ink
+                        font.family: skin.fontFamily
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                        font.features: { "tnum": 1 }
+                    }
                 }
 
                 Item {
                     id: usage
-                    readonly property color tint: root.rootPct >= 88 ? skin.danger : "#bf5af2"
+                    readonly property color tint: root.rootPct >= 88 ? skin.danger : skin.accentLight
                     width: parent.width
                     height: usageColumn.implicitHeight
 
@@ -240,22 +289,42 @@ Item {
                         width: parent.width
                         spacing: 6
 
+                        Item {
+                            width: parent.width
+                            height: rootLabel.implicitHeight
+
+                            Text {
+                                id: rootLabel
+                                text: "Root (/)"
+                                color: skin.inkMuted
+                                font.family: skin.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                            }
+                            Text {
+                                visible: root.rootTotalGb > 0
+                                anchors.right: parent.right
+                                text: Math.round(root.rootUsedGb) + " / " + Math.round(root.rootTotalGb) + " GB"
+                                color: skin.ink
+                                font.family: skin.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                font.features: { "tnum": 1 }
+                            }
+                        }
+
                         Rectangle {
                             visible: !root.isRetro
                             width: parent.width
-                            height: 14
-                            radius: 7
+                            height: 6
+                            radius: 3
                             color: skin.track
 
                             Rectangle {
-                                width: Math.max(14, parent.width * Math.min(100, root.rootPct) / 100)
+                                width: Math.max(6, parent.width * Math.min(100, root.rootPct) / 100)
                                 height: parent.height
-                                radius: 7
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: Qt.darker(usage.tint, 1.25) }
-                                    GradientStop { position: 1.0; color: Qt.lighter(usage.tint, 1.15) }
-                                }
+                                radius: 3
+                                color: usage.tint
                                 Behavior on width { enabled: root.popupOpen; NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
                             }
                         }
@@ -269,26 +338,6 @@ Item {
                             value: root.rootPct
                             tint: usage.tint
                         }
-
-                        Item {
-                            width: parent.width
-                            height: usedText.implicitHeight
-
-                            Text {
-                                id: usedText
-                                text: Math.round(root.rootUsedGb) + " GB used"
-                                color: skin.inkMuted
-                                font.family: skin.fontFamily
-                                font.pixelSize: 11
-                            }
-                            Text {
-                                anchors.right: parent.right
-                                text: root.rootPct + "%"
-                                color: skin.inkMuted
-                                font.family: skin.fontFamily
-                                font.pixelSize: 11
-                            }
-                        }
                     }
 
                     MouseArea {
@@ -298,6 +347,30 @@ Item {
                             root.togglePopup("");
                             Quickshell.execDetached(["dolphin", "/"]);
                         }
+                    }
+                }
+
+                Row {
+                    visible: root.fetchError === "" && root.rootTotalGb > 0
+                    width: parent.width
+                    spacing: 8
+
+                    PopupStat {
+                        card: skin
+                        value: Math.round(root.rootFreeGb) + " GB"
+                        label: "Free"
+                    }
+                    PopupStat {
+                        card: skin
+                        value: Math.round(root.rootUsedGb) + " GB"
+                        label: "Used"
+                    }
+                    PopupStat {
+                        visible: root.driveTempC > 0
+                        card: skin
+                        value: root.driveTempC + "°"
+                        label: "Temp"
+                        danger: root.driveTempC >= 65
                     }
                 }
 
@@ -314,13 +387,14 @@ Item {
                 PopupGroup {
                     id: volumes
                     readonly property var others: root.mountedPartitions.filter(p => p.mount !== "/")
-                    visible: root.fetchError === "" && (others.length > 0 || root.driveTempC > 0 || root.unmountedPartitions.length > 0)
+                    visible: root.fetchError === "" && others.length > 0
                     width: parent.width
                     card: skin
+                    title: "Volumes"
 
                     Flickable {
-                        visible: volumes.others.length > 0
-                        width: parent.width
+                        x: root.isRetro ? 0 : -7
+                        width: parent.width + (root.isRetro ? 0 : 14)
                         height: Math.min(contentHeight, 5 * 30)
                         contentHeight: mountedList.implicitHeight
                         clip: true
@@ -328,7 +402,8 @@ Item {
 
                         Column {
                             id: mountedList
-                            width: parent.width
+                            x: root.isRetro ? 0 : 7
+                            width: parent.width - (root.isRetro ? 0 : 14)
 
                             Repeater {
                                 model: volumes.others.length
@@ -340,7 +415,7 @@ Item {
                                     card: skin
                                     glyph: "󰋊"
                                     label: volume.label
-                                    value: volume.free_gb + " GB free"
+                                    value: volume.pct + "% · " + Math.round(volume.free_gb) + " GB free"
                                     danger: volume.pct >= 88
                                     clickable: true
                                     onClicked: {
@@ -351,26 +426,50 @@ Item {
                             }
                         }
                     }
+                }
+
+                PopupGroup {
+                    visible: root.fetchError === "" && root.unmountedPartitions.length > 0
+                    width: parent.width
+                    card: skin
 
                     PopupRow {
-                        visible: root.driveTempC > 0
                         width: parent.width
                         card: skin
-                        glyph: "󰔏"
-                        label: "Temperature"
-                        value: root.driveTempC + "°"
-                        danger: root.driveTempC >= 65
-                    }
-
-                    PopupRow {
-                        visible: root.unmountedPartitions.length > 0
-                        width: parent.width
-                        card: skin
+                        divided: false
                         glyph: "󰇪"
-                        label: "Not mounted"
-                        value: root.unmountedPartitions.length
+                        label: "Unmounted"
+                        value: String(root.unmountedPartitions.length)
+                        muted: true
                         clickable: true
+                        trailing: unmountedChevronComp
                         onClicked: root.showUnmounted = !root.showUnmounted
+
+                        Component {
+                            id: unmountedChevronComp
+
+                            Item {
+                                width: 16
+                                height: 16
+
+                                Image {
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 10
+                                    height: 10
+                                    sourceSize.width: 20
+                                    sourceSize.height: 20
+                                    smooth: true
+                                    rotation: root.showUnmounted ? 180 : 0
+                                    Behavior on rotation { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                    source: "data:image/svg+xml;utf8," +
+                                            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='" +
+                                            theme.urlColor(skin.inkMuted) +
+                                            "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>" +
+                                            "<polyline points='6 9 12 15 18 9'/></svg>"
+                                }
+                            }
+                        }
                     }
 
                     Repeater {
@@ -381,9 +480,10 @@ Item {
                             readonly property var partition: root.unmountedPartitions[index] ?? ({ label: "", total_gb: 0 })
                             width: parent.width
                             card: skin
-                            glyph: " "
+                            divided: true
                             label: partition.label
                             value: partition.total_gb + " GB"
+                            muted: true
                         }
                     }
                 }

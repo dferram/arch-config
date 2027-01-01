@@ -4,11 +4,14 @@ hypr-capslock:
 Zero-CPU kernel sysfs monitor for CapsLock state changes,
 triggering synchronized OSD notifications on toggle.
 """
+import fcntl
 import glob
 import os
 import select
 import subprocess
+import sys
 import time
+from pathlib import Path
 
 def notify_caps(is_on):
     title = "Caps Lock On" if is_on else "Caps Lock Off"
@@ -27,6 +30,14 @@ def notify_caps(is_on):
         pass
 
 def main():
+    state_dir = Path.home() / ".local" / "state"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    _lock_fp = open(state_dir / "hypr-capslock.lock", "w")
+    try:
+        fcntl.flock(_lock_fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit(0)
+
     leds = glob.glob("/sys/class/leds/*capslock/brightness")
     if not leds:
         return
@@ -51,7 +62,7 @@ def main():
 
     while True:
         try:
-            events = poller.poll(5000)
+            events = poller.poll()
             for fileno, event in events:
                 if fileno in fds:
                     f, path = fds[fileno]

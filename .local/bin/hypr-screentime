@@ -244,7 +244,7 @@ def format_duration(seconds: int) -> str:
     return f"{hours}h {rem_min:02d}m"
 
 
-def generate_stats_snapshot(conn, current_class="", current_title="", current_cat="Otras aplicaciones", current_elapsed=0):
+def generate_stats_snapshot(conn, current_class="", current_title="", current_cat="Otras aplicaciones", current_elapsed=0, active_players=None):
     today_str = date.today().isoformat()
     c = conn.cursor()
 
@@ -363,7 +363,8 @@ def generate_stats_snapshot(conn, current_class="", current_title="", current_ca
             "formatted": format_duration(dur)
         })
 
-    active_players = get_active_media_players()
+    if active_players is None:
+        active_players = get_active_media_players()
     current_media = active_players[0] if active_players else None
 
     # Work vs leisure calculation
@@ -409,7 +410,9 @@ def generate_stats_snapshot(conn, current_class="", current_title="", current_ca
 
 
 def run_daemon():
-    _lock_fp = open(os.path.expanduser("~/.local/state/hypr-screentime.lock"), "w")
+    state_dir = HOME / ".local" / "state"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    _lock_fp = open(state_dir / "hypr-screentime.lock", "w")
     try:
         fcntl.flock(_lock_fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
@@ -433,15 +436,30 @@ def run_daemon():
     cur_class, cur_title = get_hypr_active_window()
     cur_title = normalize_title(cur_title)
     cur_cat, _ = classify(cur_class, cur_title, rules)
-    last_switch_time = int(time.time())
-    last_stats_update = 0
-    last_media_tick = int(time.time())
+    now = int(time.time())
+    last_switch_time = now
+    last_stats_update = now
+    last_media_tick = now
+    last_media_check = now
+    last_lock_check = 0
+    active_players = get_active_media_players()
+    screen_locked = False
 
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    s.connect(sock_path)
-    s.setblocking(False)
+    def connect_hypr_socket(old_sock=None):
+        if old_sock is not None:
+            try:
+                old_sock.close()
+            except Exception:
+                pass
+            time.sleep(2)
+        ns = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        ns.connect(sock_path)
+        ns.setblocking(False)
+        return ns
 
-    generate_stats_snapshot(conn, cur_class, cur_title, cur_cat, 0)
+    s = connect_hypr_socket()
+
+    generate_stats_snapshot(conn, cur_class, cur_title, cur_cat, 0, active_players=active_players)
     buffer = ""
 
     while True:
@@ -449,26 +467,43 @@ def run_daemon():
             r, _, _ = select.select([s], [], [], 5.0)
             now = int(time.time())
 
-            # Track background media playback
-            active_players = get_active_media_players()
-            if active_players:
-                p = active_players[0]
-                media_elapsed = now - last_media_tick
-                if media_elapsed >= 4:
-                    today_str = date.today().isoformat()
-                    c = conn.cursor()
-                    c.execute("""
-                        INSERT INTO background_media (start_time, end_time, duration, player, title, artist, date)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """, (last_media_tick, now, media_elapsed, p["player"], p["title"], p["artist"], today_str))
-                    conn.commit()
+            # Track background media playback (rate-limited to at most once every 5s)
+            if now - last_media_check >= 5:
+                active_players = get_active_media_players()
+                last_media_check = now
+                if active_players:
+                    p = active_players[0]
+                    media_elapsed = now - last_media_tick
+                    if media_elapsed >= 4:
+                        today_str = date.today().isoformat()
+                        c = conn.cursor()
+                        c.execute("""
+                            INSERT INTO background_media (start_time, end_time, duration, player, title, artist, date)
+                            VALUES (?, ?, ?, ?, ?, ?, ?)
+                        """, (last_media_tick, now, media_elapsed, p["player"], p["title"], p["artist"], today_str))
+                        conn.commit()
+                        last_media_tick = now
+                else:
                     last_media_tick = now
-            else:
-                last_media_tick = now
 
-            if is_screen_locked():
+            if now - last_lock_check >= 5:
+                screen_locked = is_screen_locked()
+                last_lock_check = now
+
+            if screen_locked:
+                if r:
+                    try:
+                        while True:
+                            chunk = s.recv(4096)
+                            if not chunk:
+                                s = connect_hypr_socket(s)
+                                break
+                    except BlockingIOError:
+                        pass
+                    except Exception:
+                        pass
+                buffer = ""
                 last_switch_time = now
-                time.sleep(1)
                 continue
 
             event_occurred = False
@@ -479,10 +514,8 @@ def run_daemon():
                 try:
                     chunk = s.recv(4096).decode("utf-8", errors="ignore")
                     if not chunk:
-                        time.sleep(2)
-                        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-                        s.connect(sock_path)
-                        s.setblocking(False)
+                        s = connect_hypr_socket(s)
+                        buffer = ""
                         continue
                     buffer += chunk
                 except Exception:
@@ -521,7 +554,7 @@ def run_daemon():
                 cur_title = new_title
                 cur_cat, _ = classify(cur_class, cur_title, rules)
                 last_switch_time = now
-                generate_stats_snapshot(conn, cur_class, cur_title, cur_cat, 0)
+                generate_stats_snapshot(conn, cur_class, cur_title, cur_cat, 0, active_players=active_players)
                 last_stats_update = now
 
             elif elapsed >= 60:
@@ -534,11 +567,11 @@ def run_daemon():
                     """, (last_switch_time, now, elapsed, cur_class, cur_title, cur_cat, today_str))
                     conn.commit()
                 last_switch_time = now
-                generate_stats_snapshot(conn, cur_class, cur_title, cur_cat, 0)
+                generate_stats_snapshot(conn, cur_class, cur_title, cur_cat, 0, active_players=active_players)
                 last_stats_update = now
 
-            elif now - last_stats_update >= 5:
-                generate_stats_snapshot(conn, cur_class, cur_title, cur_cat, elapsed)
+            elif now - last_stats_update >= 30:
+                generate_stats_snapshot(conn, cur_class, cur_title, cur_cat, elapsed, active_players=active_players)
                 last_stats_update = now
 
         except KeyboardInterrupt:

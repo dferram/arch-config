@@ -62,7 +62,7 @@ Rectangle {
     function iconFor(agent) {
         if (!agent) return "";
         if (agent.name === "Devin") return Paths.icons + "devin-desktop.png";
-        if (agent.icon) return "file://" + Quickshell.env("HOME") + "/.local/share/icons/" + (agent.icon === "claude.png" ? Season.claudeIcon : agent.icon);
+        if (agent.icon) return Paths.icons + (agent.icon === "claude.png" ? Season.claudeIcon : agent.icon);
         return "";
     }
 

@@ -12,6 +12,7 @@ Item {
     }
 
     required property var parentWindow
+    property var telemetryService: null
     property string activePopupId: ""
     signal togglePopup(string id)
 
@@ -31,10 +32,25 @@ Item {
     // Popup outro: keep the surface mapped ~450ms so the close anim plays
     readonly property bool popupOpen: root.activePopupId === "bluetooth"
     property bool popupOutro: false
-    onPopupOpenChanged: if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
+    property bool _reportedPopupOpen: false
+    onPopupOpenChanged: {
+        if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
+        if (root.telemetryService && root.popupOpen !== root._reportedPopupOpen) {
+            root._reportedPopupOpen = root.popupOpen;
+            root.telemetryService.setPopupOpen("bluetooth", root.popupOpen);
+        }
+    }
+    Component.onDestruction: {
+        if (root.telemetryService && root._reportedPopupOpen) {
+            root._reportedPopupOpen = false;
+            root.telemetryService.setPopupOpen("bluetooth", false);
+        }
+    }
     Timer { id: outroTimer; interval: 450; onTriggered: root.popupOutro = false }
 
     readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+    readonly property bool barActive: (root.parentWindow && root.parentWindow.barActive !== undefined) ? root.parentWindow.barActive : true
+    onBarActiveChanged: if (barActive && !root.telemetryService) root.refreshStatus()
 
     PopupPalette {
         id: skin
@@ -46,22 +62,46 @@ Item {
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
 
-    readonly property string btScript: Quickshell.env("HOME") + "/.local/bin/hypr-bluetooth"
+    readonly property string btScript: Paths.bin + "hypr-bluetooth"
 
-    // Telemetry state from hypr-bluetooth status-json
-    property bool isPowered: false
-    property bool isConnected: false
-    property string connectedName: ""
-    property string connectedMac: ""
-    property int connectedBattery: -1
-    property int connectedCount: 0
-    property var pairedDevices: []
+    // Telemetry state from hypr-bluetooth status-json (delegated to telemetryService when wired)
+    property bool _localIsPowered: false
+    property bool _localIsConnected: false
+    property string _localConnectedName: ""
+    property string _localConnectedMac: ""
+    property int _localConnectedBattery: -1
+    property int _localConnectedCount: 0
+    property var _localPairedDevices: []
+    property string _localStatusError: ""
+
+    readonly property bool isPowered: root.telemetryService ? root.telemetryService.btPowered : root._localIsPowered
+    readonly property bool isConnected: root.telemetryService ? root.telemetryService.btConnected : root._localIsConnected
+    readonly property string connectedName: root.telemetryService ? root.telemetryService.btConnectedName : root._localConnectedName
+    readonly property string connectedMac: root.telemetryService ? root.telemetryService.btConnectedMac : root._localConnectedMac
+    readonly property int connectedBattery: root.telemetryService ? root.telemetryService.btConnectedBattery : root._localConnectedBattery
+    readonly property int connectedCount: root.telemetryService ? root.telemetryService.btConnectedCount : root._localConnectedCount
+    readonly property var pairedDevices: root.telemetryService ? root.telemetryService.btPairedDevices : root._localPairedDevices
     property var nearbyDevices: []
     property bool hasScanned: false
-    readonly property var visibleDevices: pairedDevices.concat(nearbyDevices.filter(d => !pairedDevices.some(p => p.mac === d.mac)))
+    readonly property var connectedDevices: pairedDevices.filter(d => d.connected)
+    readonly property var savedDevices: pairedDevices.filter(d => !d.connected)
+    readonly property var discoveredDevices: nearbyDevices.filter(d => !pairedDevices.some(p => p.mac === d.mac))
+    readonly property var visibleDevices: pairedDevices.concat(discoveredDevices)
+
+    onIsPoweredChanged: {
+        if (!root.isPowered) {
+            root.nearbyDevices = [];
+            root.hasScanned = false;
+        }
+    }
+    onPairedDevicesChanged: {
+        if (root.expandedMac !== "" && !root.visibleDevices.some(d => d.mac === root.expandedMac)) {
+            root.expandedMac = "";
+        }
+    }
 
     // Action & error state
-    property string statusError: ""
+    readonly property string statusError: root.telemetryService ? root.telemetryService.btStatusError : root._localStatusError
     property string actionError: ""
     property string pendingAction: ""
     property bool isConnecting: false
@@ -89,6 +129,10 @@ Item {
     }
 
     function refreshStatus() {
+        if (root.telemetryService) {
+            root.telemetryService.refreshBluetooth();
+            return;
+        }
         if (!btProc.running) {
             btProc.running = true;
         }
@@ -154,42 +198,42 @@ Item {
                dot + "</svg>";
     }
 
-    // Status fetcher
+    // Status fetcher (fallback when telemetryService is not wired)
     Process {
         id: btProc
         command: [root.btScript, "status-json"]
-        running: true
+        running: !root.telemetryService
         stdout: StdioCollector {
             onStreamFinished: {
                 let out = text.trim();
                 if (!out) return;
                 try {
                     let data = JSON.parse(out);
-                    root.isPowered = !!data.powered;
-                    root.isConnected = !!data.connected;
-                    root.connectedName = data.connected_name || "";
-                    root.connectedMac = data.connected_mac || "";
-                    root.connectedCount = data.connected_count || 0;
-                    root.statusError = data.error || "";
-                    root.pairedDevices = (data.devices || []).sort((a, b) => Number(b.connected) - Number(a.connected) || a.name.localeCompare(b.name));
+                    root._localIsPowered = !!data.powered;
+                    root._localIsConnected = !!data.connected;
+                    root._localConnectedName = data.connected_name || "";
+                    root._localConnectedMac = data.connected_mac || "";
+                    root._localConnectedCount = data.connected_count || 0;
+                    root._localStatusError = data.error || "";
+                    root._localPairedDevices = (data.devices || []).sort((a, b) => Number(b.connected) - Number(a.connected) || a.name.localeCompare(b.name));
                     if (root.expandedMac !== "" && !root.visibleDevices.some(d => d.mac === root.expandedMac)) root.expandedMac = "";
 
-                    root.connectedBattery = -1;
-                    if (root.isConnected) {
-                        for (let d of root.pairedDevices) {
-                            if (d.connected && (d.mac === root.connectedMac || d.name === root.connectedName)) {
-                                root.connectedMac = d.mac;
-                                if (d.battery >= 0) root.connectedBattery = d.battery;
+                    root._localConnectedBattery = -1;
+                    if (root._localIsConnected) {
+                        for (let d of root._localPairedDevices) {
+                            if (d.connected && (d.mac === root._localConnectedMac || d.name === root._localConnectedName)) {
+                                root._localConnectedMac = d.mac;
+                                if (d.battery >= 0) root._localConnectedBattery = d.battery;
                                 break;
                             }
                         }
                     }
-                    if (!root.isPowered) {
+                    if (!root._localIsPowered) {
                         root.nearbyDevices = [];
                         root.hasScanned = false;
                     }
                 } catch (e) {
-                    root.statusError = "Could not parse Bluetooth status.";
+                    root._localStatusError = "Could not parse Bluetooth status.";
                 }
             }
         }
@@ -198,7 +242,7 @@ Item {
     // Refresh periodically
     Timer {
         interval: root.activePopupId === "bluetooth" ? 5000 : 15000
-        running: true
+        running: !root.telemetryService && root.barActive
         repeat: true
         onTriggered: root.refreshStatus()
     }
@@ -440,16 +484,16 @@ Item {
                 PopupHeader {
                     width: parent.width
                     card: skin
-                    icon: root.iconUri("#ffffff")
+                    icon: root.isRetro ? root.iconUri("#ffffff") : root.iconUri(root.isPowered ? skin.accentLight : skin.inkMuted)
                     tint: root.isPowered ? "#0a84ff" : "#6b7280"
-                    title: root.isConnected && root.connectedName !== "" ? root.connectedName : "Bluetooth"
+                    title: "Bluetooth"
                     navTitle: "Bluetooth"
                     subtitle: toggleProc.running ? "Updating…"
                               : root.isConnecting ? (root.pendingAction === "pair" ? "Pairing " : root.pendingAction === "disconnect" ? "Disconnecting " : root.pendingAction === "remove" ? "Removing " : "Connecting to ") + root.connectingName + "…"
                               : root.isScanning ? "Scanning…"
                               : !root.isPowered ? "Off"
-                              : root.isConnected ? "Connected" + (root.connectedBattery >= 0 ? ", " + root.connectedBattery + "%" : "")
-                              : "Not connected"
+                              : root.isConnected ? (root.connectedCount > 1 ? root.connectedCount + " devices connected" : "Connected")
+                              : "Ready"
 
                     RetroSwitch {
                         visible: root.isRetro
@@ -460,7 +504,7 @@ Item {
                     PopupSwitch {
                         visible: !root.isRetro
                         card: skin
-                        tint: "#0a84ff"
+                        tint: skin.accent
                         checked: root.isPowered
                         busy: root.busy
                         onToggled: root.startToggle()
@@ -486,31 +530,215 @@ Item {
                 }
 
                 PopupGroup {
-                    visible: root.isPowered && root.visibleDevices.length > 0
+                    visible: root.isPowered && root.connectedDevices.length > 0
                     width: parent.width
                     card: skin
-                    title: "Devices"
+                    framed: true
+                    title: "Connected"
+
+                    Repeater {
+                        model: root.connectedDevices.length
+
+                        delegate: Column {
+                            id: connDev
+                            required property int index
+                            readonly property var dev: root.connectedDevices[index] ?? ({ mac: "", name: "", type: "", battery: -1 })
+                            readonly property bool expanded: root.expandedMac === dev.mac
+                            readonly property color battTint: dev.battery <= 15 ? skin.danger : (dev.battery <= 30 ? theme.peach : skin.accentLight)
+                            width: parent.width
+
+                            Rectangle {
+                                visible: connDev.index > 0
+                                width: parent.width
+                                height: 1
+                                color: skin.divider
+                            }
+
+                            Column {
+                                width: parent.width
+                                topPadding: 8
+                                bottomPadding: 8
+                                spacing: 6
+
+                                Item {
+                                    width: parent.width
+                                    height: 22
+
+                                    Item {
+                                        anchors.left: parent.left
+                                        anchors.right: connRight.left
+                                        anchors.rightMargin: 8
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+
+                                        Text {
+                                            id: connIcon
+                                            anchors.left: parent.left
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 22
+                                            text: root.deviceIcon(connDev.dev.type)
+                                            color: root.isRetro ? skin.accent : skin.accentLight
+                                            font.family: "GeistMono Nerd Font Propo"
+                                            font.pixelSize: 15
+                                        }
+
+                                        Text {
+                                            anchors.left: connIcon.right
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: connDev.dev.name
+                                            color: skin.ink
+                                            elide: Text.ElideRight
+                                            font.family: skin.fontFamily
+                                            font.pixelSize: 12
+                                            font.weight: Font.DemiBold
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.expandedMac = connDev.expanded ? "" : connDev.dev.mac
+                                        }
+                                    }
+
+                                    Row {
+                                        id: connRight
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 8
+
+                                        Text {
+                                            visible: connDev.dev.battery >= 0
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: connDev.dev.battery + "%"
+                                            color: connDev.dev.battery <= 30 ? connDev.battTint : skin.ink
+                                            font.family: skin.fontFamily
+                                            font.pixelSize: 12
+                                            font.weight: Font.DemiBold
+                                            font.features: { "tnum": 1 }
+                                        }
+
+                                        Rectangle {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 20
+                                            height: 20
+                                            radius: 6
+                                            color: discArea.containsMouse ? (theme.isLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.12)) : "transparent"
+
+                                            Image {
+                                                anchors.centerIn: parent
+                                                width: 10
+                                                height: 10
+                                                sourceSize.width: 20
+                                                sourceSize.height: 20
+                                                smooth: true
+                                                source: "data:image/svg+xml;utf8," +
+                                                        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='" +
+                                                        theme.urlColor(discArea.containsMouse ? skin.danger : skin.inkMuted) +
+                                                        "' stroke-width='2.2' stroke-linecap='round'>" +
+                                                        "<line x1='5' y1='5' x2='19' y2='19'/><line x1='19' y1='5' x2='5' y2='19'/></svg>"
+                                            }
+
+                                            MouseArea {
+                                                id: discArea
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                enabled: !root.busy
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.startDeviceAction("disconnect", connDev.dev.mac, connDev.dev.name)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    visible: connDev.dev.battery >= 0
+                                    width: parent.width
+                                    height: 4
+                                    radius: 2
+                                    color: skin.track
+
+                                    Rectangle {
+                                        width: Math.max(4, parent.width * Math.min(100, connDev.dev.battery) / 100)
+                                        height: parent.height
+                                        radius: 2
+                                        color: connDev.battTint
+                                    }
+                                }
+
+                                Item {
+                                    visible: connDev.expanded
+                                    width: parent.width
+                                    height: 20
+
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.right: connForget.left
+                                        anchors.rightMargin: 8
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.copiedMac === connDev.dev.mac ? "Copied" : connDev.dev.mac
+                                        color: skin.inkMuted
+                                        elide: Text.ElideRight
+                                        font.family: skin.fontFamily
+                                        font.pixelSize: 11
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                Quickshell.execDetached(["wl-copy", "--", connDev.dev.mac]);
+                                                root.copiedMac = connDev.dev.mac;
+                                                copyFeedbackTimer.restart();
+                                            }
+                                        }
+                                    }
+
+                                    PopupLink {
+                                        id: connForget
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        card: skin
+                                        danger: true
+                                        text: "Forget"
+                                        enabled: !root.busy
+                                        onClicked: {
+                                            root.expandedMac = "";
+                                            root.startDeviceAction("remove", connDev.dev.mac, connDev.dev.name);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                PopupGroup {
+                    visible: root.isPowered && root.savedDevices.length > 0
+                    width: parent.width
+                    card: skin
+                    title: "Paired"
 
                     Flickable {
-                        width: parent.width
-                        // The open device gets its own room on top of the five rows
-                        height: Math.min(contentHeight, 5 * 30 + (root.expandedMac !== "" ? 40 : 0))
+                        x: root.isRetro ? 0 : -7
+                        width: parent.width + (root.isRetro ? 0 : 14)
+                        height: Math.min(contentHeight, 5 * 30 + (root.savedDevices.some(d => d.mac === root.expandedMac) ? 22 : 0))
                         contentHeight: deviceList.implicitHeight
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
 
                         Column {
                             id: deviceList
-                            width: parent.width
+                            x: root.isRetro ? 0 : 7
+                            width: parent.width - (root.isRetro ? 0 : 14)
 
                             Repeater {
                                 // A count, so a poll updates the rows instead of rebuilding them
-                                model: root.visibleDevices.length
+                                model: root.savedDevices.length
 
                                 delegate: Column {
                                     id: device
                                     required property int index
-                                    readonly property var info: root.visibleDevices[index] ?? ({ mac: "", name: "", type: "", battery: -1 })
+                                    readonly property var info: root.savedDevices[index] ?? ({ mac: "", name: "", type: "", battery: -1 })
                                     readonly property bool pending: root.isConnecting && root.connectingMac === info.mac
                                     readonly property bool expanded: root.expandedMac === info.mac
                                     width: deviceList.width
@@ -521,51 +749,69 @@ Item {
                                         divided: device.index > 0
                                         glyph: root.deviceIcon(device.info.type)
                                         label: device.info.name
-                                        value: device.pending
-                                               ? (root.pendingAction === "pair" ? "Pairing…" : root.pendingAction === "disconnect" ? "Disconnecting…" : root.pendingAction === "remove" ? "Removing…" : "Connecting…")
-                                               : device.info.connected
-                                               ? (device.info.battery >= 0 ? device.info.battery + "%" : "Connected")
-                                               : device.info.discovered ? "New" : ""
-                                        muted: !device.pending && !device.info.connected
-                                        clickable: true
-                                        onClicked: root.expandedMac = device.expanded ? "" : device.info.mac
-                                    }
+                                        value: device.pending ? (root.pendingAction === "remove" ? "Removing…" : "Connecting…") : ""
+                                        muted: !device.pending
+                                        clickable: !root.busy
+                                        trailing: devMoreComp
+                                        onClicked: root.startDeviceAction("connect", device.info.mac, device.info.name)
 
-                                    Column {
-                                        visible: device.expanded
-                                        width: parent.width
+                                        Component {
+                                            id: devMoreComp
 
-                                        Row {
-                                            x: 24
-                                            spacing: 16
+                                            Item {
+                                                width: 22
+                                                height: 22
 
-                                            PopupLink {
-                                                card: skin
-                                                text: device.info.discovered ? "Pair" : (device.info.connected ? "Disconnect" : "Connect")
-                                                enabled: !root.busy
-                                                onClicked: {
-                                                    let act = device.info.discovered ? "pair" : (device.info.connected ? "disconnect" : "connect");
-                                                    root.startDeviceAction(act, device.info.mac, device.info.name);
-                                                }
-                                            }
-                                            PopupLink {
-                                                visible: !device.info.discovered
-                                                card: skin
-                                                danger: true
-                                                text: "Forget"
-                                                enabled: !root.busy
-                                                onClicked: {
-                                                    root.expandedMac = "";
-                                                    root.startDeviceAction("remove", device.info.mac, device.info.name);
+                                                Rectangle {
+                                                    anchors.right: parent.right
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: 18
+                                                    height: 18
+                                                    radius: 5
+                                                    color: moreArea.containsMouse ? (theme.isLight ? Qt.rgba(0, 0, 0, 0.07) : Qt.rgba(1, 1, 1, 0.10)) : "transparent"
+
+                                                    Image {
+                                                        anchors.centerIn: parent
+                                                        width: 10
+                                                        height: 10
+                                                        sourceSize.width: 20
+                                                        sourceSize.height: 20
+                                                        smooth: true
+                                                        rotation: device.expanded ? 180 : 0
+                                                        Behavior on rotation { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                                        source: "data:image/svg+xml;utf8," +
+                                                                "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='" +
+                                                                theme.urlColor(skin.inkMuted) +
+                                                                "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>" +
+                                                                "<polyline points='6 9 12 15 18 9'/></svg>"
+                                                    }
+
+                                                    MouseArea {
+                                                        id: moreArea
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root.expandedMac = device.expanded ? "" : device.info.mac
+                                                    }
                                                 }
                                             }
                                         }
+                                    }
+
+                                    Item {
+                                        visible: device.expanded
+                                        width: parent.width
+                                        height: 22
 
                                         Text {
-                                            x: 24
-                                            height: 18
+                                            anchors.left: parent.left
+                                            anchors.leftMargin: 22
+                                            anchors.right: pairedForget.left
+                                            anchors.rightMargin: 8
+                                            anchors.verticalCenter: parent.verticalCenter
                                             text: root.copiedMac === device.info.mac ? "Copied" : device.info.mac
                                             color: skin.inkMuted
+                                            elide: Text.ElideRight
                                             font.family: skin.fontFamily
                                             font.pixelSize: 11
 
@@ -579,9 +825,50 @@ Item {
                                                 }
                                             }
                                         }
+
+                                        PopupLink {
+                                            id: pairedForget
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            card: skin
+                                            danger: true
+                                            text: "Forget"
+                                            enabled: !root.busy
+                                            onClicked: {
+                                                root.expandedMac = "";
+                                                root.startDeviceAction("remove", device.info.mac, device.info.name);
+                                            }
+                                        }
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+
+                PopupGroup {
+                    visible: root.isPowered && root.discoveredDevices.length > 0
+                    width: parent.width
+                    card: skin
+                    title: "Nearby"
+
+                    Repeater {
+                        model: root.discoveredDevices.length
+
+                        delegate: PopupRow {
+                            id: nearDev
+                            required property int index
+                            readonly property var info: root.discoveredDevices[index] ?? ({ mac: "", name: "", type: "" })
+                            readonly property bool pending: root.isConnecting && root.connectingMac === info.mac
+                            width: parent.width
+                            card: skin
+                            divided: nearDev.index > 0
+                            glyph: root.deviceIcon(nearDev.info.type)
+                            label: nearDev.info.name
+                            value: nearDev.pending ? "Pairing…" : "Pair"
+                            muted: !nearDev.pending
+                            clickable: !root.busy
+                            onClicked: root.startDeviceAction("pair", nearDev.info.mac, nearDev.info.name)
                         }
                     }
                 }
@@ -593,7 +880,7 @@ Item {
                           ? "Turn Bluetooth on to connect devices."
                           : root.isScanning
                           ? "Searching for nearby devices…"
-                          : (root.hasScanned ? "No new devices found." : "Put your device in pairing mode and scan.")
+                          : (root.hasScanned ? "No devices found." : "Put your device in pairing mode and scan.")
                     wrapMode: Text.WordWrap
                     color: skin.inkMuted
                     font.family: skin.fontFamily
@@ -601,7 +888,7 @@ Item {
                 }
 
                 Text {
-                    visible: root.isPowered && root.visibleDevices.length > 0 && root.hasScanned && !root.isScanning && root.nearbyDevices.filter(d => !root.pairedDevices.some(p => p.mac === d.mac)).length === 0
+                    visible: root.isPowered && root.visibleDevices.length > 0 && root.hasScanned && !root.isScanning && root.discoveredDevices.length === 0
                     width: parent.width
                     text: "No new devices found."
                     color: skin.inkMuted

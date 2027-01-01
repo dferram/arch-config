@@ -13,6 +13,7 @@ Item {
     }
 
     required property var parentWindow
+    property var telemetryService: null
     property string activePopupId: ""
     signal togglePopup(string id)
 
@@ -33,10 +34,26 @@ Item {
     // Popup outro: keep the surface mapped ~450ms so the close anim plays
     readonly property bool popupOpen: root.activePopupId === "battery"
     property bool popupOutro: false
-    onPopupOpenChanged: if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
+    property bool _reportedPopupOpen: false
+    onPopupOpenChanged: {
+        if (!popupOpen) { popupOutro = true; outroTimer.restart(); }
+        if (root.telemetryService && root.popupOpen !== root._reportedPopupOpen) {
+            root._reportedPopupOpen = root.popupOpen;
+            root.telemetryService.setPopupOpen("battery", root.popupOpen);
+        }
+        if (popupOpen) root.refreshBattery();
+    }
+    Component.onDestruction: {
+        if (root.telemetryService && root._reportedPopupOpen) {
+            root._reportedPopupOpen = false;
+            root.telemetryService.setPopupOpen("battery", false);
+        }
+    }
     Timer { id: outroTimer; interval: 450; onTriggered: root.popupOutro = false }
 
     readonly property bool isRetro: (root.parentWindow && root.parentWindow.isRetro) ? true : false
+    readonly property bool barActive: (root.parentWindow && root.parentWindow.barActive !== undefined) ? root.parentWindow.barActive : true
+    onBarActiveChanged: if (barActive && !root.telemetryService) root.refreshBattery()
 
     PopupPalette {
         id: skin
@@ -47,16 +64,33 @@ Item {
     implicitHeight: pill.implicitHeight
     implicitWidth: pill.implicitWidth
 
-    // Internal reactive states
-    property int fallbackPercent: 100
-    property string fallbackStatus: "Discharging"
-    property int cycleCount: 0
-    property real powerNow: 0.0
-    property real healthPct: 0.0
-    property string thresholds: ""
-    property string calcTimeStr: ""
+    // Internal reactive states (delegated to telemetryService when wired)
+    property int _localFallbackPercent: 100
+    property string _localFallbackStatus: "Discharging"
+    property int _localCycleCount: 0
+    property real _localPowerNow: 0.0
+    property real _localHealthPct: 0.0
+    property string _localThresholds: ""
+    property string _localCalcTimeStr: ""
+    property string _localCurrentProfile: "balanced"
+
+    readonly property int fallbackPercent: root.telemetryService ? root.telemetryService.batCapacity : root._localFallbackPercent
+    readonly property string fallbackStatus: root.telemetryService ? root.telemetryService.batStatus : root._localFallbackStatus
+    readonly property int cycleCount: root.telemetryService ? root.telemetryService.batCycleCount : root._localCycleCount
+    readonly property real powerNow: root.telemetryService ? root.telemetryService.batPowerNow : root._localPowerNow
+    readonly property real healthPct: root.telemetryService ? root.telemetryService.batHealthPct : root._localHealthPct
+    readonly property string thresholds: root.telemetryService ? root.telemetryService.batThresholds : root._localThresholds
+    readonly property string calcTimeStr: root.telemetryService ? root.telemetryService.batTimeStr : root._localCalcTimeStr
     property bool showPercentageInBar: false
-    property string currentProfile: "balanced"
+    readonly property string currentProfile: root.telemetryService ? root.telemetryService.batProfile : root._localCurrentProfile
+
+    function refreshBattery() {
+        if (root.telemetryService) {
+            root.telemetryService.refreshBattery();
+            return;
+        }
+        if (!sysfsProc.running) sysfsProc.running = true;
+    }
 
     property real currentPercent: {
         if (UPower.displayDevice && UPower.displayDevice.ready && UPower.displayDevice.percentage > 0) {
@@ -73,25 +107,25 @@ Item {
         return fallbackStatus.toLowerCase().indexOf("charging") !== -1;
     }
 
-    // Comprehensive battery telemetry read
+    // Comprehensive battery telemetry read (fallback when telemetryService is not wired)
     Process {
         id: sysfsProc
         command: ["python3", Quickshell.shellPath("scripts/battery-details.py")]
-        running: true
+        running: !root.telemetryService
         stdout: StdioCollector {
-            onTextChanged: {
+            onStreamFinished: {
                 let txt = text.trim();
                 if (!txt) return;
                 try {
                     let d = JSON.parse(txt);
-                    if (d.capacity !== undefined && d.capacity > 0) root.fallbackPercent = d.capacity;
-                    if (d.status) root.fallbackStatus = d.status;
-                    if (d.cycle_count !== undefined) root.cycleCount = d.cycle_count;
-                    if (d.power_now_w !== undefined) root.powerNow = d.power_now_w;
-                    if (d.health_pct !== undefined) root.healthPct = d.health_pct;
-                    if (d.thresholds) root.thresholds = d.thresholds;
-                    root.calcTimeStr = d.time_str || "";
-                    if (d.power_profile) root.currentProfile = d.power_profile;
+                    if (d.capacity !== undefined && d.capacity > 0) root._localFallbackPercent = d.capacity;
+                    if (d.status) root._localFallbackStatus = d.status;
+                    if (d.cycle_count !== undefined) root._localCycleCount = d.cycle_count;
+                    if (d.power_now_w !== undefined) root._localPowerNow = d.power_now_w;
+                    if (d.health_pct !== undefined) root._localHealthPct = d.health_pct;
+                    if (d.thresholds) root._localThresholds = d.thresholds;
+                    root._localCalcTimeStr = d.time_str || "";
+                    if (d.power_profile) root._localCurrentProfile = d.power_profile;
                 } catch(e) {}
             }
         }
@@ -100,18 +134,20 @@ Item {
     // Periodic fallback update
     Timer {
         interval: root.activePopupId === "battery" ? 5000 : 30000
-        running: true
+        running: !root.telemetryService && root.barActive
         repeat: true
-        onTriggered: sysfsProc.running = true
+        onTriggered: root.refreshBattery()
     }
 
     Process {
         id: setProfileProc
         function setProfile(name) {
-            root.currentProfile = name;
+            if (root.telemetryService) root.telemetryService.batProfile = name;
+            else root._localCurrentProfile = name;
             command = ["powerprofilesctl", "set", name];
             running = true;
         }
+        onExited: root.refreshBattery()
     }
 
     // Format time helper (seconds -> "X h Y min", "" when unknown)
@@ -275,72 +311,82 @@ Item {
                 PopupHeader {
                     width: parent.width
                     card: skin
-                    icon: root.iconUri("#ffffff")
+                    icon: root.isRetro ? root.iconUri("#ffffff") : root.iconUri(root.batteryColor)
                     tint: root.graphicTint
                     title: "Battery"
                     navTitle: "Battery"
-                    subtitle: root.statusCaption + ((root.charging || root.discharging) && root.watts > 0 ? ", " + root.watts.toFixed(1) + " W" : "")
+                    subtitle: (root.isRetro ? root.currentPercent + "% · " : "") + root.statusCaption + ((root.charging || root.discharging) && root.watts > 0 ? " · " + root.watts.toFixed(1) + " W" : "")
+
+                    Row {
+                        visible: !root.isRetro
+                        spacing: 4
+                        Text {
+                            visible: root.charging
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "󱐋"
+                            color: root.batteryColor
+                            font.family: "GeistMono Nerd Font Propo"
+                            font.pixelSize: 15
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.currentPercent + "%"
+                            color: skin.ink
+                            font.family: skin.fontFamily
+                            font.pixelSize: 18
+                            font.weight: Font.DemiBold
+                            font.features: { "tnum": 1 }
+                        }
+                    }
                 }
 
                 Item {
+                    id: chargeBar
+                    visible: !root.isRetro
                     width: parent.width
-                    height: 54
+                    height: 10
+
+                    readonly property int limitPct: {
+                        if (root.thresholds === "") return 0;
+                        const n = parseInt(root.thresholds.split("-").pop().trim(), 10);
+                        return (!isNaN(n) && n > 0 && n < 100) ? n : 0;
+                    }
 
                     Rectangle {
-                        id: cell
-                        width: parent.width - 8
-                        height: parent.height
-                        radius: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        height: 6
+                        radius: 3
                         color: skin.track
 
                         Rectangle {
-                            x: 4
-                            y: 4
-                            width: Math.max(14, (parent.width - 8) * Math.min(100, root.currentPercent) / 100)
-                            height: parent.height - 8
-                            radius: 10
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.lighter(root.graphicTint, 1.2) }
-                                GradientStop { position: 1.0; color: Qt.darker(root.graphicTint, 1.25) }
-                            }
-                            Behavior on width { enabled: root.popupOpen; NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
-                        }
-
-                        Text {
-                            x: 16
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.currentPercent + "%"
-                            color: "#ffffff"
-                            style: Text.Outline
-                            styleColor: Qt.rgba(0, 0, 0, 0.35)
-                            font.family: skin.fontFamily
-                            font.pixelSize: 22
-                            font.weight: Font.Bold
-                            font.features: { "tnum": 1 }
-                        }
-                        Text {
-                            visible: root.charging
-                            anchors.right: parent.right
-                            anchors.rightMargin: 16
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "󱐋"
-                            color: "#ffffff"
-                            style: Text.Outline
-                            styleColor: Qt.rgba(0, 0, 0, 0.35)
-                            font.family: "GeistMono Nerd Font Propo"
-                            font.pixelSize: 22
+                            height: parent.height
+                            radius: 3
+                            width: Math.max(6, parent.width * Math.min(100, root.currentPercent) / 100)
+                            color: root.graphicTint
+                            Behavior on width { enabled: root.popupOpen; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
                         }
                     }
 
                     Rectangle {
-                        anchors.right: parent.right
-                        anchors.rightMargin: 2
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 4
-                        height: 20
-                        radius: 2
-                        color: skin.track
+                        visible: chargeBar.limitPct > 0
+                        x: Math.round(parent.width * chargeBar.limitPct / 100) - 1
+                        y: 0
+                        width: 1.5
+                        height: 10
+                        radius: 1
+                        color: Qt.rgba(1, 1, 1, 0.65)
                     }
+                }
+
+                RetroProgressBar {
+                    visible: root.isRetro
+                    width: parent.width
+                    height: 14
+                    isRetro: true
+                    isLight: theme.isLight
+                    value: root.currentPercent
+                    tint: root.graphicTint
                 }
 
                 Row {
@@ -371,7 +417,7 @@ Item {
 
                 PhotoSegments {
                     width: parent.width
-                    height: 26
+                    height: 28
                     fontSize: 11
                     card: skin
                     options: [{ label: "Saver", value: "power-saver" }, { label: "Balanced", value: "balanced" }, { label: "Performance", value: "performance" }]

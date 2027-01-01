@@ -1,12 +1,14 @@
 [Unit]
 Description=Hyprland Battery Alert Notification Daemon (10% and 5%)
+PartOf=graphical-session.target
 After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
 Type=simple
-ExecStart=/home/ferram/.local/bin/hypr-battery-alert daemon
+ExecStart=%h/.local/bin/hypr-battery-alert daemon
 Restart=always
 RestartSec=5
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target

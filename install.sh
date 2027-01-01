@@ -17,9 +17,17 @@ create_symlink() {
             return
         fi
         
-        echo "Backing up existing file: $target_file -> $BACKUP_DIR/"
         mkdir -p "$BACKUP_DIR"
-        mv "$target_file" "$BACKUP_DIR/"
+        local base dest n
+        base="$(basename "$target_file")"
+        dest="$BACKUP_DIR/$base"
+        n=1
+        while [ -e "$dest" ] || [ -L "$dest" ]; do
+            dest="$BACKUP_DIR/${base}.${n}"
+            n=$((n + 1))
+        done
+        echo "Backing up existing file: $target_file -> $dest"
+        mv "$target_file" "$dest"
     fi
 
     echo "Creating symlink: $target_file -> $source_file"
@@ -36,7 +44,7 @@ fi
 
 # Install .config directories
 mkdir -p "$HOME/.config"
-for dir in hypr quickshell mako kitty fastfetch pipewire cava; do
+for dir in hypr quickshell kitty fastfetch pipewire cava environment.d; do
     if [ -d "$DOTFILES_DIR/.config/$dir" ]; then
         create_symlink "$DOTFILES_DIR/.config/$dir" "$HOME/.config/$dir"
     fi
@@ -52,14 +60,15 @@ if [ -f "$DOTFILES_DIR/.config/kdeglobals" ]; then
     create_symlink "$DOTFILES_DIR/.config/kdeglobals" "$HOME/.config/kdeglobals"
 fi
 
-# Install systemd user services
+# Install systemd user services and timers
 mkdir -p "$HOME/.config/systemd/user"
 if [ -d "$DOTFILES_DIR/.config/systemd/user" ]; then
-    for svc in "$DOTFILES_DIR/.config/systemd/user"/*.service; do
+    for svc in "$DOTFILES_DIR/.config/systemd/user"/*.service "$DOTFILES_DIR/.config/systemd/user"/*.timer; do
         [ -f "$svc" ] || continue
         svc_name="$(basename "$svc")"
         create_symlink "$svc" "$HOME/.config/systemd/user/$svc_name"
     done
+    systemctl --user daemon-reload 2>/dev/null || true
 fi
 
 # Install custom scripts in .local/bin
@@ -78,6 +87,18 @@ if [ -d "$DOTFILES_DIR/.local/bin" ]; then
         create_symlink "$script" "$HOME/.local/bin/$script_name"
     done
 fi
+
+# Prune stale dangling symlinks in ~/.local/bin pointing into this repo
+for f in "$HOME/.local/bin"/*; do
+    if [ -L "$f" ] && [ ! -e "$f" ]; then
+        case "$(readlink "$f" 2>/dev/null)" in
+            "$DOTFILES_DIR"/*)
+                echo "Removing stale symlink: $f"
+                rm -f "$f"
+                ;;
+        esac
+    fi
+done
 
 # Verification: every executable script in the repo must be linked correctly
 _unlinked=0
@@ -106,7 +127,13 @@ if [ -d "$DOTFILES_DIR/.config/quickshell/icons" ]; then
         [ -f "$icon" ] || continue
         icon_name="$(basename "$icon")"
         target="$HOME/.local/share/icons/$icon_name"
-        [ -e "$target" ] || ln -s "$icon" "$target"
+        if [ -L "$target" ] && [ ! -e "$target" ]; then
+            case "$(readlink "$target" 2>/dev/null)" in
+                "$DOTFILES_DIR"/*) create_symlink "$icon" "$target" ;;
+            esac
+        elif [ ! -e "$target" ] && [ ! -L "$target" ]; then
+            ln -s "$icon" "$target"
+        fi
     done
 fi
 

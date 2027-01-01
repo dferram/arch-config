@@ -4,7 +4,7 @@ After=pipewire.service wireplumber.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/amixer -c 0 cset numid=36 on
+ExecStart=/usr/bin/amixer -c sofhdadsp cset numid=36 on
 RemainAfterExit=yes
 
 [Install]

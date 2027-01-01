@@ -7,7 +7,7 @@
 #     watermark_boost_factor=0, max_map_count for games
 #   - journald capped at 200M + vacuums existing logs
 #   - fstrim.timer enabled (weekly NVMe TRIM)
-#   - udev rule: AC plug -> balanced, battery -> power-saver
+#   - hwdb rule: Huawei MateBook D16 mic mute key mapping
 #   - reflector.conf restricted to nearby fast mirrors, retried when offline
 #   - GRUB_TIMEOUT 5 -> 1 (menu still reachable by pressing a key)
 #   - fstab: / remounted with noatime
@@ -28,8 +28,8 @@ install_cfg() {
 }
 
 # ---------------------------------------------------------------------------
-say "Installing zram-generator"
-sudo pacman -S --needed zram-generator
+say "Installing zram-generator, reflector, power-profiles-daemon"
+sudo pacman -S --needed zram-generator reflector power-profiles-daemon
 
 # ---------------------------------------------------------------------------
 say "Installing versioned config files"
@@ -38,20 +38,24 @@ install_cfg etc/systemd/journald.conf.d/99-settings.conf /etc/systemd/journald.c
 install_cfg etc/systemd/sleep.conf.d/10-suspend-then-hibernate.conf /etc/systemd/sleep.conf.d/10-suspend-then-hibernate.conf
 install_cfg etc/systemd/logind.conf.d/10-lid.conf        /etc/systemd/logind.conf.d/10-lid.conf
 install_cfg etc/sysctl.d/99-swappiness.conf            /etc/sysctl.d/99-swappiness.conf
-install_cfg etc/udev/rules.d/99-power-profile.rules    /etc/udev/rules.d/99-power-profile.rules
 install_cfg etc/xdg/reflector/reflector.conf           /etc/xdg/reflector/reflector.conf
 install_cfg etc/systemd/system/reflector.service.d/10-retry.conf /etc/systemd/system/reflector.service.d/10-retry.conf
+sudo install -Dm644 "$SYS_DIR/../hwdb/99-huawei-tts.hwdb" /etc/udev/hwdb.d/99-huawei-tts.hwdb && sudo systemd-hwdb update && sudo udevadm trigger /dev/input/event* || true
 
 # ---------------------------------------------------------------------------
 say "GRUB timeout -> 1s"
-sudo sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=1/' /etc/default/grub
-sudo grub-mkconfig -o /boot/grub/grub.cfg
+if ! grep -q '^GRUB_TIMEOUT=1$' /etc/default/grub; then
+    sudo sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=1/' /etc/default/grub
+    sudo grub-mkconfig -o /boot/grub/grub.cfg
+else
+    echo "    already GRUB_TIMEOUT=1"
+fi
 
 # ---------------------------------------------------------------------------
 say "fstab: / -> noatime"
 sudo sed -i -E '/^[[:space:]]*[^#[:space:]]+[[:space:]]+\/[[:space:]]+ext4[[:space:]]/s/relatime/noatime/' /etc/fstab
 grep -E "[[:space:]]/[[:space:]]+ext4" /etc/fstab
-sudo mount -o remount,noatime /
+findmnt -no OPTIONS / | grep -qw noatime || sudo mount -o remount,noatime /
 
 # ---------------------------------------------------------------------------
 say "pacman.conf: VerbosePkgLists"
@@ -61,13 +65,11 @@ sudo sed -i 's/^#VerbosePkgLists/VerbosePkgLists/' /etc/pacman.conf
 say "Reloading + activating"
 sudo sysctl --system
 sudo udevadm control --reload-rules
-# Fire a synthetic change event so the right power profile applies now
-sudo udevadm trigger --subsystem-match=power_supply --action=change || true
 sudo systemctl daemon-reload
-sudo systemctl enable --now fstrim.timer
+sudo systemctl enable --now fstrim.timer reflector.timer power-profiles-daemon.service
 sudo systemctl restart systemd-journald
 sudo journalctl --vacuum-size=200M
-sudo systemctl start systemd-zram-setup@zram0.service
+swapon --show | grep -q zram0 || sudo systemctl start systemd-zram-setup@zram0.service
 
 # ===========================================================================
 # ROUND 2 — usability & battery extras
@@ -83,7 +85,11 @@ install_cfg etc/NetworkManager/conf.d/90-wifi-powersave.conf /etc/NetworkManager
 
 # ---------------------------------------------------------------------------
 say "makepkg.conf: parallel AUR builds (-j$(nproc))"
-sudo sed -i -E 's/^#?MAKEFLAGS=.*/MAKEFLAGS="-j$(nproc)"/' /etc/makepkg.conf
+if ! grep -qx 'MAKEFLAGS="-j$(nproc)"' /etc/makepkg.conf; then
+    sudo sed -i -E 's/^#?MAKEFLAGS=.*/MAKEFLAGS="-j$(nproc)"/' /etc/makepkg.conf
+else
+    echo "    already set"
+fi
 
 # ---------------------------------------------------------------------------
 # S3 ("deep") never resumes on this MateBook: every deep suspend ended in a

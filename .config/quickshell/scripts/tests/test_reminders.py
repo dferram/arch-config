@@ -3,7 +3,7 @@ import os
 import tempfile
 import time
 import unittest
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from unittest import mock
 
@@ -176,6 +176,100 @@ class SyncTest(RemindersTestCase):
         before = self.saved()
         self.assertEqual(self.reminders.sync_gcal(dry_run=True)["pushed_new"], 1)
         self.assertEqual((self.saved(), self.calendar.events), (before, {}))
+
+
+class SportsNotificationTest(RemindersTestCase):
+    def test_classify_sport(self):
+        classify = self.reminders.classify_sport
+        self.assertEqual(classify({"title": "Pelicans @ Lakers", "category": "NBA"}), "nba")
+        self.assertEqual(classify({"title": "Australian Grand Prix", "category": "F1"}), "f1")
+        self.assertEqual(classify({"title": "Monaco GP Qualifying", "category": "F1"}), "f1")
+        self.assertEqual(classify({"title": "Partido alumnos vs exalumnos", "category": "Troyanos"}), "match")
+        self.assertEqual(classify({"title": "Cindy workout", "category": "Sport"}), "workout")
+        self.assertEqual(classify({"title": "Gym - morning", "category": "Personal"}), "workout")
+        self.assertEqual(classify({"title": "NBA Draft", "category": "NBA"}), "nba")
+        self.assertEqual(classify({"title": "Alcacio Project Deadline", "category": "Projects"}), "")
+        self.assertEqual(classify({"title": "Examen final", "category": "School"}), "")
+        self.assertEqual(classify({"title": "Examen final", "category": "Troyanos"}), "")
+
+    def test_format_reminder_title_upcoming_and_due(self):
+        fmt = self.reminders.format_reminder_title
+        nba = {"title": "Pelicans @ Lakers", "category": "NBA"}
+        nba_draft = {"title": "NBA Draft", "category": "NBA"}
+        f1_race = {"title": "Australian Grand Prix", "category": "F1"}
+        f1_quali = {"title": "Monaco GP Qualifying", "category": "F1"}
+        match = {"title": "Partido alumnos vs exalumnos", "category": "Troyanos"}
+        soccer = {"title": "Champions League Final", "category": "Sport"}
+        workout1 = {"title": "Cindy workout", "category": "Sport"}
+        workout2 = {"title": "Gym - morning", "category": "Personal"}
+        project = {"title": "Alcacio Project Deadline", "category": "Projects"}
+        exam = {"title": "Examen final", "category": "Troyanos"}
+
+        self.assertEqual(fmt(nba, mins_left=5, due=False), "Pelicans @ Lakers in 5 min")
+        self.assertEqual(fmt(nba, due=True), "Tip-off: Pelicans @ Lakers")
+        self.assertEqual(fmt(nba_draft, due=True), "NBA Draft")
+
+        self.assertEqual(fmt(f1_race, mins_left=5, due=False), "Australian Grand Prix in 5 min")
+        self.assertEqual(fmt(f1_race, due=True), "Lights out: Australian Grand Prix")
+        self.assertEqual(fmt(f1_quali, due=True), "Green light: Monaco GP Qualifying")
+
+        self.assertEqual(fmt(match, mins_left=5, due=False), "Partido alumnos vs exalumnos in 5 min")
+        self.assertEqual(fmt(match, due=True), "Game time: Partido alumnos vs exalumnos")
+        self.assertEqual(fmt(soccer, due=True), "Kickoff: Champions League Final")
+
+        self.assertEqual(fmt(workout1, mins_left=5, due=False), "Cindy workout in 5 min")
+        self.assertEqual(fmt(workout1, due=True), "Cindy workout")
+        self.assertEqual(fmt(workout2, due=True), "Gym - morning")
+
+        self.assertEqual(fmt(project, mins_left=5, due=False), "Reminder in 5 min: Alcacio Project Deadline")
+        self.assertEqual(fmt(project, due=True), "Event Due: Alcacio Project Deadline")
+        self.assertEqual(fmt(exam, due=True), "Event Due: Examen final")
+
+        for sport_rem in (nba, nba_draft, f1_race, f1_quali, match, soccer, workout1, workout2):
+            self.assertNotIn("Event Due", fmt(sport_rem, mins_left=5, due=False))
+            self.assertNotIn("Event Due", fmt(sport_rem, due=True))
+        self.assertNotIn("Tip-off", fmt(nba_draft, due=True))
+
+    def test_check_and_notify_uses_sport_titles(self):
+        class FixedDateTime(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls(2027, 1, 6, 19, 0, 0)
+
+        due_str, due_time = "2027-01-06", "19:00"
+        soon_str, soon_time = "2027-01-06", "19:05"
+
+        cases = [
+            {"id": "1", "title": "Pelicans @ Lakers", "category": "NBA", "date": due_str, "time": due_time, "repeat": "none", "notified_5min": True, "notified_due": False},
+            {"id": "2", "title": "Australian Grand Prix", "category": "F1", "date": due_str, "time": due_time, "repeat": "none", "notified_5min": True, "notified_due": False},
+            {"id": "3", "title": "Monaco GP Qualifying", "category": "F1", "date": due_str, "time": due_time, "repeat": "none", "notified_5min": True, "notified_due": False},
+            {"id": "4", "title": "Partido alumnos vs exalumnos", "category": "Troyanos", "date": due_str, "time": due_time, "repeat": "none", "notified_5min": True, "notified_due": False},
+            {"id": "5", "title": "Cindy workout", "category": "Sport", "date": due_str, "time": due_time, "repeat": "none", "notified_5min": True, "notified_due": False},
+            {"id": "6", "title": "Gym - morning", "category": "Personal", "date": soon_str, "time": soon_time, "repeat": "none", "notified_5min": False, "notified_due": False},
+            {"id": "7", "title": "Alcacio Project Deadline", "category": "Projects", "date": due_str, "time": due_time, "repeat": "none", "notified_5min": True, "notified_due": False},
+        ]
+
+        with mock.patch.object(self.reminders, "datetime", FixedDateTime), \
+                mock.patch.object(self.reminders.subprocess, "run") as run_mock, \
+                mock.patch.object(self.reminders, "play_sound") as sound_mock:
+            self.reminders.check_and_notify(cases)
+
+        titles = [call.args[0][-2] for call in run_mock.call_args_list]
+        bodies = [call.args[0][-1] for call in run_mock.call_args_list]
+        self.assertEqual(titles, [
+            "Tip-off: Pelicans @ Lakers",
+            "Lights out: Australian Grand Prix",
+            "Green light: Monaco GP Qualifying",
+            "Game time: Partido alumnos vs exalumnos",
+            "Cindy workout",
+            "Gym - morning in 5 min",
+            "Event Due: Alcacio Project Deadline",
+        ])
+        self.assertEqual(bodies[0], "NBA · 19:00")
+        self.assertEqual(bodies[5], "Personal · 19:05")
+        for sport_title in titles[:-1]:
+            self.assertNotIn("Event Due", sport_title)
+        self.assertEqual(sound_mock.call_count, len(cases))
 
 
 if __name__ == "__main__":

@@ -175,11 +175,11 @@ hl.animation({ leaf = "fadeIn",           enabled = true, speed = 6.0, bezier = 
 hl.animation({ leaf = "fadeOut",          enabled = true, speed = 5.0, bezier = "fluidGlide" })
 hl.animation({ leaf = "fadeSwitch",       enabled = true, speed = 5.5, bezier = "fluidGlide" })
 hl.animation({ leaf = "border",           enabled = true, speed = 7.0, bezier = "fluidGlide" })
-hl.animation({ leaf = "borderangle",      enabled = true, speed = 80.0, bezier = "linear", style = "loop" })
+hl.animation({ leaf = "borderangle",      enabled = false, speed = 80.0, bezier = "linear", style = "loop" })
 hl.animation({ leaf = "layers",           enabled = true, speed = 6.5, bezier = "fluidGlide" })
 hl.animation({ leaf = "layersIn",         enabled = true, speed = 5.8, bezier = "fluidGlide", style = "fade" })
 hl.animation({ leaf = "layersOut",        enabled = true, speed = 4.5, bezier = "fluidGlide", style = "fade" })
-hl.animation({ leaf = "fadeLayers",       enabled = true, speed = 18.0, bezier = "fluidGlide" })
+hl.animation({ leaf = "fadeLayers",       enabled = true, speed = 5.0, bezier = "fluidGlide" })
 hl.animation({ leaf = "workspaces",       enabled = true, speed = 7.8, bezier = "smoothFlow", style = "slide" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 7.8, bezier = "smoothFlow", style = "slidevert" })
 hl.animation({ leaf = "zoomFactor",       enabled = true, speed = 7.0, bezier = "fluidGlide" })
@@ -280,13 +280,6 @@ touchpad = {
 -- direction = "horizontal",
 -- action = "workspace"
 -- })
-
--- Example per-device config
--- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Devices/ for more
-hl.device({
-name        = "epic-mouse-v1",
-sensitivity = -0.5,
-})
 
 
 ---------------------
@@ -494,7 +487,7 @@ hl.bind("XF86KbdLightOnOff",    hl.dsp.exec_cmd(bin .. "hypr-kbd-brightness cycl
 -- Additional keyboard convenience shortcuts for Volume and Brightness
 hl.bind(mainMod .. " + equal",         hl.dsp.exec_cmd(bin .. "hypr-volume up"),      { repeating = true })
 hl.bind(mainMod .. " + minus",         hl.dsp.exec_cmd(bin .. "hypr-volume down"),    { repeating = true })
-hl.bind(mainMod .. " + m",             hl.dsp.exec_cmd(bin .. "hypr-volume mute"),    { repeating = true })
+hl.bind(mainMod .. " + m",             hl.dsp.exec_cmd(bin .. "hypr-volume mute"))
 hl.bind(mainMod .. " + F8",            hl.dsp.exec_cmd(bin .. "headphone-jack-autoswitch toggle"))
 hl.bind(mainMod .. " + SHIFT + equal", hl.dsp.exec_cmd(bin .. "hypr-brightness up"),   { repeating = true })
 hl.bind(mainMod .. " + SHIFT + minus", hl.dsp.exec_cmd(bin .. "hypr-brightness down"), { repeating = true })
@@ -585,28 +578,19 @@ hl.window_rule({
 
 -- Quickshell Liquid Glass Layer Rules
 hl.layer_rule({
-    match = { namespace = "quickshell" },
-    blur  = true,
+    match        = { namespace = "^quickshell$" },
+    blur         = true,
+    ignore_alpha = 0.2,
+    blur_popups  = true,
 })
 hl.layer_rule({
-    match = { namespace = "quickshell" },
+    match        = { namespace = "^quickshell-notifications$" },
+    blur         = true,
     ignore_alpha = 0.2,
 })
 hl.layer_rule({
-    match = { namespace = "quickshell" },
-    blur_popups = true,
-})
-hl.layer_rule({
-    match = { namespace = "quickshell-notifications" },
-    blur  = true,
-    ignore_alpha = 0.2,
-})
-hl.layer_rule({
-    match = { namespace = "quickshell:launcher" },
-    blur  = true,
-})
-hl.layer_rule({
-    match = { namespace = "quickshell:launcher" },
+    match        = { namespace = "^quickshell:launcher$" },
+    blur         = true,
     ignore_alpha = 0.5,
 })
 hl.layer_rule({

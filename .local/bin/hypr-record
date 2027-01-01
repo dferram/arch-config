@@ -17,10 +17,17 @@ notify() {
 }
 
 write_state() {
-    jq -cn --argjson recording "$1" --argjson since "$2" --arg file "$3" \
+    local tmp
+    tmp=$(mktemp "${STATE}.tmp.XXXXXX") || return 1
+    if jq -cn --argjson recording "$1" --argjson since "$2" --arg file "$3" \
         --argjson pid "$4" --argjson supervisor "$5" \
         '{recording: $recording, since: $since, file: $file, pid: $pid, supervisor: $supervisor}' \
-        > "${STATE}.tmp" && mv -f "${STATE}.tmp" "$STATE"
+        > "$tmp"; then
+        mv -f "$tmp" "$STATE"
+    else
+        rm -f "$tmp"
+        return 1
+    fi
 }
 
 clear_state() {
