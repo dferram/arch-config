@@ -35,6 +35,17 @@ ShellRoot {
         id: sharedWeatherService
     }
 
+    // Shared Media Artwork & Dynamic Palette Service
+    MediaService {
+        id: sharedMediaService
+    }
+
+    // Shared System Telemetry Service (CPU/RAM, Storage, Bluetooth, Wi-Fi, Battery)
+    SystemTelemetryService {
+        id: sharedTelemetryService
+        active: (shell.barVisible || shell.widgetsVisible) && !lockScreen.engaged
+    }
+
     // Shared Multi-Screen Timer Service (persisted via hypr-reminders)
     QtObject {
         id: sharedTimerService
@@ -320,28 +331,25 @@ ShellRoot {
         onTriggered: sharedTimerService.tick()
     }
 
-    Process {
-        id: timerSoundCfgProc
-        command: ["cat", Quickshell.env("HOME") + "/.config/hypr/notification-sounds.json"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    let d = JSON.parse(text);
-                    if (d && ("timer" in d)) {
+    property var notifSoundConfig: ({})
+    FileView {
+        id: soundCfgView
+        path: Paths.home + "/.config/hypr/notification-sounds.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                let d = JSON.parse(text());
+                if (d && typeof d === "object") {
+                    shell.notifSoundConfig = d;
+                    if ("timer" in d) {
                         sharedTimerService.hasCustomTimerSound = true;
                         sharedTimerService.customTimerSoundPath = d["timer"] || "";
                     }
-                } catch(e) {}
-            }
+                }
+            } catch(e) {}
         }
-    }
-
-    Timer {
-        interval: 4000
-        running: true
-        repeat: true
-        onTriggered: if (!timerSoundCfgProc.running) timerSoundCfgProc.running = true
     }
 
     Process {
@@ -395,6 +403,7 @@ ShellRoot {
     // Desktop Notification Daemon with Dynamic App Colors & Moving LED Border
     NotificationOverlay {
         osdService: osdService
+        externalSoundConfig: shell.notifSoundConfig
         widgetTheme: shell.widgetTheme
         widgetColorMode: shell.widgetColorMode
     }
@@ -407,7 +416,10 @@ ShellRoot {
     }
 
     // Lock screen: OLED flip clock -> control panel on click / typing (Super+L)
-    LockScreen {}
+    LockScreen {
+        id: lockScreen
+        mediaService: sharedMediaService
+    }
 
     // Laptop-only standby clock (keeps external monitor playback uninterrupted)
     property bool laptopStandby: false
@@ -669,13 +681,26 @@ ShellRoot {
         function getColorMode(): string { return shell.widgetColorMode; }
     }
 
-    // Background AI quota poll: notifies when a limit resets (widget reads the same cache)
+    // Background AI quota poll: the script says when the next reset lands,
+    // so the timer reschedules itself instead of running every minute
     Process {
         id: aiQuotaPoll
-        command: ["python3", Quickshell.shellPath("scripts/ai-quota.py"), "--force", "--notify"]
+        command: ["python3", Quickshell.shellPath("scripts/ai-quota.py"), "--notify"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var sec = 1800;
+                try {
+                    var p = JSON.parse(text).modelQuota.nextPollSec;
+                    if (typeof p === "number" && p >= 30) sec = p;
+                } catch (e) {}
+                aiQuotaTimer.interval = sec * 1000;
+                aiQuotaTimer.restart();
+            }
+        }
     }
     Timer {
-        interval: 300000
+        id: aiQuotaTimer
+        interval: 15000
         repeat: true
         running: true
         triggeredOnStart: true
@@ -792,9 +817,12 @@ ShellRoot {
             DesktopWidgetsOverlay {
                 modelData: modelData
                 enabled: shell.widgetsVisible
+                locked: lockScreen.engaged
                 showGridGuide: shell.showGridGuide
                 widgetTheme: shell.widgetTheme
                 widgetColorMode: shell.widgetColorMode
+                mediaService: sharedMediaService
+                telemetryService: sharedTelemetryService
             }
         }
     }
@@ -839,6 +867,7 @@ ShellRoot {
 
                 // Shared active popup state + color/theme mode for this bar
                 property string currentPopup: ""
+                readonly property bool barActive: shell.barVisible && !lockScreen.engaged
                 readonly property bool isLight: shell.widgetColorMode === "light"
                 readonly property bool isRetro: shell.widgetTheme === "retro"
                 readonly property int islandPadding: isRetro ? 0 : 10
@@ -964,6 +993,7 @@ ShellRoot {
 
                         WorkspacesWidget {
                             anchors.verticalCenter: parent.verticalCenter
+                            parentWindow: barWindow
                             targetScreen: barWindow.screen ? barWindow.screen : modelData
                             isLight: barWindow.isLight
                             isRetro: barWindow.isRetro
@@ -971,6 +1001,7 @@ ShellRoot {
 
                         MediaWidget {
                             parentWindow: barWindow
+                            mediaService: sharedMediaService
                             activePopupId: barWindow.currentPopup
                             onTogglePopup: (id) => barWindow.togglePopup(id)
                         }
@@ -1091,30 +1122,35 @@ ShellRoot {
 
                         SysResourceWidget {
                             parentWindow: barWindow
+                            telemetryService: sharedTelemetryService
                             activePopupId: barWindow.currentPopup
                             onTogglePopup: (id) => barWindow.togglePopup(id)
                         }
 
                         StorageWidget {
                             parentWindow: barWindow
+                            telemetryService: sharedTelemetryService
                             activePopupId: barWindow.currentPopup
                             onTogglePopup: (id) => barWindow.togglePopup(id)
                         }
 
                         BluetoothWidget {
                             parentWindow: barWindow
+                            telemetryService: sharedTelemetryService
                             activePopupId: barWindow.currentPopup
                             onTogglePopup: (id) => barWindow.togglePopup(id)
                         }
 
                         WifiWidget {
                             parentWindow: barWindow
+                            telemetryService: sharedTelemetryService
                             activePopupId: barWindow.currentPopup
                             onTogglePopup: (id) => barWindow.togglePopup(id)
                         }
 
                         BatteryWidget {
                             parentWindow: barWindow
+                            telemetryService: sharedTelemetryService
                             activePopupId: barWindow.currentPopup
                             onTogglePopup: (id) => barWindow.togglePopup(id)
                         }

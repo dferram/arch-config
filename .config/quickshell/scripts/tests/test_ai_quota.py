@@ -165,9 +165,69 @@ class PoolsToNotifyTest(unittest.TestCase):
     def test_pool_that_was_not_low_is_not_due(self):
         self.assertEqual(quota.pools_to_notify([pool(pct=60)], [pool(pct=100)], {}), [])
 
+    def test_half_depleted_pool_that_recovers_is_due(self):
+        new = pool(pct=100, reset=self.NEW)
+        self.assertEqual(quota.pools_to_notify([pool(pct=50, reset=self.OLD)], [new], {}), [new])
+
+    def test_scheduled_window_rollover_notifies_once(self):
+        old = pool(pct=72, reset=self.OLD)
+        new = pool(pct=100, reset=self.NEW)
+        self.assertEqual(quota.pools_to_notify([old], [new], {}), [new])
+        self.assertEqual(quota.pools_to_notify([old], [new], {self.KEY: self.NEW}), [])
+        self.assertEqual(quota.pools_to_notify([old], [pool(pct=100, reset=self.OLD)], {}), [])
+        self.assertEqual(quota.pools_to_notify([pool(pct=72, reset=None)], [pool(pct=100, reset=None)], {}), [])
+
+    def test_codex_deduplication_when_new_reset_is_none(self):
+        old = pool("codex", "5h", pct=20, label="Codex", reset=self.OLD)
+        new = pool("codex", "5h", pct=100, label="Codex", reset=None)
+        key = quota.pool_key(new)
+        self.assertEqual(quota.pools_to_notify([old], [new], {}), [new])
+        token = quota.window_token(old, new)
+        self.assertEqual(token, f"after:{self.OLD}")
+        self.assertEqual(quota.pools_to_notify([old], [new], {key: token}), [])
+
     def test_malformed_baseline_entries_are_ignored(self):
         baseline = [None, "junk", {"source": "claude"}, {**pool(), "remainingPct": "low"}]
         self.assertEqual(quota.pools_to_notify(baseline, [pool(pct=100)], {}), [])
+
+
+class CodexFetchTest(unittest.TestCase):
+    def fetch_with_bucket(self, resets_at, now):
+        with tempfile.TemporaryDirectory() as tmp:
+            sessions = Path(tmp) / "sessions"
+            sessions.mkdir()
+            row = {
+                "timestamp": now - 60,
+                "payload": {
+                    "type": "token_count",
+                    "rate_limits": {
+                        "primary": {"used_percent": 80, "window_minutes": 300, "resets_at": resets_at},
+                    },
+                },
+            }
+            (sessions / "s.jsonl").write_text(json.dumps(row) + "\n")
+            with mock.patch.dict(os.environ, {"CODEX_HOME": tmp}), \
+                    mock.patch.object(quota.time, "time", return_value=now):
+                return quota.fetch_codex()["pools"]
+
+    def test_recently_expired_bucket_emits_refreshed_pool(self):
+        pools = self.fetch_with_bucket(EPOCH - 30, EPOCH)
+        self.assertEqual(pools, [pool("codex", "5h", pct=100, label="Codex", reset=None, stale=False)])
+
+    def test_stale_expired_bucket_over_24h_is_skipped(self):
+        pools = self.fetch_with_bucket(EPOCH - 86400, EPOCH)
+        self.assertEqual(pools, [])
+
+
+class SendNotificationTest(unittest.TestCase):
+    def test_uses_provider_app_name_and_refreshed_copy(self):
+        p = pool("antigravity", "5h", pct=100, label="Gemini")
+        with mock.patch.object(quota.subprocess, "run") as run:
+            quota.send_notification(p)
+        run.assert_called_once_with(
+            ["notify-send", "-a", "Antigravity", "-t", "6000", "Gemini 5h reset · 100%", "100% available"],
+            timeout=5, check=False,
+        )
 
 
 class CacheTest(unittest.TestCase):
@@ -220,3 +280,26 @@ class CacheTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NextPollSecTest(unittest.TestCase):
+    def test_reset_in_future_polls_just_after_it(self):
+        ts = quota.parse_time("2030-01-01T00:00:00Z")
+        now = ts - 500
+        sec = quota.next_poll_sec([pool(pct=40, reset="2030-01-01T00:00:00Z")], now=now)
+        self.assertEqual(sec, 545)
+
+    def test_passed_reset_without_recovery_rechecks_in_two_minutes(self):
+        now = quota.parse_time("2030-01-01T00:10:00Z")
+        sec = quota.next_poll_sec([pool(pct=0, reset="2030-01-01T00:00:00Z")], now=now)
+        self.assertEqual(sec, 120)
+
+    def test_full_or_missing_reset_waits_thirty_minutes(self):
+        now = quota.parse_time("2030-01-01T00:00:00Z")
+        self.assertEqual(quota.next_poll_sec([pool(pct=100)], now=now), 1800)
+        self.assertEqual(quota.next_poll_sec([pool(pct=0, reset=None)], now=now), 1800)
+
+    def test_never_below_minimum(self):
+        sec = quota.next_poll_sec([pool(pct=0, reset="2000-01-01T00:00:00Z")],
+                                  now=quota.parse_time("2000-01-01T00:00:10Z"))
+        self.assertEqual(sec, 120)

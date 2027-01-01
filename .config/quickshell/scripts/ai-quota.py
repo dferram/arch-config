@@ -258,9 +258,14 @@ def fetch_codex():
         bucket = limits.get(name) or {}
         used, minutes = bucket.get("used_percent"), bucket.get("window_minutes")
         reset = parse_time(bucket.get("resets_at"))
-        if not isinstance(used, (int, float)) or not minutes or (reset and reset <= now):
+        if not isinstance(used, (int, float)) or not minutes:
             continue
         scope = {10080: "weekly", 43200: "monthly"}.get(minutes) or f"{minutes / 60:g}h"
+        if reset and reset <= now:
+            if now - reset >= 86400:
+                continue
+            pools.append(make_pool("Codex", "codex", scope, 100, None, False))
+            continue
         pools.append(make_pool("Codex", "codex", scope, 100 - used, reset, now - read_at > 900))
     return {"pools": pools}
 
@@ -365,6 +370,28 @@ def pool_key(pool):
     return f"{pool['source']}|{pool['scope']}|{pool['label']}"
 
 
+def next_poll_sec(pools, now=None):
+    """When to poll again: 45 s after the soonest reset of a low pool.
+
+    A reset that already passed without the pool recovering gets a 2-minute
+    recheck until the provider rolls over. No upcoming reset: refresh in 30 min.
+    """
+    now = time.time() if now is None else now
+    due = []
+    for pool in pools:
+        if pool.get("remainingPct", 100) >= 95:
+            continue
+        ts = parse_time(pool.get("resetTime"))
+        if ts is None:
+            continue
+        due.append(max(120, ts - now + 45))
+    return int(max(90, min(due + [1800])))
+
+
+def window_token(old, pool):
+    return pool.get("resetTime") or (f"after:{old['resetTime']}" if old and old.get("resetTime") else "refreshed")
+
+
 def pools_to_notify(prev, new, notified):
     """Pools of `new` whose limit reset since `prev`; `notified` maps pool key -> window."""
     before = {pool_key(p): p for p in prev
@@ -374,22 +401,32 @@ def pools_to_notify(prev, new, notified):
         key = pool_key(pool)
         old = before.get(key)
         was = old.get("remainingPct") if old else None
-        if not isinstance(was, (int, float)) or was > 25:
+        now_pct = pool["remainingPct"]
+        if not isinstance(was, (int, float)):
             continue
-        if pool["remainingPct"] < 90 and pool["remainingPct"] - was < 50:
+        old_reset = old.get("resetTime")
+        new_reset = pool.get("resetTime")
+        low_recovered = was <= 50 and (now_pct >= 90 or now_pct - was >= 40)
+        window_rolled = bool(old_reset) and new_reset != old_reset and was <= 80 and now_pct >= 95
+        if not (low_recovered or window_rolled):
             continue
-        window = pool["resetTime"] or old.get("resetTime")
-        if window and notified.get(key) == window:
+        token = window_token(old, pool)
+        if notified.get(key) == token:
             continue
         due.append(pool)
     return due
 
 
+APP_NAMES = {"devin": "Devin", "claude": "Claude", "codex": "Codex", "antigravity": "Antigravity"}
+
+
 def send_notification(pool):
-    title = " ".join(filter(None, [pool["label"], pool["scope"], "limit reset"]))
+    app_name = APP_NAMES.get(pool.get("source"), "AI Usage")
+    label = " ".join(filter(None, [pool["label"], pool["scope"]]))
+    title = f"{label} reset · {pool['remainingPct']}%"
     try:
-        subprocess.run(["notify-send", "-a", "AI Usage", "-t", "6000", title,
-                        f"{pool['remainingPct']}% remaining"], timeout=5, check=False)
+        subprocess.run(["notify-send", "-a", app_name, "-t", "6000", title,
+                        f"{pool['remainingPct']}% available"], timeout=5, check=False)
     except (OSError, subprocess.SubprocessError):
         pass
 
@@ -420,11 +457,16 @@ def run(force, notify):
     # Readings as of the last --notify run, so widget refreshes in between don't hide a reset.
     baseline = cache.get("baseline") or {}
     if notify:
+        for pool in quota["pools"]:
+            if not pool.get("resetTime") and pool["remainingPct"] <= 50:
+                if notified.get(pool_key(pool)) == "refreshed":
+                    del notified[pool_key(pool)]
         for pool in pools_to_notify(list(baseline.values()), quota["pools"], notified):
             send_notification(pool)
             key = pool_key(pool)
-            notified[key] = pool["resetTime"] or (baseline.get(key) or {}).get("resetTime")
+            notified[key] = window_token(baseline.get(key), pool)
         baseline.update({pool_key(p): p for p in quota["pools"]})
+    quota["nextPollSec"] = next_poll_sec(quota["pools"])
     save_cache({"modelQuota": quota, "fetchedAt": time.time(), "sourceFetchedAt": fetched_at,
                 "notified": notified, "baseline": baseline})
     return quota
