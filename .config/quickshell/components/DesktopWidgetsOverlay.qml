@@ -1547,7 +1547,7 @@ PanelWindow {
                         "evening":   ["#fbbf6b", "#b45309", "#ffffff"],
                         "blocks":    ["#fde047", "#a16207", "#ffffff"],
                         "savings":   ["#34d399", "#047857", "#ffffff"],
-                        "macros":    ["#2dd4bf", "#0f766e", "#ffffff"],
+                        "macros":    ["#f0994a", "#a85c14", "#ffffff"],
                         "quote":     ["#fbfbfb", "#dfe3e8", "#3a3a3c"],
                         "agents":    ["#a78bfa", "#5b21b6", "#ffffff"],
                         "deck_quota":["#67e8f9", "#0e7490", "#ffffff"],

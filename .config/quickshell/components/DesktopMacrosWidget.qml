@@ -9,18 +9,20 @@ GoalsCard {
 
     implicitWidth: 460
     implicitHeight: 211
-    retroTitle: view === "form" ? dayName(formDate) : (view === "history" ? weekName : "Calories")
+    retroTitle: view === "history" ? weekName : (view === "charts" ? "Calories" : dayName(formDate))
 
     readonly property var total: macros.status ? macros.status.total : ({ kcal: 0, protein: 0, carbs: 0, fat: 0 })
     readonly property var goal: macros.status ? macros.status.goal : null
     readonly property var days: macros.status ? macros.status.days : ({})
     readonly property string today: macros.status ? macros.status.today : isoDate(new Date())
     readonly property int remaining: goal ? goal.kcal - total.kcal : 0
-    readonly property color teal: isLight ? "#0f766e" : "#5ed3b8"
-    readonly property color blue: isLight ? "#2563ab" : "#5ab8f5"
-    property string view: "charts"    // or "form", "history"
+    readonly property color accent: isLight ? "#d97a1f" : "#f0994a"
+    property string view: "charts"    // or "log", "form", "history"
     property string formDate: today
     property bool fromHistory: false
+    property int editIndex: -1
+    property string pickedMeal: ""
+    readonly property var entries: macros.status ? macros.status.entries : ({})
 
     property int weeksAgo: 0
     property int hoveredDay: -1
@@ -43,15 +45,53 @@ GoalsCard {
     function dayName(iso) { return iso === today ? "Today" : Qt.locale("en_US").toString(dateOf(iso), "dddd, MMM d"); }
     function average(key) { return logged.length > 0 ? Math.round(logged.reduce((sum, d) => sum + days[d][key], 0) / logged.length) : 0; }
 
-    function openForm(date) {
-        const day = days[date] || {};
-        const text = v => v ? String(v) : "";
+    function shiftDay(iso, delta) {
+        const d = dateOf(iso);
+        d.setDate(d.getDate() + delta);
+        return isoDate(d);
+    }
+    function suggestedMeal() {
+        const hour = new Date().getHours();
+        return hour < 11 ? "breakfast" : hour < 17 ? "lunch" : hour < 22 ? "dinner" : "snack";
+    }
+    // Each section keeps the index the entry has in the whole day, for edit and remove
+    function sectionRows(section) {
+        const list = entries[formDate] || [];
+        const rows = [];
+        for (let i = 0; i < list.length; i++)
+            if ((list[i].meal || "other") === section)
+                rows.push({ index: i, entry: list[i] });
+        return rows;
+    }
+    function macroLine(entry) {
+        const parts = [];
+        if (entry.protein) parts.push("P " + entry.protein);
+        if (entry.carbs) parts.push("C " + entry.carbs);
+        if (entry.fat) parts.push("F " + entry.fat);
+        return parts.join(" · ");
+    }
+    function openLog(date) {
         fromHistory = view === "history";
         formDate = date;
-        protein.text = text(day.protein);
-        carbs.text = text(day.carbs);
-        fat.text = text(day.fat);
-        kcal.text = day.estimated ? "" : text(day.kcal);
+        view = "log";
+    }
+    function openAdd(date, meal) {
+        protein.text = carbs.text = fat.text = kcal.text = "";
+        editIndex = -1;
+        pickedMeal = meal || suggestedMeal();
+        formDate = date;
+        view = "form";
+        protein.input.forceActiveFocus();
+    }
+    function openEdit(date, index, entry) {
+        const text = v => v ? String(v) : "";
+        formDate = date;
+        editIndex = index;
+        pickedMeal = entry.meal || "";
+        protein.text = text(entry.protein);
+        carbs.text = text(entry.carbs);
+        fat.text = text(entry.fat);
+        kcal.text = entry.estimated ? "" : text(entry.kcal);
         view = "form";
         protein.input.forceActiveFocus();
     }
@@ -61,8 +101,9 @@ GoalsCard {
     }
     function closeForm() { view = fromHistory ? "history" : "charts"; }
     function submit() {
-        macros.run(["set", formDate, kcal.value, protein.value, carbs.value, fat.value]);
-        closeForm();
+        const meal = pickedMeal ? [pickedMeal] : [];
+        macros.run(editIndex >= 0 ? ["edit", formDate, editIndex, ...meal, kcal.value, protein.value, carbs.value, fat.value] : ["add", formDate, ...meal, kcal.value, protein.value, carbs.value, fat.value]);
+        view = "log";
     }
 
     onViewChanged: if (overlay) overlay.requestsKeyboardFocus = view === "form"
@@ -78,7 +119,7 @@ GoalsCard {
 
     WidgetDragArea {
         idleCursor: root.view === "charts" ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onTapped: if (!root.editing && root.view === "charts") root.openForm(root.today)
+        onTapped: if (!root.editing && root.view === "charts") root.openLog(root.today)
     }
 
     Item {
@@ -125,7 +166,7 @@ GoalsCard {
                 }
                 ShapePath {
                     strokeWidth: root.isRetro ? 9 : 10
-                    strokeColor: arc.progress > 0 ? (root.isRetro ? "#4fa045" : root.teal) : "transparent"
+                    strokeColor: arc.progress > 0 ? (root.isRetro ? "#cf852e" : root.accent) : "transparent"
                     fillColor: "transparent"
                     capStyle: ShapePath.RoundCap
                     PathAngleArc { centerX: arc.width / 2; centerY: arc.width / 2; radiusX: arc.r; radiusY: arc.r; startAngle: 145; sweepAngle: 250 * arc.progress }
@@ -133,7 +174,7 @@ GoalsCard {
                 // Gloss of the fill
                 ShapePath {
                     strokeWidth: root.isRetro ? 3 : 0
-                    strokeColor: root.isRetro && arc.progress > 0 ? "#a3dc99" : "transparent"
+                    strokeColor: root.isRetro && arc.progress > 0 ? "#f2c26e" : "transparent"
                     fillColor: "transparent"
                     capStyle: ShapePath.RoundCap
                     PathAngleArc { centerX: arc.width / 2; centerY: arc.width / 2; radiusX: arc.r + 1.5; radiusY: arc.r + 1.5; startAngle: 145; sweepAngle: 250 * arc.progress }
@@ -217,7 +258,7 @@ GoalsCard {
                             width: Math.max(height, parent.width * macro.progress)
                             height: parent.height
                             radius: 3.5
-                            color: root.blue
+                            color: root.accent
                             Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                         }
                     }
@@ -228,6 +269,7 @@ GoalsCard {
                         height: 13
                         isRetro: true
                         isLight: root.isLight
+                        tint: root.accent
                         value: macro.progress * 100
                     }
                     Text {
@@ -246,23 +288,238 @@ GoalsCard {
     }
 
     Item {
+        id: logView
+        anchors.fill: parent
+        anchors.margins: root.isRetro ? 14 : 22
+        visible: root.view === "log"
+
+        readonly property var dayTotal: root.days[root.formDate] || ({ kcal: 0, protein: 0, carbs: 0, fat: 0 })
+        readonly property var dayEntries: root.entries[root.formDate] || []
+
+        Text {
+            id: logTitle
+            visible: !root.isRetro
+            text: root.dayName(root.formDate)
+            color: root.ink
+            font.family: root.fontFamily
+            font.pixelSize: 15
+            font.weight: Font.Bold
+        }
+        Row {
+            anchors.right: parent.right
+            spacing: 20
+
+            GoalsGlyph { card: root; text: "󰅁"; onClicked: root.formDate = root.shiftDay(root.formDate, -1) }
+            GoalsGlyph { card: root; text: "󰅂"; enabled: root.formDate < root.today; onClicked: root.formDate = root.shiftDay(root.formDate, 1) }
+            GoalsGlyph { card: root; text: "󰅖"; onClicked: root.closeForm() }
+        }
+        Text {
+            id: logSub
+            anchors.top: logTitle.visible ? logTitle.bottom : logTitle.top
+            anchors.topMargin: 2
+            text: root.number(logView.dayTotal.kcal) + (root.goal ? " / " + root.number(root.goal.kcal) : "") + " kcal" + (root.macroLine(logView.dayTotal) ? " · " + root.macroLine(logView.dayTotal) + " g" : "")
+            color: root.inkMuted
+            font.family: root.fontFamily
+            font.pixelSize: 12
+            font.features: { "tnum": 1 }
+        }
+
+        Flickable {
+            anchors.top: logSub.bottom
+            anchors.topMargin: 8
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            clip: true
+            contentHeight: logColumn.height
+
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: parent.contentY = Math.max(0, Math.min(parent.contentHeight - parent.height, parent.contentY - wheel.angleDelta.y / 2))
+            }
+
+            Column {
+                id: logColumn
+                width: logView.width
+                spacing: 8
+
+                Repeater {
+                    model: ["breakfast", "lunch", "dinner", "snack", "other"]
+
+                    delegate: Column {
+                        id: section
+                        required property string modelData
+                        readonly property var rows: root.sectionRows(modelData)
+                        readonly property int kcalSum: rows.reduce((sum, row) => sum + row.entry.kcal, 0)
+                        visible: modelData !== "other" || rows.length > 0
+                        width: logColumn.width
+                        spacing: 0
+
+                        // The meal always shows, even with nothing in it: the four slots are the layout
+                        Item {
+                            width: parent.width
+                            height: 21
+
+                            Text {
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: section.modelData.charAt(0).toUpperCase() + section.modelData.slice(1)
+                                color: root.inkMuted
+                                font.family: root.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: 1
+                            }
+                            Text {
+                                anchors.right: mealAdd.left
+                                anchors.rightMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: section.kcalSum > 0 ? root.number(section.kcalSum) + " kcal" : "—"
+                                color: section.kcalSum > 0 ? root.ink : root.inkMuted
+                                font.family: root.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                font.features: { "tnum": 1 }
+                            }
+                            Text {
+                                id: mealAdd
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "+"
+                                color: mealAddArea.containsMouse ? root.ink : root.inkMuted
+                                font.family: root.fontFamily
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+
+                                MouseArea {
+                                    id: mealAddArea
+                                    anchors.fill: parent
+                                    anchors.margins: -6
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.openAdd(root.formDate, section.modelData === "other" ? "" : section.modelData)
+                                }
+                            }
+                        }
+
+                        Repeater {
+                            model: section.rows
+
+                            delegate: Item {
+                                id: entryRow
+                                required property var modelData
+                                readonly property int idx: modelData.index
+                                readonly property var entry: modelData.entry
+                                x: 10
+                                width: section.width - 10
+                                height: 20
+
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: -10
+                                    width: 2
+                                    height: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    radius: 1
+                                    color: root.accent
+                                    opacity: 0.6
+                                }
+                                Text {
+                                    id: entryKcal
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.number(entryRow.entry.kcal) + " kcal"
+                                    color: root.ink
+                                    font.family: root.fontFamily
+                                    font.pixelSize: 12
+                                    font.weight: Font.DemiBold
+                                    font.features: { "tnum": 1 }
+                                }
+                                Text {
+                                    anchors.left: entryKcal.right
+                                    anchors.leftMargin: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.macroLine(entryRow.entry)
+                                    color: root.inkMuted
+                                    font.family: root.fontFamily
+                                    font.pixelSize: 11
+                                    font.features: { "tnum": 1 }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.openEdit(root.formDate, entryRow.idx, entryRow.entry)
+                                }
+                                GoalsGlyph {
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    card: root
+                                    size: 13
+                                    text: "󰆴"
+                                    onClicked: macros.run(["remove", root.formDate, entryRow.idx])
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Item {
         anchors.fill: parent
         anchors.margins: root.isRetro ? 14 : 22
         visible: root.view === "form"
 
         Row {
-            id: fields
+            id: meals
             width: parent.width
-            height: root.isRetro ? 78 : 88
+            height: 26
+            spacing: 8
+
+            Repeater {
+                model: [{ key: "breakfast", name: "Breakfast" }, { key: "lunch", name: "Lunch" }, { key: "dinner", name: "Dinner" }, { key: "snack", name: "Snack" }]
+
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property bool picked: root.pickedMeal === modelData.key
+                    width: (parent.width - 3 * meals.spacing) / 4
+                    height: meals.height
+                    radius: height / 2
+                    color: picked ? root.accent : root.track
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: modelData.name
+                        color: picked ? "#08231d" : root.inkMuted
+                        font.family: root.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.pickedMeal = modelData.key
+                    }
+                }
+            }
+        }
+
+        Row {
+            id: fields
+            anchors.top: meals.bottom
+            anchors.topMargin: 10
+            width: parent.width
+            height: root.isRetro ? 60 : 66
             spacing: 12
             readonly property real cell: (width - 3 * spacing) / 4
             // What the grams add up to, used when the calories are left empty
             readonly property int estimate: 4 * (Number(protein.value)) + 4 * (Number(carbs.value)) + 9 * (Number(fat.value))
 
-            GoalsNumberField { id: protein; card: root; label: "Protein"; width: fields.cell; height: fields.height; onAccepted: root.submit(); onClosed: root.closeForm() }
-            GoalsNumberField { id: carbs; card: root; label: "Carbs"; width: fields.cell; height: fields.height; onAccepted: root.submit(); onClosed: root.closeForm() }
-            GoalsNumberField { id: fat; card: root; label: "Fat"; width: fields.cell; height: fields.height; onAccepted: root.submit(); onClosed: root.closeForm() }
-            GoalsNumberField { id: kcal; card: root; label: "Calories"; hint: fields.estimate; width: fields.cell; height: fields.height; onAccepted: root.submit(); onClosed: root.closeForm() }
+            GoalsNumberField { id: protein; card: root; label: "Protein"; width: fields.cell; height: fields.height; onAccepted: root.submit(); onClosed: root.view = "log" }
+            GoalsNumberField { id: carbs; card: root; label: "Carbs"; width: fields.cell; height: fields.height; onAccepted: root.submit(); onClosed: root.view = "log" }
+            GoalsNumberField { id: fat; card: root; label: "Fat"; width: fields.cell; height: fields.height; onAccepted: root.submit(); onClosed: root.view = "log" }
+            GoalsNumberField { id: kcal; card: root; label: "Calories"; hint: fields.estimate; width: fields.cell; height: fields.height; onAccepted: root.submit(); onClosed: root.view = "log" }
         }
 
         RowLayout {
@@ -275,14 +532,14 @@ GoalsCard {
                 Layout.preferredWidth: 1
                 card: root
                 label: "Cancel"
-                onClicked: root.closeForm()
+                onClicked: root.view = "log"
             }
             GoalsButton {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 card: root
                 label: "Save"
-                tint: root.teal
+                tint: root.accent
                 onClicked: root.submit()
             }
         }
@@ -371,7 +628,7 @@ GoalsCard {
                             width: 26
                             height: column.day ? Math.max(6, chart.plot * column.day.kcal / chart.peak) : 4
                             radius: root.isRetro ? 4 : Math.min(8, height / 2)
-                            color: column.day ? root.teal : root.track
+                            color: column.day ? root.accent : root.track
                             opacity: !column.day || column.isToday || root.hoveredDay === column.index ? 1 : 0.6
                             Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                             Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -382,13 +639,13 @@ GoalsCard {
                                 anchors.fill: parent
                                 radius: parent.radius
                                 border.width: 1
-                                border.color: "#2a5e25"
+                                border.color: "#6b4710"
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: "#a9dd9f" }
-                                    GradientStop { position: 0.49; color: "#6dbd62" }
-                                    GradientStop { position: 0.50; color: "#55a84a" }
-                                    GradientStop { position: 1.0; color: "#3b8233" }
+                                    GradientStop { position: 0.0; color: "#f2c26e" }
+                                    GradientStop { position: 0.49; color: "#e09a3e" }
+                                    GradientStop { position: 0.50; color: "#cf852e" }
+                                    GradientStop { position: 1.0; color: "#a8661d" }
                                 }
                             }
                         }
@@ -408,7 +665,7 @@ GoalsCard {
                             cursorShape: Qt.PointingHandCursor
                             onEntered: root.hoveredDay = column.index
                             onExited: if (root.hoveredDay === column.index) root.hoveredDay = -1
-                            onClicked: root.openForm(column.modelData)
+                            onClicked: root.openLog(column.modelData)
                         }
                     }
                 }

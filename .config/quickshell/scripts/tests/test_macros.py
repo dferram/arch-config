@@ -74,6 +74,37 @@ class MacrosTest(unittest.TestCase):
         self.run_command("add", "", "", "", "")
         self.assertFalse(self.macros.MACROS_FILE.exists())
 
+    def test_a_meal_is_kept_on_the_entry_and_grouped(self):
+        result = self.run_command("add", "lunch", "500", "40", "60", "10")
+        entry = result["entries"][date.today().isoformat()][0]
+        self.assertEqual((entry["meal"], entry["kcal"]), ("lunch", 500))
+
+    def test_add_with_a_date_and_meal_writes_to_that_day(self):
+        result = self.on("2027-01-05", "add", "2027-01-04", "dinner", "700", "50", "60", "20")
+        self.assertEqual(result["entries"]["2027-01-04"][0]["meal"], "dinner")
+        self.assertEqual((result["days"]["2027-01-04"]["kcal"], result["total"]["kcal"]), (700, 0))
+
+    def test_edit_replaces_the_entry_by_index(self):
+        self.on("2027-01-04", "add", "300", "20", "30", "10")
+        self.on("2027-01-04", "add", "snack", "200", "10", "20", "5")
+        result = self.on("2027-01-04", "edit", "2027-01-04", "1", "breakfast", "250", "15", "25", "8")
+        entries = result["entries"]["2027-01-04"]
+        self.assertEqual((entries[0]["kcal"], entries[1]["kcal"], entries[1]["meal"]), (300, 250, "breakfast"))
+        self.assertEqual(result["days"]["2027-01-04"]["kcal"], 550)
+
+    def test_remove_drops_the_entry_and_an_empty_day(self):
+        self.on("2027-01-04", "add", "300", "20", "30", "10")
+        self.on("2027-01-04", "add", "200", "10", "20", "5")
+        result = self.on("2027-01-05", "remove", "2027-01-04", "0")
+        self.assertEqual([e["kcal"] for e in result["entries"]["2027-01-04"]], [200])
+        result = self.on("2027-01-05", "remove", "2027-01-04", "0")
+        self.assertNotIn("2027-01-04", result["days"])
+        self.assertNotIn("2027-01-04", result["entries"])
+
+    def test_add_without_a_meal_keeps_no_meal_key(self):
+        result = self.run_command("add", "500", "40", "60", "10")
+        self.assertNotIn("meal", result["entries"][date.today().isoformat()][0])
+
     def test_goal(self):
         self.assertIsNone(self.run_command("get")["goal"])
         self.assertEqual(self.run_command("goal", "2400", "150", "280", "70")["goal"], {"kcal": 2400, "protein": 150, "carbs": 280, "fat": 70})
