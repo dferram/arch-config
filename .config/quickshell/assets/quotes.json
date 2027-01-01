@@ -1,147 +1,1214 @@
 [
-  {"text": "Winners don’t make excuses when the other side plays the game.", "author": "Harvey Specter", "signature": "harvey-specter.svg", "source": "Suits, season 7, episode 1"},
-  {"text": "It’s a lack of faith that makes people afraid of meeting challenges, and I believe in myself.", "author": "Muhammad Ali", "signature": "muhammad-ali.svg", "source": "101 Best Ways to Get Ahead, 2004"},
-  {"text": "Is it better to be feared or respected? I say, is it too much to ask for both?", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "Iron Man, 2008"},
-  {"text": "I always focused on the fact that I had to try something to get it, and once I got it, I’d have another tool in my arsenal.", "author": "Kobe Bryant", "signature": "kobe-bryant.svg", "source": "The Mamba Mentality, 2018"},
-  {"text": "If you do something and it turns out pretty good, then you should go do something else wonderful, not dwell on it for too long.", "author": "Steve Jobs", "signature": "steve-jobs.svg", "source": "NBC News, 2006"},
-  {"text": "Far and away the best prize that life has to offer is the chance to work hard at work worth doing.", "author": "Theodore Roosevelt", "signature": "theodore-roosevelt.svg", "source": "Labor Day speech, 1903"},
-  {"text": "Everybody knows that the best way to learn is under intense life-threatening pressure.", "author": "Peter B. Parker", "signature": "peter-parker.svg", "source": "Into the Spider-Verse, 2018"},
-  {"text": "We can only see a short distance ahead, but we can see plenty there that needs to be done.", "author": "Alan Turing", "signature": "alan-turing.svg", "source": "Computing Machinery and Intelligence, 1950"},
-  {"text": "I learned that courage was not the absence of fear, but the triumph over it.", "author": "Nelson Mandela", "signature": "nelson-mandela.svg", "source": "Long Walk to Freedom, 1995"},
-  {"text": "That’s one small step for man, one giant leap for mankind.", "author": "Neil Armstrong", "signature": "neil-armstrong.svg", "source": "On the Moon, 1969"},
-  {"text": "Whatever comes our way, whatever battle is raging inside us, we always have a choice.", "author": "Peter Parker", "signature": "peter-parker.svg", "source": "Spider-Man 3, 2007"},
-  {"text": "Running water never grows stale. So you just have to keep on flowing.", "author": "Bruce Lee", "signature": "bruce-lee.svg", "source": "The Warrior Within, 1996"},
-  {"text": "Effort and courage are not enough without purpose and direction.", "author": "John F. Kennedy", "signature": "john-f-kennedy.svg", "source": "Speech in Raleigh, 1960"},
-  {"text": "Excelsior!", "author": "Stan Lee", "signature": "stan-lee.svg", "source": "Stan Lee’s Soapbox"},
-  {"text": "Life is like riding a bicycle. To keep your balance you must keep moving.", "author": "Albert Einstein", "signature": "albert-einstein.svg", "source": "Letter to his son Eduard, 1930"},
-  {"text": "Nobody should start to undertake a large project. You start with a small trivial project, and you should never expect it to get large.", "author": "Linus Torvalds", "signature": "linus-torvalds.svg", "source": "Linux Times, 2004"},
-  {"text": "I shouldn’t be alive, unless it was for a reason.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "Iron Man, 2008"},
-  {"text": "Real artists ship.", "author": "Steve Jobs", "signature": "steve-jobs.svg", "source": "During the development of the Macintosh"},
-  {"text": "I can do this all day.", "author": "Steve Rogers", "signature": "steve-rogers.svg", "source": "Captain America: The First Avenger, 2011"},
-  {"text": "I approached everything step by step.", "author": "Michael Jordan", "signature": "michael-jordan.svg", "source": "How to Be Like Mike, 2005"},
-  {"text": "It’s the choices that make us what we are, and we can always choose to do what’s right.", "author": "Peter Parker", "signature": "peter-parker.svg", "source": "Spider-Man 3, 2007"},
-  {"text": "I don’t play the odds. I play the man.", "author": "Harvey Specter", "signature": "harvey-specter.svg", "source": "Suits, season 2, episode 6"},
-  {"text": "My armor, it was never a distraction or a hobby, it was a cocoon. And now, I’m a changed man.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "Iron Man 3, 2013"},
-  {"text": "It’s kind of fun to do the impossible.", "author": "Walt Disney", "signature": "walt-disney.svg", "source": "Animated Architecture, 1982"},
-  {"text": "We all have to take defeats in life.", "author": "Muhammad Ali", "signature": "muhammad-ali.svg", "source": "After losing to Ken Norton, 1973"},
-  {"text": "It’s more fun to be a pirate than to join the Navy.", "author": "Steve Jobs", "signature": "steve-jobs.svg", "source": "To the Macintosh team, 1982"},
-  {"text": "It’s not who I am underneath, but what I do that defines me.", "author": "Bruce Wayne", "signature": "bruce-wayne.svg", "source": "Batman Begins, 2005"},
-  {"text": "If you spend too much time thinking about a thing, you’ll never get it done.", "author": "Bruce Lee", "signature": "bruce-lee.svg", "source": "Striking Thoughts, 2000"},
-  {"text": "Everyone keeps telling me how my story is supposed to go. Nah, I’ma do my own thing.", "author": "Miles Morales", "signature": "miles-morales.svg", "source": "Across the Spider-Verse, 2023"},
-  {"text": "Far better it is to dare mighty things, to win glorious triumphs, even though checkered by failure.", "author": "Theodore Roosevelt", "signature": "theodore-roosevelt.svg", "source": "The Strenuous Life, 1899"},
-  {"text": "Whoever you are, no matter what social position you have, rich or poor, always show great strength and determination.", "author": "Ayrton Senna", "signature": "ayrton-senna.svg", "source": "Interview, 1991"},
-  {"text": "I knew that if I failed I wouldn’t regret that, but I knew the one thing I might regret is not ever having tried.", "author": "Jeff Bezos", "signature": "jeff-bezos.svg", "source": "Academy of Achievement, 2001"},
-  {"text": "I’m never one to shrink from an honest challenge.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "Avengers: Age of Ultron, 2015"},
-  {"text": "It’s not gone. Everyone that she helped, they’ll keep it going.", "author": "Peter Parker", "signature": "peter-parker.svg", "source": "Spider-Man: No Way Home, 2021"},
-  {"text": "Your most unhappy customers are your greatest source of learning.", "author": "Bill Gates", "signature": "bill-gates.svg", "source": "Business @ the Speed of Thought, 1999"},
-  {"text": "Try not to become a man of success but rather try to become a man of value.", "author": "Albert Einstein", "signature": "albert-einstein.svg", "source": "Life, 1955"},
-  {"text": "Ideas don’t come out fully formed. They only become clear as you work on them. You just have to get started.", "author": "Mark Zuckerberg", "signature": "mark-zuckerberg.svg", "source": "Harvard commencement, 2017"},
-  {"text": "Going to bed at night saying we’ve done something wonderful, that’s what matters to me.", "author": "Steve Jobs", "signature": "steve-jobs.svg", "source": "The Wall Street Journal, 1993"},
-  {"text": "The mindset isn’t about seeking a result. It’s more about the process of getting to that result.", "author": "Kobe Bryant", "signature": "kobe-bryant.svg", "source": "The Mamba Mentality, 2018"},
-  {"text": "After climbing a great hill, one only finds that there are many more hills to climb.", "author": "Nelson Mandela", "signature": "nelson-mandela.svg", "source": "Long Walk to Freedom, 1995"},
-  {"text": "Genius, billionaire, playboy, philanthropist.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "The Avengers, 2012"},
-  {"text": "When you’re backed against the wall, break the goddamn thing down.", "author": "Harvey Specter", "signature": "harvey-specter.svg", "source": "Suits, season 8, episode 15"},
-  {"text": "Enjoy every minute of life. Never second-guess life.", "author": "Michael Jordan", "signature": "michael-jordan.svg", "source": "How to Be Like Mike, 2005"},
-  {"text": "Change is the law of life. And those who look only to the past or the present are certain to miss the future.", "author": "John F. Kennedy", "signature": "john-f-kennedy.svg", "source": "Frankfurt, 1963"},
-  {"text": "Never give up.", "author": "Sergio Pérez", "signature": "sergio-perez.svg", "source": "His motto, on the back of his helmet"},
-  {"text": "This is my responsibility. I have to fix this.", "author": "Peter Parker", "signature": "peter-parker.svg", "source": "The Amazing Spider-Man, 2012"},
-  {"text": "Face front, true believer!", "author": "Stan Lee", "signature": "stan-lee.svg", "source": "Stan Lee’s Soapbox"},
-  {"text": "I don’t like bullies. I don’t care where they’re from.", "author": "Steve Rogers", "signature": "steve-rogers.svg", "source": "Captain America: The First Avenger, 2011"},
-  {"text": "Not failure, but low aim, is the crime. In great attempts it is glorious even to fail.", "author": "Bruce Lee", "signature": "bruce-lee.svg", "source": "Striking Thoughts, 2000"},
-  {"text": "Theory and practice sometimes clash. And when that happens, theory loses. Every single time.", "author": "Linus Torvalds", "signature": "linus-torvalds.svg", "source": "linux-kernel mailing list, 2009"},
-  {"text": "Your time is limited, so don’t waste it living someone else’s life.", "author": "Steve Jobs", "signature": "steve-jobs.svg", "source": "Stanford commencement, 2005"},
-  {"text": "I hated every minute of it. But I said to myself, suffer now, and live the rest of your life as a champion.", "author": "Muhammad Ali", "signature": "muhammad-ali.svg", "source": "Newsweek, 1978"},
-  {"text": "Genius is one percent inspiration, ninety-nine percent perspiration.", "author": "Thomas Edison", "signature": "thomas-edison.svg", "source": "His own account, letter of 1927"},
-  {"text": "Part of the journey is the end.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "Avengers: Endgame, 2019"},
-  {"text": "It is not the critic who counts, not the man who points out how the strong man stumbled.", "author": "Theodore Roosevelt", "signature": "theodore-roosevelt.svg", "source": "Citizenship in a Republic, 1910"},
-  {"text": "There’s always a little bit of time before everybody dies, and that’s when I do my best work.", "author": "Peter B. Parker", "signature": "peter-parker.svg", "source": "Into the Spider-Verse, 2018"},
-  {"text": "Why do we fall, sir? So that we can learn to pick ourselves up.", "author": "Alfred Pennyworth", "signature": "alfred-pennyworth.svg", "source": "Batman Begins, 2005"},
-  {"text": "When something is important enough, you do it even if the odds are not in your favor.", "author": "Elon Musk", "signature": "elon-musk.svg", "source": "60 Minutes, 2012"},
-  {"text": "The important thing is not to stop questioning. Curiosity has its own reason for existence.", "author": "Albert Einstein", "signature": "albert-einstein.svg", "source": "Life, 1955"},
-  {"text": "With great power comes great responsibility.", "author": "Peter Parker", "signature": "peter-parker.svg", "source": "Uncle Ben’s words, Spider-Man, 2002"},
-  {"text": "Everything around you that you call life was made up by people that were no smarter than you.", "author": "Steve Jobs", "signature": "steve-jobs.svg", "source": "Santa Clara Valley Historical Association, 1994"},
-  {"text": "We keep moving forward, opening up new doors and doing new things, because we’re curious.", "author": "Walt Disney", "signature": "walt-disney.svg", "source": "Quoted in Meet the Robinsons, 2007"},
-  {"text": "Sometimes you gotta run before you can walk.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "Iron Man, 2008"},
-  {"text": "The more difficult the victory, the greater the happiness in winning.", "author": "Pelé", "signature": "pele.svg", "source": "The Measure of Greatness, 1980"},
-  {"text": "All I was thinking in the back of my mind was Mamba mentality. Just Mamba mentality.", "author": "Kyrie Irving", "signature": "kyrie-irving.svg", "source": "After Game 7 of the 2016 Finals"},
-  {"text": "You want to lose small, I want to win big.", "author": "Harvey Specter", "signature": "harvey-specter.svg", "source": "Suits, season 2, episode 5"},
-  {"text": "I can accept failure. Everyone fails at something. But I can’t accept not trying.", "author": "Michael Jordan", "signature": "michael-jordan.svg", "source": "I Can’t Accept Not Trying, 1994"},
-  {"text": "In the end, we are our choices. Build yourself a great story.", "author": "Jeff Bezos", "signature": "jeff-bezos.svg", "source": "Princeton commencement, 2010"},
-  {"text": "If you love life, don’t waste time, for time is what life is made up of.", "author": "Bruce Lee", "signature": "bruce-lee.svg", "source": "Striking Thoughts, 2000"},
-  {"text": "I think I’d just cut the wire.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "The Avengers, 2012"},
-  {"text": "Stay hungry. Stay foolish.", "author": "Steve Jobs", "signature": "steve-jobs.svg", "source": "Stanford commencement, 2005, quoting The Whole Earth Catalog"},
-  {"text": "Sometimes, to do what’s right, we have to be steady and give up the thing we want the most. Even our dreams.", "author": "Peter Parker", "signature": "peter-parker.svg", "source": "Spider-Man 2, 2004"},
-  {"text": "The biggest risk is not taking any risk.", "author": "Mark Zuckerberg", "signature": "mark-zuckerberg.svg", "source": "Startup School, 2011"},
-  {"text": "Age is whatever you think it is. You are as old as you think you are.", "author": "Muhammad Ali", "signature": "muhammad-ali.svg", "source": "Jet, 1992"},
-  {"text": "Sometimes the truth isn’t good enough. Sometimes people deserve more.", "author": "Bruce Wayne", "signature": "bruce-wayne.svg", "source": "The Dark Knight, 2008"},
-  {"text": "I wasn’t scared of missing, looking bad, or being embarrassed.", "author": "Kobe Bryant", "signature": "kobe-bryant.svg", "source": "The Mamba Mentality, 2018"},
-  {"text": "Be the best version of yourself in anything that you do. You don’t have to live anybody else’s story.", "author": "Stephen Curry", "signature": "stephen-curry.svg", "source": "MVP speech, 2015"},
-  {"text": "If I’m the only one, then so be it. But I’m willing to bet I’m not.", "author": "Steve Rogers", "signature": "steve-rogers.svg", "source": "Captain America: The Winter Soldier, 2014"},
-  {"text": "It is hard to fail, but it is worse never to have tried to succeed.", "author": "Theodore Roosevelt", "signature": "theodore-roosevelt.svg", "source": "The Strenuous Life, 1899"},
-  {"text": "Education is the most powerful weapon we can use to change the world.", "author": "Nelson Mandela", "signature": "nelson-mandela.svg", "source": "Speech at the launch of Mindset Network, 2003"},
-  {"text": "I guess we all like to be recognized not for one piece of fireworks but for the ledger of our daily work.", "author": "Neil Armstrong", "signature": "neil-armstrong.svg", "source": "60 Minutes, 2005"},
-  {"text": "If you no longer go for a gap that exists, you are no longer a racing driver.", "author": "Ayrton Senna", "signature": "ayrton-senna.svg", "source": "Interview with Jackie Stewart, 1990"},
-  {"text": "And I am Iron Man.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "Avengers: Endgame, 2019"},
-  {"text": "We choose to go to the Moon in this decade and do the other things, not because they are easy, but because they are hard.", "author": "John F. Kennedy", "signature": "john-f-kennedy.svg", "source": "Rice University, 1962"},
-  {"text": "Success is a lousy teacher. It seduces smart people into thinking they can’t lose.", "author": "Bill Gates", "signature": "bill-gates.svg", "source": "The Road Ahead, 1995"},
-  {"text": "Sometimes life hits you in the head with a brick. Don’t lose faith.", "author": "Steve Jobs", "signature": "steve-jobs.svg", "source": "Stanford commencement, 2005"},
-  {"text": "That person who helps others simply because it should or must be done, and because it is the right thing to do, is indeed without a doubt, a real superhero.", "author": "Stan Lee", "signature": "stan-lee.svg", "source": "On what makes a hero, cyberspacers.com"},
-  {"text": "Imagination is more important than knowledge. Knowledge is limited. Imagination encircles the world.", "author": "Albert Einstein", "signature": "albert-einstein.svg", "source": "The Saturday Evening Post, 1929"},
-  {"text": "I don’t get lucky. I make my own luck.", "author": "Harvey Specter", "signature": "harvey-specter.svg", "source": "Suits, season 3, episode 15"},
-  {"text": "Talk is cheap. Show me the code.", "author": "Linus Torvalds", "signature": "linus-torvalds.svg", "source": "linux-kernel mailing list, 2000"},
-  {"text": "You know what it is I love about being Spider-Man? Everything!", "author": "Peter Parker", "signature": "peter-parker.svg", "source": "The Amazing Spider-Man 2, 2014"},
-  {"text": "In the beginning I looked around and could not find quite the car I dreamed of. So I decided to build it myself.", "author": "Ferry Porsche", "signature": "ferry-porsche.svg", "source": "On the Porsche 356"},
-  {"text": "Now water can flow or it can crash. Be water, my friend.", "author": "Bruce Lee", "signature": "bruce-lee.svg", "source": "From his role in Longstreet, 1971"},
-  {"text": "If you’re nothing without this suit, then you shouldn’t have it.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "Spider-Man: Homecoming, 2017"},
-  {"text": "I’ve failed over and over and over again in my life. And that is why I succeed.", "author": "Michael Jordan", "signature": "michael-jordan.svg", "source": "Nike ad, 1997"},
-  {"text": "If today were the last day of my life, would I want to do what I am about to do today?", "author": "Steve Jobs", "signature": "steve-jobs.svg", "source": "Stanford commencement, 2005"},
-  {"text": "All the adversity I’ve had in my life, all my troubles and obstacles, have strengthened me.", "author": "Walt Disney", "signature": "walt-disney.svg", "source": "The Story of Walt Disney, 1957"},
-  {"text": "The man who views the world at 50 the same as he did at 20 has wasted 30 years of his life.", "author": "Muhammad Ali", "signature": "muhammad-ali.svg", "source": "Playboy, 1975"},
-  {"text": "This is my gift, my curse. Who am I? I’m Spider-Man.", "author": "Peter Parker", "signature": "peter-parker.svg", "source": "Spider-Man, 2002"},
-  {"text": "You start with something pure. Something exciting. Then come the mistakes, the compromises. We create our own demons.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "Iron Man 3, 2013"},
-  {"text": "Do what you can, with what you’ve got, where you are.", "author": "Theodore Roosevelt", "signature": "theodore-roosevelt.svg", "source": "Autobiography, 1913, quoting Squire Bill Widener"},
-  {"text": "It’s a leap of faith. That’s all it is, Miles. A leap of faith.", "author": "Peter B. Parker", "signature": "peter-parker.svg", "source": "Into the Spider-Verse, 2018"},
-  {"text": "If you absolutely can’t tolerate critics, then don’t do anything new or interesting.", "author": "Jeff Bezos", "signature": "jeff-bezos.svg", "source": "Code Conference, 2016"},
-  {"text": "It’s not just what it looks like and feels like. Design is how it works.", "author": "Steve Jobs", "signature": "steve-jobs.svg", "source": "The New York Times, 2003"},
-  {"text": "Anyone can do my job, but no one can be me.", "author": "Harvey Specter", "signature": "harvey-specter.svg", "source": "Suits, season 5, episode 8"},
-  {"text": "This is the fight of our lives. And we’re gonna win. Whatever it takes.", "author": "Steve Rogers", "signature": "steve-rogers.svg", "source": "Avengers: Endgame, 2019"},
-  {"text": "Only a life lived for others is a life worthwhile.", "author": "Albert Einstein", "signature": "albert-einstein.svg", "source": "The New York Times, 1932"},
-  {"text": "The idea of a single eureka moment is a dangerous lie.", "author": "Mark Zuckerberg", "signature": "mark-zuckerberg.svg", "source": "Harvard commencement, 2017"},
-  {"text": "I am Iron Man. The suit and I are one.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "Iron Man 2, 2010"},
-  {"text": "A goal is not always meant to be reached, it often serves simply as something to aim at.", "author": "Bruce Lee", "signature": "bruce-lee.svg", "source": "Striking Thoughts, 2000"},
-  {"text": "You can’t be a friendly neighborhood Spider-Man if there’s no neighborhood.", "author": "Peter Parker", "signature": "peter-parker.svg", "source": "Avengers: Infinity War, 2018"},
-  {"text": "You are not that important! Get over yourself!", "author": "Kobe Bryant", "signature": "kobe-bryant.svg", "source": "Interview with Patrick Bet-David, 2019"},
-  {"text": "Sport has the power to change the world. It has the power to inspire.", "author": "Nelson Mandela", "signature": "nelson-mandela.svg", "source": "Laureus World Sports Awards, 2000"},
-  {"text": "Talent wins games, but teamwork and intelligence wins championships.", "author": "Michael Jordan", "signature": "michael-jordan.svg", "source": "I Can’t Accept Not Trying, 1994"},
-  {"text": "You can’t connect the dots looking forward; you can only connect them looking backwards.", "author": "Steve Jobs", "signature": "steve-jobs.svg", "source": "Stanford commencement, 2005"},
-  {"text": "The time to repair the roof is when the sun is shining.", "author": "John F. Kennedy", "signature": "john-f-kennedy.svg", "source": "State of the Union, 1962"},
-  {"text": "It was all about not giving up, recovering and going for it.", "author": "Sergio Pérez", "signature": "sergio-perez.svg", "source": "After winning the 2020 Sakhir Grand Prix"},
-  {"text": "With great power there must also come great responsibility!", "author": "Stan Lee", "signature": "stan-lee.svg", "source": "Amazing Fantasy #15, 1962"},
-  {"text": "Everybody wants a happy ending. Right? But it doesn’t always roll that way.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "Avengers: Endgame, 2019"},
-  {"text": "Nothing is given. Everything is earned. You work for what you have.", "author": "LeBron James", "signature": "lebron-james.svg", "source": "Sports Illustrated essay, 2014"},
-  {"text": "Bad programmers worry about the code. Good programmers worry about data structures and their relationships.", "author": "Linus Torvalds", "signature": "linus-torvalds.svg", "source": "git mailing list, 2006"},
-  {"text": "Float like a butterfly, sting like a bee. His hands can’t hit what his eyes can’t see.", "author": "Muhammad Ali", "signature": "muhammad-ali.svg", "source": "Before fighting George Foreman, 1974"},
-  {"text": "Our greatest weakness lies in giving up. The most certain way to succeed is always to try just one more time.", "author": "Thomas Edison", "signature": "thomas-edison.svg", "source": "Edison & Ford Quote Book, 2003"},
-  {"text": "A hero can be anyone.", "author": "Bruce Wayne", "signature": "bruce-wayne.svg", "source": "The Dark Knight Rises, 2012"},
-  {"text": "When you can do the things that I can, but you don’t, and then the bad things happen, they happen because of you.", "author": "Peter Parker", "signature": "peter-parker.svg", "source": "Captain America: Civil War, 2016"},
-  {"text": "I don’t have dreams. I have goals.", "author": "Harvey Specter", "signature": "harvey-specter.svg", "source": "Suits, season 3, episode 6"},
-  {"text": "Hit the line hard; don’t foul and don’t shirk, but hit the line hard!", "author": "Theodore Roosevelt", "signature": "theodore-roosevelt.svg", "source": "The Strenuous Life, 1900"},
-  {"text": "The only way to do great work is to love what you do.", "author": "Steve Jobs", "signature": "steve-jobs.svg", "source": "Stanford commencement, 2005"},
-  {"text": "Racing, competing, is in my blood. It’s part of me, it’s part of my life.", "author": "Ayrton Senna", "signature": "ayrton-senna.svg", "source": "1989 Australian Grand Prix"},
-  {"text": "Endure, Master Wayne.", "author": "Alfred Pennyworth", "signature": "alfred-pennyworth.svg", "source": "The Dark Knight, 2008"},
-  {"text": "You can take away my house, all my tricks and toys. One thing you can’t take away: I am Iron Man.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "Iron Man 3, 2013"},
-  {"text": "We always overestimate the change that will occur in the next two years and underestimate the change that will occur in the next ten.", "author": "Bill Gates", "signature": "bill-gates.svg", "source": "The Road Ahead, 1996"},
-  {"text": "I’m still learning, for learning is boundless.", "author": "Bruce Lee", "signature": "bruce-lee.svg", "source": "Jeet Kune Do, 1997"},
-  {"text": "If things are not failing, you are not innovating enough.", "author": "Elon Musk", "signature": "elon-musk.svg", "source": "Fast Company, 2005"},
-  {"text": "I have no special talents. I am only passionately curious.", "author": "Albert Einstein", "signature": "albert-einstein.svg", "source": "Letter to Carl Seelig, 1952"},
-  {"text": "Disneyland will never be completed. It will continue to grow as long as there is imagination left in the world.", "author": "Walt Disney", "signature": "walt-disney.svg", "source": "The Quotable Walt Disney, 2001"},
-  {"text": "The price of freedom is high; it always has been. And it’s a price I’m willing to pay.", "author": "Steve Rogers", "signature": "steve-rogers.svg", "source": "Captain America: The Winter Soldier, 2014"},
-  {"text": "Success is not an accident. It is hard work, perseverance, learning, studying, sacrifice and most of all, love of what you are doing.", "author": "Pelé", "signature": "pele.svg", "source": "Daily Mail, 2006"},
-  {"text": "If you want to get better you watch the little things that make this game great.", "author": "Kyrie Irving", "signature": "kyrie-irving.svg", "source": "On his father’s advice, ESPN"},
-  {"text": "I always get up.", "author": "Peter Parker", "signature": "peter-parker.svg", "source": "Into the Spider-Verse, 2018"},
-  {"text": "Have the courage to follow your heart and intuition. They somehow already know what you truly want to become.", "author": "Steve Jobs", "signature": "steve-jobs.svg", "source": "Stanford commencement, 2005"},
-  {"text": "I don’t trust a guy without a dark side. Call me old-fashioned.", "author": "Tony Stark", "signature": "tony-stark.svg", "source": "Avengers: Age of Ultron, 2015"},
-  {"text": "Limits, like fears, are often just an illusion.", "author": "Michael Jordan", "signature": "michael-jordan.svg", "source": "Hall of Fame speech, 2009"},
-  {"text": "Cleverness is a gift, kindness is a choice.", "author": "Jeff Bezos", "signature": "jeff-bezos.svg", "source": "Princeton commencement, 2010"},
-  {"text": "The greatest successes come from having the freedom to fail.", "author": "Mark Zuckerberg", "signature": "mark-zuckerberg.svg", "source": "Harvard commencement, 2017"}
+  {
+    "text": "Winners don’t make excuses when the other side plays the game.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits, season 7, episode 1"
+  },
+  {
+    "text": "If you do something and it turns out pretty good, then you should go do something else wonderful, not dwell on it for too long.",
+    "author": "Steve Jobs",
+    "signature": "steve-jobs.svg",
+    "source": "NBC News, 2006"
+  },
+  {
+    "text": "I don’t play the odds. I play the man.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits, season 2, episode 6"
+  },
+  {
+    "text": "Real artists ship.",
+    "author": "Steve Jobs",
+    "signature": "steve-jobs.svg",
+    "source": "During the development of the Macintosh"
+  },
+  {
+    "text": "When you’re backed against the wall, break the goddamn thing down.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits, season 8, episode 15"
+  },
+  {
+    "text": "It’s more fun to be a pirate than to join the Navy.",
+    "author": "Steve Jobs",
+    "signature": "steve-jobs.svg",
+    "source": "To the Macintosh team, 1982"
+  },
+  {
+    "text": "I shouldn’t be alive, unless it was for a reason.",
+    "author": "Tony Stark",
+    "signature": "tony-stark.svg",
+    "source": "Iron Man, 2008"
+  },
+  {
+    "text": "You want to lose small, I want to win big.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits, season 2, episode 5"
+  },
+  {
+    "text": "Going to bed at night saying we’ve done something wonderful, that’s what matters to me.",
+    "author": "Steve Jobs",
+    "signature": "steve-jobs.svg",
+    "source": "The Wall Street Journal, 1993"
+  },
+  {
+    "text": "My armor, it was never a distraction or a hobby, it was a cocoon. And now, I’m a changed man.",
+    "author": "Tony Stark",
+    "signature": "tony-stark.svg",
+    "source": "Iron Man 3, 2013"
+  },
+  {
+    "text": "Life is this, and I like this.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits"
+  },
+  {
+    "text": "Your time is limited, so don’t waste it living someone else’s life.",
+    "author": "Steve Jobs",
+    "signature": "steve-jobs.svg",
+    "source": "Stanford commencement, 2005"
+  },
+  {
+    "text": "I’m never one to shrink from an honest challenge.",
+    "author": "Tony Stark",
+    "signature": "tony-stark.svg",
+    "source": "Avengers: Age of Ultron, 2015"
+  },
+  {
+    "text": "Whatever comes our way, whatever battle is raging inside us, we always have a choice.",
+    "author": "Peter Parker",
+    "signature": "peter-parker.svg",
+    "source": "Spider-Man 3, 2007"
+  },
+  {
+    "text": "I don’t get lucky. I make my own luck.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits, season 3, episode 15"
+  },
+  {
+    "text": "Everything around you that you call life was made up by people that were no smarter than you.",
+    "author": "Steve Jobs",
+    "signature": "steve-jobs.svg",
+    "source": "Santa Clara Valley Historical Association, 1994"
+  },
+  {
+    "text": "Part of the journey is the end.",
+    "author": "Tony Stark",
+    "signature": "tony-stark.svg",
+    "source": "Avengers: Endgame, 2019"
+  },
+  {
+    "text": "It’s the choices that make us what we are, and we can always choose to do what’s right.",
+    "author": "Peter Parker",
+    "signature": "peter-parker.svg",
+    "source": "Spider-Man 3, 2007"
+  },
+  {
+    "text": "I don’t have dreams. I have goals.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits, season 3, episode 6"
+  },
+  {
+    "text": "Stay hungry. Stay foolish.",
+    "author": "Steve Jobs",
+    "signature": "steve-jobs.svg",
+    "source": "Stanford commencement, 2005, quoting The Whole Earth Catalog"
+  },
+  {
+    "text": "Sometimes you gotta run before you can walk.",
+    "author": "Tony Stark",
+    "signature": "tony-stark.svg",
+    "source": "Iron Man, 2008"
+  },
+  {
+    "text": "This is my responsibility. I have to fix this.",
+    "author": "Peter Parker",
+    "signature": "peter-parker.svg",
+    "source": "The Amazing Spider-Man, 2012"
+  },
+  {
+    "text": "You take the gun, or you pull out a bigger one, or you call their bluff. Or you do any one of a hundred and forty-six other things.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits, season 1, episode 2"
+  },
+  {
+    "text": "Running water never grows stale. So you just have to keep on flowing.",
+    "author": "Bruce Lee",
+    "signature": "bruce-lee.svg",
+    "source": "The Warrior Within, 1996"
+  },
+  {
+    "text": "Excelsior!",
+    "author": "Stan Lee",
+    "signature": "stan-lee.svg",
+    "source": "Stan Lee’s Soapbox"
+  },
+  {
+    "text": "Sometimes life hits you in the head with a brick. Don’t lose faith.",
+    "author": "Steve Jobs",
+    "signature": "steve-jobs.svg",
+    "source": "Stanford commencement, 2005"
+  },
+  {
+    "text": "If you’re nothing without this suit, then you shouldn’t have it.",
+    "author": "Tony Stark",
+    "signature": "tony-stark.svg",
+    "source": "Spider-Man: Homecoming, 2017"
+  },
+  {
+    "text": "With great power comes great responsibility.",
+    "author": "Peter Parker",
+    "signature": "peter-parker.svg",
+    "source": "Uncle Ben’s words, Spider-Man, 2002"
+  },
+  {
+    "text": "Ever loved someone so much you would do anything for them? Yeah, well, make that someone yourself and do whatever the hell you want.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits, season 9"
+  },
+  {
+    "text": "If you spend too much time thinking about a thing, you’ll never get it done.",
+    "author": "Bruce Lee",
+    "signature": "bruce-lee.svg",
+    "source": "Striking Thoughts, 2000"
+  },
+  {
+    "text": "It’s a lack of faith that makes people afraid of meeting challenges, and I believe in myself.",
+    "author": "Muhammad Ali",
+    "signature": "muhammad-ali.svg",
+    "source": "101 Best Ways to Get Ahead, 2004"
+  },
+  {
+    "text": "Far and away the best prize that life has to offer is the chance to work hard at work worth doing.",
+    "author": "Theodore Roosevelt",
+    "signature": "theodore-roosevelt.svg",
+    "source": "Labor Day speech, 1903"
+  },
+  {
+    "text": "Life is like riding a bicycle. To keep your balance you must keep moving.",
+    "author": "Albert Einstein",
+    "signature": "albert-einstein.svg",
+    "source": "Letter to his son Eduard, 1930"
+  },
+  {
+    "text": "I approached everything step by step.",
+    "author": "Michael Jordan",
+    "signature": "michael-jordan.svg",
+    "source": "How to Be Like Mike, 2005"
+  },
+  {
+    "text": "Face front, true believer!",
+    "author": "Stan Lee",
+    "signature": "stan-lee.svg",
+    "source": "Stan Lee’s Soapbox"
+  },
+  {
+    "text": "If today were the last day of my life, would I want to do what I am about to do today?",
+    "author": "Steve Jobs",
+    "signature": "steve-jobs.svg",
+    "source": "Stanford commencement, 2005"
+  },
+  {
+    "text": "You start with something pure. Something exciting. Then come the mistakes, the compromises. We create our own demons.",
+    "author": "Tony Stark",
+    "signature": "tony-stark.svg",
+    "source": "Iron Man 3, 2013"
+  },
+  {
+    "text": "Sometimes, to do what’s right, we have to be steady and give up the thing we want the most. Even our dreams.",
+    "author": "Peter Parker",
+    "signature": "peter-parker.svg",
+    "source": "Spider-Man 2, 2004"
+  },
+  {
+    "text": "Loyalty is a two-way street. If I’m asking for it from you, then you’re getting it from me.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits"
+  },
+  {
+    "text": "Not failure, but low aim, is the crime. In great attempts it is glorious even to fail.",
+    "author": "Bruce Lee",
+    "signature": "bruce-lee.svg",
+    "source": "Striking Thoughts, 2000"
+  },
+  {
+    "text": "We all have to take defeats in life.",
+    "author": "Muhammad Ali",
+    "signature": "muhammad-ali.svg",
+    "source": "After losing to Ken Norton, 1973"
+  },
+  {
+    "text": "Far better it is to dare mighty things, to win glorious triumphs, even though checkered by failure.",
+    "author": "Theodore Roosevelt",
+    "signature": "theodore-roosevelt.svg",
+    "source": "The Strenuous Life, 1899"
+  },
+  {
+    "text": "Try not to become a man of success but rather try to become a man of value.",
+    "author": "Albert Einstein",
+    "signature": "albert-einstein.svg",
+    "source": "Life, 1955"
+  },
+  {
+    "text": "Enjoy every minute of life. Never second-guess life.",
+    "author": "Michael Jordan",
+    "signature": "michael-jordan.svg",
+    "source": "How to Be Like Mike, 2005"
+  },
+  {
+    "text": "I can do this all day.",
+    "author": "Steve Rogers",
+    "signature": "steve-rogers.svg",
+    "source": "Captain America: The First Avenger, 2011"
+  },
+  {
+    "text": "Sometimes you need to get knocked down before you can really figure out what your fight is and how you need to fight it.",
+    "author": "Chadwick Boseman",
+    "signature": "chadwick-boseman.svg",
+    "source": "Commencement speech, Howard University (2018)"
+  },
+  {
+    "text": "That person who helps others simply because it should or must be done, and because it is the right thing to do, is indeed without a doubt, a real superhero.",
+    "author": "Stan Lee",
+    "signature": "stan-lee.svg",
+    "source": "On what makes a hero, cyberspacers.com"
+  },
+  {
+    "text": "It’s not just what it looks like and feels like. Design is how it works.",
+    "author": "Steve Jobs",
+    "signature": "steve-jobs.svg",
+    "source": "The New York Times, 2003"
+  },
+  {
+    "text": "Everybody wants a happy ending. Right? But it doesn’t always roll that way.",
+    "author": "Tony Stark",
+    "signature": "tony-stark.svg",
+    "source": "Avengers: Endgame, 2019"
+  },
+  {
+    "text": "This is my gift, my curse. Who am I? I’m Spider-Man.",
+    "author": "Peter Parker",
+    "signature": "peter-parker.svg",
+    "source": "Spider-Man, 2002"
+  },
+  {
+    "text": "Work until you no longer have to introduce yourself.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits"
+  },
+  {
+    "text": "If you love life, don’t waste time, for time is what life is made up of.",
+    "author": "Bruce Lee",
+    "signature": "bruce-lee.svg",
+    "source": "Striking Thoughts, 2000"
+  },
+  {
+    "text": "I hated every minute of it. But I said to myself, suffer now, and live the rest of your life as a champion.",
+    "author": "Muhammad Ali",
+    "signature": "muhammad-ali.svg",
+    "source": "Newsweek, 1978"
+  },
+  {
+    "text": "It is not the critic who counts, not the man who points out how the strong man stumbled.",
+    "author": "Theodore Roosevelt",
+    "signature": "theodore-roosevelt.svg",
+    "source": "Citizenship in a Republic, 1910"
+  },
+  {
+    "text": "The important thing is not to stop questioning. Curiosity has its own reason for existence.",
+    "author": "Albert Einstein",
+    "signature": "albert-einstein.svg",
+    "source": "Life, 1955"
+  },
+  {
+    "text": "I can accept failure. Everyone fails at something. But I can’t accept not trying.",
+    "author": "Michael Jordan",
+    "signature": "michael-jordan.svg",
+    "source": "I Can’t Accept Not Trying, 1994"
+  },
+  {
+    "text": "I don’t like bullies. I don’t care where they’re from.",
+    "author": "Steve Rogers",
+    "signature": "steve-rogers.svg",
+    "source": "Captain America: The First Avenger, 2011"
+  },
+  {
+    "text": "Sometimes you need to feel the pain and sting of defeat to activate the real passion and purpose that God predestined inside of you.",
+    "author": "Chadwick Boseman",
+    "signature": "chadwick-boseman.svg",
+    "source": "Commencement speech, Howard University (2018)"
+  },
+  {
+    "text": "I always focused on the fact that I had to try something to get it, and once I got it, I’d have another tool in my arsenal.",
+    "author": "Kobe Bryant",
+    "signature": "kobe-bryant.svg",
+    "source": "The Mamba Mentality, 2018"
+  },
+  {
+    "text": "I learned that courage was not the absence of fear, but the triumph over it.",
+    "author": "Nelson Mandela",
+    "signature": "nelson-mandela.svg",
+    "source": "Long Walk to Freedom, 1995"
+  },
+  {
+    "text": "Effort and courage are not enough without purpose and direction.",
+    "author": "John F. Kennedy",
+    "signature": "john-f-kennedy.svg",
+    "source": "Speech in Raleigh, 1960"
+  },
+  {
+    "text": "With great power there must also come great responsibility!",
+    "author": "Stan Lee",
+    "signature": "stan-lee.svg",
+    "source": "Amazing Fantasy #15, 1962"
+  },
+  {
+    "text": "Nobody should start to undertake a large project. You start with a small trivial project, and you should never expect it to get large.",
+    "author": "Linus Torvalds",
+    "signature": "linus-torvalds.svg",
+    "source": "Linux Times, 2004"
+  },
+  {
+    "text": "It’s kind of fun to do the impossible.",
+    "author": "Walt Disney",
+    "signature": "walt-disney.svg",
+    "source": "Animated Architecture, 1982"
+  },
+  {
+    "text": "I knew that if I failed I wouldn’t regret that, but I knew the one thing I might regret is not ever having tried.",
+    "author": "Jeff Bezos",
+    "signature": "jeff-bezos.svg",
+    "source": "Academy of Achievement, 2001"
+  },
+  {
+    "text": "Ideas don’t come out fully formed. They only become clear as you work on them. You just have to get started.",
+    "author": "Mark Zuckerberg",
+    "signature": "mark-zuckerberg.svg",
+    "source": "Harvard commencement, 2017"
+  },
+  {
+    "text": "Never give up.",
+    "author": "Sergio Pérez",
+    "signature": "sergio-perez.svg",
+    "source": "His motto, on the back of his helmet"
+  },
+  {
+    "text": "You can’t connect the dots looking forward; you can only connect them looking backwards.",
+    "author": "Steve Jobs",
+    "signature": "steve-jobs.svg",
+    "source": "Stanford commencement, 2005"
+  },
+  {
+    "text": "No amount of money ever bought a second of time.",
+    "author": "Tony Stark",
+    "signature": "tony-stark.svg",
+    "source": "Avengers: Endgame (2019)"
+  },
+  {
+    "text": "You can’t be a friendly neighborhood Spider-Man if there’s no neighborhood.",
+    "author": "Peter Parker",
+    "signature": "peter-parker.svg",
+    "source": "Avengers: Infinity War, 2018"
+  },
+  {
+    "text": "Have goals so big you get uncomfortable telling small-minded people.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits"
+  },
+  {
+    "text": "Now water can flow or it can crash. Be water, my friend.",
+    "author": "Bruce Lee",
+    "signature": "bruce-lee.svg",
+    "source": "From his role in Longstreet, 1971"
+  },
+  {
+    "text": "Age is whatever you think it is. You are as old as you think you are.",
+    "author": "Muhammad Ali",
+    "signature": "muhammad-ali.svg",
+    "source": "Jet, 1992"
+  },
+  {
+    "text": "It is hard to fail, but it is worse never to have tried to succeed.",
+    "author": "Theodore Roosevelt",
+    "signature": "theodore-roosevelt.svg",
+    "source": "The Strenuous Life, 1899"
+  },
+  {
+    "text": "Imagination is more important than knowledge. Knowledge is limited. Imagination encircles the world.",
+    "author": "Albert Einstein",
+    "signature": "albert-einstein.svg",
+    "source": "The Saturday Evening Post, 1929"
+  },
+  {
+    "text": "I’ve failed over and over and over again in my life. And that is why I succeed.",
+    "author": "Michael Jordan",
+    "signature": "michael-jordan.svg",
+    "source": "Nike ad, 1997"
+  },
+  {
+    "text": "If I’m the only one, then so be it. But I’m willing to bet I’m not.",
+    "author": "Steve Rogers",
+    "signature": "steve-rogers.svg",
+    "source": "Captain America: The Winter Soldier, 2014"
+  },
+  {
+    "text": "The struggles along the way are only meant to shape you for your purpose.",
+    "author": "Chadwick Boseman",
+    "signature": "chadwick-boseman.svg",
+    "source": "Commencement speech, Howard University (2018)"
+  },
+  {
+    "text": "The mindset isn’t about seeking a result. It’s more about the process of getting to that result.",
+    "author": "Kobe Bryant",
+    "signature": "kobe-bryant.svg",
+    "source": "The Mamba Mentality, 2018"
+  },
+  {
+    "text": "After climbing a great hill, one only finds that there are many more hills to climb.",
+    "author": "Nelson Mandela",
+    "signature": "nelson-mandela.svg",
+    "source": "Long Walk to Freedom, 1995"
+  },
+  {
+    "text": "Change is the law of life. And those who look only to the past or the present are certain to miss the future.",
+    "author": "John F. Kennedy",
+    "signature": "john-f-kennedy.svg",
+    "source": "Frankfurt, 1963"
+  },
+  {
+    "text": "If you have an idea that you genuinely think is good, don’t let some idiot talk you out of it.",
+    "author": "Stan Lee",
+    "signature": "stan-lee.svg",
+    "source": "UCLA Extension graduation speech (2017)"
+  },
+  {
+    "text": "Theory and practice sometimes clash. And when that happens, theory loses. Every single time.",
+    "author": "Linus Torvalds",
+    "signature": "linus-torvalds.svg",
+    "source": "linux-kernel mailing list, 2009"
+  },
+  {
+    "text": "We keep moving forward, opening up new doors and doing new things, because we’re curious.",
+    "author": "Walt Disney",
+    "signature": "walt-disney.svg",
+    "source": "Quoted in Meet the Robinsons, 2007"
+  },
+  {
+    "text": "In the end, we are our choices. Build yourself a great story.",
+    "author": "Jeff Bezos",
+    "signature": "jeff-bezos.svg",
+    "source": "Princeton commencement, 2010"
+  },
+  {
+    "text": "The biggest risk is not taking any risk.",
+    "author": "Mark Zuckerberg",
+    "signature": "mark-zuckerberg.svg",
+    "source": "Startup School, 2011"
+  },
+  {
+    "text": "It’s not who I am underneath, but what I do that defines me.",
+    "author": "Bruce Wayne",
+    "signature": "bruce-wayne.svg",
+    "source": "Batman Begins, 2005"
+  },
+  {
+    "text": "Whoever you are, no matter what social position you have, rich or poor, always show great strength and determination.",
+    "author": "Ayrton Senna",
+    "signature": "ayrton-senna.svg",
+    "source": "Interview, 1991"
+  },
+  {
+    "text": "Your most unhappy customers are your greatest source of learning.",
+    "author": "Bill Gates",
+    "signature": "bill-gates.svg",
+    "source": "Business @ the Speed of Thought, 1999"
+  },
+  {
+    "text": "Be the best version of yourself in anything that you do. You don’t have to live anybody else’s story.",
+    "author": "Stephen Curry",
+    "signature": "stephen-curry.svg",
+    "source": "MVP speech, 2015"
+  },
+  {
+    "text": "Listen, smile, agree, and then do whatever the fuck you were gonna do anyway.",
+    "author": "Robert Downey Jr.",
+    "signature": "robert-downey-jr.svg",
+    "source": "Inside the Actors Studio (2006)"
+  },
+  {
+    "text": "I’ve found that nothing in life is worthwhile unless you take risks.",
+    "author": "Denzel Washington",
+    "signature": "denzel-washington.svg",
+    "source": "Commencement speech, University of Pennsylvania (2011)"
+  },
+  {
+    "text": "We’re not here just to take part; we’re here to take over.",
+    "author": "Conor McGregor",
+    "signature": "conor-mcgregor.svg",
+    "source": "interview"
+  },
+  {
+    "text": "It was all about not giving up, recovering and going for it.",
+    "author": "Sergio Pérez",
+    "signature": "sergio-perez.svg",
+    "source": "After winning the 2020 Sakhir Grand Prix"
+  },
+  {
+    "text": "The only way to do great work is to love what you do.",
+    "author": "Steve Jobs",
+    "signature": "steve-jobs.svg",
+    "source": "Stanford commencement, 2005"
+  },
+  {
+    "text": "It’s not about how much we lost. It’s about how much we have left.",
+    "author": "Tony Stark",
+    "signature": "tony-stark.svg",
+    "source": "Avengers: Endgame (2019)"
+  },
+  {
+    "text": "When you can do the things that I can, but you don’t, and then the bad things happen, they happen because of you.",
+    "author": "Peter Parker",
+    "signature": "peter-parker.svg",
+    "source": "Captain America: Civil War, 2016"
+  },
+  {
+    "text": "It’s not bragging if it’s true.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits"
+  },
+  {
+    "text": "A goal is not always meant to be reached, it often serves simply as something to aim at.",
+    "author": "Bruce Lee",
+    "signature": "bruce-lee.svg",
+    "source": "Striking Thoughts, 2000"
+  },
+  {
+    "text": "The man who views the world at 50 the same as he did at 20 has wasted 30 years of his life.",
+    "author": "Muhammad Ali",
+    "signature": "muhammad-ali.svg",
+    "source": "Playboy, 1975"
+  },
+  {
+    "text": "Do what you can, with what you’ve got, where you are.",
+    "author": "Theodore Roosevelt",
+    "signature": "theodore-roosevelt.svg",
+    "source": "Autobiography, 1913, quoting Squire Bill Widener"
+  },
+  {
+    "text": "Only a life lived for others is a life worthwhile.",
+    "author": "Albert Einstein",
+    "signature": "albert-einstein.svg",
+    "source": "The New York Times, 1932"
+  },
+  {
+    "text": "Talent wins games, but teamwork and intelligence wins championships.",
+    "author": "Michael Jordan",
+    "signature": "michael-jordan.svg",
+    "source": "I Can’t Accept Not Trying, 1994"
+  },
+  {
+    "text": "This is the fight of our lives. And we’re gonna win. Whatever it takes.",
+    "author": "Steve Rogers",
+    "signature": "steve-rogers.svg",
+    "source": "Avengers: Endgame, 2019"
+  },
+  {
+    "text": "Purpose is an essential element of you. It is the reason you are on the planet at this particular time in history.",
+    "author": "Chadwick Boseman",
+    "signature": "chadwick-boseman.svg",
+    "source": "Commencement speech, Howard University (2018)"
+  },
+  {
+    "text": "I wasn’t scared of missing, looking bad, or being embarrassed.",
+    "author": "Kobe Bryant",
+    "signature": "kobe-bryant.svg",
+    "source": "The Mamba Mentality, 2018"
+  },
+  {
+    "text": "Education is the most powerful weapon we can use to change the world.",
+    "author": "Nelson Mandela",
+    "signature": "nelson-mandela.svg",
+    "source": "Speech at the launch of Mindset Network, 2003"
+  },
+  {
+    "text": "We choose to go to the Moon in this decade and do the other things, not because they are easy, but because they are hard.",
+    "author": "John F. Kennedy",
+    "signature": "john-f-kennedy.svg",
+    "source": "Rice University, 1962"
+  },
+  {
+    "text": "You can only do your best work if you’re doing what you want to do, and if you’re doing it in the way that you think it should be done.",
+    "author": "Stan Lee",
+    "signature": "stan-lee.svg",
+    "source": "UCLA Extension graduation speech (2017)"
+  },
+  {
+    "text": "Talk is cheap. Show me the code.",
+    "author": "Linus Torvalds",
+    "signature": "linus-torvalds.svg",
+    "source": "linux-kernel mailing list, 2000"
+  },
+  {
+    "text": "All the adversity I’ve had in my life, all my troubles and obstacles, have strengthened me.",
+    "author": "Walt Disney",
+    "signature": "walt-disney.svg",
+    "source": "The Story of Walt Disney, 1957"
+  },
+  {
+    "text": "If you absolutely can’t tolerate critics, then don’t do anything new or interesting.",
+    "author": "Jeff Bezos",
+    "signature": "jeff-bezos.svg",
+    "source": "Code Conference, 2016"
+  },
+  {
+    "text": "The idea of a single eureka moment is a dangerous lie.",
+    "author": "Mark Zuckerberg",
+    "signature": "mark-zuckerberg.svg",
+    "source": "Harvard commencement, 2017"
+  },
+  {
+    "text": "Sometimes the truth isn’t good enough. Sometimes people deserve more.",
+    "author": "Bruce Wayne",
+    "signature": "bruce-wayne.svg",
+    "source": "The Dark Knight, 2008"
+  },
+  {
+    "text": "If you no longer go for a gap that exists, you are no longer a racing driver.",
+    "author": "Ayrton Senna",
+    "signature": "ayrton-senna.svg",
+    "source": "Interview with Jackie Stewart, 1990"
+  },
+  {
+    "text": "Success is a lousy teacher. It seduces smart people into thinking they can’t lose.",
+    "author": "Bill Gates",
+    "signature": "bill-gates.svg",
+    "source": "The Road Ahead, 1995"
+  },
+  {
+    "text": "Success is not an accident. Success is actually a choice.",
+    "author": "Stephen Curry",
+    "signature": "stephen-curry.svg",
+    "source": "attributed"
+  },
+  {
+    "text": "Evolving is key — the worst thing you can do is get in your own way.",
+    "author": "Robert Downey Jr.",
+    "signature": "robert-downey-jr.svg",
+    "source": "Hindustan Times interview (2020)"
+  },
+  {
+    "text": "If I’m going to fall, I don’t want to fall back on anything, except my faith. I want to fall forward.",
+    "author": "Denzel Washington",
+    "signature": "denzel-washington.svg",
+    "source": "Commencement speech, University of Pennsylvania (2011)"
+  },
+  {
+    "text": "I am cocky in prediction. I am confident in preparation, but I am always humble in victory or defeat.",
+    "author": "Conor McGregor",
+    "signature": "conor-mcgregor.svg",
+    "source": "interview"
+  },
+  {
+    "text": "That’s one small step for man, one giant leap for mankind.",
+    "author": "Neil Armstrong",
+    "signature": "neil-armstrong.svg",
+    "source": "On the Moon, 1969"
+  },
+  {
+    "text": "Everyone keeps telling me how my story is supposed to go. Nah, I’ma do my own thing.",
+    "author": "Miles Morales",
+    "signature": "miles-morales.svg",
+    "source": "Across the Spider-Verse, 2023"
+  },
+  {
+    "text": "Never give up, least of all on your dreams, because you can make them happen.",
+    "author": "Sergio Pérez",
+    "signature": "sergio-perez.svg",
+    "source": "interview (2021)"
+  },
+  {
+    "text": "Genius is one percent inspiration, ninety-nine percent perspiration.",
+    "author": "Thomas Edison",
+    "signature": "thomas-edison.svg",
+    "source": "His own account, letter of 1927"
+  },
+  {
+    "text": "Why do we fall, sir? So that we can learn to pick ourselves up.",
+    "author": "Alfred Pennyworth",
+    "signature": "alfred-pennyworth.svg",
+    "source": "Batman Begins, 2005"
+  },
+  {
+    "text": "When something is important enough, you do it even if the odds are not in your favor.",
+    "author": "Elon Musk",
+    "signature": "elon-musk.svg",
+    "source": "60 Minutes, 2012"
+  },
+  {
+    "text": "The more difficult the victory, the greater the happiness in winning.",
+    "author": "Pelé",
+    "signature": "pele.svg",
+    "source": "The Measure of Greatness, 1980"
+  },
+  {
+    "text": "Nothing is given. Everything is earned. You work for what you have.",
+    "author": "LeBron James",
+    "signature": "lebron-james.svg",
+    "source": "Sports Illustrated essay, 2014"
+  },
+  {
+    "text": "I am Loki of Asgard. And I am burdened with glorious purpose.",
+    "author": "Loki",
+    "signature": "loki.svg",
+    "source": "Loki, season 1"
+  },
+  {
+    "text": "You could be whoever, whatever you wanna be, even someone good.",
+    "author": "Mobius",
+    "signature": "mobius.svg",
+    "source": "Loki, season 1"
+  },
+  {
+    "text": "The most important thing, in anything you do, is always trying your hardest, because even if you try your hardest and it’s not as good as you’d hoped, you still have that sense of not letting yourself down.",
+    "author": "Tom Holland",
+    "signature": "tom-holland.svg",
+    "source": "Teen Vogue interview (2013)"
+  },
+  {
+    "text": "It’s easier to ask forgiveness than it is to get permission.",
+    "author": "Grace Hopper",
+    "signature": "grace-hopper.svg",
+    "source": "Interview, 60 Minutes (1982)"
+  },
+  {
+    "text": "The best way to predict the future is to invent it.",
+    "author": "Alan Kay",
+    "signature": "alan-kay.svg",
+    "source": "Xerox PARC (1971)"
+  },
+  {
+    "text": "Leap in and try things. If you succeed, you can have enormous influence. If you fail, you have still learned something, and your next attempt is sure to be better for it.",
+    "author": "Brian Kernighan",
+    "signature": "brian-kernighan.svg",
+    "source": "Advice to students"
+  },
+  {
+    "text": "Focused, hard work is the real key to success. Keep your eyes on the goal, and just keep taking the next step towards completing it. If you aren’t sure which way to do something, do it both ways and see which works better.",
+    "author": "John Carmack",
+    "signature": "john-carmack.svg",
+    "source": "interview"
+  },
+  {
+    "text": "There’s no failure in sports. There’s good days, bad days. Some days you are able to be successful, some days you’re not.",
+    "author": "Giannis Antetokounmpo",
+    "signature": "giannis-antetokounmpo.svg",
+    "source": "Postgame press conference (April 2023)"
+  },
+  {
+    "text": "I’ve always believed that you should never, ever give up and you should always keep fighting even when there’s only a slightest chance.",
+    "author": "Michael Schumacher",
+    "signature": "michael-schumacher.svg",
+    "source": "BBC Sport"
+  },
+  {
+    "text": "Allow yourselves to dream and then chase after those dreams. That will always require effort and sacrifice, but be persistent!",
+    "author": "Lionel Messi",
+    "signature": "lionel-messi.svg",
+    "source": "interview"
+  },
+  {
+    "text": "It’s not whether you get knocked down, it’s whether you get up.",
+    "author": "Vince Lombardi",
+    "signature": "vince-lombardi.svg",
+    "source": "attributed"
+  },
+  {
+    "text": "Have the courage to follow your heart and intuition. They somehow already know what you truly want to become.",
+    "author": "Steve Jobs",
+    "signature": "steve-jobs.svg",
+    "source": "Stanford commencement, 2005"
+  },
+  {
+    "text": "If we can’t protect the Earth, you can be damn well sure we’ll avenge it.",
+    "author": "Tony Stark",
+    "signature": "tony-stark.svg",
+    "source": "The Avengers (2012)"
+  },
+  {
+    "text": "I always get up.",
+    "author": "Peter Parker",
+    "signature": "peter-parker.svg",
+    "source": "Into the Spider-Verse, 2018"
+  },
+  {
+    "text": "I’m against having emotions, not against using them.",
+    "author": "Harvey Specter",
+    "signature": "harvey-specter.svg",
+    "source": "Suits"
+  },
+  {
+    "text": "I’m still learning, for learning is boundless.",
+    "author": "Bruce Lee",
+    "signature": "bruce-lee.svg",
+    "source": "Jeet Kune Do, 1997"
+  },
+  {
+    "text": "Float like a butterfly, sting like a bee. His hands can’t hit what his eyes can’t see.",
+    "author": "Muhammad Ali",
+    "signature": "muhammad-ali.svg",
+    "source": "Before fighting George Foreman, 1974"
+  },
+  {
+    "text": "Hit the line hard; don’t foul and don’t shirk, but hit the line hard!",
+    "author": "Theodore Roosevelt",
+    "signature": "theodore-roosevelt.svg",
+    "source": "The Strenuous Life, 1900"
+  },
+  {
+    "text": "I have no special talents. I am only passionately curious.",
+    "author": "Albert Einstein",
+    "signature": "albert-einstein.svg",
+    "source": "Letter to Carl Seelig, 1952"
+  },
+  {
+    "text": "Limits, like fears, are often just an illusion.",
+    "author": "Michael Jordan",
+    "signature": "michael-jordan.svg",
+    "source": "Hall of Fame speech, 2009"
+  },
+  {
+    "text": "The price of freedom is high; it always has been. And it’s a price I’m willing to pay.",
+    "author": "Steve Rogers",
+    "signature": "steve-rogers.svg",
+    "source": "Captain America: The Winter Soldier, 2014"
+  },
+  {
+    "text": "I don’t think I’ve done my best work yet, you know what I’m saying? It ain’t no time to rest right now.",
+    "author": "Chadwick Boseman",
+    "signature": "chadwick-boseman.svg",
+    "source": "GQ interview (2014)"
+  },
+  {
+    "text": "You are not that important! Get over yourself!",
+    "author": "Kobe Bryant",
+    "signature": "kobe-bryant.svg",
+    "source": "Interview with Patrick Bet-David, 2019"
+  },
+  {
+    "text": "Sport has the power to change the world. It has the power to inspire.",
+    "author": "Nelson Mandela",
+    "signature": "nelson-mandela.svg",
+    "source": "Laureus World Sports Awards, 2000"
+  },
+  {
+    "text": "The time to repair the roof is when the sun is shining.",
+    "author": "John F. Kennedy",
+    "signature": "john-f-kennedy.svg",
+    "source": "State of the Union, 1962"
+  },
+  {
+    "text": "I used to be embarrassed because I was just a comic-book writer while other people were building bridges or going on to medical careers. Then I began to realize: entertainment is one of the most important things in people’s lives.",
+    "author": "Stan Lee",
+    "signature": "stan-lee.svg",
+    "source": "interview"
+  },
+  {
+    "text": "Bad programmers worry about the code. Good programmers worry about data structures and their relationships.",
+    "author": "Linus Torvalds",
+    "signature": "linus-torvalds.svg",
+    "source": "git mailing list, 2006"
+  },
+  {
+    "text": "Disneyland will never be completed. It will continue to grow as long as there is imagination left in the world.",
+    "author": "Walt Disney",
+    "signature": "walt-disney.svg",
+    "source": "The Quotable Walt Disney, 2001"
+  },
+  {
+    "text": "Cleverness is a gift, kindness is a choice.",
+    "author": "Jeff Bezos",
+    "signature": "jeff-bezos.svg",
+    "source": "Princeton commencement, 2010"
+  },
+  {
+    "text": "The greatest successes come from having the freedom to fail.",
+    "author": "Mark Zuckerberg",
+    "signature": "mark-zuckerberg.svg",
+    "source": "Harvard commencement, 2017"
+  },
+  {
+    "text": "A hero can be anyone.",
+    "author": "Bruce Wayne",
+    "signature": "bruce-wayne.svg",
+    "source": "The Dark Knight Rises, 2012"
+  },
+  {
+    "text": "Racing, competing, is in my blood. It’s part of me, it’s part of my life.",
+    "author": "Ayrton Senna",
+    "signature": "ayrton-senna.svg",
+    "source": "1989 Australian Grand Prix"
+  },
+  {
+    "text": "We always overestimate the change that will occur in the next two years and underestimate the change that will occur in the next ten.",
+    "author": "Bill Gates",
+    "signature": "bill-gates.svg",
+    "source": "The Road Ahead, 1996"
+  },
+  {
+    "text": "If you don’t fall, how are you going to know what getting up feels like?",
+    "author": "Stephen Curry",
+    "signature": "stephen-curry.svg",
+    "source": "attributed"
+  },
+  {
+    "text": "I never learned anything while I was talking.",
+    "author": "Robert Downey Jr.",
+    "signature": "robert-downey-jr.svg",
+    "source": "Morning Brew interview (2021)"
+  },
+  {
+    "text": "Dreams without goals are just dreams, and they ultimately fuel disappointment.",
+    "author": "Denzel Washington",
+    "signature": "denzel-washington.svg",
+    "source": "Commencement speech, University of Pennsylvania (2011)"
+  },
+  {
+    "text": "There’s no talent here, this is hard work. This is an obsession.",
+    "author": "Conor McGregor",
+    "signature": "conor-mcgregor.svg",
+    "source": "interview"
+  },
+  {
+    "text": "I guess we all like to be recognized not for one piece of fireworks but for the ledger of our daily work.",
+    "author": "Neil Armstrong",
+    "signature": "neil-armstrong.svg",
+    "source": "60 Minutes, 2005"
+  },
+  {
+    "text": "Anyone can wear the mask. You could wear the mask.",
+    "author": "Miles Morales",
+    "signature": "miles-morales.svg",
+    "source": "Spider-Man: Into the Spider-Verse (2018)"
+  },
+  {
+    "text": "I want to be remembered as a normal guy who reached the very top of his sport, in a sport so difficult — and as proof that it can be done.",
+    "author": "Sergio Pérez",
+    "signature": "sergio-perez.svg",
+    "source": "Press conference, Mexico City GP (2024)"
+  },
+  {
+    "text": "Our greatest weakness lies in giving up. The most certain way to succeed is always to try just one more time.",
+    "author": "Thomas Edison",
+    "signature": "thomas-edison.svg",
+    "source": "Edison & Ford Quote Book, 2003"
+  },
+  {
+    "text": "Endure, Master Wayne.",
+    "author": "Alfred Pennyworth",
+    "signature": "alfred-pennyworth.svg",
+    "source": "The Dark Knight, 2008"
+  },
+  {
+    "text": "If things are not failing, you are not innovating enough.",
+    "author": "Elon Musk",
+    "signature": "elon-musk.svg",
+    "source": "Fast Company, 2005"
+  },
+  {
+    "text": "Success is not an accident. It is hard work, perseverance, learning, studying, sacrifice and most of all, love of what you are doing.",
+    "author": "Pelé",
+    "signature": "pele.svg",
+    "source": "Daily Mail, 2006"
+  },
+  {
+    "text": "Don’t be afraid of failure. This is the way to succeed.",
+    "author": "LeBron James",
+    "signature": "lebron-james.svg",
+    "source": "interview"
+  },
+  {
+    "text": "I know what I want. I know what kind of god I need to be. For you. For all of us.",
+    "author": "Loki",
+    "signature": "loki.svg",
+    "source": "Loki, season 2"
+  },
+  {
+    "text": "There’s no comfort. You just choose your burden.",
+    "author": "Mobius",
+    "signature": "mobius.svg",
+    "source": "Loki, season 2"
+  },
+  {
+    "text": "My dad has always told me, “I don’t mind how you do, just as long you try your best.” And it’s going pretty well for me.",
+    "author": "Tom Holland",
+    "signature": "tom-holland.svg",
+    "source": "Teen Vogue interview (2013)"
+  },
+  {
+    "text": "The most dangerous phrase in the language is, “We’ve always done it this way.”",
+    "author": "Grace Hopper",
+    "signature": "grace-hopper.svg",
+    "source": "Interview, 60 Minutes (1982)"
+  },
+  {
+    "text": "A change in perspective is worth 80 IQ points.",
+    "author": "Alan Kay",
+    "signature": "alan-kay.svg",
+    "source": "attributed"
+  },
+  {
+    "text": "Controlling complexity is the essence of computer programming.",
+    "author": "Brian Kernighan",
+    "signature": "brian-kernighan.svg",
+    "source": "Software Tools (1976)"
+  },
+  {
+    "text": "You don’t need millions of dollars of capitalization. You need enough pizza and Diet Coke to stick in your refrigerator, a cheap PC to work on, and the dedication to go through with it.",
+    "author": "John Carmack",
+    "signature": "john-carmack.svg",
+    "source": "Masters of Doom (2003)"
+  },
+  {
+    "text": "You work towards a goal — it’s not a failure. It’s steps to success.",
+    "author": "Giannis Antetokounmpo",
+    "signature": "giannis-antetokounmpo.svg",
+    "source": "Postgame press conference (April 2023)"
+  },
+  {
+    "text": "First, you have to finish.",
+    "author": "Michael Schumacher",
+    "signature": "michael-schumacher.svg",
+    "source": "After winning the Monaco Grand Prix (2001)"
+  },
+  {
+    "text": "I always thought I wanted to play professionally, and I always knew that to do that I’d have to make a lot of sacrifices.",
+    "author": "Lionel Messi",
+    "signature": "lionel-messi.svg",
+    "source": "interview"
+  },
+  {
+    "text": "We can only see a short distance ahead, but we can see plenty there that needs to be done.",
+    "author": "Alan Turing",
+    "signature": "alan-turing.svg",
+    "source": "Computing Machinery and Intelligence, 1950"
+  },
+  {
+    "text": "In the beginning I looked around and could not find quite the car I dreamed of. So I decided to build it myself.",
+    "author": "Ferry Porsche",
+    "signature": "ferry-porsche.svg",
+    "source": "On the Porsche 356"
+  },
+  {
+    "text": "It’s a leap of faith. That’s all it is, Miles. A leap of faith.",
+    "author": "Peter B. Parker",
+    "signature": "peter-parker.svg",
+    "source": "Into the Spider-Verse, 2018"
+  },
+  {
+    "text": "If you want to get better you watch the little things that make this game great.",
+    "author": "Kyrie Irving",
+    "signature": "kyrie-irving.svg",
+    "source": "On his father’s advice, ESPN"
+  },
+  {
+    "text": "He believed that if you could do good things for other people, you had a moral obligation to do those things. That’s what’s at stake here — not choice. Responsibility.",
+    "author": "Uncle Ben",
+    "signature": "uncle-ben.svg",
+    "source": "The Amazing Spider-Man (2012)"
+  },
+  {
+    "text": "I believe there’s a hero in all of us, that keeps us honest, gives us strength, makes us noble, and finally allows us to die with pride — even though sometimes we have to be steady and give up the thing we want the most. Even our dreams.",
+    "author": "Aunt May",
+    "signature": "aunt-may.svg",
+    "source": "Spider-Man 2 (2004)"
+  },
+  {
+    "text": "Life’s pretty simple. You cowboy up and do what you have to do.",
+    "author": "Norman Osborn",
+    "signature": "norman-osborn.svg",
+    "source": "The Spectacular Spider-Man, “Survival of the Fittest”"
+  },
+  {
+    "text": "We all have powers of one kind or another. But in our own way. We are all Spider-Man.",
+    "author": "Mary Jane Watson",
+    "signature": "mary-jane.svg",
+    "source": "Spider-Man: Into the Spider-Verse (2018)"
+  },
+  {
+    "text": "Everyone fails at who they’re supposed to be. The measure of a person, of a hero, is how well they succeed at being who they are.",
+    "author": "Frigga",
+    "signature": "frigga.svg",
+    "source": "Avengers: Endgame (2019)"
+  },
+  {
+    "text": "Any fool can write code that a computer can understand. Good programmers write code that humans can understand.",
+    "author": "Martin Fowler",
+    "signature": "martin-fowler.svg",
+    "source": "Refactoring (1999)"
+  },
+  {
+    "text": "I’m not a great programmer; I’m just a good programmer with great habits.",
+    "author": "Kent Beck",
+    "signature": "kent-beck.svg",
+    "source": "Refactoring (1999)"
+  },
+  {
+    "text": "From success, you learn absolutely nothing. From failure and setbacks, conclusions can be drawn.",
+    "author": "Niki Lauda",
+    "signature": "niki-lauda.svg",
+    "source": "interview"
+  },
+  {
+    "text": "Enjoy the butterflies. Enjoy being naive. Enjoy the nerves, the pressure.",
+    "author": "Daniel Ricciardo",
+    "signature": "daniel-ricciardo.svg",
+    "source": "Interview (September 2024)"
+  },
+  {
+    "text": "It ain’t about how hard you hit. It’s about how hard you can get hit and keep moving forward; how much you can take and keep moving forward. That’s how winning is done!",
+    "author": "Rocky Balboa",
+    "signature": "rocky-balboa.svg",
+    "source": "Rocky Balboa (2006)"
+  },
+  {
+    "text": "We don’t want to tell our dreams. We want to show them.",
+    "author": "Cristiano Ronaldo",
+    "signature": "cristiano-ronaldo.svg",
+    "source": "Twitter post (2012)"
+  },
+  {
+    "text": "Everyone has a plan until they get punched in the mouth.",
+    "author": "Mike Tyson",
+    "signature": "mike-tyson.svg",
+    "source": "interview"
+  },
+  {
+    "text": "It is the glimmer of greatness that runs right through the human soul. We all have it. Most of us will never see it because to get there requires a willingness to extend yourself to the limit without any guarantee of success.",
+    "author": "David Goggins",
+    "signature": "david-goggins.svg",
+    "source": "Never Finished (2022)"
+  },
+  {
+    "text": "The mind adapts and converts to its own purposes the obstacle to our acting. The impediment to action advances action. What stands in the way becomes the way.",
+    "author": "Marcus Aurelius",
+    "signature": "marcus-aurelius.svg",
+    "source": "Meditations, Book 5"
+  },
+  {
+    "text": "Perfection is not attainable, but if we chase perfection we can catch excellence.",
+    "author": "Vince Lombardi",
+    "signature": "vince-lombardi.svg",
+    "source": "attributed"
+  }
 ]
