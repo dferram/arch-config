@@ -15,11 +15,14 @@ would end a recurring reminder.
   goals.py savings-period <YYYY-MM> <YYYY-MM>
   goals.py savings-month <YYYY-MM> <amount>     for a month that differs
   goals.py savings-adjust <amount>          correction added to the saved total
+  goals.py milestone <id> <name> <YYYY-MM-DD> [note] [icon] [chip]
+  goals.py milestone-remove <id>
 """
 
 import fcntl
 import json
 import math
+import re
 import sys
 import urllib.request
 from contextlib import contextmanager
@@ -53,6 +56,7 @@ DEFAULTS = {
         {"time": "22:00", "name": "In bed", "icon": "bed"},
     ],
     "log": {},
+    "milestones": [],
     # "amounts" holds the months that got something other than "monthly"
     "savings": {"monthly": 0, "percent": 0, "start": "2027-01", "end": "2027-12", "months": [], "amounts": {}, "adjust": 0},
 }
@@ -155,6 +159,10 @@ def status(state, today):
             "saved": savings.get("adjust", 0) + sum(amount(m["key"]) for m in months if m["done"]),
             "goal": sum(amount(m["key"]) for m in months),
         },
+        "milestones": [
+            {"icon": None, "chip": None, **m, "days": (date.fromisoformat(m["date"]) - today).days}
+            for m in sorted(state["milestones"], key=lambda m: m["date"])
+        ],
     }
 
 
@@ -253,6 +261,27 @@ def main(args):
             sys.exit("Amount must be a number")
         with edit_state() as state:
             state["savings"]["adjust"] = delta
+    elif command == "milestone":
+        milestone_id = args[1]
+        if not re.fullmatch(r"[a-z0-9-]+", milestone_id):
+            sys.exit("The id goes in lowercase-kebab")
+        day = date.fromisoformat(args[3])
+        if day < date.today():
+            sys.exit("That date already passed")
+        if len(args) > 6 and not re.fullmatch(r"#[0-9a-fA-F]{6}", args[6]):
+            sys.exit("The chip goes as #RRGGBB")
+        with edit_state() as state:
+            entry = {"id": milestone_id, "name": args[2], "date": day.isoformat(),
+                     "note": args[4] if len(args) > 4 else "",
+                     "icon": args[5] if len(args) > 5 else None,
+                     "chip": args[6] if len(args) > 6 else None}
+            state["milestones"] = [m for m in state["milestones"] if m["id"] != milestone_id] + [entry]
+    elif command == "milestone-remove":
+        with edit_state() as state:
+            remaining = [m for m in state["milestones"] if m["id"] != args[1]]
+            if len(remaining) == len(state["milestones"]):
+                sys.exit(f"No milestone {args[1]}")
+            state["milestones"] = remaining
     elif command != "get":
         sys.exit(__doc__)
     print(json.dumps(status(load_state(), date.today()), ensure_ascii=False))

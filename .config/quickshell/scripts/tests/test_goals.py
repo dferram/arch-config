@@ -72,6 +72,52 @@ class GoalsTest(unittest.TestCase):
         self.assertEqual((savings["saved"], savings["goal"]), (325, 300))
         self.assertEqual(self.run_command("savings-adjust", "-40")["savings"]["saved"], 260)
 
+    def test_milestones_come_sorted_with_their_countdown(self):
+        self.run_command("milestone", "trip", "Trip", "2999-06-15")
+        milestones = self.run_command("milestone", "launch", "Launch", "2999-01-30", "v2")["milestones"]
+        self.assertEqual([m["id"] for m in milestones], ["launch", "trip"])
+        self.assertEqual(milestones[0]["days"], (date(2999, 1, 30) - date.today()).days)
+        self.assertEqual(milestones[0]["note"], "v2")
+        self.assertEqual(milestones[1]["note"], "")
+
+    def test_milestone_with_the_same_id_is_replaced(self):
+        self.run_command("milestone", "trip", "Trip", "2999-05-01")
+        milestones = self.run_command("milestone", "trip", "Trip v2", "2999-05-02")["milestones"]
+        self.assertEqual([(m["name"], m["date"]) for m in milestones], [("Trip v2", "2999-05-02")])
+
+    def test_milestone_remove(self):
+        self.run_command("milestone", "trip", "Trip", "2999-05-01")
+        self.assertEqual(self.run_command("milestone-remove", "trip")["milestones"], [])
+        with self.assertRaises(SystemExit):
+            self.goals.main(["milestone-remove", "trip"])
+
+    def test_milestone_days_go_negative_once_past(self):
+        state = self.goals.load_state()
+        state["milestones"] = [{"id": "old", "name": "Old", "date": "2020-01-01", "note": ""}]
+        self.assertEqual(self.goals.status(state, date(2020, 1, 3))["milestones"][0]["days"], -2)
+
+    def test_milestone_icon_and_chip_round_trip(self):
+        self.run_command("milestone", "launch", "Launch", "2999-01-30", "v2", "deloitte.svg", "#86bc25")
+        milestone = self.run_command("get")["milestones"][0]
+        self.assertEqual((milestone["icon"], milestone["chip"]), ("deloitte.svg", "#86bc25"))
+
+    def test_milestone_upsert_replaces_icon_and_chip(self):
+        self.run_command("milestone", "trip", "Trip", "2999-05-01", "", "car.svg", "#E31837")
+        milestone = self.run_command("milestone", "trip", "Trip", "2999-05-02")["milestones"][0]
+        self.assertEqual((milestone["icon"], milestone["chip"]), (None, None))
+
+    def test_milestones_saved_without_icon_report_null(self):
+        state = self.goals.load_state()
+        state["milestones"] = [{"id": "old", "name": "Old", "date": "2020-01-01", "note": ""}]
+        milestone = self.goals.status(state, date(2020, 1, 3))["milestones"][0]
+        self.assertEqual((milestone["icon"], milestone["chip"]), (None, None))
+
+    def test_past_dates_and_bad_ids_are_refused(self):
+        for args in (["milestone", "Trip", "Trip", "2999-01-01"], ["milestone", "trip", "Trip", "2020-01-01"]):
+            with self.assertRaises(SystemExit):
+                self.goals.main(args)
+        self.assertEqual(self.run_command("get")["milestones"], [])
+
     def test_damaged_file_is_not_overwritten(self):
         self.goals.DATA_DIR.mkdir(parents=True)
         self.goals.GOALS_FILE.write_text("{")
