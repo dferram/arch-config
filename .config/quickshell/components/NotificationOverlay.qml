@@ -1324,6 +1324,11 @@ PanelWindow {
                         return Paths.icons + "battery.svg";
                     }
 
+                    // kitty terminal notifications keep the workspace kitty mark
+                    if (lowerApp.includes("kitty") || desktopEntry.includes("kitty")) {
+                        return Paths.icons + "kitty.svg";
+                    }
+
                     if (card.notifImage && card.notifImage !== "") {
                         return card.notifImage;
                     }

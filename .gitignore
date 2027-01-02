@@ -53,7 +53,6 @@ reminders.json*
 # Generated wallpaper accent
 .config/hypr/accent.lua
 .config/kitty/opacity.conf
-.config/kitty/cursor-mode.conf
 
 # Written by system-theme and hypr-display-manager
 .config/kitty/theme-mode.conf

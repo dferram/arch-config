@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# kitty-notify: action for kitty's notify_on_cmd_finish.
+#   kitty calls: kitty-notify <cmdline...> <exit_code>
+# Sends one desktop notification with the workspace kitty icon, and skips
+# commands whose own tool already notifies (AI CLIs → no doubles).
+
+set -u
+[ $# -lt 1 ] && exit 0
+
+code="${!#}"
+cmd="${@:1:$(($# - 1))}"
+[ $# -eq 1 ] && cmd=""
+
+word="${cmd%%[[:space:]]*}"
+case "$word" in
+    devin|claude|codex|gemini|antigravity|opencode|agy-deck)
+        exit 0 ;;
+esac
+
+title="Command finished"
+[ "$code" != "0" ] && title="Command failed ($code)"
+
+notify-send -a kitty -i "$HOME/.local/share/icons/kitty.svg" "$title" "$cmd"
