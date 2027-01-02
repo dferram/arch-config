@@ -8,7 +8,7 @@
 
 set -u
 case "${1:-}" in
-    retro) theme="Chicago95_Big";      size=48 ;;
+    retro) theme="Chicago95_Big";      size=40 ;;
     glass) theme="Glass_Cursor";        size=24 ;;
     *) exit 0 ;;
 esac
