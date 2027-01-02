@@ -640,6 +640,7 @@ ShellRoot {
                 if (v === "glass" || v === "retro") {
                     shell.widgetTheme = v;
                     if (v === "glass" && shell.widgetColorMode === "light") shell.setWidgetColorMode("dark");
+                    Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/kitty-cursor", v]);
                 } else {
                     shell.widgetTheme = "glass";
                 }
@@ -667,6 +668,7 @@ ShellRoot {
         if (mode !== "glass" && mode !== "retro") return;
         shell.widgetTheme = mode;
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + mode + "' > '" + shell.widgetThemeCachePath + "'"]);
+        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/kitty-cursor", mode]);
         if (mode === "glass" && shell.widgetColorMode === "light") {
             shell.setWidgetColorMode("dark");
         }
