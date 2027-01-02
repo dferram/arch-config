@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # cursor-glass-build: builds ~/.local/share/icons/Glass_Cursor —
-# Bibata-Original-Ice for every shape EXCEPT the hand family, which comes
-# from Adwaita (black fill, white border — Bibata's white hand broke the look).
+# Bibata-Original-Ice base, with the whole arrow/hand/dnd family from
+# Adwaita (black fill, white border). Every name is a real file —
+# some cursor loaders can't follow symlinks.
 # Run once after installing bibata-cursor-theme-bin + adwaita-cursors.
 
 set -euo pipefail
@@ -11,16 +12,27 @@ mkdir -p "$DST/cursors"
 cp -a /usr/share/icons/Bibata-Original-Ice/cursors/. "$DST/cursors/"
 cd "$DST/cursors"
 
-for n in hand1 hand2 pointer grab grabbing dnd-ask dnd-move not-allowed; do
-    cp -L "/usr/share/icons/Adwaita/cursors/$n" "$n"
+# dereference every symlink — some cursor loaders can't follow them
+for l in $(find . -type l); do
+    src=$(readlink -f "$l")
+    [ -f "$src" ] && { rm "$l"; cp "$src" "$l"; }
 done
-for n in pointing_hand link; do ln -sf pointer "$n"; done
-ln -sf grab openhand
-ln -sf grabbing closedhand
-ln -sf grabbing pointer-move
-ln -sf dnd-move dnd-copy
-ln -sf dnd-move dnd-link
-ln -sf not-allowed dnd-none
-ln -sf not-allowed dnd_no_drop
-printf '[Icon Theme]\nName=Glass Cursor\nComment=Bibata-Original-Ice arrows + Adwaita hands\n' > "$DST/index.theme"
+
+# pointer + hand + dnd family: Adwaita (black fill, white border)
+for n in left_ptr default arrow top_left_arrow left_arrow sb_up_arrow ul_angle \
+         ll_angle bd_double_arrow sb_v_double_arrow sb_h_double_arrow right_ptr \
+         right_arrow hand1 hand2 pointer grab grabbing dnd-ask dnd-move \
+         not-allowed openhand closedhand pointer-move pointing_hand link \
+         dnd-copy dnd-link dnd-none dnd_no_drop; do
+    case "$n" in
+        pointing_hand|link) src=pointer ;;
+        openhand) src=grab ;;
+        closedhand|pointer-move) src=grabbing ;;
+        dnd-copy|dnd-link) src=dnd-move ;;
+        dnd-none|dnd_no_drop) src=not-allowed ;;
+        *) src=$n ;;
+    esac
+    [ -f "/usr/share/icons/Adwaita/cursors/$src" ] && cp -L "/usr/share/icons/Adwaita/cursors/$src" "$n"
+done
+printf '[Icon Theme]\nName=Glass Cursor\nComment=Bibata-Original-Ice base + Adwaita arrow/hand family\n' > "$DST/index.theme"
 echo "built $DST"
