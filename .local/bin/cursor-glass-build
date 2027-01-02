@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # cursor-glass-build: builds ~/.local/share/icons/Glass_Cursor —
-# Bibata-Original-Classic everywhere: sharp black arrow, white border.
-# The whole hand/dnd family is replaced by the arrow itself — the cursor
-# never turns into a hand, not even over links.
+# Bibata-Original-Classic everywhere: sharp black arrow, border stripped.
+# The whole hand/dnd family (including hash-named legacy aliases like
+# e29285e6... / 9d800788...) is replaced by the arrow itself — the cursor
+# never turns into a hand, not even over links or widgets.
 # Every name is a real file — some cursor loaders can't follow symlinks.
 # Run once after installing bibata-cursor-theme-bin.
 
@@ -19,11 +20,48 @@ for l in $(find . -type l); do
     [ -f "$src" ] && { rm "$l"; cp "$src" "$l"; }
 done
 
-# hand/dnd family → the sharp arrow itself
+# hand/dnd family (incl. hash-named legacy aliases) → the sharp arrow itself
 for n in hand1 hand2 pointer grab grabbing dnd-ask dnd-move not-allowed \
          openhand closedhand pointer-move pointing_hand link \
-         dnd-copy dnd-link dnd-none dnd_no_drop; do
+         dnd-copy dnd-link dnd-none dnd_no_drop \
+         e29285e634086352946a0e7090d73106 9d800788f1b08800ae810202380a0822; do
     cp left_ptr "$n"
 done
-printf '[Icon Theme]\nName=Glass Cursor\nComment=Bibata-Original-Classic, arrow everywhere\n' > "$DST/index.theme"
+
+# strip the white/light border from every cursor image
+python3 - "$DST/cursors" <<'PYEOF'
+import os, sys, struct
+D = sys.argv[1]
+def read_images(path):
+    d = open(path,'rb').read()
+    _,_,_,ntoc = struct.unpack('<IIII', d[:16])
+    imgs=[]
+    for i in range(ntoc):
+        typ,sub,pos = struct.unpack('<III', d[16+i*12:28+i*12])
+        if typ != 0xfffd0002: continue
+        _,_,nom,_,w,h,x,y,delay = struct.unpack('<IIIIIIIII', d[pos:pos+36])
+        imgs.append(dict(nom=nom,w=w,h=h,xhot=x,yhot=y,delay=delay,px=bytearray(d[pos+36:pos+36+w*h*4])))
+    return imgs
+def write_cursor(path,imgs):
+    out=struct.pack('<IIII',0x72756358,16,0x10000,len(imgs)); data=b''; ents=[]
+    for im in imgs:
+        pos=16+len(imgs)*12+len(data)
+        data+=struct.pack('<IIIIIIIII',36,0xfffd0002,im['nom'],1,im['w'],im['h'],im['xhot'],im['yhot'],im['delay'])+bytes(im['px'])
+        ents.append((0xfffd0002,im['nom'],pos))
+    for e in ents: out+=struct.pack('<III',*e)
+    open(path,'wb').write(out+data)
+for f in os.listdir(D):
+    p=os.path.join(D,f)
+    if os.path.islink(p): continue
+    imgs=read_images(p)
+    if not imgs: continue
+    for im in imgs:
+        px=im['px']
+        for i in range(0,len(px),4):
+            if px[i+3] and px[i]+px[i+1]+px[i+2] > 384:
+                px[i+3]=0
+    write_cursor(p,imgs)
+PYEOF
+
+printf '[Icon Theme]\nName=Glass Cursor\nComment=Bibata-Original-Classic, arrow everywhere, no border\n' > "$DST/index.theme"
 echo "built $DST"
