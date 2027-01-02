@@ -3,6 +3,7 @@ import os
 import stat
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -217,6 +218,61 @@ class CodexFetchTest(unittest.TestCase):
     def test_stale_expired_bucket_over_24h_is_skipped(self):
         pools = self.fetch_with_bucket(EPOCH - 86400, EPOCH)
         self.assertEqual(pools, [])
+
+
+class CodexWhamTest(unittest.TestCase):
+    def test_monthly_window_from_api(self):
+        reset_at = EPOCH + 2000000
+        reset = datetime.fromtimestamp(reset_at, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "auth.json").write_text(
+                json.dumps({"tokens": {"access_token": "tok", "account_id": "acct"}}))
+            response = {"rate_limit": {
+                "primary_window": {"used_percent": 25, "limit_window_seconds": 2592000,
+                                   "reset_after_seconds": 2000000, "reset_at": reset_at},
+                "secondary_window": None,
+            }}
+            with mock.patch.object(quota, "request_json", return_value=response) as req, \
+                    mock.patch.dict(os.environ, {"CODEX_HOME": tmp}), \
+                    mock.patch.object(quota.time, "time", return_value=EPOCH):
+                pools = quota.fetch_codex()["pools"]
+        self.assertEqual(pools, [pool("codex", "monthly", pct=75, label="Codex",
+                                      reset=reset, stale=False)])
+        req.assert_called_once_with("https://chatgpt.com/backend-api/wham/usage", {
+            "Authorization": "Bearer tok",
+            "chatgpt-account-id": "acct",
+        })
+
+    def test_api_error_falls_back_to_sessions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "auth.json").write_text(
+                json.dumps({"tokens": {"access_token": "tok", "account_id": "acct"}}))
+            sessions = Path(tmp) / "sessions"
+            sessions.mkdir()
+            row = {
+                "timestamp": EPOCH - 60,
+                "payload": {
+                    "type": "token_count",
+                    "rate_limits": {
+                        "primary": {"used_percent": 80, "window_minutes": 300, "resets_at": EPOCH - 30},
+                    },
+                },
+            }
+            (sessions / "s.jsonl").write_text(json.dumps(row) + "\n")
+            with mock.patch.object(quota, "request_json", side_effect=OSError) as req, \
+                    mock.patch.dict(os.environ, {"CODEX_HOME": tmp}), \
+                    mock.patch.object(quota.time, "time", return_value=EPOCH):
+                pools = quota.fetch_codex()["pools"]
+        req.assert_called_once()
+        self.assertEqual(pools, [pool("codex", "5h", pct=100, label="Codex", reset=None, stale=False)])
+
+    def test_no_credentials_returns_none(self):
+        req = mock.Mock()
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(quota, "request_json", req), \
+                    mock.patch.dict(os.environ, {"CODEX_HOME": tmp}):
+                self.assertIsNone(quota.fetch_codex())
+        self.assertEqual(req.call_count, 0)
 
 
 class SendNotificationTest(unittest.TestCase):

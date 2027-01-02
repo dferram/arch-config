@@ -2,7 +2,8 @@
 """AI quota feed for DesktopDeckQuotaWidget: ai-quota.py [--force] [--notify].
 
 Reads the credentials the Devin and Claude CLIs already store, `agy /usage` (or the
-environment of a running Antigravity language server) and the Codex session logs.
+environment of a running Antigravity language server) and the ChatGPT usage API
+for Codex (falling back to its session logs when the API has no answer).
 Credentials are only sent to their own provider; the cache holds nothing but the quota
 summary.
 """
@@ -88,6 +89,13 @@ def devin_field(name):
 def claude_token():
     creds = json.loads((HOME / ".claude/.credentials.json").read_text())
     return (creds.get("claudeAiOauth") or {}).get("accessToken")
+
+
+def codex_auth():
+    auth = json.loads(
+        (Path(os.environ.get("CODEX_HOME") or HOME / ".codex") / "auth.json").read_text())
+    tokens = auth.get("tokens") or {}
+    return tokens.get("access_token"), tokens.get("account_id")
 
 
 def fetch_devin():
@@ -238,7 +246,29 @@ def last_rate_limits(path):
     return None
 
 
-def fetch_codex():
+def codex_wham_limits():
+    token, account = codex_auth()
+    if not token:
+        return None
+    data = request_json("https://chatgpt.com/backend-api/wham/usage", {
+        "Authorization": f"Bearer {token}",
+        "chatgpt-account-id": account or "",
+    })
+    windows = data.get("rate_limit") or {}
+    limits = {}
+    for name in ("primary", "secondary"):
+        w = windows.get(f"{name}_window") or {}
+        seconds = w.get("limit_window_seconds")
+        if seconds:
+            limits[name] = {
+                "used_percent": w.get("used_percent"),
+                "window_minutes": seconds / 60,
+                "resets_at": w.get("reset_at"),
+            }
+    return (time.time(), limits) if limits else None
+
+
+def codex_session_limits():
     root = Path(os.environ.get("CODEX_HOME") or HOME / ".codex") / "sessions"
 
     def mtime(path):
@@ -249,9 +279,14 @@ def fetch_codex():
 
     newest = sorted(root.rglob("*.jsonl"), key=mtime, reverse=True)[:5]
     readings = [r for r in (safe(lambda: last_rate_limits(p)) for p in newest) if r]
-    if not readings:
+    return max(readings, key=lambda r: r[0]) if readings else None
+
+
+def fetch_codex():
+    reading = safe(codex_wham_limits) or safe(codex_session_limits)
+    if not reading:
         return None
-    read_at, limits = max(readings, key=lambda r: r[0])
+    read_at, limits = reading
     now = time.time()
     pools = []
     for name in ("primary", "secondary"):
