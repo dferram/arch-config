@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # cursor-glass-build: builds ~/.local/share/icons/Glass_Cursor —
-# Bibata-Original-Ice base, with the whole arrow/hand/dnd family from
-# Adwaita (black fill, white border). Every name is a real file —
-# some cursor loaders can't follow symlinks.
+# Bibata-Modern-Classic arrows (modern triangle, black fill + white border),
+# Adwaita hand/dnd family (same colors), Bibata-Original-Ice for the rest.
+# Every name is a real file — some cursor loaders can't follow symlinks.
 # Run once after installing bibata-cursor-theme-bin + adwaita-cursors.
 
 set -euo pipefail
@@ -18,10 +18,14 @@ for l in $(find . -type l); do
     [ -f "$src" ] && { rm "$l"; cp "$src" "$l"; }
 done
 
-# pointer + hand + dnd family: Adwaita (black fill, white border)
+# arrow family: Bibata-Modern-Classic (modern rounded triangle, black fill + white border)
 for n in left_ptr default arrow top_left_arrow left_arrow sb_up_arrow ul_angle \
          ll_angle bd_double_arrow sb_v_double_arrow sb_h_double_arrow right_ptr \
-         right_arrow hand1 hand2 pointer grab grabbing dnd-ask dnd-move \
+         right_arrow; do
+    [ -f "/usr/share/icons/Bibata-Modern-Classic/cursors/$n" ] && cp -L "/usr/share/icons/Bibata-Modern-Classic/cursors/$n" "$n"
+done
+# hand + dnd family: Adwaita (black fill, white border)
+for n in hand1 hand2 pointer grab grabbing dnd-ask dnd-move \
          not-allowed openhand closedhand pointer-move pointing_hand link \
          dnd-copy dnd-link dnd-none dnd_no_drop; do
     case "$n" in
