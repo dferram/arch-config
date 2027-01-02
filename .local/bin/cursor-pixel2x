@@ -41,7 +41,7 @@ def write_cursor(path, imgs):
         out += struct.pack('<III', *e)
     open(path, 'wb').write(out + data)
 
-def build_big(src, dst, factor=2):
+def build_big(src, dst, factors=(2, 3)):
     os.makedirs(os.path.join(dst, 'cursors'), exist_ok=True)
     for f in os.listdir(os.path.join(src, 'cursors')):
         s = os.path.join(src, 'cursors', f)
@@ -56,10 +56,11 @@ def build_big(src, dst, factor=2):
         new = []
         for im in imgs:
             pil = img_to_pil(im)
-            big = pil.resize((im['w']*factor, im['h']*factor), Image.NEAREST)
-            new.append(dict(nom=im['nom']*factor, w=im['w']*factor, h=im['h']*factor,
-                            xhot=im['xhot']*factor, yhot=im['yhot']*factor,
-                            delay=im['delay'], px=big.tobytes('raw', 'BGRA')))
+            for factor in factors:
+                big = pil.resize((im['w']*factor, im['h']*factor), Image.NEAREST)
+                new.append(dict(nom=im['nom']*factor, w=im['w']*factor, h=im['h']*factor,
+                                xhot=im['xhot']*factor, yhot=im['yhot']*factor,
+                                delay=im['delay'], px=big.tobytes('raw', 'BGRA')))
             new.append(dict(im, px=im['px']))  # keep original size too
         write_cursor(d, new)
     open(os.path.join(dst, 'index.theme'), 'w').write(
