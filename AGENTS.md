@@ -65,14 +65,19 @@
   recovers it (5 of 5 deep suspends, vs 16 of 16 s2idle resumes in the
   journal). hypridle suspends after 20 min idle, so this looked like a
   freeze "after 20 minutes on the lock clock".
-- **Hibernation works** (resumes from the 18 GB swap partition `nvme0n1p9`,
-  no `resume=` parameter needed with the systemd initramfs). Idle and lid
-  close use `suspend-then-hibernate`, `HibernateDelaySec=40min`
-  (`system/etc/systemd/sleep.conf.d/`). Hibernate through systemd
+- **Hibernation resume is BROKEN on kernel 7.3.11** (MTL/i915): image writes
+  fine to `nvme0n1p9` but resume hangs on a black screen — keyboard alive,
+  only a hard reset recovers (0 successful restores in the journal, first
+  seen 2026-12-30 after the Dec-25 kernel upgrade; same MTL/eDP cold-start
+  family as the i915 PSR bugs upstream, candidate fix `i915.enable_psr=0`).
+  **Workaround active:** `HibernateDelaySec=720h` in
+  `system/etc/systemd/sleep.conf.d/` keeps the machine in s2idle. Revert to
+  `40min` when a kernel resumes cleanly. Hibernate only through systemd
   (`systemctl hibernate`), never `rtcwake -m disk`: only systemd records
   where the image is. Waking from hibernation needs the power button.
 - **Idle chain (owner's choice):** lock at 5 min, the lock clock stays lit
-  for 30 min (no DPMS off), suspend at 35 min, hibernate 40 min later.
+  for 30 min (no DPMS off), suspend at 35 min, hibernate leg effectively
+  disabled (see above).
 - **Never auto-switch the panel to HDR** (`render.cm_auto_hdr = 0`): any
   fullscreen window flipped the eDP panel to HDR and it went black.
 - No `kbd_backlight` in `/sys/class/leds` — keyboard backlight is
