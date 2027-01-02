@@ -19,3 +19,6 @@ hyprctl setcursor "$theme" "$size"
 # theme's Inherits — point it at ours so every window shows the same cursor
 mkdir -p "$HOME/.icons/default"
 printf '[Icon Theme]\nInherits=%s\n' "$theme" > "$HOME/.icons/default/index.theme"
+# And push it into the session env for dbus/systemd-spawned apps
+systemctl --user set-environment XCURSOR_THEME="$theme" 2>/dev/null || true
+dbus-update-activation-environment XCURSOR_THEME="$theme" 2>/dev/null || true
