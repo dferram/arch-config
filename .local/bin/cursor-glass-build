@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # cursor-glass-build: builds ~/.local/share/icons/Glass_Cursor —
-# Bibata-Modern-Classic arrows (modern triangle, black fill + white border),
-# Adwaita hand/dnd family (same colors), Bibata-Original-Ice for the rest.
+# Bibata-Original-Classic everywhere: sharp black arrow, white border.
+# The whole hand/dnd family is replaced by the arrow itself — the cursor
+# never turns into a hand, not even over links.
 # Every name is a real file — some cursor loaders can't follow symlinks.
-# Run once after installing bibata-cursor-theme-bin + adwaita-cursors.
+# Run once after installing bibata-cursor-theme-bin.
 
 set -euo pipefail
 DST="$HOME/.local/share/icons/Glass_Cursor"
 rm -rf "$DST"
 mkdir -p "$DST/cursors"
-cp -a /usr/share/icons/Bibata-Original-Ice/cursors/. "$DST/cursors/"
+cp -a /usr/share/icons/Bibata-Original-Classic/cursors/. "$DST/cursors/"
 cd "$DST/cursors"
 
 # dereference every symlink — some cursor loaders can't follow them
@@ -18,25 +19,11 @@ for l in $(find . -type l); do
     [ -f "$src" ] && { rm "$l"; cp "$src" "$l"; }
 done
 
-# arrow family: Bibata-Modern-Classic (modern rounded triangle, black fill + white border)
-for n in left_ptr default arrow top_left_arrow left_arrow sb_up_arrow ul_angle \
-         ll_angle bd_double_arrow sb_v_double_arrow sb_h_double_arrow right_ptr \
-         right_arrow; do
-    [ -f "/usr/share/icons/Bibata-Modern-Classic/cursors/$n" ] && cp -L "/usr/share/icons/Bibata-Modern-Classic/cursors/$n" "$n"
-done
-# hand + dnd family: Adwaita (black fill, white border)
-for n in hand1 hand2 pointer grab grabbing dnd-ask dnd-move \
-         not-allowed openhand closedhand pointer-move pointing_hand link \
+# hand/dnd family → the sharp arrow itself
+for n in hand1 hand2 pointer grab grabbing dnd-ask dnd-move not-allowed \
+         openhand closedhand pointer-move pointing_hand link \
          dnd-copy dnd-link dnd-none dnd_no_drop; do
-    case "$n" in
-        pointing_hand|link) src=pointer ;;
-        openhand) src=grab ;;
-        closedhand|pointer-move) src=grabbing ;;
-        dnd-copy|dnd-link) src=dnd-move ;;
-        dnd-none|dnd_no_drop) src=not-allowed ;;
-        *) src=$n ;;
-    esac
-    [ -f "/usr/share/icons/Adwaita/cursors/$src" ] && cp -L "/usr/share/icons/Adwaita/cursors/$src" "$n"
+    cp left_ptr "$n"
 done
-printf '[Icon Theme]\nName=Glass Cursor\nComment=Bibata-Original-Ice base + Adwaita arrow/hand family\n' > "$DST/index.theme"
+printf '[Icon Theme]\nName=Glass Cursor\nComment=Bibata-Original-Classic, arrow everywhere\n' > "$DST/index.theme"
 echo "built $DST"
