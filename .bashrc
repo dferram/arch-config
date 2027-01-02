@@ -252,3 +252,7 @@ _check_honatu_workspace() {
 
 # Attach ble.sh after all prompt/completion/hook setup
 [[ ! ${BLE_VERSION-} ]] || ble-attach
+
+# ble.sh emits DECSCUSR \e[0 q (block) by default, overriding kitty's
+# cursor_shape beam. Tell the emacs keymap to emit a blinking beam instead.
+[[ ! ${BLE_VERSION-} ]] || ble-bind -m emacs --cursor 5
