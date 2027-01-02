@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# cursor-glass-build: builds ~/.local/share/icons/Glass_Cursor —
+# Bibata-Original-Ice for every shape EXCEPT the hand family, which comes
+# from Adwaita (black fill, white border — Bibata's white hand broke the look).
+# Run once after installing bibata-cursor-theme-bin + adwaita-cursors.
+
+set -euo pipefail
+DST="$HOME/.local/share/icons/Glass_Cursor"
+rm -rf "$DST"
+mkdir -p "$DST/cursors"
+cp -a /usr/share/icons/Bibata-Original-Ice/cursors/. "$DST/cursors/"
+cd "$DST/cursors"
+
+for n in hand1 hand2 pointer grab grabbing dnd-ask dnd-move not-allowed; do
+    cp -L "/usr/share/icons/Adwaita/cursors/$n" "$n"
+done
+for n in pointing_hand link; do ln -sf pointer "$n"; done
+ln -sf grab openhand
+ln -sf grabbing closedhand
+ln -sf grabbing pointer-move
+ln -sf dnd-move dnd-copy
+ln -sf dnd-move dnd-link
+ln -sf not-allowed dnd-none
+ln -sf not-allowed dnd_no_drop
+printf '[Icon Theme]\nName=Glass Cursor\nComment=Bibata-Original-Ice arrows + Adwaita hands\n' > "$DST/index.theme"
+echo "built $DST"

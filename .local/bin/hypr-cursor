@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # hypr-cursor: point the mouse cursor at the right theme for the widget mode.
-#   retro → Chicago95_Big at 64: pixel-doubled rebuild of Chicago95_Cursor_White
-#           (the stock theme only ships 32px bitmaps → tiny; cursor-pixel2x builds it)
-#   glass → Bibata-Original-Ice (sharp black arrow, white edge)
+#   retro → Chicago95_Cursor_White (pixelated Windows-95 style) at normal size
+#   glass → Glass_Cursor (Bibata-Original-Ice arrows + Adwaita hands — black
+#           fill, white border; built by cursor-glass-build)
 # Called by the shell's setTheme; harmless to run by hand.
 
 set -u
 case "${1:-}" in
-    retro) theme="Chicago95_Big";      size=64 ;;
-    glass) theme="Bibata-Original-Ice"; size=24 ;;
+    retro) theme="Chicago95_Cursor_White"; size=24 ;;
+    glass) theme="Glass_Cursor";        size=24 ;;
     *) exit 0 ;;
 esac
 
