@@ -137,7 +137,8 @@ class DescribeProvidersTest(unittest.TestCase):
         rows = self.describe([], devin_key="", token=None, agy=None)
         self.assertEqual([r["sub"] for r in rows],
                          ["Not signed in", "Console credits", "Not installed", "No reading"])
-        self.assertEqual(rows[1]["week"], {"text": quota.CLAUDE_CONSOLE_CREDIT})
+        self.assertEqual(rows[1]["week"], {"text": quota.CLAUDE_CONSOLE_CREDIT,
+                                           "reset": quota.CLAUDE_CONSOLE_CREDIT_RESET})
 
 
 class PoolsToNotifyTest(unittest.TestCase):

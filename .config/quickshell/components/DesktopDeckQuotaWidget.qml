@@ -55,6 +55,7 @@ Rectangle {
         let mins = Math.floor(diff / 60000);
         let days = Math.floor(mins / 1440);
         let hrs = Math.floor((mins % 1440) / 60);
+        if (days > 9) return days + "d";
         if (days > 0) return days + "d" + hrs + "h";
         if (hrs > 0) return hrs + "h" + (mins % 60) + "m";
         return (mins % 60) + "m";

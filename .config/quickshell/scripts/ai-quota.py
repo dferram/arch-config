@@ -28,6 +28,8 @@ AGY_CLI_TTL = 300
 SOURCES = ("devin", "claude", "codex", "antigravity")
 # Prepaid Console balance, entered by hand: no API reports it
 CLAUDE_CONSOLE_CREDIT = "50 USD"
+# Granted 2026-11-27, prepaid credits expire after 6 months
+CLAUDE_CONSOLE_CREDIT_RESET = "2027-05-27T00:00:00Z"
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -357,7 +359,8 @@ def describe_providers(pools, devin_plan):
                                "No data" if shutil.which("agy") else "Not installed", []))
     providers.append(entry("codex", "Codex", "" if codex else "No reading", codex))
     if not claude and not safe(claude_token):
-        providers[1].update(short={"text": ""}, week={"text": CLAUDE_CONSOLE_CREDIT})
+        providers[1].update(short={"text": ""}, week={"text": CLAUDE_CONSOLE_CREDIT,
+                                                    "reset": CLAUDE_CONSOLE_CREDIT_RESET})
     return providers
 
 
