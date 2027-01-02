@@ -110,6 +110,10 @@ install_cfg etc/default/earlyoom                           /etc/default/earlyoom
 sudo systemctl enable earlyoom.service
 sudo systemctl restart earlyoom.service
 
+say "kernel cmdline: i915.enable_psr=0 (MTL suspend/hibernate black-screen workaround)"
+install_cfg etc/default/grub                               /etc/default/grub
+sudo grub-mkconfig -o /boot/grub/grub.cfg
+
 # ---------------------------------------------------------------------------
 say "Activating round 2"
 sudo systemctl daemon-reload
