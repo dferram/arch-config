@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 # hypr-cursor: point the mouse cursor at the right theme for the widget mode.
-#   retro → Chicago95 (pixelated Windows-95 style, the 8-bit look)
-#   glass → phinger-cursors-light (clean, elegant)
-# Also exports XCURSOR_THEME so apps launched afterwards (incl. XWayland)
-# inherit it. Called by the shell's setTheme; harmless to run by hand.
+#   retro → Chicago95 (pixelated Windows-95 style, the 8-bit look) at 48 —
+#           the theme only ships 32px bitmaps, so we ask for more and let it scale
+#   glass → Bibata-Modern-Ice (rounded, translucent — suits the dark glass look)
+# Called by the shell's setTheme; harmless to run by hand.
 
 set -u
 case "${1:-}" in
-    retro) theme="Chicago95_Cursor_White" ;;
-    glass) theme="phinger-cursors-light" ;;
+    retro) theme="Chicago95_Cursor_White"; size=48 ;;
+    glass) theme="Bibata-Modern-Ice";        size=24 ;;
     *) exit 0 ;;
 esac
 
-hyprctl setcursor "$theme" 24
-hyprctl setenv XCURSOR_THEME,"$theme"
+hyprctl setcursor "$theme" "$size"
