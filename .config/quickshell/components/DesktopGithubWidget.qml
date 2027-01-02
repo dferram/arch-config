@@ -31,7 +31,7 @@ Rectangle {
 
     // State
     property string username: "dferram"
-    property int currentYear: 2026
+    property int currentYear: new Date().getFullYear()
     property string displayName: "Fernando Ramírez"
     property int totalContributions: 0
     property int currentMonthCount: 0
