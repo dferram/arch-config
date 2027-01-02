@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
 # hypr-cursor: point the mouse cursor at the right theme for the widget mode.
-#   retro → Chicago95_Big at 64 — Chicago95_Cursor_White pixel-doubled
-#           (stock is only 32px → tiny; 96 was too big; 64 is the middle)
+#   retro → Chicago95_Big at 48 — Chicago95_Cursor_White pixel-scaled
+#           (stock is 32px → tiny; 64 was a bit much; 48 is the sweet spot)
 #   glass → Glass_Cursor (Bibata-Original-Ice arrows + Adwaita hands — black
 #           fill, white border; built by cursor-glass-build)
 # Called by the shell's setTheme; harmless to run by hand.
 
 set -u
 case "${1:-}" in
-    retro) theme="Chicago95_Big";      size=64 ;;
+    retro) theme="Chicago95_Big";      size=48 ;;
     glass) theme="Glass_Cursor";        size=24 ;;
     *) exit 0 ;;
 esac
 
+# Compositor-side cursor (hyprland surfaces, modern clients)
 hyprctl setcursor "$theme" "$size"
+# Client-side fallback: apps without XCURSOR_THEME resolve the "default"
+# theme's Inherits — point it at ours so every window shows the same cursor
+mkdir -p "$HOME/.icons/default"
+printf '[Icon Theme]\nInherits=%s\n' "$theme" > "$HOME/.icons/default/index.theme"
