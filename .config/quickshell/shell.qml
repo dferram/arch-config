@@ -640,7 +640,6 @@ ShellRoot {
                 if (v === "glass" || v === "retro") {
                     shell.widgetTheme = v;
                     if (v === "glass" && shell.widgetColorMode === "light") shell.setWidgetColorMode("dark");
-                    Quickshell.execDetached([Paths.bin + "hypr-cursor", v]);
                 } else {
                     shell.widgetTheme = "glass";
                 }
@@ -668,7 +667,6 @@ ShellRoot {
         if (mode !== "glass" && mode !== "retro") return;
         shell.widgetTheme = mode;
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.cache && printf '%s' '" + mode + "' > '" + shell.widgetThemeCachePath + "'"]);
-        Quickshell.execDetached([Paths.bin + "hypr-cursor", mode]);
         if (mode === "glass" && shell.widgetColorMode === "light") {
             shell.setWidgetColorMode("dark");
         }
