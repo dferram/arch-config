@@ -681,26 +681,14 @@ ShellRoot {
         function getColorMode(): string { return shell.widgetColorMode; }
     }
 
-    // Background AI quota poll: the script says when the next reset lands,
-    // so the timer reschedules itself instead of running every minute
+    // Background AI quota poll: the script caches readings, so a fixed
+    // interval is cheap; dynamic rescheduling loops on this Quickshell build
     Process {
         id: aiQuotaPoll
         command: ["python3", Quickshell.shellPath("scripts/ai-quota.py"), "--notify"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var sec = 1800;
-                try {
-                    var p = JSON.parse(text).modelQuota.nextPollSec;
-                    if (typeof p === "number" && p >= 30) sec = p;
-                } catch (e) {}
-                aiQuotaTimer.interval = sec * 1000;
-                aiQuotaTimer.restart();
-            }
-        }
     }
     Timer {
-        id: aiQuotaTimer
-        interval: 15000
+        interval: 300000
         repeat: true
         running: true
         triggeredOnStart: true
